@@ -157,3 +157,83 @@ class AppDatabase extends _$AppDatabase {
         isBuiltIn: const Value(true),
         createdAt: now,
       ),
+    ];
+
+    for (final tpl in templates) {
+      await into(journalTemplates).insert(tpl, mode: InsertMode.insertOrIgnore);
+    }
+  }
+
+  Future<void> seedDefaultFinanceCategories() async {
+    final now = DateTime.now().toUtc();
+    final categories = <FinanceCategoriesCompanion>[
+      _cat('cat_food', 'Food', false, 'restaurant', '#E65100', 1, now),
+      _cat('cat_groceries', 'Groceries', false, 'shopping_basket', '#EF6C00', 2, now,
+          parentId: 'cat_food'),
+      _cat('cat_dining', 'Dining', false, 'local_dining', '#F57C00', 3, now,
+          parentId: 'cat_food'),
+      _cat('cat_transport', 'Transportation', false, 'directions_car', '#1565C0', 4, now),
+      _cat('cat_education', 'Education', false, 'school', '#283593', 5, now),
+      _cat('cat_entertainment', 'Entertainment', false, 'movie', '#AD1457', 6, now),
+      _cat('cat_shopping', 'Shopping', false, 'shopping_bag', '#6A1B9A', 7, now),
+      _cat('cat_health', 'Healthcare', false, 'favorite', '#C62828', 8, now),
+      _cat('cat_personal', 'Personal care', false, 'spa', '#00838F', 9, now),
+      _cat('cat_bills', 'Bills', false, 'receipt_long', '#455A64', 10, now),
+      _cat('cat_subscriptions', 'Subscriptions', false, 'autorenew', '#5E35B1', 11, now),
+      _cat('cat_housing', 'Housing', false, 'home', '#4E342E', 12, now),
+      _cat('cat_travel', 'Travel', false, 'flight', '#0277BD', 13, now),
+      _cat('cat_gifts', 'Gifts', false, 'card_giftcard', '#D81B60', 14, now),
+      _cat('cat_other_exp', 'Other', false, 'category', '#546E7A', 15, now),
+      _cat('cat_salary', 'Salary', true, 'work', '#2E7D32', 16, now),
+      _cat('cat_freelance', 'Freelance income', true, 'laptop_mac', '#00796B', 17, now),
+      _cat('cat_business', 'Business income', true, 'storefront', '#1B5E20', 18, now),
+      _cat('cat_gifts_inc', 'Gifts received', true, 'redeem', '#388E3C', 19, now),
+      _cat('cat_other_inc', 'Other income', true, 'attach_money', '#43A047', 20, now),
+    ];
+
+    for (final cat in categories) {
+      await into(financeCategories).insert(cat, mode: InsertMode.insertOrIgnore);
+    }
+  }
+
+  FinanceCategoriesCompanion _cat(
+    String id,
+    String name,
+    bool isIncome,
+    String icon,
+    String color,
+    int order,
+    DateTime now, {
+    String? parentId,
+  }) {
+    return FinanceCategoriesCompanion.insert(
+      id: id,
+      name: name,
+      parentCategoryId: Value(parentId),
+      isIncome: Value(isIncome),
+      iconName: Value(icon),
+      colorHex: Value(color),
+      sortOrder: Value(order),
+      isHidden: const Value(false),
+      isBuiltIn: const Value(true),
+      createdAt: now,
+    );
+  }
+
+  Future<void> _seedV2Defaults() async {
+    final now = DateTime.now().toUtc();
+
+    await seedDefaultFinanceCategories();
+
+    // Built-in measurable Water Target habit (single source of truth for water)
+    await into(habits).insert(
+      HabitsCompanion.insert(
+        id: 'habit_water_target',
+        name: 'Water Target',
+        description: const Value('Daily hydration synced with Journal Water tracker'),
+        categoryName: const Value('Health'),
+        scheduleType: const Value('daily'),
+        scheduleDaysMask: const Value(127),
+        habitType: const Value('measurable'),
+        targetValue: const Value(3000),
+        unit: const Value('ml'),
