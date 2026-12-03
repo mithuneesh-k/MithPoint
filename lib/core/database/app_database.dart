@@ -237,3 +237,83 @@ class AppDatabase extends _$AppDatabase {
         habitType: const Value('measurable'),
         targetValue: const Value(3000),
         unit: const Value('ml'),
+        isSystemWater: const Value(true),
+        colorHex: const Value('#1565C0'),
+        iconName: const Value('water_drop'),
+        createdAt: now,
+        updatedAt: now,
+      ),
+      mode: InsertMode.insertOrIgnore,
+    );
+
+    // South Indian Food Presets
+    final foodItems = <(String id, String name, String meal, String portion, int order)>[
+      ('food_idli', 'Idli', 'breakfast', '3 pcs', 1),
+      ('food_dosa', 'Dosa', 'breakfast', '2 pcs', 2),
+      ('food_pongal', 'Pongal', 'breakfast', '1 bowl', 3),
+      ('food_upma', 'Upma', 'breakfast', '1 bowl', 4),
+      ('food_bread', 'Bread', 'breakfast', '2 slices', 5),
+      ('food_eggs', 'Eggs', 'breakfast', '2 eggs', 6),
+      ('food_rice', 'Rice', 'lunch', '1 plate', 7),
+      ('food_sambar', 'Sambar', 'lunch', '1 cup', 8),
+      ('food_rasam', 'Rasam', 'lunch', '1 cup', 9),
+      ('food_curd', 'Curd', 'lunch', '1 cup', 10),
+      ('food_poriyal', 'Poriyal', 'lunch', '1 serving', 11),
+      ('food_chicken', 'Chicken', 'lunch', '1 serving', 12),
+      ('food_chapati', 'Chapati', 'dinner', '2 pcs', 13),
+      ('food_dosa_din', 'Dosa', 'dinner', '2 pcs', 14),
+      ('food_rice_din', 'Rice', 'dinner', '1 plate', 15),
+      ('food_banana', 'Banana', 'snacks', '1 pc', 16),
+      ('food_eggs_snk', 'Eggs', 'snacks', '1 boiled', 17),
+    ];
+
+    for (final f in foodItems) {
+      await into(foodPresets).insert(
+        FoodPresetsCompanion.insert(
+          id: f.$1,
+          name: f.$2,
+          mealCategory: Value(f.$3),
+          defaultPortion: Value(f.$4),
+          sortOrder: Value(f.$5),
+          createdAt: now,
+        ),
+        mode: InsertMode.insertOrIgnore,
+      );
+    }
+
+    // Starter Clothing Library
+    final clothes = <(String id, String name, String col, String sub, String color)>[
+      ('cloth_shirt_blue', 'Blue Oxford Shirt', 'tops', 'Shirts', 'Blue'),
+      ('cloth_tshirt_white', 'White Cotton Tee', 'tops', 'T-shirts', 'White'),
+      ('cloth_jeans_dark', 'Dark Indigo Jeans', 'bottoms', 'Jeans', 'Indigo'),
+      ('cloth_trousers_navy', 'Navy Chinos', 'bottoms', 'Trousers', 'Navy'),
+      ('cloth_shorts_grey', 'Grey Shorts', 'bottoms', 'Shorts', 'Grey'),
+    ];
+
+    for (final c in clothes) {
+      await into(clothingItems).insert(
+        ClothingItemsCompanion.insert(
+          id: c.$1,
+          name: c.$2,
+          collection: c.$3,
+          subCategory: Value(c.$4),
+          colorName: Value(c.$5),
+          createdAt: now,
+        ),
+        mode: InsertMode.insertOrIgnore,
+      );
+    }
+  }
+
+  static Future<File> databaseFile() async {
+    final dir = await getApplicationDocumentsDirectory();
+    return File(p.join(dir.path, 'mithpoint.sqlite'));
+  }
+
+  static QueryExecutor _openConnection() {
+    return LazyDatabase(() async {
+      final file = await databaseFile();
+      return NativeDatabase.createInBackground(file);
+    });
+  }
+}
