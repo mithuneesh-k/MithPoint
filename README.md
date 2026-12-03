@@ -33,3 +33,38 @@ MithPoint is an offline-first, Material You Android personal management system b
 - Android SDK (API 24+ minSdk, compileSdk per Flutter template)
 - Java 17 (e.g. Android Studio JBR)
 
+### Steps
+
+```powershell
+# 1. Install dependencies
+flutter pub get
+
+# 2. Generate Drift database code (if modifying tables)
+dart run build_runner build --delete-conflicting-outputs
+
+# 3. Run static analysis & tests
+flutter analyze
+flutter test
+
+# 4. Build release APK
+flutter build apk --release
+```
+
+The output APK is generated at `build/app/outputs/flutter-apk/app-release.apk`.
+
+---
+
+## Documentation
+
+- [Architecture Documentation](docs/ARCHITECTURE.md)
+- [Database Schema](docs/DATABASE_SCHEMA.md)
+- [Google Calendar API Setup](docs/GOOGLE_CALENDAR_SETUP.md)
+- [Licenses & Attribution](LICENSES_AND_ATTRIBUTION.md)
+
+---
+
+## Known Limitations
+
+- **Google Calendar OAuth**: Requires your own Google Cloud Console Android OAuth 2.0 Client ID (bound to package `com.mithpoint.mithpoint` and your signing SHA-1) before Google Sign-In will succeed. Without it, MithPoint operates offline and surfaces a clear configuration message on sync.
+- **Release Signing**: The provided release APK is signed with the standard Android debug keystore unless configured with a production `key.properties` keystore.
+- **Device Verification**: Automated unit and cross-module integration tests were run against an in-memory SQLite database; physical Android device/emulator UI testing was not executed in this environment.
