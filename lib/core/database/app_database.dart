@@ -77,3 +77,83 @@ class AppDatabase extends _$AppDatabase {
 
           await m.createTable(foodPresets);
           await m.createTable(dailyFoodLogs);
+          await m.createTable(clothingItems);
+          await m.createTable(dailyClothingLogs);
+
+          await _seedV2Defaults();
+        }
+        if (from < 3) {
+          await m.createTable(contacts);
+          await m.createTable(contactTags);
+          await m.createTable(contactTagLinks);
+          await m.createTable(contactRelationships);
+          await m.createTable(journalContactLinks);
+          await m.createTable(learningResources);
+
+          await m.addColumn(financialAccounts, financialAccounts.isArchived);
+          await m.addColumn(transactions, transactions.contactId);
+          await m.addColumn(transactions, transactions.loanDirection);
+          await m.addColumn(calendarEvents, calendarEvents.attendeesJson);
+        }
+      },
+      beforeOpen: (details) async {
+        await customStatement('PRAGMA foreign_keys = ON;');
+      },
+    );
+  }
+
+  Future<void> _seedDefaults() async {
+    final now = DateTime.now().toUtc();
+
+    await into(financialAccounts).insert(
+      FinancialAccountsCompanion.insert(
+        id: 'acc_main',
+        name: 'Bank Account',
+        accountType: const Value('bank'),
+        currencyCode: const Value('INR'),
+        currencySymbol: const Value('₹'),
+        initialBalanceMinor: const Value(0),
+        colorHex: const Value('#1565C0'),
+        iconName: const Value('account_balance'),
+        isDefault: const Value(true),
+        createdAt: now,
+        updatedAt: now,
+      ),
+      mode: InsertMode.insertOrIgnore,
+    );
+
+    await into(financialAccounts).insert(
+      FinancialAccountsCompanion.insert(
+        id: 'acc_cash',
+        name: 'Cash Wallet',
+        accountType: const Value('cash'),
+        currencyCode: const Value('INR'),
+        currencySymbol: const Value('₹'),
+        initialBalanceMinor: const Value(0),
+        colorHex: const Value('#0288D1'),
+        iconName: const Value('payments'),
+        isDefault: const Value(false),
+        createdAt: now,
+        updatedAt: now,
+      ),
+      mode: InsertMode.insertOrIgnore,
+    );
+
+    await seedDefaultFinanceCategories();
+    await _seedV2Defaults();
+
+    final templates = <JournalTemplatesCompanion>[
+      JournalTemplatesCompanion.insert(
+        id: 'tpl_daily_reflection',
+        name: 'Daily Reflection',
+        description: const Value(
+            'Balanced evening review of highlights, lessons, and tomorrow.'),
+        titleTemplate: const Value('Reflection - {{date}}'),
+        bodyTemplate: const Value(
+          '## Highlights\n- \n\n## What I Learned\n- ',
+        ),
+        defaultMood: const Value(7),
+        defaultTagsJson: const Value('["reflection"]'),
+        isBuiltIn: const Value(true),
+        createdAt: now,
+      ),
