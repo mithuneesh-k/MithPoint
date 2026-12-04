@@ -335,3 +335,116 @@ class ActivityRepository {
               dateKey: r.dateKey,
               sourceModule: r.sourceModule,
               referenceId: r.referenceId,
+              title: j.title.isNotEmpty ? j.title : 'Journal Entry',
+              subtitle: 'Personal writing • ${tz.formatTime(j.createdAt)}',
+              isAutoCollected: false,
+            ),
+          );
+      }
+    }
+
+    return result;
+  }
+
+  String _formatSessionType(String type) {
+    return switch (type) {
+      'pomodoro' => 'Pomodoro',
+      'countdown' => 'Timer',
+      'stopwatch' => 'Stopwatch',
+      'short_break' => 'Short Break',
+      'long_break' => 'Long Break',
+      _ => 'Focus',
+    };
+  }
+
+  Future<List<SearchHit>> globalSearch(String rawQuery) async {
+    final q = rawQuery.trim().toLowerCase();
+    if (q.isEmpty) return const [];
+    final hits = <SearchHit>[];
+
+    final txs = await (db.select(db.transactions)
+          ..orderBy([(t) => OrderingTerm.desc(t.occurredAt)])
+          ..limit(200))
+        .get();
+    for (final t in txs) {
+      if (t.title.toLowerCase().contains(q) || t.note.toLowerCase().contains(q)) {
+        hits.add(SearchHit(
+          module: 'Finance',
+          id: t.id,
+          title: t.title,
+          subtitle: '${t.type.toUpperCase()} • ₹${(t.amountMinor / 100).toStringAsFixed(0)} • ${t.note}',
+          dateKey: t.dateKey,
+        ));
+      }
+    }
+
+    final habits = await db.select(db.habits).get();
+    for (final h in habits) {
+      if (h.name.toLowerCase().contains(q) ||
+          h.description.toLowerCase().contains(q) ||
+          h.categoryName.toLowerCase().contains(q)) {
+        hits.add(SearchHit(
+          module: 'Habits',
+          id: h.id,
+          title: h.name,
+          subtitle: '${h.categoryName} • ${h.scheduleType}',
+          dateKey: TimezoneService.instance.dateKeyFor(h.createdAt),
+        ));
+      }
+    }
+
+    final entries = await (db.select(db.journalEntries)
+          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)])
+          ..limit(200))
+        .get();
+    for (final e in entries) {
+      if (e.title.toLowerCase().contains(q) ||
+          e.contentMarkdown.toLowerCase().contains(q) ||
+          e.tagsJson.toLowerCase().contains(q)) {
+        hits.add(SearchHit(
+          module: 'Journal',
+          id: e.id,
+          title: e.title.isNotEmpty ? e.title : 'Journal (${e.dateKey})',
+          subtitle: e.contentMarkdown.replaceAll('\n', ' '),
+          dateKey: e.dateKey,
+        ));
+      }
+    }
+
+    final sessions = await (db.select(db.focusSessions)
+          ..orderBy([(t) => OrderingTerm.desc(t.startedAt)])
+          ..limit(100))
+        .get();
+    for (final s in sessions) {
+      if (s.label.toLowerCase().contains(q)) {
+        hits.add(SearchHit(
+          module: 'Focus',
+          id: s.id,
+          title: s.label,
+          subtitle: '${(s.actualDurationSeconds / 60).round()}m • ${s.sessionType}',
+          dateKey: s.dateKey,
+        ));
+      }
+    }
+
+    final events = await (db.select(db.calendarEvents)
+          ..orderBy([(t) => OrderingTerm.desc(t.startTime)])
+          ..limit(200))
+        .get();
+    for (final c in events) {
+      if (c.title.toLowerCase().contains(q) ||
+          c.description.toLowerCase().contains(q) ||
+          c.location.toLowerCase().contains(q)) {
+        hits.add(SearchHit(
+          module: 'Calendar',
+          id: c.id,
+          title: c.title,
+          subtitle: c.location.isNotEmpty ? c.location : 'Google Calendar',
+          dateKey: c.dateKey,
+        ));
+      }
+    }
+
+    return hits;
+  }
+}
