@@ -110,3 +110,116 @@ class ActivityRepository {
     final txIds = <String>[];
     final habitCompIds = <String>[];
     final taskIds = <String>[];
+    final focusIds = <String>[];
+    final calendarIds = <String>[];
+    final journalIds = <String>[];
+
+    for (final r in rows) {
+      switch (ActivityEventType.fromCode(r.eventType)) {
+        case ActivityEventType.financeExpense:
+        case ActivityEventType.financeIncome:
+        case ActivityEventType.financeTransfer:
+          txIds.add(r.referenceId);
+        case ActivityEventType.habitCompleted:
+          habitCompIds.add(r.referenceId);
+        case ActivityEventType.taskCompleted:
+          taskIds.add(r.referenceId);
+        case ActivityEventType.focusCompleted:
+          focusIds.add(r.referenceId);
+        case ActivityEventType.calendarEvent:
+          calendarIds.add(r.referenceId);
+        case ActivityEventType.journalCreated:
+          journalIds.add(r.referenceId);
+      }
+    }
+
+    final txMap = <String, Transaction>{};
+    if (txIds.isNotEmpty) {
+      final txs = await (db.select(db.transactions)
+            ..where((t) => t.id.isIn(txIds)))
+          .get();
+      for (final tx in txs) {
+        txMap[tx.id] = tx;
+      }
+    }
+
+    final catMap = <String, FinanceCategory>{};
+    final accMap = <String, FinancialAccount>{};
+    if (txMap.isNotEmpty) {
+      final cats = await db.select(db.financeCategories).get();
+      for (final c in cats) {
+        catMap[c.id] = c;
+      }
+      final accs = await db.select(db.financialAccounts).get();
+      for (final a in accs) {
+        accMap[a.id] = a;
+      }
+    }
+
+    final compMap = <String, HabitCompletion>{};
+    final habitMap = <String, Habit>{};
+    if (habitCompIds.isNotEmpty) {
+      final comps = await (db.select(db.habitCompletions)
+            ..where((t) => t.id.isIn(habitCompIds)))
+          .get();
+      for (final c in comps) {
+        compMap[c.id] = c;
+      }
+      final habitIds = comps.map((c) => c.habitId).toSet().toList();
+      if (habitIds.isNotEmpty) {
+        final habits = await (db.select(db.habits)
+              ..where((t) => t.id.isIn(habitIds)))
+            .get();
+        for (final h in habits) {
+          habitMap[h.id] = h;
+        }
+      }
+    }
+
+    final taskMap = <String, Task>{};
+    if (taskIds.isNotEmpty) {
+      final tasks =
+          await (db.select(db.tasks)..where((t) => t.id.isIn(taskIds))).get();
+      for (final t in tasks) {
+        taskMap[t.id] = t;
+      }
+    }
+
+    final focusMap = <String, FocusSession>{};
+    if (focusIds.isNotEmpty) {
+      final sessions = await (db.select(db.focusSessions)
+            ..where((t) => t.id.isIn(focusIds)))
+          .get();
+      for (final s in sessions) {
+        focusMap[s.id] = s;
+      }
+    }
+
+    final calMap = <String, CalendarEvent>{};
+    if (calendarIds.isNotEmpty) {
+      final calEvents = await (db.select(db.calendarEvents)
+            ..where((t) => t.id.isIn(calendarIds)))
+          .get();
+      for (final e in calEvents) {
+        calMap[e.id] = e;
+      }
+    }
+
+    final journalMap = <String, JournalEntry>{};
+    if (journalIds.isNotEmpty) {
+      final entries = await (db.select(db.journalEntries)
+            ..where((t) => t.id.isIn(journalIds)))
+          .get();
+      for (final j in entries) {
+        journalMap[j.id] = j;
+      }
+    }
+
+    final tz = TimezoneService.instance;
+    final result = <HydratedActivityEvent>[];
+
+    for (final r in rows) {
+      final type = ActivityEventType.fromCode(r.eventType);
+      switch (type) {
+        case ActivityEventType.financeExpense:
+        case ActivityEventType.financeIncome:
