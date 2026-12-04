@@ -5011,3 +5011,5016 @@ class Habit extends DataClass implements Insertable<Habit> {
     map['description'] = Variable<String>(description);
     map['category_name'] = Variable<String>(categoryName);
     map['schedule_type'] = Variable<String>(scheduleType);
+    map['schedule_days_mask'] = Variable<int>(scheduleDaysMask);
+    map['target_per_day'] = Variable<int>(targetPerDay);
+    if (!nullToAbsent || reminderTimeMinutes != null) {
+      map['reminder_time_minutes'] = Variable<int>(reminderTimeMinutes);
+    }
+    map['habit_type'] = Variable<String>(habitType);
+    map['target_value'] = Variable<int>(targetValue);
+    map['unit'] = Variable<String>(unit);
+    map['is_system_water'] = Variable<bool>(isSystemWater);
+    map['color_hex'] = Variable<String>(colorHex);
+    map['icon_name'] = Variable<String>(iconName);
+    map['is_archived'] = Variable<bool>(isArchived);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  HabitsCompanion toCompanion(bool nullToAbsent) {
+    return HabitsCompanion(
+      id: Value(id),
+      name: Value(name),
+      description: Value(description),
+      categoryName: Value(categoryName),
+      scheduleType: Value(scheduleType),
+      scheduleDaysMask: Value(scheduleDaysMask),
+      targetPerDay: Value(targetPerDay),
+      reminderTimeMinutes: reminderTimeMinutes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reminderTimeMinutes),
+      habitType: Value(habitType),
+      targetValue: Value(targetValue),
+      unit: Value(unit),
+      isSystemWater: Value(isSystemWater),
+      colorHex: Value(colorHex),
+      iconName: Value(iconName),
+      isArchived: Value(isArchived),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory Habit.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Habit(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      description: serializer.fromJson<String>(json['description']),
+      categoryName: serializer.fromJson<String>(json['categoryName']),
+      scheduleType: serializer.fromJson<String>(json['scheduleType']),
+      scheduleDaysMask: serializer.fromJson<int>(json['scheduleDaysMask']),
+      targetPerDay: serializer.fromJson<int>(json['targetPerDay']),
+      reminderTimeMinutes: serializer.fromJson<int?>(
+        json['reminderTimeMinutes'],
+      ),
+      habitType: serializer.fromJson<String>(json['habitType']),
+      targetValue: serializer.fromJson<int>(json['targetValue']),
+      unit: serializer.fromJson<String>(json['unit']),
+      isSystemWater: serializer.fromJson<bool>(json['isSystemWater']),
+      colorHex: serializer.fromJson<String>(json['colorHex']),
+      iconName: serializer.fromJson<String>(json['iconName']),
+      isArchived: serializer.fromJson<bool>(json['isArchived']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'description': serializer.toJson<String>(description),
+      'categoryName': serializer.toJson<String>(categoryName),
+      'scheduleType': serializer.toJson<String>(scheduleType),
+      'scheduleDaysMask': serializer.toJson<int>(scheduleDaysMask),
+      'targetPerDay': serializer.toJson<int>(targetPerDay),
+      'reminderTimeMinutes': serializer.toJson<int?>(reminderTimeMinutes),
+      'habitType': serializer.toJson<String>(habitType),
+      'targetValue': serializer.toJson<int>(targetValue),
+      'unit': serializer.toJson<String>(unit),
+      'isSystemWater': serializer.toJson<bool>(isSystemWater),
+      'colorHex': serializer.toJson<String>(colorHex),
+      'iconName': serializer.toJson<String>(iconName),
+      'isArchived': serializer.toJson<bool>(isArchived),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  Habit copyWith({
+    String? id,
+    String? name,
+    String? description,
+    String? categoryName,
+    String? scheduleType,
+    int? scheduleDaysMask,
+    int? targetPerDay,
+    Value<int?> reminderTimeMinutes = const Value.absent(),
+    String? habitType,
+    int? targetValue,
+    String? unit,
+    bool? isSystemWater,
+    String? colorHex,
+    String? iconName,
+    bool? isArchived,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => Habit(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    description: description ?? this.description,
+    categoryName: categoryName ?? this.categoryName,
+    scheduleType: scheduleType ?? this.scheduleType,
+    scheduleDaysMask: scheduleDaysMask ?? this.scheduleDaysMask,
+    targetPerDay: targetPerDay ?? this.targetPerDay,
+    reminderTimeMinutes: reminderTimeMinutes.present
+        ? reminderTimeMinutes.value
+        : this.reminderTimeMinutes,
+    habitType: habitType ?? this.habitType,
+    targetValue: targetValue ?? this.targetValue,
+    unit: unit ?? this.unit,
+    isSystemWater: isSystemWater ?? this.isSystemWater,
+    colorHex: colorHex ?? this.colorHex,
+    iconName: iconName ?? this.iconName,
+    isArchived: isArchived ?? this.isArchived,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  Habit copyWithCompanion(HabitsCompanion data) {
+    return Habit(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      categoryName: data.categoryName.present
+          ? data.categoryName.value
+          : this.categoryName,
+      scheduleType: data.scheduleType.present
+          ? data.scheduleType.value
+          : this.scheduleType,
+      scheduleDaysMask: data.scheduleDaysMask.present
+          ? data.scheduleDaysMask.value
+          : this.scheduleDaysMask,
+      targetPerDay: data.targetPerDay.present
+          ? data.targetPerDay.value
+          : this.targetPerDay,
+      reminderTimeMinutes: data.reminderTimeMinutes.present
+          ? data.reminderTimeMinutes.value
+          : this.reminderTimeMinutes,
+      habitType: data.habitType.present ? data.habitType.value : this.habitType,
+      targetValue: data.targetValue.present
+          ? data.targetValue.value
+          : this.targetValue,
+      unit: data.unit.present ? data.unit.value : this.unit,
+      isSystemWater: data.isSystemWater.present
+          ? data.isSystemWater.value
+          : this.isSystemWater,
+      colorHex: data.colorHex.present ? data.colorHex.value : this.colorHex,
+      iconName: data.iconName.present ? data.iconName.value : this.iconName,
+      isArchived: data.isArchived.present
+          ? data.isArchived.value
+          : this.isArchived,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Habit(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('description: $description, ')
+          ..write('categoryName: $categoryName, ')
+          ..write('scheduleType: $scheduleType, ')
+          ..write('scheduleDaysMask: $scheduleDaysMask, ')
+          ..write('targetPerDay: $targetPerDay, ')
+          ..write('reminderTimeMinutes: $reminderTimeMinutes, ')
+          ..write('habitType: $habitType, ')
+          ..write('targetValue: $targetValue, ')
+          ..write('unit: $unit, ')
+          ..write('isSystemWater: $isSystemWater, ')
+          ..write('colorHex: $colorHex, ')
+          ..write('iconName: $iconName, ')
+          ..write('isArchived: $isArchived, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    description,
+    categoryName,
+    scheduleType,
+    scheduleDaysMask,
+    targetPerDay,
+    reminderTimeMinutes,
+    habitType,
+    targetValue,
+    unit,
+    isSystemWater,
+    colorHex,
+    iconName,
+    isArchived,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Habit &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.description == this.description &&
+          other.categoryName == this.categoryName &&
+          other.scheduleType == this.scheduleType &&
+          other.scheduleDaysMask == this.scheduleDaysMask &&
+          other.targetPerDay == this.targetPerDay &&
+          other.reminderTimeMinutes == this.reminderTimeMinutes &&
+          other.habitType == this.habitType &&
+          other.targetValue == this.targetValue &&
+          other.unit == this.unit &&
+          other.isSystemWater == this.isSystemWater &&
+          other.colorHex == this.colorHex &&
+          other.iconName == this.iconName &&
+          other.isArchived == this.isArchived &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class HabitsCompanion extends UpdateCompanion<Habit> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String> description;
+  final Value<String> categoryName;
+  final Value<String> scheduleType;
+  final Value<int> scheduleDaysMask;
+  final Value<int> targetPerDay;
+  final Value<int?> reminderTimeMinutes;
+  final Value<String> habitType;
+  final Value<int> targetValue;
+  final Value<String> unit;
+  final Value<bool> isSystemWater;
+  final Value<String> colorHex;
+  final Value<String> iconName;
+  final Value<bool> isArchived;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const HabitsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.description = const Value.absent(),
+    this.categoryName = const Value.absent(),
+    this.scheduleType = const Value.absent(),
+    this.scheduleDaysMask = const Value.absent(),
+    this.targetPerDay = const Value.absent(),
+    this.reminderTimeMinutes = const Value.absent(),
+    this.habitType = const Value.absent(),
+    this.targetValue = const Value.absent(),
+    this.unit = const Value.absent(),
+    this.isSystemWater = const Value.absent(),
+    this.colorHex = const Value.absent(),
+    this.iconName = const Value.absent(),
+    this.isArchived = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  HabitsCompanion.insert({
+    required String id,
+    required String name,
+    this.description = const Value.absent(),
+    this.categoryName = const Value.absent(),
+    this.scheduleType = const Value.absent(),
+    this.scheduleDaysMask = const Value.absent(),
+    this.targetPerDay = const Value.absent(),
+    this.reminderTimeMinutes = const Value.absent(),
+    this.habitType = const Value.absent(),
+    this.targetValue = const Value.absent(),
+    this.unit = const Value.absent(),
+    this.isSystemWater = const Value.absent(),
+    this.colorHex = const Value.absent(),
+    this.iconName = const Value.absent(),
+    this.isArchived = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<Habit> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? description,
+    Expression<String>? categoryName,
+    Expression<String>? scheduleType,
+    Expression<int>? scheduleDaysMask,
+    Expression<int>? targetPerDay,
+    Expression<int>? reminderTimeMinutes,
+    Expression<String>? habitType,
+    Expression<int>? targetValue,
+    Expression<String>? unit,
+    Expression<bool>? isSystemWater,
+    Expression<String>? colorHex,
+    Expression<String>? iconName,
+    Expression<bool>? isArchived,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (description != null) 'description': description,
+      if (categoryName != null) 'category_name': categoryName,
+      if (scheduleType != null) 'schedule_type': scheduleType,
+      if (scheduleDaysMask != null) 'schedule_days_mask': scheduleDaysMask,
+      if (targetPerDay != null) 'target_per_day': targetPerDay,
+      if (reminderTimeMinutes != null)
+        'reminder_time_minutes': reminderTimeMinutes,
+      if (habitType != null) 'habit_type': habitType,
+      if (targetValue != null) 'target_value': targetValue,
+      if (unit != null) 'unit': unit,
+      if (isSystemWater != null) 'is_system_water': isSystemWater,
+      if (colorHex != null) 'color_hex': colorHex,
+      if (iconName != null) 'icon_name': iconName,
+      if (isArchived != null) 'is_archived': isArchived,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  HabitsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String>? description,
+    Value<String>? categoryName,
+    Value<String>? scheduleType,
+    Value<int>? scheduleDaysMask,
+    Value<int>? targetPerDay,
+    Value<int?>? reminderTimeMinutes,
+    Value<String>? habitType,
+    Value<int>? targetValue,
+    Value<String>? unit,
+    Value<bool>? isSystemWater,
+    Value<String>? colorHex,
+    Value<String>? iconName,
+    Value<bool>? isArchived,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return HabitsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      description: description ?? this.description,
+      categoryName: categoryName ?? this.categoryName,
+      scheduleType: scheduleType ?? this.scheduleType,
+      scheduleDaysMask: scheduleDaysMask ?? this.scheduleDaysMask,
+      targetPerDay: targetPerDay ?? this.targetPerDay,
+      reminderTimeMinutes: reminderTimeMinutes ?? this.reminderTimeMinutes,
+      habitType: habitType ?? this.habitType,
+      targetValue: targetValue ?? this.targetValue,
+      unit: unit ?? this.unit,
+      isSystemWater: isSystemWater ?? this.isSystemWater,
+      colorHex: colorHex ?? this.colorHex,
+      iconName: iconName ?? this.iconName,
+      isArchived: isArchived ?? this.isArchived,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (categoryName.present) {
+      map['category_name'] = Variable<String>(categoryName.value);
+    }
+    if (scheduleType.present) {
+      map['schedule_type'] = Variable<String>(scheduleType.value);
+    }
+    if (scheduleDaysMask.present) {
+      map['schedule_days_mask'] = Variable<int>(scheduleDaysMask.value);
+    }
+    if (targetPerDay.present) {
+      map['target_per_day'] = Variable<int>(targetPerDay.value);
+    }
+    if (reminderTimeMinutes.present) {
+      map['reminder_time_minutes'] = Variable<int>(reminderTimeMinutes.value);
+    }
+    if (habitType.present) {
+      map['habit_type'] = Variable<String>(habitType.value);
+    }
+    if (targetValue.present) {
+      map['target_value'] = Variable<int>(targetValue.value);
+    }
+    if (unit.present) {
+      map['unit'] = Variable<String>(unit.value);
+    }
+    if (isSystemWater.present) {
+      map['is_system_water'] = Variable<bool>(isSystemWater.value);
+    }
+    if (colorHex.present) {
+      map['color_hex'] = Variable<String>(colorHex.value);
+    }
+    if (iconName.present) {
+      map['icon_name'] = Variable<String>(iconName.value);
+    }
+    if (isArchived.present) {
+      map['is_archived'] = Variable<bool>(isArchived.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HabitsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('description: $description, ')
+          ..write('categoryName: $categoryName, ')
+          ..write('scheduleType: $scheduleType, ')
+          ..write('scheduleDaysMask: $scheduleDaysMask, ')
+          ..write('targetPerDay: $targetPerDay, ')
+          ..write('reminderTimeMinutes: $reminderTimeMinutes, ')
+          ..write('habitType: $habitType, ')
+          ..write('targetValue: $targetValue, ')
+          ..write('unit: $unit, ')
+          ..write('isSystemWater: $isSystemWater, ')
+          ..write('colorHex: $colorHex, ')
+          ..write('iconName: $iconName, ')
+          ..write('isArchived: $isArchived, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $HabitCompletionsTable extends HabitCompletions
+    with TableInfo<$HabitCompletionsTable, HabitCompletion> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $HabitCompletionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _habitIdMeta = const VerificationMeta(
+    'habitId',
+  );
+  @override
+  late final GeneratedColumn<String> habitId = GeneratedColumn<String>(
+    'habit_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES habits (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _dateKeyMeta = const VerificationMeta(
+    'dateKey',
+  );
+  @override
+  late final GeneratedColumn<String> dateKey = GeneratedColumn<String>(
+    'date_key',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 10,
+      maxTextLength: 10,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _completedAtMeta = const VerificationMeta(
+    'completedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> completedAt = GeneratedColumn<DateTime>(
+    'completed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _countMeta = const VerificationMeta('count');
+  @override
+  late final GeneratedColumn<int> count = GeneratedColumn<int>(
+    'count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _progressValueMeta = const VerificationMeta(
+    'progressValue',
+  );
+  @override
+  late final GeneratedColumn<int> progressValue = GeneratedColumn<int>(
+    'progress_value',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _noteMeta = const VerificationMeta('note');
+  @override
+  late final GeneratedColumn<String> note = GeneratedColumn<String>(
+    'note',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    habitId,
+    dateKey,
+    completedAt,
+    count,
+    progressValue,
+    note,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'habit_completions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<HabitCompletion> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('habit_id')) {
+      context.handle(
+        _habitIdMeta,
+        habitId.isAcceptableOrUnknown(data['habit_id']!, _habitIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_habitIdMeta);
+    }
+    if (data.containsKey('date_key')) {
+      context.handle(
+        _dateKeyMeta,
+        dateKey.isAcceptableOrUnknown(data['date_key']!, _dateKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateKeyMeta);
+    }
+    if (data.containsKey('completed_at')) {
+      context.handle(
+        _completedAtMeta,
+        completedAt.isAcceptableOrUnknown(
+          data['completed_at']!,
+          _completedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_completedAtMeta);
+    }
+    if (data.containsKey('count')) {
+      context.handle(
+        _countMeta,
+        count.isAcceptableOrUnknown(data['count']!, _countMeta),
+      );
+    }
+    if (data.containsKey('progress_value')) {
+      context.handle(
+        _progressValueMeta,
+        progressValue.isAcceptableOrUnknown(
+          data['progress_value']!,
+          _progressValueMeta,
+        ),
+      );
+    }
+    if (data.containsKey('note')) {
+      context.handle(
+        _noteMeta,
+        note.isAcceptableOrUnknown(data['note']!, _noteMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  HabitCompletion map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return HabitCompletion(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      habitId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}habit_id'],
+      )!,
+      dateKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date_key'],
+      )!,
+      completedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}completed_at'],
+      )!,
+      count: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}count'],
+      )!,
+      progressValue: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}progress_value'],
+      )!,
+      note: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}note'],
+      )!,
+    );
+  }
+
+  @override
+  $HabitCompletionsTable createAlias(String alias) {
+    return $HabitCompletionsTable(attachedDatabase, alias);
+  }
+}
+
+class HabitCompletion extends DataClass implements Insertable<HabitCompletion> {
+  final String id;
+  final String habitId;
+  final String dateKey;
+  final DateTime completedAt;
+  final int count;
+  final int progressValue;
+  final String note;
+  const HabitCompletion({
+    required this.id,
+    required this.habitId,
+    required this.dateKey,
+    required this.completedAt,
+    required this.count,
+    required this.progressValue,
+    required this.note,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['habit_id'] = Variable<String>(habitId);
+    map['date_key'] = Variable<String>(dateKey);
+    map['completed_at'] = Variable<DateTime>(completedAt);
+    map['count'] = Variable<int>(count);
+    map['progress_value'] = Variable<int>(progressValue);
+    map['note'] = Variable<String>(note);
+    return map;
+  }
+
+  HabitCompletionsCompanion toCompanion(bool nullToAbsent) {
+    return HabitCompletionsCompanion(
+      id: Value(id),
+      habitId: Value(habitId),
+      dateKey: Value(dateKey),
+      completedAt: Value(completedAt),
+      count: Value(count),
+      progressValue: Value(progressValue),
+      note: Value(note),
+    );
+  }
+
+  factory HabitCompletion.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return HabitCompletion(
+      id: serializer.fromJson<String>(json['id']),
+      habitId: serializer.fromJson<String>(json['habitId']),
+      dateKey: serializer.fromJson<String>(json['dateKey']),
+      completedAt: serializer.fromJson<DateTime>(json['completedAt']),
+      count: serializer.fromJson<int>(json['count']),
+      progressValue: serializer.fromJson<int>(json['progressValue']),
+      note: serializer.fromJson<String>(json['note']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'habitId': serializer.toJson<String>(habitId),
+      'dateKey': serializer.toJson<String>(dateKey),
+      'completedAt': serializer.toJson<DateTime>(completedAt),
+      'count': serializer.toJson<int>(count),
+      'progressValue': serializer.toJson<int>(progressValue),
+      'note': serializer.toJson<String>(note),
+    };
+  }
+
+  HabitCompletion copyWith({
+    String? id,
+    String? habitId,
+    String? dateKey,
+    DateTime? completedAt,
+    int? count,
+    int? progressValue,
+    String? note,
+  }) => HabitCompletion(
+    id: id ?? this.id,
+    habitId: habitId ?? this.habitId,
+    dateKey: dateKey ?? this.dateKey,
+    completedAt: completedAt ?? this.completedAt,
+    count: count ?? this.count,
+    progressValue: progressValue ?? this.progressValue,
+    note: note ?? this.note,
+  );
+  HabitCompletion copyWithCompanion(HabitCompletionsCompanion data) {
+    return HabitCompletion(
+      id: data.id.present ? data.id.value : this.id,
+      habitId: data.habitId.present ? data.habitId.value : this.habitId,
+      dateKey: data.dateKey.present ? data.dateKey.value : this.dateKey,
+      completedAt: data.completedAt.present
+          ? data.completedAt.value
+          : this.completedAt,
+      count: data.count.present ? data.count.value : this.count,
+      progressValue: data.progressValue.present
+          ? data.progressValue.value
+          : this.progressValue,
+      note: data.note.present ? data.note.value : this.note,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HabitCompletion(')
+          ..write('id: $id, ')
+          ..write('habitId: $habitId, ')
+          ..write('dateKey: $dateKey, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('count: $count, ')
+          ..write('progressValue: $progressValue, ')
+          ..write('note: $note')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    habitId,
+    dateKey,
+    completedAt,
+    count,
+    progressValue,
+    note,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is HabitCompletion &&
+          other.id == this.id &&
+          other.habitId == this.habitId &&
+          other.dateKey == this.dateKey &&
+          other.completedAt == this.completedAt &&
+          other.count == this.count &&
+          other.progressValue == this.progressValue &&
+          other.note == this.note);
+}
+
+class HabitCompletionsCompanion extends UpdateCompanion<HabitCompletion> {
+  final Value<String> id;
+  final Value<String> habitId;
+  final Value<String> dateKey;
+  final Value<DateTime> completedAt;
+  final Value<int> count;
+  final Value<int> progressValue;
+  final Value<String> note;
+  final Value<int> rowid;
+  const HabitCompletionsCompanion({
+    this.id = const Value.absent(),
+    this.habitId = const Value.absent(),
+    this.dateKey = const Value.absent(),
+    this.completedAt = const Value.absent(),
+    this.count = const Value.absent(),
+    this.progressValue = const Value.absent(),
+    this.note = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  HabitCompletionsCompanion.insert({
+    required String id,
+    required String habitId,
+    required String dateKey,
+    required DateTime completedAt,
+    this.count = const Value.absent(),
+    this.progressValue = const Value.absent(),
+    this.note = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       habitId = Value(habitId),
+       dateKey = Value(dateKey),
+       completedAt = Value(completedAt);
+  static Insertable<HabitCompletion> custom({
+    Expression<String>? id,
+    Expression<String>? habitId,
+    Expression<String>? dateKey,
+    Expression<DateTime>? completedAt,
+    Expression<int>? count,
+    Expression<int>? progressValue,
+    Expression<String>? note,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (habitId != null) 'habit_id': habitId,
+      if (dateKey != null) 'date_key': dateKey,
+      if (completedAt != null) 'completed_at': completedAt,
+      if (count != null) 'count': count,
+      if (progressValue != null) 'progress_value': progressValue,
+      if (note != null) 'note': note,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  HabitCompletionsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? habitId,
+    Value<String>? dateKey,
+    Value<DateTime>? completedAt,
+    Value<int>? count,
+    Value<int>? progressValue,
+    Value<String>? note,
+    Value<int>? rowid,
+  }) {
+    return HabitCompletionsCompanion(
+      id: id ?? this.id,
+      habitId: habitId ?? this.habitId,
+      dateKey: dateKey ?? this.dateKey,
+      completedAt: completedAt ?? this.completedAt,
+      count: count ?? this.count,
+      progressValue: progressValue ?? this.progressValue,
+      note: note ?? this.note,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (habitId.present) {
+      map['habit_id'] = Variable<String>(habitId.value);
+    }
+    if (dateKey.present) {
+      map['date_key'] = Variable<String>(dateKey.value);
+    }
+    if (completedAt.present) {
+      map['completed_at'] = Variable<DateTime>(completedAt.value);
+    }
+    if (count.present) {
+      map['count'] = Variable<int>(count.value);
+    }
+    if (progressValue.present) {
+      map['progress_value'] = Variable<int>(progressValue.value);
+    }
+    if (note.present) {
+      map['note'] = Variable<String>(note.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HabitCompletionsCompanion(')
+          ..write('id: $id, ')
+          ..write('habitId: $habitId, ')
+          ..write('dateKey: $dateKey, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('count: $count, ')
+          ..write('progressValue: $progressValue, ')
+          ..write('note: $note, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TasksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 200,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _categoryNameMeta = const VerificationMeta(
+    'categoryName',
+  );
+  @override
+  late final GeneratedColumn<String> categoryName = GeneratedColumn<String>(
+    'category_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('Personal'),
+  );
+  static const VerificationMeta _isCompletedMeta = const VerificationMeta(
+    'isCompleted',
+  );
+  @override
+  late final GeneratedColumn<bool> isCompleted = GeneratedColumn<bool>(
+    'is_completed',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_completed" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _completedAtMeta = const VerificationMeta(
+    'completedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> completedAt = GeneratedColumn<DateTime>(
+    'completed_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _completedDateKeyMeta = const VerificationMeta(
+    'completedDateKey',
+  );
+  @override
+  late final GeneratedColumn<String> completedDateKey = GeneratedColumn<String>(
+    'completed_date_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dueDateMeta = const VerificationMeta(
+    'dueDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> dueDate = GeneratedColumn<DateTime>(
+    'due_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dueDateKeyMeta = const VerificationMeta(
+    'dueDateKey',
+  );
+  @override
+  late final GeneratedColumn<String> dueDateKey = GeneratedColumn<String>(
+    'due_date_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _priorityMeta = const VerificationMeta(
+    'priority',
+  );
+  @override
+  late final GeneratedColumn<int> priority = GeneratedColumn<int>(
+    'priority',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    title,
+    description,
+    categoryName,
+    isCompleted,
+    completedAt,
+    completedDateKey,
+    dueDate,
+    dueDateKey,
+    priority,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'tasks';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Task> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('category_name')) {
+      context.handle(
+        _categoryNameMeta,
+        categoryName.isAcceptableOrUnknown(
+          data['category_name']!,
+          _categoryNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_completed')) {
+      context.handle(
+        _isCompletedMeta,
+        isCompleted.isAcceptableOrUnknown(
+          data['is_completed']!,
+          _isCompletedMeta,
+        ),
+      );
+    }
+    if (data.containsKey('completed_at')) {
+      context.handle(
+        _completedAtMeta,
+        completedAt.isAcceptableOrUnknown(
+          data['completed_at']!,
+          _completedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('completed_date_key')) {
+      context.handle(
+        _completedDateKeyMeta,
+        completedDateKey.isAcceptableOrUnknown(
+          data['completed_date_key']!,
+          _completedDateKeyMeta,
+        ),
+      );
+    }
+    if (data.containsKey('due_date')) {
+      context.handle(
+        _dueDateMeta,
+        dueDate.isAcceptableOrUnknown(data['due_date']!, _dueDateMeta),
+      );
+    }
+    if (data.containsKey('due_date_key')) {
+      context.handle(
+        _dueDateKeyMeta,
+        dueDateKey.isAcceptableOrUnknown(
+          data['due_date_key']!,
+          _dueDateKeyMeta,
+        ),
+      );
+    }
+    if (data.containsKey('priority')) {
+      context.handle(
+        _priorityMeta,
+        priority.isAcceptableOrUnknown(data['priority']!, _priorityMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Task map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Task(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      )!,
+      categoryName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_name'],
+      )!,
+      isCompleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_completed'],
+      )!,
+      completedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}completed_at'],
+      ),
+      completedDateKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}completed_date_key'],
+      ),
+      dueDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}due_date'],
+      ),
+      dueDateKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}due_date_key'],
+      ),
+      priority: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}priority'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $TasksTable createAlias(String alias) {
+    return $TasksTable(attachedDatabase, alias);
+  }
+}
+
+class Task extends DataClass implements Insertable<Task> {
+  final String id;
+  final String title;
+  final String description;
+  final String categoryName;
+  final bool isCompleted;
+  final DateTime? completedAt;
+  final String? completedDateKey;
+  final DateTime? dueDate;
+  final String? dueDateKey;
+  final int priority;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const Task({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.categoryName,
+    required this.isCompleted,
+    this.completedAt,
+    this.completedDateKey,
+    this.dueDate,
+    this.dueDateKey,
+    required this.priority,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['title'] = Variable<String>(title);
+    map['description'] = Variable<String>(description);
+    map['category_name'] = Variable<String>(categoryName);
+    map['is_completed'] = Variable<bool>(isCompleted);
+    if (!nullToAbsent || completedAt != null) {
+      map['completed_at'] = Variable<DateTime>(completedAt);
+    }
+    if (!nullToAbsent || completedDateKey != null) {
+      map['completed_date_key'] = Variable<String>(completedDateKey);
+    }
+    if (!nullToAbsent || dueDate != null) {
+      map['due_date'] = Variable<DateTime>(dueDate);
+    }
+    if (!nullToAbsent || dueDateKey != null) {
+      map['due_date_key'] = Variable<String>(dueDateKey);
+    }
+    map['priority'] = Variable<int>(priority);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  TasksCompanion toCompanion(bool nullToAbsent) {
+    return TasksCompanion(
+      id: Value(id),
+      title: Value(title),
+      description: Value(description),
+      categoryName: Value(categoryName),
+      isCompleted: Value(isCompleted),
+      completedAt: completedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(completedAt),
+      completedDateKey: completedDateKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(completedDateKey),
+      dueDate: dueDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dueDate),
+      dueDateKey: dueDateKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(dueDateKey),
+      priority: Value(priority),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory Task.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Task(
+      id: serializer.fromJson<String>(json['id']),
+      title: serializer.fromJson<String>(json['title']),
+      description: serializer.fromJson<String>(json['description']),
+      categoryName: serializer.fromJson<String>(json['categoryName']),
+      isCompleted: serializer.fromJson<bool>(json['isCompleted']),
+      completedAt: serializer.fromJson<DateTime?>(json['completedAt']),
+      completedDateKey: serializer.fromJson<String?>(json['completedDateKey']),
+      dueDate: serializer.fromJson<DateTime?>(json['dueDate']),
+      dueDateKey: serializer.fromJson<String?>(json['dueDateKey']),
+      priority: serializer.fromJson<int>(json['priority']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'title': serializer.toJson<String>(title),
+      'description': serializer.toJson<String>(description),
+      'categoryName': serializer.toJson<String>(categoryName),
+      'isCompleted': serializer.toJson<bool>(isCompleted),
+      'completedAt': serializer.toJson<DateTime?>(completedAt),
+      'completedDateKey': serializer.toJson<String?>(completedDateKey),
+      'dueDate': serializer.toJson<DateTime?>(dueDate),
+      'dueDateKey': serializer.toJson<String?>(dueDateKey),
+      'priority': serializer.toJson<int>(priority),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  Task copyWith({
+    String? id,
+    String? title,
+    String? description,
+    String? categoryName,
+    bool? isCompleted,
+    Value<DateTime?> completedAt = const Value.absent(),
+    Value<String?> completedDateKey = const Value.absent(),
+    Value<DateTime?> dueDate = const Value.absent(),
+    Value<String?> dueDateKey = const Value.absent(),
+    int? priority,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => Task(
+    id: id ?? this.id,
+    title: title ?? this.title,
+    description: description ?? this.description,
+    categoryName: categoryName ?? this.categoryName,
+    isCompleted: isCompleted ?? this.isCompleted,
+    completedAt: completedAt.present ? completedAt.value : this.completedAt,
+    completedDateKey: completedDateKey.present
+        ? completedDateKey.value
+        : this.completedDateKey,
+    dueDate: dueDate.present ? dueDate.value : this.dueDate,
+    dueDateKey: dueDateKey.present ? dueDateKey.value : this.dueDateKey,
+    priority: priority ?? this.priority,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  Task copyWithCompanion(TasksCompanion data) {
+    return Task(
+      id: data.id.present ? data.id.value : this.id,
+      title: data.title.present ? data.title.value : this.title,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      categoryName: data.categoryName.present
+          ? data.categoryName.value
+          : this.categoryName,
+      isCompleted: data.isCompleted.present
+          ? data.isCompleted.value
+          : this.isCompleted,
+      completedAt: data.completedAt.present
+          ? data.completedAt.value
+          : this.completedAt,
+      completedDateKey: data.completedDateKey.present
+          ? data.completedDateKey.value
+          : this.completedDateKey,
+      dueDate: data.dueDate.present ? data.dueDate.value : this.dueDate,
+      dueDateKey: data.dueDateKey.present
+          ? data.dueDateKey.value
+          : this.dueDateKey,
+      priority: data.priority.present ? data.priority.value : this.priority,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Task(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('description: $description, ')
+          ..write('categoryName: $categoryName, ')
+          ..write('isCompleted: $isCompleted, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('completedDateKey: $completedDateKey, ')
+          ..write('dueDate: $dueDate, ')
+          ..write('dueDateKey: $dueDateKey, ')
+          ..write('priority: $priority, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    title,
+    description,
+    categoryName,
+    isCompleted,
+    completedAt,
+    completedDateKey,
+    dueDate,
+    dueDateKey,
+    priority,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Task &&
+          other.id == this.id &&
+          other.title == this.title &&
+          other.description == this.description &&
+          other.categoryName == this.categoryName &&
+          other.isCompleted == this.isCompleted &&
+          other.completedAt == this.completedAt &&
+          other.completedDateKey == this.completedDateKey &&
+          other.dueDate == this.dueDate &&
+          other.dueDateKey == this.dueDateKey &&
+          other.priority == this.priority &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class TasksCompanion extends UpdateCompanion<Task> {
+  final Value<String> id;
+  final Value<String> title;
+  final Value<String> description;
+  final Value<String> categoryName;
+  final Value<bool> isCompleted;
+  final Value<DateTime?> completedAt;
+  final Value<String?> completedDateKey;
+  final Value<DateTime?> dueDate;
+  final Value<String?> dueDateKey;
+  final Value<int> priority;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const TasksCompanion({
+    this.id = const Value.absent(),
+    this.title = const Value.absent(),
+    this.description = const Value.absent(),
+    this.categoryName = const Value.absent(),
+    this.isCompleted = const Value.absent(),
+    this.completedAt = const Value.absent(),
+    this.completedDateKey = const Value.absent(),
+    this.dueDate = const Value.absent(),
+    this.dueDateKey = const Value.absent(),
+    this.priority = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  TasksCompanion.insert({
+    required String id,
+    required String title,
+    this.description = const Value.absent(),
+    this.categoryName = const Value.absent(),
+    this.isCompleted = const Value.absent(),
+    this.completedAt = const Value.absent(),
+    this.completedDateKey = const Value.absent(),
+    this.dueDate = const Value.absent(),
+    this.dueDateKey = const Value.absent(),
+    this.priority = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       title = Value(title),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<Task> custom({
+    Expression<String>? id,
+    Expression<String>? title,
+    Expression<String>? description,
+    Expression<String>? categoryName,
+    Expression<bool>? isCompleted,
+    Expression<DateTime>? completedAt,
+    Expression<String>? completedDateKey,
+    Expression<DateTime>? dueDate,
+    Expression<String>? dueDateKey,
+    Expression<int>? priority,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (title != null) 'title': title,
+      if (description != null) 'description': description,
+      if (categoryName != null) 'category_name': categoryName,
+      if (isCompleted != null) 'is_completed': isCompleted,
+      if (completedAt != null) 'completed_at': completedAt,
+      if (completedDateKey != null) 'completed_date_key': completedDateKey,
+      if (dueDate != null) 'due_date': dueDate,
+      if (dueDateKey != null) 'due_date_key': dueDateKey,
+      if (priority != null) 'priority': priority,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  TasksCompanion copyWith({
+    Value<String>? id,
+    Value<String>? title,
+    Value<String>? description,
+    Value<String>? categoryName,
+    Value<bool>? isCompleted,
+    Value<DateTime?>? completedAt,
+    Value<String?>? completedDateKey,
+    Value<DateTime?>? dueDate,
+    Value<String?>? dueDateKey,
+    Value<int>? priority,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return TasksCompanion(
+      id: id ?? this.id,
+      title: title ?? this.title,
+      description: description ?? this.description,
+      categoryName: categoryName ?? this.categoryName,
+      isCompleted: isCompleted ?? this.isCompleted,
+      completedAt: completedAt ?? this.completedAt,
+      completedDateKey: completedDateKey ?? this.completedDateKey,
+      dueDate: dueDate ?? this.dueDate,
+      dueDateKey: dueDateKey ?? this.dueDateKey,
+      priority: priority ?? this.priority,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (categoryName.present) {
+      map['category_name'] = Variable<String>(categoryName.value);
+    }
+    if (isCompleted.present) {
+      map['is_completed'] = Variable<bool>(isCompleted.value);
+    }
+    if (completedAt.present) {
+      map['completed_at'] = Variable<DateTime>(completedAt.value);
+    }
+    if (completedDateKey.present) {
+      map['completed_date_key'] = Variable<String>(completedDateKey.value);
+    }
+    if (dueDate.present) {
+      map['due_date'] = Variable<DateTime>(dueDate.value);
+    }
+    if (dueDateKey.present) {
+      map['due_date_key'] = Variable<String>(dueDateKey.value);
+    }
+    if (priority.present) {
+      map['priority'] = Variable<int>(priority.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TasksCompanion(')
+          ..write('id: $id, ')
+          ..write('title: $title, ')
+          ..write('description: $description, ')
+          ..write('categoryName: $categoryName, ')
+          ..write('isCompleted: $isCompleted, ')
+          ..write('completedAt: $completedAt, ')
+          ..write('completedDateKey: $completedDateKey, ')
+          ..write('dueDate: $dueDate, ')
+          ..write('dueDateKey: $dueDateKey, ')
+          ..write('priority: $priority, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $JournalEntriesTable extends JournalEntries
+    with TableInfo<$JournalEntriesTable, JournalEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $JournalEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateKeyMeta = const VerificationMeta(
+    'dateKey',
+  );
+  @override
+  late final GeneratedColumn<String> dateKey = GeneratedColumn<String>(
+    'date_key',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 10,
+      maxTextLength: 10,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _contentMarkdownMeta = const VerificationMeta(
+    'contentMarkdown',
+  );
+  @override
+  late final GeneratedColumn<String> contentMarkdown = GeneratedColumn<String>(
+    'content_markdown',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _highlightsJsonMeta = const VerificationMeta(
+    'highlightsJson',
+  );
+  @override
+  late final GeneratedColumn<String> highlightsJson = GeneratedColumn<String>(
+    'highlights_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _learningsJsonMeta = const VerificationMeta(
+    'learningsJson',
+  );
+  @override
+  late final GeneratedColumn<String> learningsJson = GeneratedColumn<String>(
+    'learnings_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _wakeUpTimeMinutesMeta = const VerificationMeta(
+    'wakeUpTimeMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> wakeUpTimeMinutes = GeneratedColumn<int>(
+    'wake_up_time_minutes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sleepTimeMinutesMeta = const VerificationMeta(
+    'sleepTimeMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> sleepTimeMinutes = GeneratedColumn<int>(
+    'sleep_time_minutes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _moodMeta = const VerificationMeta('mood');
+  @override
+  late final GeneratedColumn<int> mood = GeneratedColumn<int>(
+    'mood',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _energyMeta = const VerificationMeta('energy');
+  @override
+  late final GeneratedColumn<int> energy = GeneratedColumn<int>(
+    'energy',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _tagsJsonMeta = const VerificationMeta(
+    'tagsJson',
+  );
+  @override
+  late final GeneratedColumn<String> tagsJson = GeneratedColumn<String>(
+    'tags_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _templateIdMeta = const VerificationMeta(
+    'templateId',
+  );
+  @override
+  late final GeneratedColumn<String> templateId = GeneratedColumn<String>(
+    'template_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDailyReflectionMeta = const VerificationMeta(
+    'isDailyReflection',
+  );
+  @override
+  late final GeneratedColumn<bool> isDailyReflection = GeneratedColumn<bool>(
+    'is_daily_reflection',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_daily_reflection" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    dateKey,
+    title,
+    contentMarkdown,
+    highlightsJson,
+    learningsJson,
+    wakeUpTimeMinutes,
+    sleepTimeMinutes,
+    mood,
+    energy,
+    tagsJson,
+    templateId,
+    isDailyReflection,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'journal_entries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<JournalEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('date_key')) {
+      context.handle(
+        _dateKeyMeta,
+        dateKey.isAcceptableOrUnknown(data['date_key']!, _dateKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateKeyMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    }
+    if (data.containsKey('content_markdown')) {
+      context.handle(
+        _contentMarkdownMeta,
+        contentMarkdown.isAcceptableOrUnknown(
+          data['content_markdown']!,
+          _contentMarkdownMeta,
+        ),
+      );
+    }
+    if (data.containsKey('highlights_json')) {
+      context.handle(
+        _highlightsJsonMeta,
+        highlightsJson.isAcceptableOrUnknown(
+          data['highlights_json']!,
+          _highlightsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('learnings_json')) {
+      context.handle(
+        _learningsJsonMeta,
+        learningsJson.isAcceptableOrUnknown(
+          data['learnings_json']!,
+          _learningsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('wake_up_time_minutes')) {
+      context.handle(
+        _wakeUpTimeMinutesMeta,
+        wakeUpTimeMinutes.isAcceptableOrUnknown(
+          data['wake_up_time_minutes']!,
+          _wakeUpTimeMinutesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('sleep_time_minutes')) {
+      context.handle(
+        _sleepTimeMinutesMeta,
+        sleepTimeMinutes.isAcceptableOrUnknown(
+          data['sleep_time_minutes']!,
+          _sleepTimeMinutesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('mood')) {
+      context.handle(
+        _moodMeta,
+        mood.isAcceptableOrUnknown(data['mood']!, _moodMeta),
+      );
+    }
+    if (data.containsKey('energy')) {
+      context.handle(
+        _energyMeta,
+        energy.isAcceptableOrUnknown(data['energy']!, _energyMeta),
+      );
+    }
+    if (data.containsKey('tags_json')) {
+      context.handle(
+        _tagsJsonMeta,
+        tagsJson.isAcceptableOrUnknown(data['tags_json']!, _tagsJsonMeta),
+      );
+    }
+    if (data.containsKey('template_id')) {
+      context.handle(
+        _templateIdMeta,
+        templateId.isAcceptableOrUnknown(data['template_id']!, _templateIdMeta),
+      );
+    }
+    if (data.containsKey('is_daily_reflection')) {
+      context.handle(
+        _isDailyReflectionMeta,
+        isDailyReflection.isAcceptableOrUnknown(
+          data['is_daily_reflection']!,
+          _isDailyReflectionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  JournalEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return JournalEntry(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      dateKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date_key'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      contentMarkdown: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}content_markdown'],
+      )!,
+      highlightsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}highlights_json'],
+      )!,
+      learningsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}learnings_json'],
+      )!,
+      wakeUpTimeMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}wake_up_time_minutes'],
+      ),
+      sleepTimeMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sleep_time_minutes'],
+      ),
+      mood: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}mood'],
+      ),
+      energy: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}energy'],
+      ),
+      tagsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tags_json'],
+      )!,
+      templateId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}template_id'],
+      ),
+      isDailyReflection: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_daily_reflection'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $JournalEntriesTable createAlias(String alias) {
+    return $JournalEntriesTable(attachedDatabase, alias);
+  }
+}
+
+class JournalEntry extends DataClass implements Insertable<JournalEntry> {
+  final String id;
+  final String dateKey;
+  final String title;
+  final String contentMarkdown;
+  final String highlightsJson;
+  final String learningsJson;
+  final int? wakeUpTimeMinutes;
+  final int? sleepTimeMinutes;
+  final int? mood;
+  final int? energy;
+  final String tagsJson;
+  final String? templateId;
+  final bool isDailyReflection;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const JournalEntry({
+    required this.id,
+    required this.dateKey,
+    required this.title,
+    required this.contentMarkdown,
+    required this.highlightsJson,
+    required this.learningsJson,
+    this.wakeUpTimeMinutes,
+    this.sleepTimeMinutes,
+    this.mood,
+    this.energy,
+    required this.tagsJson,
+    this.templateId,
+    required this.isDailyReflection,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['date_key'] = Variable<String>(dateKey);
+    map['title'] = Variable<String>(title);
+    map['content_markdown'] = Variable<String>(contentMarkdown);
+    map['highlights_json'] = Variable<String>(highlightsJson);
+    map['learnings_json'] = Variable<String>(learningsJson);
+    if (!nullToAbsent || wakeUpTimeMinutes != null) {
+      map['wake_up_time_minutes'] = Variable<int>(wakeUpTimeMinutes);
+    }
+    if (!nullToAbsent || sleepTimeMinutes != null) {
+      map['sleep_time_minutes'] = Variable<int>(sleepTimeMinutes);
+    }
+    if (!nullToAbsent || mood != null) {
+      map['mood'] = Variable<int>(mood);
+    }
+    if (!nullToAbsent || energy != null) {
+      map['energy'] = Variable<int>(energy);
+    }
+    map['tags_json'] = Variable<String>(tagsJson);
+    if (!nullToAbsent || templateId != null) {
+      map['template_id'] = Variable<String>(templateId);
+    }
+    map['is_daily_reflection'] = Variable<bool>(isDailyReflection);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  JournalEntriesCompanion toCompanion(bool nullToAbsent) {
+    return JournalEntriesCompanion(
+      id: Value(id),
+      dateKey: Value(dateKey),
+      title: Value(title),
+      contentMarkdown: Value(contentMarkdown),
+      highlightsJson: Value(highlightsJson),
+      learningsJson: Value(learningsJson),
+      wakeUpTimeMinutes: wakeUpTimeMinutes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(wakeUpTimeMinutes),
+      sleepTimeMinutes: sleepTimeMinutes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sleepTimeMinutes),
+      mood: mood == null && nullToAbsent ? const Value.absent() : Value(mood),
+      energy: energy == null && nullToAbsent
+          ? const Value.absent()
+          : Value(energy),
+      tagsJson: Value(tagsJson),
+      templateId: templateId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(templateId),
+      isDailyReflection: Value(isDailyReflection),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory JournalEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return JournalEntry(
+      id: serializer.fromJson<String>(json['id']),
+      dateKey: serializer.fromJson<String>(json['dateKey']),
+      title: serializer.fromJson<String>(json['title']),
+      contentMarkdown: serializer.fromJson<String>(json['contentMarkdown']),
+      highlightsJson: serializer.fromJson<String>(json['highlightsJson']),
+      learningsJson: serializer.fromJson<String>(json['learningsJson']),
+      wakeUpTimeMinutes: serializer.fromJson<int?>(json['wakeUpTimeMinutes']),
+      sleepTimeMinutes: serializer.fromJson<int?>(json['sleepTimeMinutes']),
+      mood: serializer.fromJson<int?>(json['mood']),
+      energy: serializer.fromJson<int?>(json['energy']),
+      tagsJson: serializer.fromJson<String>(json['tagsJson']),
+      templateId: serializer.fromJson<String?>(json['templateId']),
+      isDailyReflection: serializer.fromJson<bool>(json['isDailyReflection']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'dateKey': serializer.toJson<String>(dateKey),
+      'title': serializer.toJson<String>(title),
+      'contentMarkdown': serializer.toJson<String>(contentMarkdown),
+      'highlightsJson': serializer.toJson<String>(highlightsJson),
+      'learningsJson': serializer.toJson<String>(learningsJson),
+      'wakeUpTimeMinutes': serializer.toJson<int?>(wakeUpTimeMinutes),
+      'sleepTimeMinutes': serializer.toJson<int?>(sleepTimeMinutes),
+      'mood': serializer.toJson<int?>(mood),
+      'energy': serializer.toJson<int?>(energy),
+      'tagsJson': serializer.toJson<String>(tagsJson),
+      'templateId': serializer.toJson<String?>(templateId),
+      'isDailyReflection': serializer.toJson<bool>(isDailyReflection),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  JournalEntry copyWith({
+    String? id,
+    String? dateKey,
+    String? title,
+    String? contentMarkdown,
+    String? highlightsJson,
+    String? learningsJson,
+    Value<int?> wakeUpTimeMinutes = const Value.absent(),
+    Value<int?> sleepTimeMinutes = const Value.absent(),
+    Value<int?> mood = const Value.absent(),
+    Value<int?> energy = const Value.absent(),
+    String? tagsJson,
+    Value<String?> templateId = const Value.absent(),
+    bool? isDailyReflection,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => JournalEntry(
+    id: id ?? this.id,
+    dateKey: dateKey ?? this.dateKey,
+    title: title ?? this.title,
+    contentMarkdown: contentMarkdown ?? this.contentMarkdown,
+    highlightsJson: highlightsJson ?? this.highlightsJson,
+    learningsJson: learningsJson ?? this.learningsJson,
+    wakeUpTimeMinutes: wakeUpTimeMinutes.present
+        ? wakeUpTimeMinutes.value
+        : this.wakeUpTimeMinutes,
+    sleepTimeMinutes: sleepTimeMinutes.present
+        ? sleepTimeMinutes.value
+        : this.sleepTimeMinutes,
+    mood: mood.present ? mood.value : this.mood,
+    energy: energy.present ? energy.value : this.energy,
+    tagsJson: tagsJson ?? this.tagsJson,
+    templateId: templateId.present ? templateId.value : this.templateId,
+    isDailyReflection: isDailyReflection ?? this.isDailyReflection,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  JournalEntry copyWithCompanion(JournalEntriesCompanion data) {
+    return JournalEntry(
+      id: data.id.present ? data.id.value : this.id,
+      dateKey: data.dateKey.present ? data.dateKey.value : this.dateKey,
+      title: data.title.present ? data.title.value : this.title,
+      contentMarkdown: data.contentMarkdown.present
+          ? data.contentMarkdown.value
+          : this.contentMarkdown,
+      highlightsJson: data.highlightsJson.present
+          ? data.highlightsJson.value
+          : this.highlightsJson,
+      learningsJson: data.learningsJson.present
+          ? data.learningsJson.value
+          : this.learningsJson,
+      wakeUpTimeMinutes: data.wakeUpTimeMinutes.present
+          ? data.wakeUpTimeMinutes.value
+          : this.wakeUpTimeMinutes,
+      sleepTimeMinutes: data.sleepTimeMinutes.present
+          ? data.sleepTimeMinutes.value
+          : this.sleepTimeMinutes,
+      mood: data.mood.present ? data.mood.value : this.mood,
+      energy: data.energy.present ? data.energy.value : this.energy,
+      tagsJson: data.tagsJson.present ? data.tagsJson.value : this.tagsJson,
+      templateId: data.templateId.present
+          ? data.templateId.value
+          : this.templateId,
+      isDailyReflection: data.isDailyReflection.present
+          ? data.isDailyReflection.value
+          : this.isDailyReflection,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('JournalEntry(')
+          ..write('id: $id, ')
+          ..write('dateKey: $dateKey, ')
+          ..write('title: $title, ')
+          ..write('contentMarkdown: $contentMarkdown, ')
+          ..write('highlightsJson: $highlightsJson, ')
+          ..write('learningsJson: $learningsJson, ')
+          ..write('wakeUpTimeMinutes: $wakeUpTimeMinutes, ')
+          ..write('sleepTimeMinutes: $sleepTimeMinutes, ')
+          ..write('mood: $mood, ')
+          ..write('energy: $energy, ')
+          ..write('tagsJson: $tagsJson, ')
+          ..write('templateId: $templateId, ')
+          ..write('isDailyReflection: $isDailyReflection, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    dateKey,
+    title,
+    contentMarkdown,
+    highlightsJson,
+    learningsJson,
+    wakeUpTimeMinutes,
+    sleepTimeMinutes,
+    mood,
+    energy,
+    tagsJson,
+    templateId,
+    isDailyReflection,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is JournalEntry &&
+          other.id == this.id &&
+          other.dateKey == this.dateKey &&
+          other.title == this.title &&
+          other.contentMarkdown == this.contentMarkdown &&
+          other.highlightsJson == this.highlightsJson &&
+          other.learningsJson == this.learningsJson &&
+          other.wakeUpTimeMinutes == this.wakeUpTimeMinutes &&
+          other.sleepTimeMinutes == this.sleepTimeMinutes &&
+          other.mood == this.mood &&
+          other.energy == this.energy &&
+          other.tagsJson == this.tagsJson &&
+          other.templateId == this.templateId &&
+          other.isDailyReflection == this.isDailyReflection &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class JournalEntriesCompanion extends UpdateCompanion<JournalEntry> {
+  final Value<String> id;
+  final Value<String> dateKey;
+  final Value<String> title;
+  final Value<String> contentMarkdown;
+  final Value<String> highlightsJson;
+  final Value<String> learningsJson;
+  final Value<int?> wakeUpTimeMinutes;
+  final Value<int?> sleepTimeMinutes;
+  final Value<int?> mood;
+  final Value<int?> energy;
+  final Value<String> tagsJson;
+  final Value<String?> templateId;
+  final Value<bool> isDailyReflection;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const JournalEntriesCompanion({
+    this.id = const Value.absent(),
+    this.dateKey = const Value.absent(),
+    this.title = const Value.absent(),
+    this.contentMarkdown = const Value.absent(),
+    this.highlightsJson = const Value.absent(),
+    this.learningsJson = const Value.absent(),
+    this.wakeUpTimeMinutes = const Value.absent(),
+    this.sleepTimeMinutes = const Value.absent(),
+    this.mood = const Value.absent(),
+    this.energy = const Value.absent(),
+    this.tagsJson = const Value.absent(),
+    this.templateId = const Value.absent(),
+    this.isDailyReflection = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  JournalEntriesCompanion.insert({
+    required String id,
+    required String dateKey,
+    this.title = const Value.absent(),
+    this.contentMarkdown = const Value.absent(),
+    this.highlightsJson = const Value.absent(),
+    this.learningsJson = const Value.absent(),
+    this.wakeUpTimeMinutes = const Value.absent(),
+    this.sleepTimeMinutes = const Value.absent(),
+    this.mood = const Value.absent(),
+    this.energy = const Value.absent(),
+    this.tagsJson = const Value.absent(),
+    this.templateId = const Value.absent(),
+    this.isDailyReflection = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       dateKey = Value(dateKey),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<JournalEntry> custom({
+    Expression<String>? id,
+    Expression<String>? dateKey,
+    Expression<String>? title,
+    Expression<String>? contentMarkdown,
+    Expression<String>? highlightsJson,
+    Expression<String>? learningsJson,
+    Expression<int>? wakeUpTimeMinutes,
+    Expression<int>? sleepTimeMinutes,
+    Expression<int>? mood,
+    Expression<int>? energy,
+    Expression<String>? tagsJson,
+    Expression<String>? templateId,
+    Expression<bool>? isDailyReflection,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (dateKey != null) 'date_key': dateKey,
+      if (title != null) 'title': title,
+      if (contentMarkdown != null) 'content_markdown': contentMarkdown,
+      if (highlightsJson != null) 'highlights_json': highlightsJson,
+      if (learningsJson != null) 'learnings_json': learningsJson,
+      if (wakeUpTimeMinutes != null) 'wake_up_time_minutes': wakeUpTimeMinutes,
+      if (sleepTimeMinutes != null) 'sleep_time_minutes': sleepTimeMinutes,
+      if (mood != null) 'mood': mood,
+      if (energy != null) 'energy': energy,
+      if (tagsJson != null) 'tags_json': tagsJson,
+      if (templateId != null) 'template_id': templateId,
+      if (isDailyReflection != null) 'is_daily_reflection': isDailyReflection,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  JournalEntriesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? dateKey,
+    Value<String>? title,
+    Value<String>? contentMarkdown,
+    Value<String>? highlightsJson,
+    Value<String>? learningsJson,
+    Value<int?>? wakeUpTimeMinutes,
+    Value<int?>? sleepTimeMinutes,
+    Value<int?>? mood,
+    Value<int?>? energy,
+    Value<String>? tagsJson,
+    Value<String?>? templateId,
+    Value<bool>? isDailyReflection,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return JournalEntriesCompanion(
+      id: id ?? this.id,
+      dateKey: dateKey ?? this.dateKey,
+      title: title ?? this.title,
+      contentMarkdown: contentMarkdown ?? this.contentMarkdown,
+      highlightsJson: highlightsJson ?? this.highlightsJson,
+      learningsJson: learningsJson ?? this.learningsJson,
+      wakeUpTimeMinutes: wakeUpTimeMinutes ?? this.wakeUpTimeMinutes,
+      sleepTimeMinutes: sleepTimeMinutes ?? this.sleepTimeMinutes,
+      mood: mood ?? this.mood,
+      energy: energy ?? this.energy,
+      tagsJson: tagsJson ?? this.tagsJson,
+      templateId: templateId ?? this.templateId,
+      isDailyReflection: isDailyReflection ?? this.isDailyReflection,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (dateKey.present) {
+      map['date_key'] = Variable<String>(dateKey.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (contentMarkdown.present) {
+      map['content_markdown'] = Variable<String>(contentMarkdown.value);
+    }
+    if (highlightsJson.present) {
+      map['highlights_json'] = Variable<String>(highlightsJson.value);
+    }
+    if (learningsJson.present) {
+      map['learnings_json'] = Variable<String>(learningsJson.value);
+    }
+    if (wakeUpTimeMinutes.present) {
+      map['wake_up_time_minutes'] = Variable<int>(wakeUpTimeMinutes.value);
+    }
+    if (sleepTimeMinutes.present) {
+      map['sleep_time_minutes'] = Variable<int>(sleepTimeMinutes.value);
+    }
+    if (mood.present) {
+      map['mood'] = Variable<int>(mood.value);
+    }
+    if (energy.present) {
+      map['energy'] = Variable<int>(energy.value);
+    }
+    if (tagsJson.present) {
+      map['tags_json'] = Variable<String>(tagsJson.value);
+    }
+    if (templateId.present) {
+      map['template_id'] = Variable<String>(templateId.value);
+    }
+    if (isDailyReflection.present) {
+      map['is_daily_reflection'] = Variable<bool>(isDailyReflection.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('JournalEntriesCompanion(')
+          ..write('id: $id, ')
+          ..write('dateKey: $dateKey, ')
+          ..write('title: $title, ')
+          ..write('contentMarkdown: $contentMarkdown, ')
+          ..write('highlightsJson: $highlightsJson, ')
+          ..write('learningsJson: $learningsJson, ')
+          ..write('wakeUpTimeMinutes: $wakeUpTimeMinutes, ')
+          ..write('sleepTimeMinutes: $sleepTimeMinutes, ')
+          ..write('mood: $mood, ')
+          ..write('energy: $energy, ')
+          ..write('tagsJson: $tagsJson, ')
+          ..write('templateId: $templateId, ')
+          ..write('isDailyReflection: $isDailyReflection, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $JournalAttachmentsTable extends JournalAttachments
+    with TableInfo<$JournalAttachmentsTable, JournalAttachment> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $JournalAttachmentsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _entryIdMeta = const VerificationMeta(
+    'entryId',
+  );
+  @override
+  late final GeneratedColumn<String> entryId = GeneratedColumn<String>(
+    'entry_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES journal_entries (id) ON DELETE CASCADE',
+    ),
+  );
+  static const VerificationMeta _filePathMeta = const VerificationMeta(
+    'filePath',
+  );
+  @override
+  late final GeneratedColumn<String> filePath = GeneratedColumn<String>(
+    'file_path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _fileNameMeta = const VerificationMeta(
+    'fileName',
+  );
+  @override
+  late final GeneratedColumn<String> fileName = GeneratedColumn<String>(
+    'file_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _mimeTypeMeta = const VerificationMeta(
+    'mimeType',
+  );
+  @override
+  late final GeneratedColumn<String> mimeType = GeneratedColumn<String>(
+    'mime_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('application/octet-stream'),
+  );
+  static const VerificationMeta _fileSizeBytesMeta = const VerificationMeta(
+    'fileSizeBytes',
+  );
+  @override
+  late final GeneratedColumn<int> fileSizeBytes = GeneratedColumn<int>(
+    'file_size_bytes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    entryId,
+    filePath,
+    fileName,
+    mimeType,
+    fileSizeBytes,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'journal_attachments';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<JournalAttachment> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('entry_id')) {
+      context.handle(
+        _entryIdMeta,
+        entryId.isAcceptableOrUnknown(data['entry_id']!, _entryIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_entryIdMeta);
+    }
+    if (data.containsKey('file_path')) {
+      context.handle(
+        _filePathMeta,
+        filePath.isAcceptableOrUnknown(data['file_path']!, _filePathMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_filePathMeta);
+    }
+    if (data.containsKey('file_name')) {
+      context.handle(
+        _fileNameMeta,
+        fileName.isAcceptableOrUnknown(data['file_name']!, _fileNameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_fileNameMeta);
+    }
+    if (data.containsKey('mime_type')) {
+      context.handle(
+        _mimeTypeMeta,
+        mimeType.isAcceptableOrUnknown(data['mime_type']!, _mimeTypeMeta),
+      );
+    }
+    if (data.containsKey('file_size_bytes')) {
+      context.handle(
+        _fileSizeBytesMeta,
+        fileSizeBytes.isAcceptableOrUnknown(
+          data['file_size_bytes']!,
+          _fileSizeBytesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  JournalAttachment map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return JournalAttachment(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      entryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}entry_id'],
+      )!,
+      filePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_path'],
+      )!,
+      fileName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}file_name'],
+      )!,
+      mimeType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mime_type'],
+      )!,
+      fileSizeBytes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}file_size_bytes'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $JournalAttachmentsTable createAlias(String alias) {
+    return $JournalAttachmentsTable(attachedDatabase, alias);
+  }
+}
+
+class JournalAttachment extends DataClass
+    implements Insertable<JournalAttachment> {
+  final String id;
+  final String entryId;
+  final String filePath;
+  final String fileName;
+  final String mimeType;
+  final int fileSizeBytes;
+  final DateTime createdAt;
+  const JournalAttachment({
+    required this.id,
+    required this.entryId,
+    required this.filePath,
+    required this.fileName,
+    required this.mimeType,
+    required this.fileSizeBytes,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['entry_id'] = Variable<String>(entryId);
+    map['file_path'] = Variable<String>(filePath);
+    map['file_name'] = Variable<String>(fileName);
+    map['mime_type'] = Variable<String>(mimeType);
+    map['file_size_bytes'] = Variable<int>(fileSizeBytes);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  JournalAttachmentsCompanion toCompanion(bool nullToAbsent) {
+    return JournalAttachmentsCompanion(
+      id: Value(id),
+      entryId: Value(entryId),
+      filePath: Value(filePath),
+      fileName: Value(fileName),
+      mimeType: Value(mimeType),
+      fileSizeBytes: Value(fileSizeBytes),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory JournalAttachment.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return JournalAttachment(
+      id: serializer.fromJson<String>(json['id']),
+      entryId: serializer.fromJson<String>(json['entryId']),
+      filePath: serializer.fromJson<String>(json['filePath']),
+      fileName: serializer.fromJson<String>(json['fileName']),
+      mimeType: serializer.fromJson<String>(json['mimeType']),
+      fileSizeBytes: serializer.fromJson<int>(json['fileSizeBytes']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'entryId': serializer.toJson<String>(entryId),
+      'filePath': serializer.toJson<String>(filePath),
+      'fileName': serializer.toJson<String>(fileName),
+      'mimeType': serializer.toJson<String>(mimeType),
+      'fileSizeBytes': serializer.toJson<int>(fileSizeBytes),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  JournalAttachment copyWith({
+    String? id,
+    String? entryId,
+    String? filePath,
+    String? fileName,
+    String? mimeType,
+    int? fileSizeBytes,
+    DateTime? createdAt,
+  }) => JournalAttachment(
+    id: id ?? this.id,
+    entryId: entryId ?? this.entryId,
+    filePath: filePath ?? this.filePath,
+    fileName: fileName ?? this.fileName,
+    mimeType: mimeType ?? this.mimeType,
+    fileSizeBytes: fileSizeBytes ?? this.fileSizeBytes,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  JournalAttachment copyWithCompanion(JournalAttachmentsCompanion data) {
+    return JournalAttachment(
+      id: data.id.present ? data.id.value : this.id,
+      entryId: data.entryId.present ? data.entryId.value : this.entryId,
+      filePath: data.filePath.present ? data.filePath.value : this.filePath,
+      fileName: data.fileName.present ? data.fileName.value : this.fileName,
+      mimeType: data.mimeType.present ? data.mimeType.value : this.mimeType,
+      fileSizeBytes: data.fileSizeBytes.present
+          ? data.fileSizeBytes.value
+          : this.fileSizeBytes,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('JournalAttachment(')
+          ..write('id: $id, ')
+          ..write('entryId: $entryId, ')
+          ..write('filePath: $filePath, ')
+          ..write('fileName: $fileName, ')
+          ..write('mimeType: $mimeType, ')
+          ..write('fileSizeBytes: $fileSizeBytes, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    entryId,
+    filePath,
+    fileName,
+    mimeType,
+    fileSizeBytes,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is JournalAttachment &&
+          other.id == this.id &&
+          other.entryId == this.entryId &&
+          other.filePath == this.filePath &&
+          other.fileName == this.fileName &&
+          other.mimeType == this.mimeType &&
+          other.fileSizeBytes == this.fileSizeBytes &&
+          other.createdAt == this.createdAt);
+}
+
+class JournalAttachmentsCompanion extends UpdateCompanion<JournalAttachment> {
+  final Value<String> id;
+  final Value<String> entryId;
+  final Value<String> filePath;
+  final Value<String> fileName;
+  final Value<String> mimeType;
+  final Value<int> fileSizeBytes;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const JournalAttachmentsCompanion({
+    this.id = const Value.absent(),
+    this.entryId = const Value.absent(),
+    this.filePath = const Value.absent(),
+    this.fileName = const Value.absent(),
+    this.mimeType = const Value.absent(),
+    this.fileSizeBytes = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  JournalAttachmentsCompanion.insert({
+    required String id,
+    required String entryId,
+    required String filePath,
+    required String fileName,
+    this.mimeType = const Value.absent(),
+    this.fileSizeBytes = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       entryId = Value(entryId),
+       filePath = Value(filePath),
+       fileName = Value(fileName),
+       createdAt = Value(createdAt);
+  static Insertable<JournalAttachment> custom({
+    Expression<String>? id,
+    Expression<String>? entryId,
+    Expression<String>? filePath,
+    Expression<String>? fileName,
+    Expression<String>? mimeType,
+    Expression<int>? fileSizeBytes,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (entryId != null) 'entry_id': entryId,
+      if (filePath != null) 'file_path': filePath,
+      if (fileName != null) 'file_name': fileName,
+      if (mimeType != null) 'mime_type': mimeType,
+      if (fileSizeBytes != null) 'file_size_bytes': fileSizeBytes,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  JournalAttachmentsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? entryId,
+    Value<String>? filePath,
+    Value<String>? fileName,
+    Value<String>? mimeType,
+    Value<int>? fileSizeBytes,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return JournalAttachmentsCompanion(
+      id: id ?? this.id,
+      entryId: entryId ?? this.entryId,
+      filePath: filePath ?? this.filePath,
+      fileName: fileName ?? this.fileName,
+      mimeType: mimeType ?? this.mimeType,
+      fileSizeBytes: fileSizeBytes ?? this.fileSizeBytes,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (entryId.present) {
+      map['entry_id'] = Variable<String>(entryId.value);
+    }
+    if (filePath.present) {
+      map['file_path'] = Variable<String>(filePath.value);
+    }
+    if (fileName.present) {
+      map['file_name'] = Variable<String>(fileName.value);
+    }
+    if (mimeType.present) {
+      map['mime_type'] = Variable<String>(mimeType.value);
+    }
+    if (fileSizeBytes.present) {
+      map['file_size_bytes'] = Variable<int>(fileSizeBytes.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('JournalAttachmentsCompanion(')
+          ..write('id: $id, ')
+          ..write('entryId: $entryId, ')
+          ..write('filePath: $filePath, ')
+          ..write('fileName: $fileName, ')
+          ..write('mimeType: $mimeType, ')
+          ..write('fileSizeBytes: $fileSizeBytes, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $JournalTemplatesTable extends JournalTemplates
+    with TableInfo<$JournalTemplatesTable, JournalTemplate> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $JournalTemplatesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 100,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _titleTemplateMeta = const VerificationMeta(
+    'titleTemplate',
+  );
+  @override
+  late final GeneratedColumn<String> titleTemplate = GeneratedColumn<String>(
+    'title_template',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _bodyTemplateMeta = const VerificationMeta(
+    'bodyTemplate',
+  );
+  @override
+  late final GeneratedColumn<String> bodyTemplate = GeneratedColumn<String>(
+    'body_template',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _defaultMoodMeta = const VerificationMeta(
+    'defaultMood',
+  );
+  @override
+  late final GeneratedColumn<int> defaultMood = GeneratedColumn<int>(
+    'default_mood',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _defaultTagsJsonMeta = const VerificationMeta(
+    'defaultTagsJson',
+  );
+  @override
+  late final GeneratedColumn<String> defaultTagsJson = GeneratedColumn<String>(
+    'default_tags_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _isBuiltInMeta = const VerificationMeta(
+    'isBuiltIn',
+  );
+  @override
+  late final GeneratedColumn<bool> isBuiltIn = GeneratedColumn<bool>(
+    'is_built_in',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_built_in" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    description,
+    titleTemplate,
+    bodyTemplate,
+    defaultMood,
+    defaultTagsJson,
+    isBuiltIn,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'journal_templates';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<JournalTemplate> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('title_template')) {
+      context.handle(
+        _titleTemplateMeta,
+        titleTemplate.isAcceptableOrUnknown(
+          data['title_template']!,
+          _titleTemplateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('body_template')) {
+      context.handle(
+        _bodyTemplateMeta,
+        bodyTemplate.isAcceptableOrUnknown(
+          data['body_template']!,
+          _bodyTemplateMeta,
+        ),
+      );
+    }
+    if (data.containsKey('default_mood')) {
+      context.handle(
+        _defaultMoodMeta,
+        defaultMood.isAcceptableOrUnknown(
+          data['default_mood']!,
+          _defaultMoodMeta,
+        ),
+      );
+    }
+    if (data.containsKey('default_tags_json')) {
+      context.handle(
+        _defaultTagsJsonMeta,
+        defaultTagsJson.isAcceptableOrUnknown(
+          data['default_tags_json']!,
+          _defaultTagsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_built_in')) {
+      context.handle(
+        _isBuiltInMeta,
+        isBuiltIn.isAcceptableOrUnknown(data['is_built_in']!, _isBuiltInMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  JournalTemplate map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return JournalTemplate(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      )!,
+      titleTemplate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title_template'],
+      )!,
+      bodyTemplate: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}body_template'],
+      )!,
+      defaultMood: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}default_mood'],
+      ),
+      defaultTagsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}default_tags_json'],
+      )!,
+      isBuiltIn: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_built_in'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $JournalTemplatesTable createAlias(String alias) {
+    return $JournalTemplatesTable(attachedDatabase, alias);
+  }
+}
+
+class JournalTemplate extends DataClass implements Insertable<JournalTemplate> {
+  final String id;
+  final String name;
+  final String description;
+  final String titleTemplate;
+  final String bodyTemplate;
+  final int? defaultMood;
+  final String defaultTagsJson;
+  final bool isBuiltIn;
+  final DateTime createdAt;
+  const JournalTemplate({
+    required this.id,
+    required this.name,
+    required this.description,
+    required this.titleTemplate,
+    required this.bodyTemplate,
+    this.defaultMood,
+    required this.defaultTagsJson,
+    required this.isBuiltIn,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['description'] = Variable<String>(description);
+    map['title_template'] = Variable<String>(titleTemplate);
+    map['body_template'] = Variable<String>(bodyTemplate);
+    if (!nullToAbsent || defaultMood != null) {
+      map['default_mood'] = Variable<int>(defaultMood);
+    }
+    map['default_tags_json'] = Variable<String>(defaultTagsJson);
+    map['is_built_in'] = Variable<bool>(isBuiltIn);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  JournalTemplatesCompanion toCompanion(bool nullToAbsent) {
+    return JournalTemplatesCompanion(
+      id: Value(id),
+      name: Value(name),
+      description: Value(description),
+      titleTemplate: Value(titleTemplate),
+      bodyTemplate: Value(bodyTemplate),
+      defaultMood: defaultMood == null && nullToAbsent
+          ? const Value.absent()
+          : Value(defaultMood),
+      defaultTagsJson: Value(defaultTagsJson),
+      isBuiltIn: Value(isBuiltIn),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory JournalTemplate.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return JournalTemplate(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      description: serializer.fromJson<String>(json['description']),
+      titleTemplate: serializer.fromJson<String>(json['titleTemplate']),
+      bodyTemplate: serializer.fromJson<String>(json['bodyTemplate']),
+      defaultMood: serializer.fromJson<int?>(json['defaultMood']),
+      defaultTagsJson: serializer.fromJson<String>(json['defaultTagsJson']),
+      isBuiltIn: serializer.fromJson<bool>(json['isBuiltIn']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'description': serializer.toJson<String>(description),
+      'titleTemplate': serializer.toJson<String>(titleTemplate),
+      'bodyTemplate': serializer.toJson<String>(bodyTemplate),
+      'defaultMood': serializer.toJson<int?>(defaultMood),
+      'defaultTagsJson': serializer.toJson<String>(defaultTagsJson),
+      'isBuiltIn': serializer.toJson<bool>(isBuiltIn),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  JournalTemplate copyWith({
+    String? id,
+    String? name,
+    String? description,
+    String? titleTemplate,
+    String? bodyTemplate,
+    Value<int?> defaultMood = const Value.absent(),
+    String? defaultTagsJson,
+    bool? isBuiltIn,
+    DateTime? createdAt,
+  }) => JournalTemplate(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    description: description ?? this.description,
+    titleTemplate: titleTemplate ?? this.titleTemplate,
+    bodyTemplate: bodyTemplate ?? this.bodyTemplate,
+    defaultMood: defaultMood.present ? defaultMood.value : this.defaultMood,
+    defaultTagsJson: defaultTagsJson ?? this.defaultTagsJson,
+    isBuiltIn: isBuiltIn ?? this.isBuiltIn,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  JournalTemplate copyWithCompanion(JournalTemplatesCompanion data) {
+    return JournalTemplate(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      titleTemplate: data.titleTemplate.present
+          ? data.titleTemplate.value
+          : this.titleTemplate,
+      bodyTemplate: data.bodyTemplate.present
+          ? data.bodyTemplate.value
+          : this.bodyTemplate,
+      defaultMood: data.defaultMood.present
+          ? data.defaultMood.value
+          : this.defaultMood,
+      defaultTagsJson: data.defaultTagsJson.present
+          ? data.defaultTagsJson.value
+          : this.defaultTagsJson,
+      isBuiltIn: data.isBuiltIn.present ? data.isBuiltIn.value : this.isBuiltIn,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('JournalTemplate(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('description: $description, ')
+          ..write('titleTemplate: $titleTemplate, ')
+          ..write('bodyTemplate: $bodyTemplate, ')
+          ..write('defaultMood: $defaultMood, ')
+          ..write('defaultTagsJson: $defaultTagsJson, ')
+          ..write('isBuiltIn: $isBuiltIn, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    description,
+    titleTemplate,
+    bodyTemplate,
+    defaultMood,
+    defaultTagsJson,
+    isBuiltIn,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is JournalTemplate &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.description == this.description &&
+          other.titleTemplate == this.titleTemplate &&
+          other.bodyTemplate == this.bodyTemplate &&
+          other.defaultMood == this.defaultMood &&
+          other.defaultTagsJson == this.defaultTagsJson &&
+          other.isBuiltIn == this.isBuiltIn &&
+          other.createdAt == this.createdAt);
+}
+
+class JournalTemplatesCompanion extends UpdateCompanion<JournalTemplate> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String> description;
+  final Value<String> titleTemplate;
+  final Value<String> bodyTemplate;
+  final Value<int?> defaultMood;
+  final Value<String> defaultTagsJson;
+  final Value<bool> isBuiltIn;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const JournalTemplatesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.description = const Value.absent(),
+    this.titleTemplate = const Value.absent(),
+    this.bodyTemplate = const Value.absent(),
+    this.defaultMood = const Value.absent(),
+    this.defaultTagsJson = const Value.absent(),
+    this.isBuiltIn = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  JournalTemplatesCompanion.insert({
+    required String id,
+    required String name,
+    this.description = const Value.absent(),
+    this.titleTemplate = const Value.absent(),
+    this.bodyTemplate = const Value.absent(),
+    this.defaultMood = const Value.absent(),
+    this.defaultTagsJson = const Value.absent(),
+    this.isBuiltIn = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       createdAt = Value(createdAt);
+  static Insertable<JournalTemplate> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? description,
+    Expression<String>? titleTemplate,
+    Expression<String>? bodyTemplate,
+    Expression<int>? defaultMood,
+    Expression<String>? defaultTagsJson,
+    Expression<bool>? isBuiltIn,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (description != null) 'description': description,
+      if (titleTemplate != null) 'title_template': titleTemplate,
+      if (bodyTemplate != null) 'body_template': bodyTemplate,
+      if (defaultMood != null) 'default_mood': defaultMood,
+      if (defaultTagsJson != null) 'default_tags_json': defaultTagsJson,
+      if (isBuiltIn != null) 'is_built_in': isBuiltIn,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  JournalTemplatesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String>? description,
+    Value<String>? titleTemplate,
+    Value<String>? bodyTemplate,
+    Value<int?>? defaultMood,
+    Value<String>? defaultTagsJson,
+    Value<bool>? isBuiltIn,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return JournalTemplatesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      description: description ?? this.description,
+      titleTemplate: titleTemplate ?? this.titleTemplate,
+      bodyTemplate: bodyTemplate ?? this.bodyTemplate,
+      defaultMood: defaultMood ?? this.defaultMood,
+      defaultTagsJson: defaultTagsJson ?? this.defaultTagsJson,
+      isBuiltIn: isBuiltIn ?? this.isBuiltIn,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (titleTemplate.present) {
+      map['title_template'] = Variable<String>(titleTemplate.value);
+    }
+    if (bodyTemplate.present) {
+      map['body_template'] = Variable<String>(bodyTemplate.value);
+    }
+    if (defaultMood.present) {
+      map['default_mood'] = Variable<int>(defaultMood.value);
+    }
+    if (defaultTagsJson.present) {
+      map['default_tags_json'] = Variable<String>(defaultTagsJson.value);
+    }
+    if (isBuiltIn.present) {
+      map['is_built_in'] = Variable<bool>(isBuiltIn.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('JournalTemplatesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('description: $description, ')
+          ..write('titleTemplate: $titleTemplate, ')
+          ..write('bodyTemplate: $bodyTemplate, ')
+          ..write('defaultMood: $defaultMood, ')
+          ..write('defaultTagsJson: $defaultTagsJson, ')
+          ..write('isBuiltIn: $isBuiltIn, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $FocusSessionsTable extends FocusSessions
+    with TableInfo<$FocusSessionsTable, FocusSession> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $FocusSessionsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sessionTypeMeta = const VerificationMeta(
+    'sessionType',
+  );
+  @override
+  late final GeneratedColumn<String> sessionType = GeneratedColumn<String>(
+    'session_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _labelMeta = const VerificationMeta('label');
+  @override
+  late final GeneratedColumn<String> label = GeneratedColumn<String>(
+    'label',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('Focus Session'),
+  );
+  static const VerificationMeta _taskIdMeta = const VerificationMeta('taskId');
+  @override
+  late final GeneratedColumn<String> taskId = GeneratedColumn<String>(
+    'task_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES tasks (id) ON DELETE SET NULL',
+    ),
+  );
+  static const VerificationMeta _plannedDurationSecondsMeta =
+      const VerificationMeta('plannedDurationSeconds');
+  @override
+  late final GeneratedColumn<int> plannedDurationSeconds = GeneratedColumn<int>(
+    'planned_duration_seconds',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1500),
+  );
+  static const VerificationMeta _actualDurationSecondsMeta =
+      const VerificationMeta('actualDurationSeconds');
+  @override
+  late final GeneratedColumn<int> actualDurationSeconds = GeneratedColumn<int>(
+    'actual_duration_seconds',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _startedAtMeta = const VerificationMeta(
+    'startedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> startedAt = GeneratedColumn<DateTime>(
+    'started_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endedAtMeta = const VerificationMeta(
+    'endedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> endedAt = GeneratedColumn<DateTime>(
+    'ended_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _dateKeyMeta = const VerificationMeta(
+    'dateKey',
+  );
+  @override
+  late final GeneratedColumn<String> dateKey = GeneratedColumn<String>(
+    'date_key',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 10,
+      maxTextLength: 10,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('completed'),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    sessionType,
+    label,
+    taskId,
+    plannedDurationSeconds,
+    actualDurationSeconds,
+    startedAt,
+    endedAt,
+    dateKey,
+    status,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'focus_sessions';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<FocusSession> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('session_type')) {
+      context.handle(
+        _sessionTypeMeta,
+        sessionType.isAcceptableOrUnknown(
+          data['session_type']!,
+          _sessionTypeMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_sessionTypeMeta);
+    }
+    if (data.containsKey('label')) {
+      context.handle(
+        _labelMeta,
+        label.isAcceptableOrUnknown(data['label']!, _labelMeta),
+      );
+    }
+    if (data.containsKey('task_id')) {
+      context.handle(
+        _taskIdMeta,
+        taskId.isAcceptableOrUnknown(data['task_id']!, _taskIdMeta),
+      );
+    }
+    if (data.containsKey('planned_duration_seconds')) {
+      context.handle(
+        _plannedDurationSecondsMeta,
+        plannedDurationSeconds.isAcceptableOrUnknown(
+          data['planned_duration_seconds']!,
+          _plannedDurationSecondsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('actual_duration_seconds')) {
+      context.handle(
+        _actualDurationSecondsMeta,
+        actualDurationSeconds.isAcceptableOrUnknown(
+          data['actual_duration_seconds']!,
+          _actualDurationSecondsMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_actualDurationSecondsMeta);
+    }
+    if (data.containsKey('started_at')) {
+      context.handle(
+        _startedAtMeta,
+        startedAt.isAcceptableOrUnknown(data['started_at']!, _startedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startedAtMeta);
+    }
+    if (data.containsKey('ended_at')) {
+      context.handle(
+        _endedAtMeta,
+        endedAt.isAcceptableOrUnknown(data['ended_at']!, _endedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_endedAtMeta);
+    }
+    if (data.containsKey('date_key')) {
+      context.handle(
+        _dateKeyMeta,
+        dateKey.isAcceptableOrUnknown(data['date_key']!, _dateKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateKeyMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  FocusSession map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return FocusSession(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      sessionType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}session_type'],
+      )!,
+      label: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}label'],
+      )!,
+      taskId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}task_id'],
+      ),
+      plannedDurationSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}planned_duration_seconds'],
+      )!,
+      actualDurationSeconds: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}actual_duration_seconds'],
+      )!,
+      startedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}started_at'],
+      )!,
+      endedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}ended_at'],
+      )!,
+      dateKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date_key'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $FocusSessionsTable createAlias(String alias) {
+    return $FocusSessionsTable(attachedDatabase, alias);
+  }
+}
+
+class FocusSession extends DataClass implements Insertable<FocusSession> {
+  final String id;
+  final String sessionType;
+  final String label;
+  final String? taskId;
+  final int plannedDurationSeconds;
+  final int actualDurationSeconds;
+  final DateTime startedAt;
+  final DateTime endedAt;
+  final String dateKey;
+  final String status;
+  final DateTime createdAt;
+  const FocusSession({
+    required this.id,
+    required this.sessionType,
+    required this.label,
+    this.taskId,
+    required this.plannedDurationSeconds,
+    required this.actualDurationSeconds,
+    required this.startedAt,
+    required this.endedAt,
+    required this.dateKey,
+    required this.status,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['session_type'] = Variable<String>(sessionType);
+    map['label'] = Variable<String>(label);
+    if (!nullToAbsent || taskId != null) {
+      map['task_id'] = Variable<String>(taskId);
+    }
+    map['planned_duration_seconds'] = Variable<int>(plannedDurationSeconds);
+    map['actual_duration_seconds'] = Variable<int>(actualDurationSeconds);
+    map['started_at'] = Variable<DateTime>(startedAt);
+    map['ended_at'] = Variable<DateTime>(endedAt);
+    map['date_key'] = Variable<String>(dateKey);
+    map['status'] = Variable<String>(status);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  FocusSessionsCompanion toCompanion(bool nullToAbsent) {
+    return FocusSessionsCompanion(
+      id: Value(id),
+      sessionType: Value(sessionType),
+      label: Value(label),
+      taskId: taskId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(taskId),
+      plannedDurationSeconds: Value(plannedDurationSeconds),
+      actualDurationSeconds: Value(actualDurationSeconds),
+      startedAt: Value(startedAt),
+      endedAt: Value(endedAt),
+      dateKey: Value(dateKey),
+      status: Value(status),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory FocusSession.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return FocusSession(
+      id: serializer.fromJson<String>(json['id']),
+      sessionType: serializer.fromJson<String>(json['sessionType']),
+      label: serializer.fromJson<String>(json['label']),
+      taskId: serializer.fromJson<String?>(json['taskId']),
+      plannedDurationSeconds: serializer.fromJson<int>(
+        json['plannedDurationSeconds'],
+      ),
+      actualDurationSeconds: serializer.fromJson<int>(
+        json['actualDurationSeconds'],
+      ),
+      startedAt: serializer.fromJson<DateTime>(json['startedAt']),
+      endedAt: serializer.fromJson<DateTime>(json['endedAt']),
+      dateKey: serializer.fromJson<String>(json['dateKey']),
+      status: serializer.fromJson<String>(json['status']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'sessionType': serializer.toJson<String>(sessionType),
+      'label': serializer.toJson<String>(label),
+      'taskId': serializer.toJson<String?>(taskId),
+      'plannedDurationSeconds': serializer.toJson<int>(plannedDurationSeconds),
+      'actualDurationSeconds': serializer.toJson<int>(actualDurationSeconds),
+      'startedAt': serializer.toJson<DateTime>(startedAt),
+      'endedAt': serializer.toJson<DateTime>(endedAt),
+      'dateKey': serializer.toJson<String>(dateKey),
+      'status': serializer.toJson<String>(status),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  FocusSession copyWith({
+    String? id,
+    String? sessionType,
+    String? label,
+    Value<String?> taskId = const Value.absent(),
+    int? plannedDurationSeconds,
+    int? actualDurationSeconds,
+    DateTime? startedAt,
+    DateTime? endedAt,
+    String? dateKey,
+    String? status,
+    DateTime? createdAt,
+  }) => FocusSession(
+    id: id ?? this.id,
+    sessionType: sessionType ?? this.sessionType,
+    label: label ?? this.label,
+    taskId: taskId.present ? taskId.value : this.taskId,
+    plannedDurationSeconds:
+        plannedDurationSeconds ?? this.plannedDurationSeconds,
+    actualDurationSeconds: actualDurationSeconds ?? this.actualDurationSeconds,
+    startedAt: startedAt ?? this.startedAt,
+    endedAt: endedAt ?? this.endedAt,
+    dateKey: dateKey ?? this.dateKey,
+    status: status ?? this.status,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  FocusSession copyWithCompanion(FocusSessionsCompanion data) {
+    return FocusSession(
+      id: data.id.present ? data.id.value : this.id,
+      sessionType: data.sessionType.present
+          ? data.sessionType.value
+          : this.sessionType,
+      label: data.label.present ? data.label.value : this.label,
+      taskId: data.taskId.present ? data.taskId.value : this.taskId,
+      plannedDurationSeconds: data.plannedDurationSeconds.present
+          ? data.plannedDurationSeconds.value
+          : this.plannedDurationSeconds,
+      actualDurationSeconds: data.actualDurationSeconds.present
+          ? data.actualDurationSeconds.value
+          : this.actualDurationSeconds,
+      startedAt: data.startedAt.present ? data.startedAt.value : this.startedAt,
+      endedAt: data.endedAt.present ? data.endedAt.value : this.endedAt,
+      dateKey: data.dateKey.present ? data.dateKey.value : this.dateKey,
+      status: data.status.present ? data.status.value : this.status,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FocusSession(')
+          ..write('id: $id, ')
+          ..write('sessionType: $sessionType, ')
+          ..write('label: $label, ')
+          ..write('taskId: $taskId, ')
+          ..write('plannedDurationSeconds: $plannedDurationSeconds, ')
+          ..write('actualDurationSeconds: $actualDurationSeconds, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('dateKey: $dateKey, ')
+          ..write('status: $status, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    sessionType,
+    label,
+    taskId,
+    plannedDurationSeconds,
+    actualDurationSeconds,
+    startedAt,
+    endedAt,
+    dateKey,
+    status,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is FocusSession &&
+          other.id == this.id &&
+          other.sessionType == this.sessionType &&
+          other.label == this.label &&
+          other.taskId == this.taskId &&
+          other.plannedDurationSeconds == this.plannedDurationSeconds &&
+          other.actualDurationSeconds == this.actualDurationSeconds &&
+          other.startedAt == this.startedAt &&
+          other.endedAt == this.endedAt &&
+          other.dateKey == this.dateKey &&
+          other.status == this.status &&
+          other.createdAt == this.createdAt);
+}
+
+class FocusSessionsCompanion extends UpdateCompanion<FocusSession> {
+  final Value<String> id;
+  final Value<String> sessionType;
+  final Value<String> label;
+  final Value<String?> taskId;
+  final Value<int> plannedDurationSeconds;
+  final Value<int> actualDurationSeconds;
+  final Value<DateTime> startedAt;
+  final Value<DateTime> endedAt;
+  final Value<String> dateKey;
+  final Value<String> status;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const FocusSessionsCompanion({
+    this.id = const Value.absent(),
+    this.sessionType = const Value.absent(),
+    this.label = const Value.absent(),
+    this.taskId = const Value.absent(),
+    this.plannedDurationSeconds = const Value.absent(),
+    this.actualDurationSeconds = const Value.absent(),
+    this.startedAt = const Value.absent(),
+    this.endedAt = const Value.absent(),
+    this.dateKey = const Value.absent(),
+    this.status = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  FocusSessionsCompanion.insert({
+    required String id,
+    required String sessionType,
+    this.label = const Value.absent(),
+    this.taskId = const Value.absent(),
+    this.plannedDurationSeconds = const Value.absent(),
+    required int actualDurationSeconds,
+    required DateTime startedAt,
+    required DateTime endedAt,
+    required String dateKey,
+    this.status = const Value.absent(),
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       sessionType = Value(sessionType),
+       actualDurationSeconds = Value(actualDurationSeconds),
+       startedAt = Value(startedAt),
+       endedAt = Value(endedAt),
+       dateKey = Value(dateKey),
+       createdAt = Value(createdAt);
+  static Insertable<FocusSession> custom({
+    Expression<String>? id,
+    Expression<String>? sessionType,
+    Expression<String>? label,
+    Expression<String>? taskId,
+    Expression<int>? plannedDurationSeconds,
+    Expression<int>? actualDurationSeconds,
+    Expression<DateTime>? startedAt,
+    Expression<DateTime>? endedAt,
+    Expression<String>? dateKey,
+    Expression<String>? status,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (sessionType != null) 'session_type': sessionType,
+      if (label != null) 'label': label,
+      if (taskId != null) 'task_id': taskId,
+      if (plannedDurationSeconds != null)
+        'planned_duration_seconds': plannedDurationSeconds,
+      if (actualDurationSeconds != null)
+        'actual_duration_seconds': actualDurationSeconds,
+      if (startedAt != null) 'started_at': startedAt,
+      if (endedAt != null) 'ended_at': endedAt,
+      if (dateKey != null) 'date_key': dateKey,
+      if (status != null) 'status': status,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  FocusSessionsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? sessionType,
+    Value<String>? label,
+    Value<String?>? taskId,
+    Value<int>? plannedDurationSeconds,
+    Value<int>? actualDurationSeconds,
+    Value<DateTime>? startedAt,
+    Value<DateTime>? endedAt,
+    Value<String>? dateKey,
+    Value<String>? status,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return FocusSessionsCompanion(
+      id: id ?? this.id,
+      sessionType: sessionType ?? this.sessionType,
+      label: label ?? this.label,
+      taskId: taskId ?? this.taskId,
+      plannedDurationSeconds:
+          plannedDurationSeconds ?? this.plannedDurationSeconds,
+      actualDurationSeconds:
+          actualDurationSeconds ?? this.actualDurationSeconds,
+      startedAt: startedAt ?? this.startedAt,
+      endedAt: endedAt ?? this.endedAt,
+      dateKey: dateKey ?? this.dateKey,
+      status: status ?? this.status,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (sessionType.present) {
+      map['session_type'] = Variable<String>(sessionType.value);
+    }
+    if (label.present) {
+      map['label'] = Variable<String>(label.value);
+    }
+    if (taskId.present) {
+      map['task_id'] = Variable<String>(taskId.value);
+    }
+    if (plannedDurationSeconds.present) {
+      map['planned_duration_seconds'] = Variable<int>(
+        plannedDurationSeconds.value,
+      );
+    }
+    if (actualDurationSeconds.present) {
+      map['actual_duration_seconds'] = Variable<int>(
+        actualDurationSeconds.value,
+      );
+    }
+    if (startedAt.present) {
+      map['started_at'] = Variable<DateTime>(startedAt.value);
+    }
+    if (endedAt.present) {
+      map['ended_at'] = Variable<DateTime>(endedAt.value);
+    }
+    if (dateKey.present) {
+      map['date_key'] = Variable<String>(dateKey.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('FocusSessionsCompanion(')
+          ..write('id: $id, ')
+          ..write('sessionType: $sessionType, ')
+          ..write('label: $label, ')
+          ..write('taskId: $taskId, ')
+          ..write('plannedDurationSeconds: $plannedDurationSeconds, ')
+          ..write('actualDurationSeconds: $actualDurationSeconds, ')
+          ..write('startedAt: $startedAt, ')
+          ..write('endedAt: $endedAt, ')
+          ..write('dateKey: $dateKey, ')
+          ..write('status: $status, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CalendarEventsTable extends CalendarEvents
+    with TableInfo<$CalendarEventsTable, CalendarEvent> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CalendarEventsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _googleEventIdMeta = const VerificationMeta(
+    'googleEventId',
+  );
+  @override
+  late final GeneratedColumn<String> googleEventId = GeneratedColumn<String>(
+    'google_event_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _calendarIdMeta = const VerificationMeta(
+    'calendarId',
+  );
+  @override
+  late final GeneratedColumn<String> calendarId = GeneratedColumn<String>(
+    'calendar_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('primary'),
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _locationMeta = const VerificationMeta(
+    'location',
+  );
+  @override
+  late final GeneratedColumn<String> location = GeneratedColumn<String>(
+    'location',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _startTimeMeta = const VerificationMeta(
+    'startTime',
+  );
+  @override
+  late final GeneratedColumn<DateTime> startTime = GeneratedColumn<DateTime>(
+    'start_time',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _endTimeMeta = const VerificationMeta(
+    'endTime',
+  );
+  @override
+  late final GeneratedColumn<DateTime> endTime = GeneratedColumn<DateTime>(
+    'end_time',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isAllDayMeta = const VerificationMeta(
+    'isAllDay',
+  );
+  @override
+  late final GeneratedColumn<bool> isAllDay = GeneratedColumn<bool>(
+    'is_all_day',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_all_day" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _dateKeyMeta = const VerificationMeta(
+    'dateKey',
+  );
+  @override
+  late final GeneratedColumn<String> dateKey = GeneratedColumn<String>(
+    'date_key',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 10,
+      maxTextLength: 10,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _hasReminderMeta = const VerificationMeta(
+    'hasReminder',
+  );
+  @override
+  late final GeneratedColumn<bool> hasReminder = GeneratedColumn<bool>(
+    'has_reminder',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("has_reminder" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _reminderMinutesMeta = const VerificationMeta(
+    'reminderMinutes',
+  );
+  @override
+  late final GeneratedColumn<int> reminderMinutes = GeneratedColumn<int>(
+    'reminder_minutes',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _htmlLinkMeta = const VerificationMeta(
+    'htmlLink',
+  );
+  @override
+  late final GeneratedColumn<String> htmlLink = GeneratedColumn<String>(
+    'html_link',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _attendeesJsonMeta = const VerificationMeta(
+    'attendeesJson',
+  );
+  @override
+  late final GeneratedColumn<String> attendeesJson = GeneratedColumn<String>(
+    'attendees_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _syncedAtMeta = const VerificationMeta(
+    'syncedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> syncedAt = GeneratedColumn<DateTime>(
+    'synced_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    googleEventId,
+    calendarId,
+    title,
+    description,
+    location,
+    startTime,
+    endTime,
+    isAllDay,
+    dateKey,
+    hasReminder,
+    reminderMinutes,
+    htmlLink,
+    attendeesJson,
+    syncedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'calendar_events';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CalendarEvent> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('google_event_id')) {
+      context.handle(
+        _googleEventIdMeta,
+        googleEventId.isAcceptableOrUnknown(
+          data['google_event_id']!,
+          _googleEventIdMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_googleEventIdMeta);
+    }
+    if (data.containsKey('calendar_id')) {
+      context.handle(
+        _calendarIdMeta,
+        calendarId.isAcceptableOrUnknown(data['calendar_id']!, _calendarIdMeta),
+      );
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('location')) {
+      context.handle(
+        _locationMeta,
+        location.isAcceptableOrUnknown(data['location']!, _locationMeta),
+      );
+    }
+    if (data.containsKey('start_time')) {
+      context.handle(
+        _startTimeMeta,
+        startTime.isAcceptableOrUnknown(data['start_time']!, _startTimeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_startTimeMeta);
+    }
+    if (data.containsKey('end_time')) {
+      context.handle(
+        _endTimeMeta,
+        endTime.isAcceptableOrUnknown(data['end_time']!, _endTimeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_endTimeMeta);
+    }
+    if (data.containsKey('is_all_day')) {
+      context.handle(
+        _isAllDayMeta,
+        isAllDay.isAcceptableOrUnknown(data['is_all_day']!, _isAllDayMeta),
+      );
+    }
+    if (data.containsKey('date_key')) {
+      context.handle(
+        _dateKeyMeta,
+        dateKey.isAcceptableOrUnknown(data['date_key']!, _dateKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_dateKeyMeta);
+    }
+    if (data.containsKey('has_reminder')) {
+      context.handle(
+        _hasReminderMeta,
+        hasReminder.isAcceptableOrUnknown(
+          data['has_reminder']!,
+          _hasReminderMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reminder_minutes')) {
+      context.handle(
+        _reminderMinutesMeta,
+        reminderMinutes.isAcceptableOrUnknown(
+          data['reminder_minutes']!,
+          _reminderMinutesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('html_link')) {
+      context.handle(
+        _htmlLinkMeta,
+        htmlLink.isAcceptableOrUnknown(data['html_link']!, _htmlLinkMeta),
+      );
+    }
+    if (data.containsKey('attendees_json')) {
+      context.handle(
+        _attendeesJsonMeta,
+        attendeesJson.isAcceptableOrUnknown(
+          data['attendees_json']!,
+          _attendeesJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('synced_at')) {
+      context.handle(
+        _syncedAtMeta,
+        syncedAt.isAcceptableOrUnknown(data['synced_at']!, _syncedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_syncedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CalendarEvent map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CalendarEvent(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      googleEventId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}google_event_id'],
+      )!,
+      calendarId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}calendar_id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      )!,
+      location: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}location'],
+      )!,
+      startTime: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}start_time'],
+      )!,
+      endTime: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}end_time'],
+      )!,
+      isAllDay: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_all_day'],
+      )!,
+      dateKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}date_key'],
+      )!,
+      hasReminder: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}has_reminder'],
+      )!,
+      reminderMinutes: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}reminder_minutes'],
+      ),
+      htmlLink: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}html_link'],
+      ),
+      attendeesJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}attendees_json'],
+      )!,
+      syncedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}synced_at'],
+      )!,
+    );
+  }
+
+  @override
+  $CalendarEventsTable createAlias(String alias) {
+    return $CalendarEventsTable(attachedDatabase, alias);
+  }
+}
+
+class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
+  final String id;
+  final String googleEventId;
+  final String calendarId;
+  final String title;
+  final String description;
+  final String location;
+  final DateTime startTime;
+  final DateTime endTime;
+  final bool isAllDay;
+  final String dateKey;
+  final bool hasReminder;
+  final int? reminderMinutes;
+  final String? htmlLink;
+  final String attendeesJson;
+  final DateTime syncedAt;
+  const CalendarEvent({
+    required this.id,
+    required this.googleEventId,
+    required this.calendarId,
+    required this.title,
+    required this.description,
+    required this.location,
+    required this.startTime,
+    required this.endTime,
+    required this.isAllDay,
+    required this.dateKey,
+    required this.hasReminder,
+    this.reminderMinutes,
+    this.htmlLink,
+    required this.attendeesJson,
+    required this.syncedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['google_event_id'] = Variable<String>(googleEventId);
+    map['calendar_id'] = Variable<String>(calendarId);
+    map['title'] = Variable<String>(title);
+    map['description'] = Variable<String>(description);
+    map['location'] = Variable<String>(location);
+    map['start_time'] = Variable<DateTime>(startTime);
+    map['end_time'] = Variable<DateTime>(endTime);
+    map['is_all_day'] = Variable<bool>(isAllDay);
+    map['date_key'] = Variable<String>(dateKey);
+    map['has_reminder'] = Variable<bool>(hasReminder);
+    if (!nullToAbsent || reminderMinutes != null) {
+      map['reminder_minutes'] = Variable<int>(reminderMinutes);
+    }
+    if (!nullToAbsent || htmlLink != null) {
+      map['html_link'] = Variable<String>(htmlLink);
+    }
+    map['attendees_json'] = Variable<String>(attendeesJson);
+    map['synced_at'] = Variable<DateTime>(syncedAt);
+    return map;
+  }
+
+  CalendarEventsCompanion toCompanion(bool nullToAbsent) {
+    return CalendarEventsCompanion(
+      id: Value(id),
+      googleEventId: Value(googleEventId),
+      calendarId: Value(calendarId),
+      title: Value(title),
+      description: Value(description),
+      location: Value(location),
+      startTime: Value(startTime),
+      endTime: Value(endTime),
+      isAllDay: Value(isAllDay),
+      dateKey: Value(dateKey),
+      hasReminder: Value(hasReminder),
+      reminderMinutes: reminderMinutes == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reminderMinutes),
+      htmlLink: htmlLink == null && nullToAbsent
+          ? const Value.absent()
+          : Value(htmlLink),
+      attendeesJson: Value(attendeesJson),
+      syncedAt: Value(syncedAt),
+    );
+  }
+
+  factory CalendarEvent.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CalendarEvent(
+      id: serializer.fromJson<String>(json['id']),
+      googleEventId: serializer.fromJson<String>(json['googleEventId']),
+      calendarId: serializer.fromJson<String>(json['calendarId']),
+      title: serializer.fromJson<String>(json['title']),
+      description: serializer.fromJson<String>(json['description']),
+      location: serializer.fromJson<String>(json['location']),
+      startTime: serializer.fromJson<DateTime>(json['startTime']),
+      endTime: serializer.fromJson<DateTime>(json['endTime']),
+      isAllDay: serializer.fromJson<bool>(json['isAllDay']),
+      dateKey: serializer.fromJson<String>(json['dateKey']),
+      hasReminder: serializer.fromJson<bool>(json['hasReminder']),
+      reminderMinutes: serializer.fromJson<int?>(json['reminderMinutes']),
+      htmlLink: serializer.fromJson<String?>(json['htmlLink']),
+      attendeesJson: serializer.fromJson<String>(json['attendeesJson']),
+      syncedAt: serializer.fromJson<DateTime>(json['syncedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'googleEventId': serializer.toJson<String>(googleEventId),
+      'calendarId': serializer.toJson<String>(calendarId),
+      'title': serializer.toJson<String>(title),
+      'description': serializer.toJson<String>(description),
+      'location': serializer.toJson<String>(location),
+      'startTime': serializer.toJson<DateTime>(startTime),
+      'endTime': serializer.toJson<DateTime>(endTime),
+      'isAllDay': serializer.toJson<bool>(isAllDay),
+      'dateKey': serializer.toJson<String>(dateKey),
+      'hasReminder': serializer.toJson<bool>(hasReminder),
+      'reminderMinutes': serializer.toJson<int?>(reminderMinutes),
+      'htmlLink': serializer.toJson<String?>(htmlLink),
+      'attendeesJson': serializer.toJson<String>(attendeesJson),
+      'syncedAt': serializer.toJson<DateTime>(syncedAt),
+    };
+  }
+
+  CalendarEvent copyWith({
+    String? id,
+    String? googleEventId,
+    String? calendarId,
+    String? title,
+    String? description,
+    String? location,
+    DateTime? startTime,
+    DateTime? endTime,
+    bool? isAllDay,
+    String? dateKey,
+    bool? hasReminder,
+    Value<int?> reminderMinutes = const Value.absent(),
+    Value<String?> htmlLink = const Value.absent(),
+    String? attendeesJson,
+    DateTime? syncedAt,
+  }) => CalendarEvent(
+    id: id ?? this.id,
+    googleEventId: googleEventId ?? this.googleEventId,
+    calendarId: calendarId ?? this.calendarId,
+    title: title ?? this.title,
+    description: description ?? this.description,
+    location: location ?? this.location,
+    startTime: startTime ?? this.startTime,
+    endTime: endTime ?? this.endTime,
+    isAllDay: isAllDay ?? this.isAllDay,
+    dateKey: dateKey ?? this.dateKey,
+    hasReminder: hasReminder ?? this.hasReminder,
+    reminderMinutes: reminderMinutes.present
+        ? reminderMinutes.value
+        : this.reminderMinutes,
+    htmlLink: htmlLink.present ? htmlLink.value : this.htmlLink,
+    attendeesJson: attendeesJson ?? this.attendeesJson,
+    syncedAt: syncedAt ?? this.syncedAt,
+  );
+  CalendarEvent copyWithCompanion(CalendarEventsCompanion data) {
+    return CalendarEvent(
+      id: data.id.present ? data.id.value : this.id,
+      googleEventId: data.googleEventId.present
+          ? data.googleEventId.value
+          : this.googleEventId,
+      calendarId: data.calendarId.present
+          ? data.calendarId.value
+          : this.calendarId,
+      title: data.title.present ? data.title.value : this.title,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      location: data.location.present ? data.location.value : this.location,
+      startTime: data.startTime.present ? data.startTime.value : this.startTime,
+      endTime: data.endTime.present ? data.endTime.value : this.endTime,
+      isAllDay: data.isAllDay.present ? data.isAllDay.value : this.isAllDay,
+      dateKey: data.dateKey.present ? data.dateKey.value : this.dateKey,
+      hasReminder: data.hasReminder.present
+          ? data.hasReminder.value
+          : this.hasReminder,
+      reminderMinutes: data.reminderMinutes.present
+          ? data.reminderMinutes.value
+          : this.reminderMinutes,
+      htmlLink: data.htmlLink.present ? data.htmlLink.value : this.htmlLink,
+      attendeesJson: data.attendeesJson.present
+          ? data.attendeesJson.value
+          : this.attendeesJson,
+      syncedAt: data.syncedAt.present ? data.syncedAt.value : this.syncedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CalendarEvent(')
+          ..write('id: $id, ')
+          ..write('googleEventId: $googleEventId, ')
+          ..write('calendarId: $calendarId, ')
+          ..write('title: $title, ')
+          ..write('description: $description, ')
+          ..write('location: $location, ')
+          ..write('startTime: $startTime, ')
+          ..write('endTime: $endTime, ')
+          ..write('isAllDay: $isAllDay, ')
+          ..write('dateKey: $dateKey, ')
+          ..write('hasReminder: $hasReminder, ')
+          ..write('reminderMinutes: $reminderMinutes, ')
+          ..write('htmlLink: $htmlLink, ')
+          ..write('attendeesJson: $attendeesJson, ')
+          ..write('syncedAt: $syncedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    googleEventId,
+    calendarId,
+    title,
+    description,
+    location,
+    startTime,
+    endTime,
+    isAllDay,
+    dateKey,
+    hasReminder,
+    reminderMinutes,
+    htmlLink,
+    attendeesJson,
+    syncedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CalendarEvent &&
+          other.id == this.id &&
+          other.googleEventId == this.googleEventId &&
+          other.calendarId == this.calendarId &&
+          other.title == this.title &&
+          other.description == this.description &&
+          other.location == this.location &&
+          other.startTime == this.startTime &&
+          other.endTime == this.endTime &&
+          other.isAllDay == this.isAllDay &&
+          other.dateKey == this.dateKey &&
+          other.hasReminder == this.hasReminder &&
+          other.reminderMinutes == this.reminderMinutes &&
+          other.htmlLink == this.htmlLink &&
+          other.attendeesJson == this.attendeesJson &&
+          other.syncedAt == this.syncedAt);
+}
+
+class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
+  final Value<String> id;
+  final Value<String> googleEventId;
+  final Value<String> calendarId;
+  final Value<String> title;
+  final Value<String> description;
+  final Value<String> location;
+  final Value<DateTime> startTime;
+  final Value<DateTime> endTime;
+  final Value<bool> isAllDay;
+  final Value<String> dateKey;
+  final Value<bool> hasReminder;
+  final Value<int?> reminderMinutes;
+  final Value<String?> htmlLink;
+  final Value<String> attendeesJson;
+  final Value<DateTime> syncedAt;
+  final Value<int> rowid;
+  const CalendarEventsCompanion({
+    this.id = const Value.absent(),
+    this.googleEventId = const Value.absent(),
+    this.calendarId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.description = const Value.absent(),
+    this.location = const Value.absent(),
+    this.startTime = const Value.absent(),
+    this.endTime = const Value.absent(),
+    this.isAllDay = const Value.absent(),
+    this.dateKey = const Value.absent(),
+    this.hasReminder = const Value.absent(),
+    this.reminderMinutes = const Value.absent(),
+    this.htmlLink = const Value.absent(),
+    this.attendeesJson = const Value.absent(),
+    this.syncedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CalendarEventsCompanion.insert({
+    required String id,
+    required String googleEventId,
+    this.calendarId = const Value.absent(),
+    required String title,
+    this.description = const Value.absent(),
+    this.location = const Value.absent(),
+    required DateTime startTime,
+    required DateTime endTime,
+    this.isAllDay = const Value.absent(),
+    required String dateKey,
+    this.hasReminder = const Value.absent(),
+    this.reminderMinutes = const Value.absent(),
+    this.htmlLink = const Value.absent(),
+    this.attendeesJson = const Value.absent(),
+    required DateTime syncedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       googleEventId = Value(googleEventId),
+       title = Value(title),
+       startTime = Value(startTime),
+       endTime = Value(endTime),
+       dateKey = Value(dateKey),
+       syncedAt = Value(syncedAt);
+  static Insertable<CalendarEvent> custom({
+    Expression<String>? id,
+    Expression<String>? googleEventId,
+    Expression<String>? calendarId,
+    Expression<String>? title,
+    Expression<String>? description,
+    Expression<String>? location,
+    Expression<DateTime>? startTime,
+    Expression<DateTime>? endTime,
+    Expression<bool>? isAllDay,
