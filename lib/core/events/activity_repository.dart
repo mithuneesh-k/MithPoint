@@ -223,3 +223,115 @@ class ActivityRepository {
       switch (type) {
         case ActivityEventType.financeExpense:
         case ActivityEventType.financeIncome:
+        case ActivityEventType.financeTransfer:
+          final tx = txMap[r.referenceId];
+          if (tx == null) continue;
+          final acc = accMap[tx.accountId];
+          final symbol = acc?.currencySymbol ?? '₹';
+          final amountStr = '$symbol${(tx.amountMinor / 100).toStringAsFixed(tx.amountMinor % 100 == 0 ? 0 : 2)}';
+          final cat = tx.categoryId != null ? catMap[tx.categoryId] : null;
+          final prefix = type == ActivityEventType.financeExpense
+              ? '-'
+              : type == ActivityEventType.financeIncome
+                  ? '+'
+                  : '⇄ ';
+          result.add(
+            HydratedActivityEvent(
+              id: r.id,
+              type: type,
+              occurredAt: tx.occurredAt,
+              dateKey: r.dateKey,
+              sourceModule: r.sourceModule,
+              referenceId: r.referenceId,
+              title: tx.title,
+              subtitle:
+                  '${cat?.name ?? (type == ActivityEventType.financeTransfer ? 'Transfer' : 'Uncategorized')} • ${acc?.name ?? 'Account'} • ${tz.formatTime(tx.occurredAt)}',
+              trailingText: '$prefix$amountStr',
+              accentHex: cat?.colorHex,
+            ),
+          );
+        case ActivityEventType.habitCompleted:
+          final comp = compMap[r.referenceId];
+          final habit = comp != null ? habitMap[comp.habitId] : null;
+          if (comp == null || habit == null) continue;
+          result.add(
+            HydratedActivityEvent(
+              id: r.id,
+              type: type,
+              occurredAt: comp.completedAt,
+              dateKey: r.dateKey,
+              sourceModule: r.sourceModule,
+              referenceId: r.referenceId,
+              title: habit.name,
+              subtitle:
+                  'Habit completed (${habit.categoryName}) • ${tz.formatTime(comp.completedAt)}',
+              trailingText: 'Done',
+              accentHex: habit.colorHex,
+            ),
+          );
+        case ActivityEventType.taskCompleted:
+          final task = taskMap[r.referenceId];
+          if (task == null || !task.isCompleted) continue;
+          final when = task.completedAt ?? r.occurredAt;
+          result.add(
+            HydratedActivityEvent(
+              id: r.id,
+              type: type,
+              occurredAt: when,
+              dateKey: r.dateKey,
+              sourceModule: r.sourceModule,
+              referenceId: r.referenceId,
+              title: task.title,
+              subtitle: 'Task completed (${task.categoryName}) • ${tz.formatTime(when)}',
+              trailingText: 'Done',
+            ),
+          );
+        case ActivityEventType.focusCompleted:
+          final s = focusMap[r.referenceId];
+          if (s == null) continue;
+          final mins = (s.actualDurationSeconds / 60).round();
+          result.add(
+            HydratedActivityEvent(
+              id: r.id,
+              type: type,
+              occurredAt: s.endedAt,
+              dateKey: r.dateKey,
+              sourceModule: r.sourceModule,
+              referenceId: r.referenceId,
+              title: s.label,
+              subtitle:
+                  '${_formatSessionType(s.sessionType)} • ${tz.formatTime(s.startedAt)} – ${tz.formatTime(s.endedAt)}',
+              trailingText: '${mins}m',
+            ),
+          );
+        case ActivityEventType.calendarEvent:
+          final cal = calMap[r.referenceId];
+          if (cal == null) continue;
+          final timeStr = cal.isAllDay
+              ? 'All day'
+              : '${tz.formatTime(cal.startTime)} – ${tz.formatTime(cal.endTime)}';
+          result.add(
+            HydratedActivityEvent(
+              id: r.id,
+              type: type,
+              occurredAt: cal.startTime,
+              dateKey: r.dateKey,
+              sourceModule: r.sourceModule,
+              referenceId: r.referenceId,
+              title: cal.title,
+              subtitle:
+                  cal.location.isNotEmpty ? '$timeStr • ${cal.location}' : timeStr,
+              trailingText: 'Calendar',
+            ),
+          );
+        case ActivityEventType.journalCreated:
+          final j = journalMap[r.referenceId];
+          if (j == null) continue;
+          result.add(
+            HydratedActivityEvent(
+              id: r.id,
+              type: type,
+              occurredAt: j.createdAt,
+              dateKey: r.dateKey,
+              sourceModule: r.sourceModule,
+              referenceId: r.referenceId,
