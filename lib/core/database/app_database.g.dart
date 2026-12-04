@@ -20051,3 +20051,5017 @@ class $$JournalEntriesTableTableManager
                             db,
                             table,
                             p0,
+                          ).journalAttachmentsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'entry_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$JournalEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $JournalEntriesTable,
+      JournalEntry,
+      $$JournalEntriesTableFilterComposer,
+      $$JournalEntriesTableOrderingComposer,
+      $$JournalEntriesTableAnnotationComposer,
+      $$JournalEntriesTableCreateCompanionBuilder,
+      $$JournalEntriesTableUpdateCompanionBuilder,
+      (JournalEntry, $$JournalEntriesTableReferences),
+      JournalEntry,
+      PrefetchHooks Function({bool journalAttachmentsRefs})
+    >;
+typedef $$JournalAttachmentsTableCreateCompanionBuilder =
+    JournalAttachmentsCompanion Function({
+      required String id,
+      required String entryId,
+      required String filePath,
+      required String fileName,
+      Value<String> mimeType,
+      Value<int> fileSizeBytes,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$JournalAttachmentsTableUpdateCompanionBuilder =
+    JournalAttachmentsCompanion Function({
+      Value<String> id,
+      Value<String> entryId,
+      Value<String> filePath,
+      Value<String> fileName,
+      Value<String> mimeType,
+      Value<int> fileSizeBytes,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$JournalAttachmentsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $JournalAttachmentsTable,
+          JournalAttachment
+        > {
+  $$JournalAttachmentsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $JournalEntriesTable _entryIdTable(_$AppDatabase db) => db
+      .journalEntries
+      .createAlias('journal_attachments__entry_id__journal_entries__id');
+
+  $$JournalEntriesTableProcessedTableManager get entryId {
+    final $_column = $_itemColumn<String>('entry_id')!;
+
+    final manager = $$JournalEntriesTableTableManager(
+      $_db,
+      $_db.journalEntries,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_entryIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$JournalAttachmentsTableFilterComposer
+    extends Composer<_$AppDatabase, $JournalAttachmentsTable> {
+  $$JournalAttachmentsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get filePath => $composableBuilder(
+    column: $table.filePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mimeType => $composableBuilder(
+    column: $table.mimeType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get fileSizeBytes => $composableBuilder(
+    column: $table.fileSizeBytes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$JournalEntriesTableFilterComposer get entryId {
+    final $$JournalEntriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.entryId,
+      referencedTable: $db.journalEntries,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$JournalEntriesTableFilterComposer(
+            $db: $db,
+            $table: $db.journalEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$JournalAttachmentsTableOrderingComposer
+    extends Composer<_$AppDatabase, $JournalAttachmentsTable> {
+  $$JournalAttachmentsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get filePath => $composableBuilder(
+    column: $table.filePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get fileName => $composableBuilder(
+    column: $table.fileName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mimeType => $composableBuilder(
+    column: $table.mimeType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get fileSizeBytes => $composableBuilder(
+    column: $table.fileSizeBytes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$JournalEntriesTableOrderingComposer get entryId {
+    final $$JournalEntriesTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.entryId,
+      referencedTable: $db.journalEntries,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$JournalEntriesTableOrderingComposer(
+            $db: $db,
+            $table: $db.journalEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$JournalAttachmentsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $JournalAttachmentsTable> {
+  $$JournalAttachmentsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get filePath =>
+      $composableBuilder(column: $table.filePath, builder: (column) => column);
+
+  GeneratedColumn<String> get fileName =>
+      $composableBuilder(column: $table.fileName, builder: (column) => column);
+
+  GeneratedColumn<String> get mimeType =>
+      $composableBuilder(column: $table.mimeType, builder: (column) => column);
+
+  GeneratedColumn<int> get fileSizeBytes => $composableBuilder(
+    column: $table.fileSizeBytes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$JournalEntriesTableAnnotationComposer get entryId {
+    final $$JournalEntriesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.entryId,
+      referencedTable: $db.journalEntries,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$JournalEntriesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.journalEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$JournalAttachmentsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $JournalAttachmentsTable,
+          JournalAttachment,
+          $$JournalAttachmentsTableFilterComposer,
+          $$JournalAttachmentsTableOrderingComposer,
+          $$JournalAttachmentsTableAnnotationComposer,
+          $$JournalAttachmentsTableCreateCompanionBuilder,
+          $$JournalAttachmentsTableUpdateCompanionBuilder,
+          (JournalAttachment, $$JournalAttachmentsTableReferences),
+          JournalAttachment,
+          PrefetchHooks Function({bool entryId})
+        > {
+  $$JournalAttachmentsTableTableManager(
+    _$AppDatabase db,
+    $JournalAttachmentsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$JournalAttachmentsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$JournalAttachmentsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$JournalAttachmentsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> entryId = const Value.absent(),
+                Value<String> filePath = const Value.absent(),
+                Value<String> fileName = const Value.absent(),
+                Value<String> mimeType = const Value.absent(),
+                Value<int> fileSizeBytes = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => JournalAttachmentsCompanion(
+                id: id,
+                entryId: entryId,
+                filePath: filePath,
+                fileName: fileName,
+                mimeType: mimeType,
+                fileSizeBytes: fileSizeBytes,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String entryId,
+                required String filePath,
+                required String fileName,
+                Value<String> mimeType = const Value.absent(),
+                Value<int> fileSizeBytes = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => JournalAttachmentsCompanion.insert(
+                id: id,
+                entryId: entryId,
+                filePath: filePath,
+                fileName: fileName,
+                mimeType: mimeType,
+                fileSizeBytes: fileSizeBytes,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$JournalAttachmentsTable, JournalAttachment>(
+                    table,
+                  ),
+                  $$JournalAttachmentsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({entryId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (entryId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.entryId,
+                        referencedTable: $$JournalAttachmentsTableReferences
+                            ._entryIdTable(db),
+                        referencedColumn: $$JournalAttachmentsTableReferences
+                            ._entryIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$JournalAttachmentsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $JournalAttachmentsTable,
+      JournalAttachment,
+      $$JournalAttachmentsTableFilterComposer,
+      $$JournalAttachmentsTableOrderingComposer,
+      $$JournalAttachmentsTableAnnotationComposer,
+      $$JournalAttachmentsTableCreateCompanionBuilder,
+      $$JournalAttachmentsTableUpdateCompanionBuilder,
+      (JournalAttachment, $$JournalAttachmentsTableReferences),
+      JournalAttachment,
+      PrefetchHooks Function({bool entryId})
+    >;
+typedef $$JournalTemplatesTableCreateCompanionBuilder =
+    JournalTemplatesCompanion Function({
+      required String id,
+      required String name,
+      Value<String> description,
+      Value<String> titleTemplate,
+      Value<String> bodyTemplate,
+      Value<int?> defaultMood,
+      Value<String> defaultTagsJson,
+      Value<bool> isBuiltIn,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$JournalTemplatesTableUpdateCompanionBuilder =
+    JournalTemplatesCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String> description,
+      Value<String> titleTemplate,
+      Value<String> bodyTemplate,
+      Value<int?> defaultMood,
+      Value<String> defaultTagsJson,
+      Value<bool> isBuiltIn,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+class $$JournalTemplatesTableFilterComposer
+    extends Composer<_$AppDatabase, $JournalTemplatesTable> {
+  $$JournalTemplatesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get titleTemplate => $composableBuilder(
+    column: $table.titleTemplate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get bodyTemplate => $composableBuilder(
+    column: $table.bodyTemplate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get defaultMood => $composableBuilder(
+    column: $table.defaultMood,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get defaultTagsJson => $composableBuilder(
+    column: $table.defaultTagsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isBuiltIn => $composableBuilder(
+    column: $table.isBuiltIn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$JournalTemplatesTableOrderingComposer
+    extends Composer<_$AppDatabase, $JournalTemplatesTable> {
+  $$JournalTemplatesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get titleTemplate => $composableBuilder(
+    column: $table.titleTemplate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get bodyTemplate => $composableBuilder(
+    column: $table.bodyTemplate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get defaultMood => $composableBuilder(
+    column: $table.defaultMood,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get defaultTagsJson => $composableBuilder(
+    column: $table.defaultTagsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isBuiltIn => $composableBuilder(
+    column: $table.isBuiltIn,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$JournalTemplatesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $JournalTemplatesTable> {
+  $$JournalTemplatesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get titleTemplate => $composableBuilder(
+    column: $table.titleTemplate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get bodyTemplate => $composableBuilder(
+    column: $table.bodyTemplate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get defaultMood => $composableBuilder(
+    column: $table.defaultMood,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get defaultTagsJson => $composableBuilder(
+    column: $table.defaultTagsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isBuiltIn =>
+      $composableBuilder(column: $table.isBuiltIn, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$JournalTemplatesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $JournalTemplatesTable,
+          JournalTemplate,
+          $$JournalTemplatesTableFilterComposer,
+          $$JournalTemplatesTableOrderingComposer,
+          $$JournalTemplatesTableAnnotationComposer,
+          $$JournalTemplatesTableCreateCompanionBuilder,
+          $$JournalTemplatesTableUpdateCompanionBuilder,
+          (
+            JournalTemplate,
+            BaseReferences<
+              _$AppDatabase,
+              $JournalTemplatesTable,
+              JournalTemplate
+            >,
+          ),
+          JournalTemplate,
+          PrefetchHooks Function()
+        > {
+  $$JournalTemplatesTableTableManager(
+    _$AppDatabase db,
+    $JournalTemplatesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$JournalTemplatesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$JournalTemplatesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$JournalTemplatesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> description = const Value.absent(),
+                Value<String> titleTemplate = const Value.absent(),
+                Value<String> bodyTemplate = const Value.absent(),
+                Value<int?> defaultMood = const Value.absent(),
+                Value<String> defaultTagsJson = const Value.absent(),
+                Value<bool> isBuiltIn = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => JournalTemplatesCompanion(
+                id: id,
+                name: name,
+                description: description,
+                titleTemplate: titleTemplate,
+                bodyTemplate: bodyTemplate,
+                defaultMood: defaultMood,
+                defaultTagsJson: defaultTagsJson,
+                isBuiltIn: isBuiltIn,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<String> description = const Value.absent(),
+                Value<String> titleTemplate = const Value.absent(),
+                Value<String> bodyTemplate = const Value.absent(),
+                Value<int?> defaultMood = const Value.absent(),
+                Value<String> defaultTagsJson = const Value.absent(),
+                Value<bool> isBuiltIn = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => JournalTemplatesCompanion.insert(
+                id: id,
+                name: name,
+                description: description,
+                titleTemplate: titleTemplate,
+                bodyTemplate: bodyTemplate,
+                defaultMood: defaultMood,
+                defaultTagsJson: defaultTagsJson,
+                isBuiltIn: isBuiltIn,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$JournalTemplatesTable, JournalTemplate>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $JournalTemplatesTable,
+                    JournalTemplate
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$JournalTemplatesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $JournalTemplatesTable,
+      JournalTemplate,
+      $$JournalTemplatesTableFilterComposer,
+      $$JournalTemplatesTableOrderingComposer,
+      $$JournalTemplatesTableAnnotationComposer,
+      $$JournalTemplatesTableCreateCompanionBuilder,
+      $$JournalTemplatesTableUpdateCompanionBuilder,
+      (
+        JournalTemplate,
+        BaseReferences<_$AppDatabase, $JournalTemplatesTable, JournalTemplate>,
+      ),
+      JournalTemplate,
+      PrefetchHooks Function()
+    >;
+typedef $$FocusSessionsTableCreateCompanionBuilder =
+    FocusSessionsCompanion Function({
+      required String id,
+      required String sessionType,
+      Value<String> label,
+      Value<String?> taskId,
+      Value<int> plannedDurationSeconds,
+      required int actualDurationSeconds,
+      required DateTime startedAt,
+      required DateTime endedAt,
+      required String dateKey,
+      Value<String> status,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$FocusSessionsTableUpdateCompanionBuilder =
+    FocusSessionsCompanion Function({
+      Value<String> id,
+      Value<String> sessionType,
+      Value<String> label,
+      Value<String?> taskId,
+      Value<int> plannedDurationSeconds,
+      Value<int> actualDurationSeconds,
+      Value<DateTime> startedAt,
+      Value<DateTime> endedAt,
+      Value<String> dateKey,
+      Value<String> status,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$FocusSessionsTableReferences
+    extends BaseReferences<_$AppDatabase, $FocusSessionsTable, FocusSession> {
+  $$FocusSessionsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $TasksTable _taskIdTable(_$AppDatabase db) =>
+      db.tasks.createAlias('focus_sessions__task_id__tasks__id');
+
+  $$TasksTableProcessedTableManager? get taskId {
+    final $_column = $_itemColumn<String>('task_id');
+    if ($_column == null) return null;
+    final manager = $$TasksTableTableManager(
+      $_db,
+      $_db.tasks,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_taskIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$FocusSessionsTableFilterComposer
+    extends Composer<_$AppDatabase, $FocusSessionsTable> {
+  $$FocusSessionsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sessionType => $composableBuilder(
+    column: $table.sessionType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get plannedDurationSeconds => $composableBuilder(
+    column: $table.plannedDurationSeconds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get actualDurationSeconds => $composableBuilder(
+    column: $table.actualDurationSeconds,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dateKey => $composableBuilder(
+    column: $table.dateKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$TasksTableFilterComposer get taskId {
+    final $$TasksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.taskId,
+      referencedTable: $db.tasks,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TasksTableFilterComposer(
+            $db: $db,
+            $table: $db.tasks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FocusSessionsTableOrderingComposer
+    extends Composer<_$AppDatabase, $FocusSessionsTable> {
+  $$FocusSessionsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sessionType => $composableBuilder(
+    column: $table.sessionType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get label => $composableBuilder(
+    column: $table.label,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get plannedDurationSeconds => $composableBuilder(
+    column: $table.plannedDurationSeconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get actualDurationSeconds => $composableBuilder(
+    column: $table.actualDurationSeconds,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get startedAt => $composableBuilder(
+    column: $table.startedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get endedAt => $composableBuilder(
+    column: $table.endedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dateKey => $composableBuilder(
+    column: $table.dateKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$TasksTableOrderingComposer get taskId {
+    final $$TasksTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.taskId,
+      referencedTable: $db.tasks,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TasksTableOrderingComposer(
+            $db: $db,
+            $table: $db.tasks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FocusSessionsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FocusSessionsTable> {
+  $$FocusSessionsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get sessionType => $composableBuilder(
+    column: $table.sessionType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get label =>
+      $composableBuilder(column: $table.label, builder: (column) => column);
+
+  GeneratedColumn<int> get plannedDurationSeconds => $composableBuilder(
+    column: $table.plannedDurationSeconds,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get actualDurationSeconds => $composableBuilder(
+    column: $table.actualDurationSeconds,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get startedAt =>
+      $composableBuilder(column: $table.startedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get endedAt =>
+      $composableBuilder(column: $table.endedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get dateKey =>
+      $composableBuilder(column: $table.dateKey, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$TasksTableAnnotationComposer get taskId {
+    final $$TasksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.taskId,
+      referencedTable: $db.tasks,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$TasksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.tasks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$FocusSessionsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FocusSessionsTable,
+          FocusSession,
+          $$FocusSessionsTableFilterComposer,
+          $$FocusSessionsTableOrderingComposer,
+          $$FocusSessionsTableAnnotationComposer,
+          $$FocusSessionsTableCreateCompanionBuilder,
+          $$FocusSessionsTableUpdateCompanionBuilder,
+          (FocusSession, $$FocusSessionsTableReferences),
+          FocusSession,
+          PrefetchHooks Function({bool taskId})
+        > {
+  $$FocusSessionsTableTableManager(_$AppDatabase db, $FocusSessionsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FocusSessionsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FocusSessionsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FocusSessionsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> sessionType = const Value.absent(),
+                Value<String> label = const Value.absent(),
+                Value<String?> taskId = const Value.absent(),
+                Value<int> plannedDurationSeconds = const Value.absent(),
+                Value<int> actualDurationSeconds = const Value.absent(),
+                Value<DateTime> startedAt = const Value.absent(),
+                Value<DateTime> endedAt = const Value.absent(),
+                Value<String> dateKey = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FocusSessionsCompanion(
+                id: id,
+                sessionType: sessionType,
+                label: label,
+                taskId: taskId,
+                plannedDurationSeconds: plannedDurationSeconds,
+                actualDurationSeconds: actualDurationSeconds,
+                startedAt: startedAt,
+                endedAt: endedAt,
+                dateKey: dateKey,
+                status: status,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String sessionType,
+                Value<String> label = const Value.absent(),
+                Value<String?> taskId = const Value.absent(),
+                Value<int> plannedDurationSeconds = const Value.absent(),
+                required int actualDurationSeconds,
+                required DateTime startedAt,
+                required DateTime endedAt,
+                required String dateKey,
+                Value<String> status = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => FocusSessionsCompanion.insert(
+                id: id,
+                sessionType: sessionType,
+                label: label,
+                taskId: taskId,
+                plannedDurationSeconds: plannedDurationSeconds,
+                actualDurationSeconds: actualDurationSeconds,
+                startedAt: startedAt,
+                endedAt: endedAt,
+                dateKey: dateKey,
+                status: status,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$FocusSessionsTable, FocusSession>(table),
+                  $$FocusSessionsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({taskId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (taskId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.taskId,
+                        referencedTable: $$FocusSessionsTableReferences
+                            ._taskIdTable(db),
+                        referencedColumn: $$FocusSessionsTableReferences
+                            ._taskIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$FocusSessionsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FocusSessionsTable,
+      FocusSession,
+      $$FocusSessionsTableFilterComposer,
+      $$FocusSessionsTableOrderingComposer,
+      $$FocusSessionsTableAnnotationComposer,
+      $$FocusSessionsTableCreateCompanionBuilder,
+      $$FocusSessionsTableUpdateCompanionBuilder,
+      (FocusSession, $$FocusSessionsTableReferences),
+      FocusSession,
+      PrefetchHooks Function({bool taskId})
+    >;
+typedef $$CalendarEventsTableCreateCompanionBuilder =
+    CalendarEventsCompanion Function({
+      required String id,
+      required String googleEventId,
+      Value<String> calendarId,
+      required String title,
+      Value<String> description,
+      Value<String> location,
+      required DateTime startTime,
+      required DateTime endTime,
+      Value<bool> isAllDay,
+      required String dateKey,
+      Value<bool> hasReminder,
+      Value<int?> reminderMinutes,
+      Value<String?> htmlLink,
+      Value<String> attendeesJson,
+      required DateTime syncedAt,
+      Value<int> rowid,
+    });
+typedef $$CalendarEventsTableUpdateCompanionBuilder =
+    CalendarEventsCompanion Function({
+      Value<String> id,
+      Value<String> googleEventId,
+      Value<String> calendarId,
+      Value<String> title,
+      Value<String> description,
+      Value<String> location,
+      Value<DateTime> startTime,
+      Value<DateTime> endTime,
+      Value<bool> isAllDay,
+      Value<String> dateKey,
+      Value<bool> hasReminder,
+      Value<int?> reminderMinutes,
+      Value<String?> htmlLink,
+      Value<String> attendeesJson,
+      Value<DateTime> syncedAt,
+      Value<int> rowid,
+    });
+
+class $$CalendarEventsTableFilterComposer
+    extends Composer<_$AppDatabase, $CalendarEventsTable> {
+  $$CalendarEventsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get googleEventId => $composableBuilder(
+    column: $table.googleEventId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get calendarId => $composableBuilder(
+    column: $table.calendarId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get location => $composableBuilder(
+    column: $table.location,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get startTime => $composableBuilder(
+    column: $table.startTime,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get endTime => $composableBuilder(
+    column: $table.endTime,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isAllDay => $composableBuilder(
+    column: $table.isAllDay,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dateKey => $composableBuilder(
+    column: $table.dateKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get hasReminder => $composableBuilder(
+    column: $table.hasReminder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get reminderMinutes => $composableBuilder(
+    column: $table.reminderMinutes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get htmlLink => $composableBuilder(
+    column: $table.htmlLink,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get attendeesJson => $composableBuilder(
+    column: $table.attendeesJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get syncedAt => $composableBuilder(
+    column: $table.syncedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CalendarEventsTableOrderingComposer
+    extends Composer<_$AppDatabase, $CalendarEventsTable> {
+  $$CalendarEventsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get googleEventId => $composableBuilder(
+    column: $table.googleEventId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get calendarId => $composableBuilder(
+    column: $table.calendarId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get location => $composableBuilder(
+    column: $table.location,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get startTime => $composableBuilder(
+    column: $table.startTime,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get endTime => $composableBuilder(
+    column: $table.endTime,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isAllDay => $composableBuilder(
+    column: $table.isAllDay,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dateKey => $composableBuilder(
+    column: $table.dateKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get hasReminder => $composableBuilder(
+    column: $table.hasReminder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get reminderMinutes => $composableBuilder(
+    column: $table.reminderMinutes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get htmlLink => $composableBuilder(
+    column: $table.htmlLink,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get attendeesJson => $composableBuilder(
+    column: $table.attendeesJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get syncedAt => $composableBuilder(
+    column: $table.syncedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CalendarEventsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CalendarEventsTable> {
+  $$CalendarEventsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get googleEventId => $composableBuilder(
+    column: $table.googleEventId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get calendarId => $composableBuilder(
+    column: $table.calendarId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get location =>
+      $composableBuilder(column: $table.location, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get startTime =>
+      $composableBuilder(column: $table.startTime, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get endTime =>
+      $composableBuilder(column: $table.endTime, builder: (column) => column);
+
+  GeneratedColumn<bool> get isAllDay =>
+      $composableBuilder(column: $table.isAllDay, builder: (column) => column);
+
+  GeneratedColumn<String> get dateKey =>
+      $composableBuilder(column: $table.dateKey, builder: (column) => column);
+
+  GeneratedColumn<bool> get hasReminder => $composableBuilder(
+    column: $table.hasReminder,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get reminderMinutes => $composableBuilder(
+    column: $table.reminderMinutes,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get htmlLink =>
+      $composableBuilder(column: $table.htmlLink, builder: (column) => column);
+
+  GeneratedColumn<String> get attendeesJson => $composableBuilder(
+    column: $table.attendeesJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get syncedAt =>
+      $composableBuilder(column: $table.syncedAt, builder: (column) => column);
+}
+
+class $$CalendarEventsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CalendarEventsTable,
+          CalendarEvent,
+          $$CalendarEventsTableFilterComposer,
+          $$CalendarEventsTableOrderingComposer,
+          $$CalendarEventsTableAnnotationComposer,
+          $$CalendarEventsTableCreateCompanionBuilder,
+          $$CalendarEventsTableUpdateCompanionBuilder,
+          (
+            CalendarEvent,
+            BaseReferences<_$AppDatabase, $CalendarEventsTable, CalendarEvent>,
+          ),
+          CalendarEvent,
+          PrefetchHooks Function()
+        > {
+  $$CalendarEventsTableTableManager(
+    _$AppDatabase db,
+    $CalendarEventsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CalendarEventsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CalendarEventsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CalendarEventsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> googleEventId = const Value.absent(),
+                Value<String> calendarId = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> description = const Value.absent(),
+                Value<String> location = const Value.absent(),
+                Value<DateTime> startTime = const Value.absent(),
+                Value<DateTime> endTime = const Value.absent(),
+                Value<bool> isAllDay = const Value.absent(),
+                Value<String> dateKey = const Value.absent(),
+                Value<bool> hasReminder = const Value.absent(),
+                Value<int?> reminderMinutes = const Value.absent(),
+                Value<String?> htmlLink = const Value.absent(),
+                Value<String> attendeesJson = const Value.absent(),
+                Value<DateTime> syncedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CalendarEventsCompanion(
+                id: id,
+                googleEventId: googleEventId,
+                calendarId: calendarId,
+                title: title,
+                description: description,
+                location: location,
+                startTime: startTime,
+                endTime: endTime,
+                isAllDay: isAllDay,
+                dateKey: dateKey,
+                hasReminder: hasReminder,
+                reminderMinutes: reminderMinutes,
+                htmlLink: htmlLink,
+                attendeesJson: attendeesJson,
+                syncedAt: syncedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String googleEventId,
+                Value<String> calendarId = const Value.absent(),
+                required String title,
+                Value<String> description = const Value.absent(),
+                Value<String> location = const Value.absent(),
+                required DateTime startTime,
+                required DateTime endTime,
+                Value<bool> isAllDay = const Value.absent(),
+                required String dateKey,
+                Value<bool> hasReminder = const Value.absent(),
+                Value<int?> reminderMinutes = const Value.absent(),
+                Value<String?> htmlLink = const Value.absent(),
+                Value<String> attendeesJson = const Value.absent(),
+                required DateTime syncedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => CalendarEventsCompanion.insert(
+                id: id,
+                googleEventId: googleEventId,
+                calendarId: calendarId,
+                title: title,
+                description: description,
+                location: location,
+                startTime: startTime,
+                endTime: endTime,
+                isAllDay: isAllDay,
+                dateKey: dateKey,
+                hasReminder: hasReminder,
+                reminderMinutes: reminderMinutes,
+                htmlLink: htmlLink,
+                attendeesJson: attendeesJson,
+                syncedAt: syncedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CalendarEventsTable, CalendarEvent>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $CalendarEventsTable,
+                    CalendarEvent
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CalendarEventsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CalendarEventsTable,
+      CalendarEvent,
+      $$CalendarEventsTableFilterComposer,
+      $$CalendarEventsTableOrderingComposer,
+      $$CalendarEventsTableAnnotationComposer,
+      $$CalendarEventsTableCreateCompanionBuilder,
+      $$CalendarEventsTableUpdateCompanionBuilder,
+      (
+        CalendarEvent,
+        BaseReferences<_$AppDatabase, $CalendarEventsTable, CalendarEvent>,
+      ),
+      CalendarEvent,
+      PrefetchHooks Function()
+    >;
+typedef $$ActivityEventsTableCreateCompanionBuilder =
+    ActivityEventsCompanion Function({
+      required String id,
+      required String eventType,
+      required DateTime occurredAt,
+      required String dateKey,
+      required String sourceModule,
+      required String referenceId,
+      required String dedupeKey,
+      Value<String> metadataJson,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$ActivityEventsTableUpdateCompanionBuilder =
+    ActivityEventsCompanion Function({
+      Value<String> id,
+      Value<String> eventType,
+      Value<DateTime> occurredAt,
+      Value<String> dateKey,
+      Value<String> sourceModule,
+      Value<String> referenceId,
+      Value<String> dedupeKey,
+      Value<String> metadataJson,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+class $$ActivityEventsTableFilterComposer
+    extends Composer<_$AppDatabase, $ActivityEventsTable> {
+  $$ActivityEventsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get eventType => $composableBuilder(
+    column: $table.eventType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dateKey => $composableBuilder(
+    column: $table.dateKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceModule => $composableBuilder(
+    column: $table.sourceModule,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get referenceId => $composableBuilder(
+    column: $table.referenceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dedupeKey => $composableBuilder(
+    column: $table.dedupeKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get metadataJson => $composableBuilder(
+    column: $table.metadataJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ActivityEventsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ActivityEventsTable> {
+  $$ActivityEventsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get eventType => $composableBuilder(
+    column: $table.eventType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dateKey => $composableBuilder(
+    column: $table.dateKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceModule => $composableBuilder(
+    column: $table.sourceModule,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get referenceId => $composableBuilder(
+    column: $table.referenceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dedupeKey => $composableBuilder(
+    column: $table.dedupeKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get metadataJson => $composableBuilder(
+    column: $table.metadataJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ActivityEventsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ActivityEventsTable> {
+  $$ActivityEventsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get eventType =>
+      $composableBuilder(column: $table.eventType, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get dateKey =>
+      $composableBuilder(column: $table.dateKey, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceModule => $composableBuilder(
+    column: $table.sourceModule,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get referenceId => $composableBuilder(
+    column: $table.referenceId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get dedupeKey =>
+      $composableBuilder(column: $table.dedupeKey, builder: (column) => column);
+
+  GeneratedColumn<String> get metadataJson => $composableBuilder(
+    column: $table.metadataJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+}
+
+class $$ActivityEventsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ActivityEventsTable,
+          ActivityEvent,
+          $$ActivityEventsTableFilterComposer,
+          $$ActivityEventsTableOrderingComposer,
+          $$ActivityEventsTableAnnotationComposer,
+          $$ActivityEventsTableCreateCompanionBuilder,
+          $$ActivityEventsTableUpdateCompanionBuilder,
+          (
+            ActivityEvent,
+            BaseReferences<_$AppDatabase, $ActivityEventsTable, ActivityEvent>,
+          ),
+          ActivityEvent,
+          PrefetchHooks Function()
+        > {
+  $$ActivityEventsTableTableManager(
+    _$AppDatabase db,
+    $ActivityEventsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ActivityEventsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ActivityEventsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ActivityEventsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> eventType = const Value.absent(),
+                Value<DateTime> occurredAt = const Value.absent(),
+                Value<String> dateKey = const Value.absent(),
+                Value<String> sourceModule = const Value.absent(),
+                Value<String> referenceId = const Value.absent(),
+                Value<String> dedupeKey = const Value.absent(),
+                Value<String> metadataJson = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ActivityEventsCompanion(
+                id: id,
+                eventType: eventType,
+                occurredAt: occurredAt,
+                dateKey: dateKey,
+                sourceModule: sourceModule,
+                referenceId: referenceId,
+                dedupeKey: dedupeKey,
+                metadataJson: metadataJson,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String eventType,
+                required DateTime occurredAt,
+                required String dateKey,
+                required String sourceModule,
+                required String referenceId,
+                required String dedupeKey,
+                Value<String> metadataJson = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ActivityEventsCompanion.insert(
+                id: id,
+                eventType: eventType,
+                occurredAt: occurredAt,
+                dateKey: dateKey,
+                sourceModule: sourceModule,
+                referenceId: referenceId,
+                dedupeKey: dedupeKey,
+                metadataJson: metadataJson,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ActivityEventsTable, ActivityEvent>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $ActivityEventsTable,
+                    ActivityEvent
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ActivityEventsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ActivityEventsTable,
+      ActivityEvent,
+      $$ActivityEventsTableFilterComposer,
+      $$ActivityEventsTableOrderingComposer,
+      $$ActivityEventsTableAnnotationComposer,
+      $$ActivityEventsTableCreateCompanionBuilder,
+      $$ActivityEventsTableUpdateCompanionBuilder,
+      (
+        ActivityEvent,
+        BaseReferences<_$AppDatabase, $ActivityEventsTable, ActivityEvent>,
+      ),
+      ActivityEvent,
+      PrefetchHooks Function()
+    >;
+typedef $$FoodPresetsTableCreateCompanionBuilder =
+    FoodPresetsCompanion Function({
+      required String id,
+      required String name,
+      Value<String> mealCategory,
+      Value<String> defaultPortion,
+      Value<int> sortOrder,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$FoodPresetsTableUpdateCompanionBuilder =
+    FoodPresetsCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String> mealCategory,
+      Value<String> defaultPortion,
+      Value<int> sortOrder,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$FoodPresetsTableReferences
+    extends BaseReferences<_$AppDatabase, $FoodPresetsTable, FoodPreset> {
+  $$FoodPresetsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$DailyFoodLogsTable, List<DailyFoodLog>>
+  _dailyFoodLogsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.dailyFoodLogs,
+    aliasName: 'food_presets__id__daily_food_logs__food_preset_id',
+  );
+
+  $$DailyFoodLogsTableProcessedTableManager get dailyFoodLogsRefs {
+    final manager = $$DailyFoodLogsTableTableManager(
+      $_db,
+      $_db.dailyFoodLogs,
+    ).filter((f) => f.foodPresetId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_dailyFoodLogsRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$FoodPresetsTableFilterComposer
+    extends Composer<_$AppDatabase, $FoodPresetsTable> {
+  $$FoodPresetsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mealCategory => $composableBuilder(
+    column: $table.mealCategory,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get defaultPortion => $composableBuilder(
+    column: $table.defaultPortion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> dailyFoodLogsRefs(
+    Expression<bool> Function($$DailyFoodLogsTableFilterComposer f) f,
+  ) {
+    final $$DailyFoodLogsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.dailyFoodLogs,
+      getReferencedColumn: (t) => t.foodPresetId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DailyFoodLogsTableFilterComposer(
+            $db: $db,
+            $table: $db.dailyFoodLogs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$FoodPresetsTableOrderingComposer
+    extends Composer<_$AppDatabase, $FoodPresetsTable> {
+  $$FoodPresetsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mealCategory => $composableBuilder(
+    column: $table.mealCategory,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get defaultPortion => $composableBuilder(
+    column: $table.defaultPortion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$FoodPresetsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $FoodPresetsTable> {
+  $$FoodPresetsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get mealCategory => $composableBuilder(
+    column: $table.mealCategory,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get defaultPortion => $composableBuilder(
+    column: $table.defaultPortion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  Expression<T> dailyFoodLogsRefs<T extends Object>(
+    Expression<T> Function($$DailyFoodLogsTableAnnotationComposer a) f,
+  ) {
+    final $$DailyFoodLogsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.dailyFoodLogs,
+      getReferencedColumn: (t) => t.foodPresetId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DailyFoodLogsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.dailyFoodLogs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$FoodPresetsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $FoodPresetsTable,
+          FoodPreset,
+          $$FoodPresetsTableFilterComposer,
+          $$FoodPresetsTableOrderingComposer,
+          $$FoodPresetsTableAnnotationComposer,
+          $$FoodPresetsTableCreateCompanionBuilder,
+          $$FoodPresetsTableUpdateCompanionBuilder,
+          (FoodPreset, $$FoodPresetsTableReferences),
+          FoodPreset,
+          PrefetchHooks Function({bool dailyFoodLogsRefs})
+        > {
+  $$FoodPresetsTableTableManager(_$AppDatabase db, $FoodPresetsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$FoodPresetsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$FoodPresetsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$FoodPresetsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> mealCategory = const Value.absent(),
+                Value<String> defaultPortion = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => FoodPresetsCompanion(
+                id: id,
+                name: name,
+                mealCategory: mealCategory,
+                defaultPortion: defaultPortion,
+                sortOrder: sortOrder,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<String> mealCategory = const Value.absent(),
+                Value<String> defaultPortion = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => FoodPresetsCompanion.insert(
+                id: id,
+                name: name,
+                mealCategory: mealCategory,
+                defaultPortion: defaultPortion,
+                sortOrder: sortOrder,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$FoodPresetsTable, FoodPreset>(table),
+                  $$FoodPresetsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({dailyFoodLogsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (dailyFoodLogsRefs) db.dailyFoodLogs,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (dailyFoodLogsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      FoodPreset,
+                      $FoodPresetsTable,
+                      DailyFoodLog,
+                      $DailyFoodLogsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$FoodPresetsTableReferences
+                          ._dailyFoodLogsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$FoodPresetsTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).dailyFoodLogsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'food_preset_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$FoodPresetsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $FoodPresetsTable,
+      FoodPreset,
+      $$FoodPresetsTableFilterComposer,
+      $$FoodPresetsTableOrderingComposer,
+      $$FoodPresetsTableAnnotationComposer,
+      $$FoodPresetsTableCreateCompanionBuilder,
+      $$FoodPresetsTableUpdateCompanionBuilder,
+      (FoodPreset, $$FoodPresetsTableReferences),
+      FoodPreset,
+      PrefetchHooks Function({bool dailyFoodLogsRefs})
+    >;
+typedef $$DailyFoodLogsTableCreateCompanionBuilder =
+    DailyFoodLogsCompanion Function({
+      required String id,
+      required String dateKey,
+      required String mealCategory,
+      Value<String?> foodPresetId,
+      required String foodName,
+      Value<String> quantityNote,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$DailyFoodLogsTableUpdateCompanionBuilder =
+    DailyFoodLogsCompanion Function({
+      Value<String> id,
+      Value<String> dateKey,
+      Value<String> mealCategory,
+      Value<String?> foodPresetId,
+      Value<String> foodName,
+      Value<String> quantityNote,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$DailyFoodLogsTableReferences
+    extends BaseReferences<_$AppDatabase, $DailyFoodLogsTable, DailyFoodLog> {
+  $$DailyFoodLogsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $FoodPresetsTable _foodPresetIdTable(_$AppDatabase db) => db
+      .foodPresets
+      .createAlias('daily_food_logs__food_preset_id__food_presets__id');
+
+  $$FoodPresetsTableProcessedTableManager? get foodPresetId {
+    final $_column = $_itemColumn<String>('food_preset_id');
+    if ($_column == null) return null;
+    final manager = $$FoodPresetsTableTableManager(
+      $_db,
+      $_db.foodPresets,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_foodPresetIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$DailyFoodLogsTableFilterComposer
+    extends Composer<_$AppDatabase, $DailyFoodLogsTable> {
+  $$DailyFoodLogsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dateKey => $composableBuilder(
+    column: $table.dateKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mealCategory => $composableBuilder(
+    column: $table.mealCategory,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get foodName => $composableBuilder(
+    column: $table.foodName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get quantityNote => $composableBuilder(
+    column: $table.quantityNote,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$FoodPresetsTableFilterComposer get foodPresetId {
+    final $$FoodPresetsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.foodPresetId,
+      referencedTable: $db.foodPresets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FoodPresetsTableFilterComposer(
+            $db: $db,
+            $table: $db.foodPresets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DailyFoodLogsTableOrderingComposer
+    extends Composer<_$AppDatabase, $DailyFoodLogsTable> {
+  $$DailyFoodLogsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dateKey => $composableBuilder(
+    column: $table.dateKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mealCategory => $composableBuilder(
+    column: $table.mealCategory,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get foodName => $composableBuilder(
+    column: $table.foodName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get quantityNote => $composableBuilder(
+    column: $table.quantityNote,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$FoodPresetsTableOrderingComposer get foodPresetId {
+    final $$FoodPresetsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.foodPresetId,
+      referencedTable: $db.foodPresets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FoodPresetsTableOrderingComposer(
+            $db: $db,
+            $table: $db.foodPresets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DailyFoodLogsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DailyFoodLogsTable> {
+  $$DailyFoodLogsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get dateKey =>
+      $composableBuilder(column: $table.dateKey, builder: (column) => column);
+
+  GeneratedColumn<String> get mealCategory => $composableBuilder(
+    column: $table.mealCategory,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get foodName =>
+      $composableBuilder(column: $table.foodName, builder: (column) => column);
+
+  GeneratedColumn<String> get quantityNote => $composableBuilder(
+    column: $table.quantityNote,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$FoodPresetsTableAnnotationComposer get foodPresetId {
+    final $$FoodPresetsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.foodPresetId,
+      referencedTable: $db.foodPresets,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$FoodPresetsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.foodPresets,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DailyFoodLogsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DailyFoodLogsTable,
+          DailyFoodLog,
+          $$DailyFoodLogsTableFilterComposer,
+          $$DailyFoodLogsTableOrderingComposer,
+          $$DailyFoodLogsTableAnnotationComposer,
+          $$DailyFoodLogsTableCreateCompanionBuilder,
+          $$DailyFoodLogsTableUpdateCompanionBuilder,
+          (DailyFoodLog, $$DailyFoodLogsTableReferences),
+          DailyFoodLog,
+          PrefetchHooks Function({bool foodPresetId})
+        > {
+  $$DailyFoodLogsTableTableManager(_$AppDatabase db, $DailyFoodLogsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DailyFoodLogsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DailyFoodLogsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DailyFoodLogsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> dateKey = const Value.absent(),
+                Value<String> mealCategory = const Value.absent(),
+                Value<String?> foodPresetId = const Value.absent(),
+                Value<String> foodName = const Value.absent(),
+                Value<String> quantityNote = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DailyFoodLogsCompanion(
+                id: id,
+                dateKey: dateKey,
+                mealCategory: mealCategory,
+                foodPresetId: foodPresetId,
+                foodName: foodName,
+                quantityNote: quantityNote,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String dateKey,
+                required String mealCategory,
+                Value<String?> foodPresetId = const Value.absent(),
+                required String foodName,
+                Value<String> quantityNote = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => DailyFoodLogsCompanion.insert(
+                id: id,
+                dateKey: dateKey,
+                mealCategory: mealCategory,
+                foodPresetId: foodPresetId,
+                foodName: foodName,
+                quantityNote: quantityNote,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DailyFoodLogsTable, DailyFoodLog>(table),
+                  $$DailyFoodLogsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({foodPresetId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (foodPresetId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.foodPresetId,
+                        referencedTable: $$DailyFoodLogsTableReferences
+                            ._foodPresetIdTable(db),
+                        referencedColumn: $$DailyFoodLogsTableReferences
+                            ._foodPresetIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$DailyFoodLogsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DailyFoodLogsTable,
+      DailyFoodLog,
+      $$DailyFoodLogsTableFilterComposer,
+      $$DailyFoodLogsTableOrderingComposer,
+      $$DailyFoodLogsTableAnnotationComposer,
+      $$DailyFoodLogsTableCreateCompanionBuilder,
+      $$DailyFoodLogsTableUpdateCompanionBuilder,
+      (DailyFoodLog, $$DailyFoodLogsTableReferences),
+      DailyFoodLog,
+      PrefetchHooks Function({bool foodPresetId})
+    >;
+typedef $$ClothingItemsTableCreateCompanionBuilder =
+    ClothingItemsCompanion Function({
+      required String id,
+      required String name,
+      required String collection,
+      Value<String> subCategory,
+      Value<String> colorName,
+      Value<String> description,
+      Value<String?> imagePath,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$ClothingItemsTableUpdateCompanionBuilder =
+    ClothingItemsCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String> collection,
+      Value<String> subCategory,
+      Value<String> colorName,
+      Value<String> description,
+      Value<String?> imagePath,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$ClothingItemsTableReferences
+    extends BaseReferences<_$AppDatabase, $ClothingItemsTable, ClothingItem> {
+  $$ClothingItemsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static MultiTypedResultKey<$DailyClothingLogsTable, List<DailyClothingLog>>
+  _dailyClothingLogsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.dailyClothingLogs,
+        aliasName: 'clothing_items__id__daily_clothing_logs__clothing_item_id',
+      );
+
+  $$DailyClothingLogsTableProcessedTableManager get dailyClothingLogsRefs {
+    final manager = $$DailyClothingLogsTableTableManager(
+      $_db,
+      $_db.dailyClothingLogs,
+    ).filter((f) => f.clothingItemId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _dailyClothingLogsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$ClothingItemsTableFilterComposer
+    extends Composer<_$AppDatabase, $ClothingItemsTable> {
+  $$ClothingItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get collection => $composableBuilder(
+    column: $table.collection,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get subCategory => $composableBuilder(
+    column: $table.subCategory,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get colorName => $composableBuilder(
+    column: $table.colorName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get imagePath => $composableBuilder(
+    column: $table.imagePath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> dailyClothingLogsRefs(
+    Expression<bool> Function($$DailyClothingLogsTableFilterComposer f) f,
+  ) {
+    final $$DailyClothingLogsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.dailyClothingLogs,
+      getReferencedColumn: (t) => t.clothingItemId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$DailyClothingLogsTableFilterComposer(
+            $db: $db,
+            $table: $db.dailyClothingLogs,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$ClothingItemsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ClothingItemsTable> {
+  $$ClothingItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get collection => $composableBuilder(
+    column: $table.collection,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get subCategory => $composableBuilder(
+    column: $table.subCategory,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get colorName => $composableBuilder(
+    column: $table.colorName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get imagePath => $composableBuilder(
+    column: $table.imagePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ClothingItemsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ClothingItemsTable> {
+  $$ClothingItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get collection => $composableBuilder(
+    column: $table.collection,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get subCategory => $composableBuilder(
+    column: $table.subCategory,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get colorName =>
+      $composableBuilder(column: $table.colorName, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get imagePath =>
+      $composableBuilder(column: $table.imagePath, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  Expression<T> dailyClothingLogsRefs<T extends Object>(
+    Expression<T> Function($$DailyClothingLogsTableAnnotationComposer a) f,
+  ) {
+    final $$DailyClothingLogsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.dailyClothingLogs,
+          getReferencedColumn: (t) => t.clothingItemId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$DailyClothingLogsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.dailyClothingLogs,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+}
+
+class $$ClothingItemsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ClothingItemsTable,
+          ClothingItem,
+          $$ClothingItemsTableFilterComposer,
+          $$ClothingItemsTableOrderingComposer,
+          $$ClothingItemsTableAnnotationComposer,
+          $$ClothingItemsTableCreateCompanionBuilder,
+          $$ClothingItemsTableUpdateCompanionBuilder,
+          (ClothingItem, $$ClothingItemsTableReferences),
+          ClothingItem,
+          PrefetchHooks Function({bool dailyClothingLogsRefs})
+        > {
+  $$ClothingItemsTableTableManager(_$AppDatabase db, $ClothingItemsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ClothingItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ClothingItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ClothingItemsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> collection = const Value.absent(),
+                Value<String> subCategory = const Value.absent(),
+                Value<String> colorName = const Value.absent(),
+                Value<String> description = const Value.absent(),
+                Value<String?> imagePath = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ClothingItemsCompanion(
+                id: id,
+                name: name,
+                collection: collection,
+                subCategory: subCategory,
+                colorName: colorName,
+                description: description,
+                imagePath: imagePath,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                required String collection,
+                Value<String> subCategory = const Value.absent(),
+                Value<String> colorName = const Value.absent(),
+                Value<String> description = const Value.absent(),
+                Value<String?> imagePath = const Value.absent(),
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ClothingItemsCompanion.insert(
+                id: id,
+                name: name,
+                collection: collection,
+                subCategory: subCategory,
+                colorName: colorName,
+                description: description,
+                imagePath: imagePath,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ClothingItemsTable, ClothingItem>(table),
+                  $$ClothingItemsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({dailyClothingLogsRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (dailyClothingLogsRefs) db.dailyClothingLogs,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (dailyClothingLogsRefs)
+                    await $_getPrefetchedDataByColumns<
+                      ClothingItem,
+                      $ClothingItemsTable,
+                      DailyClothingLog,
+                      $DailyClothingLogsTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$ClothingItemsTableReferences
+                          ._dailyClothingLogsRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$ClothingItemsTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).dailyClothingLogsRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'clothing_item_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ClothingItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ClothingItemsTable,
+      ClothingItem,
+      $$ClothingItemsTableFilterComposer,
+      $$ClothingItemsTableOrderingComposer,
+      $$ClothingItemsTableAnnotationComposer,
+      $$ClothingItemsTableCreateCompanionBuilder,
+      $$ClothingItemsTableUpdateCompanionBuilder,
+      (ClothingItem, $$ClothingItemsTableReferences),
+      ClothingItem,
+      PrefetchHooks Function({bool dailyClothingLogsRefs})
+    >;
+typedef $$DailyClothingLogsTableCreateCompanionBuilder =
+    DailyClothingLogsCompanion Function({
+      required String id,
+      required String dateKey,
+      required String clothingItemId,
+      required String collection,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$DailyClothingLogsTableUpdateCompanionBuilder =
+    DailyClothingLogsCompanion Function({
+      Value<String> id,
+      Value<String> dateKey,
+      Value<String> clothingItemId,
+      Value<String> collection,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$DailyClothingLogsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $DailyClothingLogsTable,
+          DailyClothingLog
+        > {
+  $$DailyClothingLogsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ClothingItemsTable _clothingItemIdTable(_$AppDatabase db) => db
+      .clothingItems
+      .createAlias('daily_clothing_logs__clothing_item_id__clothing_items__id');
+
+  $$ClothingItemsTableProcessedTableManager get clothingItemId {
+    final $_column = $_itemColumn<String>('clothing_item_id')!;
+
+    final manager = $$ClothingItemsTableTableManager(
+      $_db,
+      $_db.clothingItems,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_clothingItemIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$DailyClothingLogsTableFilterComposer
+    extends Composer<_$AppDatabase, $DailyClothingLogsTable> {
+  $$DailyClothingLogsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dateKey => $composableBuilder(
+    column: $table.dateKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get collection => $composableBuilder(
+    column: $table.collection,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ClothingItemsTableFilterComposer get clothingItemId {
+    final $$ClothingItemsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.clothingItemId,
+      referencedTable: $db.clothingItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ClothingItemsTableFilterComposer(
+            $db: $db,
+            $table: $db.clothingItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DailyClothingLogsTableOrderingComposer
+    extends Composer<_$AppDatabase, $DailyClothingLogsTable> {
+  $$DailyClothingLogsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dateKey => $composableBuilder(
+    column: $table.dateKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get collection => $composableBuilder(
+    column: $table.collection,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ClothingItemsTableOrderingComposer get clothingItemId {
+    final $$ClothingItemsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.clothingItemId,
+      referencedTable: $db.clothingItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ClothingItemsTableOrderingComposer(
+            $db: $db,
+            $table: $db.clothingItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DailyClothingLogsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $DailyClothingLogsTable> {
+  $$DailyClothingLogsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get dateKey =>
+      $composableBuilder(column: $table.dateKey, builder: (column) => column);
+
+  GeneratedColumn<String> get collection => $composableBuilder(
+    column: $table.collection,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$ClothingItemsTableAnnotationComposer get clothingItemId {
+    final $$ClothingItemsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.clothingItemId,
+      referencedTable: $db.clothingItems,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ClothingItemsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.clothingItems,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$DailyClothingLogsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $DailyClothingLogsTable,
+          DailyClothingLog,
+          $$DailyClothingLogsTableFilterComposer,
+          $$DailyClothingLogsTableOrderingComposer,
+          $$DailyClothingLogsTableAnnotationComposer,
+          $$DailyClothingLogsTableCreateCompanionBuilder,
+          $$DailyClothingLogsTableUpdateCompanionBuilder,
+          (DailyClothingLog, $$DailyClothingLogsTableReferences),
+          DailyClothingLog,
+          PrefetchHooks Function({bool clothingItemId})
+        > {
+  $$DailyClothingLogsTableTableManager(
+    _$AppDatabase db,
+    $DailyClothingLogsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$DailyClothingLogsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$DailyClothingLogsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$DailyClothingLogsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> dateKey = const Value.absent(),
+                Value<String> clothingItemId = const Value.absent(),
+                Value<String> collection = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => DailyClothingLogsCompanion(
+                id: id,
+                dateKey: dateKey,
+                clothingItemId: clothingItemId,
+                collection: collection,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String dateKey,
+                required String clothingItemId,
+                required String collection,
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => DailyClothingLogsCompanion.insert(
+                id: id,
+                dateKey: dateKey,
+                clothingItemId: clothingItemId,
+                collection: collection,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$DailyClothingLogsTable, DailyClothingLog>(table),
+                  $$DailyClothingLogsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({clothingItemId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (clothingItemId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.clothingItemId,
+                        referencedTable: $$DailyClothingLogsTableReferences
+                            ._clothingItemIdTable(db),
+                        referencedColumn: $$DailyClothingLogsTableReferences
+                            ._clothingItemIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$DailyClothingLogsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $DailyClothingLogsTable,
+      DailyClothingLog,
+      $$DailyClothingLogsTableFilterComposer,
+      $$DailyClothingLogsTableOrderingComposer,
+      $$DailyClothingLogsTableAnnotationComposer,
+      $$DailyClothingLogsTableCreateCompanionBuilder,
+      $$DailyClothingLogsTableUpdateCompanionBuilder,
+      (DailyClothingLog, $$DailyClothingLogsTableReferences),
+      DailyClothingLog,
+      PrefetchHooks Function({bool clothingItemId})
+    >;
+typedef $$ContactTagsTableCreateCompanionBuilder =
+    ContactTagsCompanion Function({
+      required String id,
+      required String name,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$ContactTagsTableUpdateCompanionBuilder =
+    ContactTagsCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$ContactTagsTableReferences
+    extends BaseReferences<_$AppDatabase, $ContactTagsTable, ContactTag> {
+  $$ContactTagsTableReferences(super.$_db, super.$_table, super.$_typedResult);
+
+  static MultiTypedResultKey<$ContactTagLinksTable, List<ContactTagLink>>
+  _contactTagLinksRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.contactTagLinks,
+    aliasName: 'contact_tags__id__contact_tag_links__tag_id',
+  );
+
+  $$ContactTagLinksTableProcessedTableManager get contactTagLinksRefs {
+    final manager = $$ContactTagLinksTableTableManager(
+      $_db,
+      $_db.contactTagLinks,
+    ).filter((f) => f.tagId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _contactTagLinksRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+}
+
+class $$ContactTagsTableFilterComposer
+    extends Composer<_$AppDatabase, $ContactTagsTable> {
+  $$ContactTagsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  Expression<bool> contactTagLinksRefs(
+    Expression<bool> Function($$ContactTagLinksTableFilterComposer f) f,
+  ) {
+    final $$ContactTagLinksTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.contactTagLinks,
+      getReferencedColumn: (t) => t.tagId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContactTagLinksTableFilterComposer(
+            $db: $db,
+            $table: $db.contactTagLinks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$ContactTagsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ContactTagsTable> {
+  $$ContactTagsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ContactTagsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ContactTagsTable> {
+  $$ContactTagsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  Expression<T> contactTagLinksRefs<T extends Object>(
+    Expression<T> Function($$ContactTagLinksTableAnnotationComposer a) f,
+  ) {
+    final $$ContactTagLinksTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.contactTagLinks,
+      getReferencedColumn: (t) => t.tagId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContactTagLinksTableAnnotationComposer(
+            $db: $db,
+            $table: $db.contactTagLinks,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+}
+
+class $$ContactTagsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ContactTagsTable,
+          ContactTag,
+          $$ContactTagsTableFilterComposer,
+          $$ContactTagsTableOrderingComposer,
+          $$ContactTagsTableAnnotationComposer,
+          $$ContactTagsTableCreateCompanionBuilder,
+          $$ContactTagsTableUpdateCompanionBuilder,
+          (ContactTag, $$ContactTagsTableReferences),
+          ContactTag,
+          PrefetchHooks Function({bool contactTagLinksRefs})
+        > {
+  $$ContactTagsTableTableManager(_$AppDatabase db, $ContactTagsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ContactTagsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ContactTagsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ContactTagsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ContactTagsCompanion(
+                id: id,
+                name: name,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ContactTagsCompanion.insert(
+                id: id,
+                name: name,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ContactTagsTable, ContactTag>(table),
+                  $$ContactTagsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({contactTagLinksRefs = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [
+                if (contactTagLinksRefs) db.contactTagLinks,
+              ],
+              addJoins: null,
+              getPrefetchedDataCallback: (items) async {
+                return [
+                  if (contactTagLinksRefs)
+                    await $_getPrefetchedDataByColumns<
+                      ContactTag,
+                      $ContactTagsTable,
+                      ContactTagLink,
+                      $ContactTagLinksTable
+                    >(
+                      currentTable: table,
+                      referencedTable: $$ContactTagsTableReferences
+                          ._contactTagLinksRefsTable(db),
+                      managerFromTypedResult: (p0) =>
+                          $$ContactTagsTableReferences(
+                            db,
+                            table,
+                            p0,
+                          ).contactTagLinksRefs,
+                      currentColumn: 'id',
+                      referencedColumn: 'tag_id',
+                      typedResults: items,
+                    ),
+                ];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ContactTagsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ContactTagsTable,
+      ContactTag,
+      $$ContactTagsTableFilterComposer,
+      $$ContactTagsTableOrderingComposer,
+      $$ContactTagsTableAnnotationComposer,
+      $$ContactTagsTableCreateCompanionBuilder,
+      $$ContactTagsTableUpdateCompanionBuilder,
+      (ContactTag, $$ContactTagsTableReferences),
+      ContactTag,
+      PrefetchHooks Function({bool contactTagLinksRefs})
+    >;
+typedef $$ContactTagLinksTableCreateCompanionBuilder =
+    ContactTagLinksCompanion Function({
+      required String contactId,
+      required String tagId,
+      Value<int> rowid,
+    });
+typedef $$ContactTagLinksTableUpdateCompanionBuilder =
+    ContactTagLinksCompanion Function({
+      Value<String> contactId,
+      Value<String> tagId,
+      Value<int> rowid,
+    });
+
+final class $$ContactTagLinksTableReferences
+    extends
+        BaseReferences<_$AppDatabase, $ContactTagLinksTable, ContactTagLink> {
+  $$ContactTagLinksTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ContactsTable _contactIdTable(_$AppDatabase db) =>
+      db.contacts.createAlias('contact_tag_links__contact_id__contacts__id');
+
+  $$ContactsTableProcessedTableManager get contactId {
+    final $_column = $_itemColumn<String>('contact_id')!;
+
+    final manager = $$ContactsTableTableManager(
+      $_db,
+      $_db.contacts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_contactIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ContactTagsTable _tagIdTable(_$AppDatabase db) =>
+      db.contactTags.createAlias('contact_tag_links__tag_id__contact_tags__id');
+
+  $$ContactTagsTableProcessedTableManager get tagId {
+    final $_column = $_itemColumn<String>('tag_id')!;
+
+    final manager = $$ContactTagsTableTableManager(
+      $_db,
+      $_db.contactTags,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_tagIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ContactTagLinksTableFilterComposer
+    extends Composer<_$AppDatabase, $ContactTagLinksTable> {
+  $$ContactTagLinksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $$ContactsTableFilterComposer get contactId {
+    final $$ContactsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contactId,
+      referencedTable: $db.contacts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContactsTableFilterComposer(
+            $db: $db,
+            $table: $db.contacts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ContactTagsTableFilterComposer get tagId {
+    final $$ContactTagsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.tagId,
+      referencedTable: $db.contactTags,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContactTagsTableFilterComposer(
+            $db: $db,
+            $table: $db.contactTags,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ContactTagLinksTableOrderingComposer
+    extends Composer<_$AppDatabase, $ContactTagLinksTable> {
+  $$ContactTagLinksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $$ContactsTableOrderingComposer get contactId {
+    final $$ContactsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contactId,
+      referencedTable: $db.contacts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContactsTableOrderingComposer(
+            $db: $db,
+            $table: $db.contacts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ContactTagsTableOrderingComposer get tagId {
+    final $$ContactTagsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.tagId,
+      referencedTable: $db.contactTags,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContactTagsTableOrderingComposer(
+            $db: $db,
+            $table: $db.contactTags,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ContactTagLinksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ContactTagLinksTable> {
+  $$ContactTagLinksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  $$ContactsTableAnnotationComposer get contactId {
+    final $$ContactsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contactId,
+      referencedTable: $db.contacts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContactsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.contacts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ContactTagsTableAnnotationComposer get tagId {
+    final $$ContactTagsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.tagId,
+      referencedTable: $db.contactTags,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContactTagsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.contactTags,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ContactTagLinksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ContactTagLinksTable,
+          ContactTagLink,
+          $$ContactTagLinksTableFilterComposer,
+          $$ContactTagLinksTableOrderingComposer,
+          $$ContactTagLinksTableAnnotationComposer,
+          $$ContactTagLinksTableCreateCompanionBuilder,
+          $$ContactTagLinksTableUpdateCompanionBuilder,
+          (ContactTagLink, $$ContactTagLinksTableReferences),
+          ContactTagLink,
+          PrefetchHooks Function({bool contactId, bool tagId})
+        > {
+  $$ContactTagLinksTableTableManager(
+    _$AppDatabase db,
+    $ContactTagLinksTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ContactTagLinksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ContactTagLinksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$ContactTagLinksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> contactId = const Value.absent(),
+                Value<String> tagId = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ContactTagLinksCompanion(
+                contactId: contactId,
+                tagId: tagId,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String contactId,
+                required String tagId,
+                Value<int> rowid = const Value.absent(),
+              }) => ContactTagLinksCompanion.insert(
+                contactId: contactId,
+                tagId: tagId,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ContactTagLinksTable, ContactTagLink>(table),
+                  $$ContactTagLinksTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({contactId = false, tagId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (contactId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.contactId,
+                        referencedTable: $$ContactTagLinksTableReferences
+                            ._contactIdTable(db),
+                        referencedColumn: $$ContactTagLinksTableReferences
+                            ._contactIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+                    if (tagId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.tagId,
+                        referencedTable: $$ContactTagLinksTableReferences
+                            ._tagIdTable(db),
+                        referencedColumn: $$ContactTagLinksTableReferences
+                            ._tagIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$ContactTagLinksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ContactTagLinksTable,
+      ContactTagLink,
+      $$ContactTagLinksTableFilterComposer,
+      $$ContactTagLinksTableOrderingComposer,
+      $$ContactTagLinksTableAnnotationComposer,
+      $$ContactTagLinksTableCreateCompanionBuilder,
+      $$ContactTagLinksTableUpdateCompanionBuilder,
+      (ContactTagLink, $$ContactTagLinksTableReferences),
+      ContactTagLink,
+      PrefetchHooks Function({bool contactId, bool tagId})
+    >;
+typedef $$ContactRelationshipsTableCreateCompanionBuilder =
+    ContactRelationshipsCompanion Function({
+      required String id,
+      required String fromContactId,
+      required String toContactId,
+      required String relationshipLabel,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$ContactRelationshipsTableUpdateCompanionBuilder =
+    ContactRelationshipsCompanion Function({
+      Value<String> id,
+      Value<String> fromContactId,
+      Value<String> toContactId,
+      Value<String> relationshipLabel,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$ContactRelationshipsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $ContactRelationshipsTable,
+          ContactRelationship
+        > {
+  $$ContactRelationshipsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ContactsTable _fromContactIdTable(_$AppDatabase db) => db.contacts
+      .createAlias('contact_relationships__from_contact_id__contacts__id');
+
+  $$ContactsTableProcessedTableManager get fromContactId {
+    final $_column = $_itemColumn<String>('from_contact_id')!;
+
+    final manager = $$ContactsTableTableManager(
+      $_db,
+      $_db.contacts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_fromContactIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $ContactsTable _toContactIdTable(_$AppDatabase db) => db.contacts
+      .createAlias('contact_relationships__to_contact_id__contacts__id');
+
+  $$ContactsTableProcessedTableManager get toContactId {
+    final $_column = $_itemColumn<String>('to_contact_id')!;
+
+    final manager = $$ContactsTableTableManager(
+      $_db,
+      $_db.contacts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_toContactIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$ContactRelationshipsTableFilterComposer
+    extends Composer<_$AppDatabase, $ContactRelationshipsTable> {
+  $$ContactRelationshipsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get relationshipLabel => $composableBuilder(
+    column: $table.relationshipLabel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ContactsTableFilterComposer get fromContactId {
+    final $$ContactsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.fromContactId,
+      referencedTable: $db.contacts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContactsTableFilterComposer(
+            $db: $db,
+            $table: $db.contacts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ContactsTableFilterComposer get toContactId {
+    final $$ContactsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.toContactId,
+      referencedTable: $db.contacts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContactsTableFilterComposer(
+            $db: $db,
+            $table: $db.contacts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ContactRelationshipsTableOrderingComposer
+    extends Composer<_$AppDatabase, $ContactRelationshipsTable> {
+  $$ContactRelationshipsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get relationshipLabel => $composableBuilder(
+    column: $table.relationshipLabel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ContactsTableOrderingComposer get fromContactId {
+    final $$ContactsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.fromContactId,
+      referencedTable: $db.contacts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContactsTableOrderingComposer(
+            $db: $db,
+            $table: $db.contacts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ContactsTableOrderingComposer get toContactId {
+    final $$ContactsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.toContactId,
+      referencedTable: $db.contacts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContactsTableOrderingComposer(
+            $db: $db,
+            $table: $db.contacts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ContactRelationshipsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $ContactRelationshipsTable> {
+  $$ContactRelationshipsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get relationshipLabel => $composableBuilder(
+    column: $table.relationshipLabel,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$ContactsTableAnnotationComposer get fromContactId {
+    final $$ContactsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.fromContactId,
+      referencedTable: $db.contacts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContactsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.contacts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$ContactsTableAnnotationComposer get toContactId {
+    final $$ContactsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.toContactId,
+      referencedTable: $db.contacts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContactsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.contacts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$ContactRelationshipsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $ContactRelationshipsTable,
+          ContactRelationship,
+          $$ContactRelationshipsTableFilterComposer,
+          $$ContactRelationshipsTableOrderingComposer,
+          $$ContactRelationshipsTableAnnotationComposer,
+          $$ContactRelationshipsTableCreateCompanionBuilder,
+          $$ContactRelationshipsTableUpdateCompanionBuilder,
+          (ContactRelationship, $$ContactRelationshipsTableReferences),
+          ContactRelationship,
+          PrefetchHooks Function({bool fromContactId, bool toContactId})
+        > {
+  $$ContactRelationshipsTableTableManager(
+    _$AppDatabase db,
+    $ContactRelationshipsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ContactRelationshipsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ContactRelationshipsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$ContactRelationshipsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> fromContactId = const Value.absent(),
+                Value<String> toContactId = const Value.absent(),
+                Value<String> relationshipLabel = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => ContactRelationshipsCompanion(
+                id: id,
+                fromContactId: fromContactId,
+                toContactId: toContactId,
+                relationshipLabel: relationshipLabel,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String fromContactId,
+                required String toContactId,
+                required String relationshipLabel,
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => ContactRelationshipsCompanion.insert(
+                id: id,
+                fromContactId: fromContactId,
+                toContactId: toContactId,
+                relationshipLabel: relationshipLabel,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ContactRelationshipsTable, ContactRelationship>(
+                    table,
+                  ),
+                  $$ContactRelationshipsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback:
+              ({fromContactId = false, toContactId = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (fromContactId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.fromContactId,
+                            referencedTable:
+                                $$ContactRelationshipsTableReferences
+                                    ._fromContactIdTable(db),
+                            referencedColumn:
+                                $$ContactRelationshipsTableReferences
+                                    ._fromContactIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+                        if (toContactId) {
+                          state = state.withJoin(
+                            currentTable: table,
+                            currentColumn: table.toContactId,
+                            referencedTable:
+                                $$ContactRelationshipsTableReferences
+                                    ._toContactIdTable(db),
+                            referencedColumn:
+                                $$ContactRelationshipsTableReferences
+                                    ._toContactIdTable(db)
+                                    .id,
+                          ) as T;
+                        }
+
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
+                  },
+                );
+              },
+        ),
+      );
+}
+
+typedef $$ContactRelationshipsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $ContactRelationshipsTable,
+      ContactRelationship,
+      $$ContactRelationshipsTableFilterComposer,
+      $$ContactRelationshipsTableOrderingComposer,
+      $$ContactRelationshipsTableAnnotationComposer,
+      $$ContactRelationshipsTableCreateCompanionBuilder,
+      $$ContactRelationshipsTableUpdateCompanionBuilder,
+      (ContactRelationship, $$ContactRelationshipsTableReferences),
+      ContactRelationship,
+      PrefetchHooks Function({bool fromContactId, bool toContactId})
+    >;
+typedef $$JournalContactLinksTableCreateCompanionBuilder =
+    JournalContactLinksCompanion Function({
+      required String id,
+      required String dateKey,
+      required String contactId,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$JournalContactLinksTableUpdateCompanionBuilder =
+    JournalContactLinksCompanion Function({
+      Value<String> id,
+      Value<String> dateKey,
+      Value<String> contactId,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$JournalContactLinksTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $JournalContactLinksTable,
+          JournalContactLink
+        > {
+  $$JournalContactLinksTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $ContactsTable _contactIdTable(_$AppDatabase db) => db.contacts
+      .createAlias('journal_contact_links__contact_id__contacts__id');
+
+  $$ContactsTableProcessedTableManager get contactId {
+    final $_column = $_itemColumn<String>('contact_id')!;
+
+    final manager = $$ContactsTableTableManager(
+      $_db,
+      $_db.contacts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_contactIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$JournalContactLinksTableFilterComposer
+    extends Composer<_$AppDatabase, $JournalContactLinksTable> {
+  $$JournalContactLinksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dateKey => $composableBuilder(
+    column: $table.dateKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$ContactsTableFilterComposer get contactId {
+    final $$ContactsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contactId,
+      referencedTable: $db.contacts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContactsTableFilterComposer(
+            $db: $db,
+            $table: $db.contacts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$JournalContactLinksTableOrderingComposer
+    extends Composer<_$AppDatabase, $JournalContactLinksTable> {
+  $$JournalContactLinksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dateKey => $composableBuilder(
+    column: $table.dateKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$ContactsTableOrderingComposer get contactId {
+    final $$ContactsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contactId,
+      referencedTable: $db.contacts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContactsTableOrderingComposer(
+            $db: $db,
+            $table: $db.contacts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$JournalContactLinksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $JournalContactLinksTable> {
+  $$JournalContactLinksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get dateKey =>
+      $composableBuilder(column: $table.dateKey, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$ContactsTableAnnotationComposer get contactId {
+    final $$ContactsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.contactId,
+      referencedTable: $db.contacts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$ContactsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.contacts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$JournalContactLinksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $JournalContactLinksTable,
+          JournalContactLink,
+          $$JournalContactLinksTableFilterComposer,
+          $$JournalContactLinksTableOrderingComposer,
+          $$JournalContactLinksTableAnnotationComposer,
+          $$JournalContactLinksTableCreateCompanionBuilder,
+          $$JournalContactLinksTableUpdateCompanionBuilder,
+          (JournalContactLink, $$JournalContactLinksTableReferences),
+          JournalContactLink,
+          PrefetchHooks Function({bool contactId})
+        > {
+  $$JournalContactLinksTableTableManager(
+    _$AppDatabase db,
+    $JournalContactLinksTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$JournalContactLinksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$JournalContactLinksTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$JournalContactLinksTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> dateKey = const Value.absent(),
+                Value<String> contactId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => JournalContactLinksCompanion(
+                id: id,
+                dateKey: dateKey,
+                contactId: contactId,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String dateKey,
+                required String contactId,
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => JournalContactLinksCompanion.insert(
+                id: id,
+                dateKey: dateKey,
+                contactId: contactId,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$JournalContactLinksTable, JournalContactLink>(
+                    table,
+                  ),
+                  $$JournalContactLinksTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({contactId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (contactId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.contactId,
+                        referencedTable: $$JournalContactLinksTableReferences
+                            ._contactIdTable(db),
+                        referencedColumn: $$JournalContactLinksTableReferences
+                            ._contactIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$JournalContactLinksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $JournalContactLinksTable,
+      JournalContactLink,
+      $$JournalContactLinksTableFilterComposer,
+      $$JournalContactLinksTableOrderingComposer,
+      $$JournalContactLinksTableAnnotationComposer,
+      $$JournalContactLinksTableCreateCompanionBuilder,
+      $$JournalContactLinksTableUpdateCompanionBuilder,
+      (JournalContactLink, $$JournalContactLinksTableReferences),
+      JournalContactLink,
+      PrefetchHooks Function({bool contactId})
+    >;
+typedef $$LearningResourcesTableCreateCompanionBuilder =
+    LearningResourcesCompanion Function({
+      required String id,
+      required String url,
+      required String normalizedUrl,
+      Value<String> title,
+      Value<String> notes,
+      Value<String> category,
+      Value<String> tagsJson,
+      Value<String?> thumbnailUrl,
+      Value<String> sourceDomain,
+      required String dateKey,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$LearningResourcesTableUpdateCompanionBuilder =
+    LearningResourcesCompanion Function({
+      Value<String> id,
+      Value<String> url,
+      Value<String> normalizedUrl,
+      Value<String> title,
+      Value<String> notes,
+      Value<String> category,
+      Value<String> tagsJson,
+      Value<String?> thumbnailUrl,
+      Value<String> sourceDomain,
+      Value<String> dateKey,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$LearningResourcesTableFilterComposer
+    extends Composer<_$AppDatabase, $LearningResourcesTable> {
+  $$LearningResourcesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get url => $composableBuilder(
+    column: $table.url,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get normalizedUrl => $composableBuilder(
+    column: $table.normalizedUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tagsJson => $composableBuilder(
+    column: $table.tagsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get thumbnailUrl => $composableBuilder(
+    column: $table.thumbnailUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceDomain => $composableBuilder(
+    column: $table.sourceDomain,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dateKey => $composableBuilder(
+    column: $table.dateKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LearningResourcesTableOrderingComposer
+    extends Composer<_$AppDatabase, $LearningResourcesTable> {
+  $$LearningResourcesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get url => $composableBuilder(
+    column: $table.url,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get normalizedUrl => $composableBuilder(
+    column: $table.normalizedUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get category => $composableBuilder(
+    column: $table.category,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tagsJson => $composableBuilder(
+    column: $table.tagsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get thumbnailUrl => $composableBuilder(
+    column: $table.thumbnailUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceDomain => $composableBuilder(
+    column: $table.sourceDomain,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dateKey => $composableBuilder(
+    column: $table.dateKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LearningResourcesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LearningResourcesTable> {
+  $$LearningResourcesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get url =>
+      $composableBuilder(column: $table.url, builder: (column) => column);
+
+  GeneratedColumn<String> get normalizedUrl => $composableBuilder(
+    column: $table.normalizedUrl,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get category =>
+      $composableBuilder(column: $table.category, builder: (column) => column);
+
+  GeneratedColumn<String> get tagsJson =>
+      $composableBuilder(column: $table.tagsJson, builder: (column) => column);
+
+  GeneratedColumn<String> get thumbnailUrl => $composableBuilder(
+    column: $table.thumbnailUrl,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sourceDomain => $composableBuilder(
+    column: $table.sourceDomain,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get dateKey =>
+      $composableBuilder(column: $table.dateKey, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$LearningResourcesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LearningResourcesTable,
+          LearningResource,
+          $$LearningResourcesTableFilterComposer,
+          $$LearningResourcesTableOrderingComposer,
+          $$LearningResourcesTableAnnotationComposer,
+          $$LearningResourcesTableCreateCompanionBuilder,
+          $$LearningResourcesTableUpdateCompanionBuilder,
+          (
+            LearningResource,
+            BaseReferences<
+              _$AppDatabase,
+              $LearningResourcesTable,
+              LearningResource
+            >,
+          ),
+          LearningResource,
+          PrefetchHooks Function()
+        > {
+  $$LearningResourcesTableTableManager(
+    _$AppDatabase db,
+    $LearningResourcesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LearningResourcesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LearningResourcesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LearningResourcesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> url = const Value.absent(),
+                Value<String> normalizedUrl = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<String> category = const Value.absent(),
+                Value<String> tagsJson = const Value.absent(),
+                Value<String?> thumbnailUrl = const Value.absent(),
+                Value<String> sourceDomain = const Value.absent(),
+                Value<String> dateKey = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LearningResourcesCompanion(
+                id: id,
+                url: url,
+                normalizedUrl: normalizedUrl,
+                title: title,
+                notes: notes,
+                category: category,
+                tagsJson: tagsJson,
+                thumbnailUrl: thumbnailUrl,
+                sourceDomain: sourceDomain,
+                dateKey: dateKey,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String url,
+                required String normalizedUrl,
+                Value<String> title = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<String> category = const Value.absent(),
+                Value<String> tagsJson = const Value.absent(),
+                Value<String?> thumbnailUrl = const Value.absent(),
+                Value<String> sourceDomain = const Value.absent(),
+                required String dateKey,
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => LearningResourcesCompanion.insert(
+                id: id,
+                url: url,
+                normalizedUrl: normalizedUrl,
+                title: title,
+                notes: notes,
+                category: category,
+                tagsJson: tagsJson,
+                thumbnailUrl: thumbnailUrl,
+                sourceDomain: sourceDomain,
+                dateKey: dateKey,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LearningResourcesTable, LearningResource>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $LearningResourcesTable,
+                    LearningResource
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LearningResourcesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LearningResourcesTable,
+      LearningResource,
+      $$LearningResourcesTableFilterComposer,
+      $$LearningResourcesTableOrderingComposer,
+      $$LearningResourcesTableAnnotationComposer,
+      $$LearningResourcesTableCreateCompanionBuilder,
+      $$LearningResourcesTableUpdateCompanionBuilder,
+      (
+        LearningResource,
+        BaseReferences<
+          _$AppDatabase,
+          $LearningResourcesTable,
+          LearningResource
+        >,
+      ),
+      LearningResource,
+      PrefetchHooks Function()
+    >;
+
+class $AppDatabaseManager {
+  final _$AppDatabase _db;
+  $AppDatabaseManager(this._db);
+  $$FinancialAccountsTableTableManager get financialAccounts =>
+      $$FinancialAccountsTableTableManager(_db, _db.financialAccounts);
+  $$FinanceCategoriesTableTableManager get financeCategories =>
+      $$FinanceCategoriesTableTableManager(_db, _db.financeCategories);
+  $$SavingsGoalsTableTableManager get savingsGoals =>
+      $$SavingsGoalsTableTableManager(_db, _db.savingsGoals);
+  $$ContactsTableTableManager get contacts =>
+      $$ContactsTableTableManager(_db, _db.contacts);
+  $$TransactionsTableTableManager get transactions =>
+      $$TransactionsTableTableManager(_db, _db.transactions);
+  $$BudgetsTableTableManager get budgets =>
+      $$BudgetsTableTableManager(_db, _db.budgets);
+  $$HabitsTableTableManager get habits =>
+      $$HabitsTableTableManager(_db, _db.habits);
+  $$HabitCompletionsTableTableManager get habitCompletions =>
+      $$HabitCompletionsTableTableManager(_db, _db.habitCompletions);
+  $$TasksTableTableManager get tasks =>
+      $$TasksTableTableManager(_db, _db.tasks);
+  $$JournalEntriesTableTableManager get journalEntries =>
+      $$JournalEntriesTableTableManager(_db, _db.journalEntries);
+  $$JournalAttachmentsTableTableManager get journalAttachments =>
+      $$JournalAttachmentsTableTableManager(_db, _db.journalAttachments);
+  $$JournalTemplatesTableTableManager get journalTemplates =>
+      $$JournalTemplatesTableTableManager(_db, _db.journalTemplates);
+  $$FocusSessionsTableTableManager get focusSessions =>
+      $$FocusSessionsTableTableManager(_db, _db.focusSessions);
+  $$CalendarEventsTableTableManager get calendarEvents =>
+      $$CalendarEventsTableTableManager(_db, _db.calendarEvents);
+  $$ActivityEventsTableTableManager get activityEvents =>
+      $$ActivityEventsTableTableManager(_db, _db.activityEvents);
+  $$FoodPresetsTableTableManager get foodPresets =>
+      $$FoodPresetsTableTableManager(_db, _db.foodPresets);
+  $$DailyFoodLogsTableTableManager get dailyFoodLogs =>
+      $$DailyFoodLogsTableTableManager(_db, _db.dailyFoodLogs);
+  $$ClothingItemsTableTableManager get clothingItems =>
+      $$ClothingItemsTableTableManager(_db, _db.clothingItems);
+  $$DailyClothingLogsTableTableManager get dailyClothingLogs =>
+      $$DailyClothingLogsTableTableManager(_db, _db.dailyClothingLogs);
+  $$ContactTagsTableTableManager get contactTags =>
+      $$ContactTagsTableTableManager(_db, _db.contactTags);
+  $$ContactTagLinksTableTableManager get contactTagLinks =>
+      $$ContactTagLinksTableTableManager(_db, _db.contactTagLinks);
+  $$ContactRelationshipsTableTableManager get contactRelationships =>
+      $$ContactRelationshipsTableTableManager(_db, _db.contactRelationships);
+  $$JournalContactLinksTableTableManager get journalContactLinks =>
+      $$JournalContactLinksTableTableManager(_db, _db.journalContactLinks);
+  $$LearningResourcesTableTableManager get learningResources =>
+      $$LearningResourcesTableTableManager(_db, _db.learningResources);
+}
