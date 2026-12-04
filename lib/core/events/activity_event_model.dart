@@ -22,3 +22,28 @@ enum ActivityEventType {
 
 class HydratedActivityEvent {
   const HydratedActivityEvent({
+    required this.id,
+    required this.type,
+    required this.occurredAt,
+    required this.dateKey,
+    required this.sourceModule,
+    required this.referenceId,
+    required this.title,
+    required this.subtitle,
+    this.trailingText,
+    this.accentHex,
+    this.isAutoCollected = true,
+  });
+
+  final String id;
+  final ActivityEventType type;
+  final DateTime occurredAt;
+  final String dateKey;
+  final String sourceModule;
+  final String referenceId;
+  final String title;
+  final String subtitle;
+  final String? trailingText;
+  final String? accentHex;
+  final bool isAutoCollected;
+}
