@@ -36,3 +36,41 @@ class ContactTags extends Table {
 }
 
 class ContactTagLinks extends Table {
+  TextColumn get contactId =>
+      text().references(Contacts, #id, onDelete: KeyAction.cascade)();
+  TextColumn get tagId =>
+      text().references(ContactTags, #id, onDelete: KeyAction.cascade)();
+
+  @override
+  Set<Column> get primaryKey => {contactId, tagId};
+}
+
+class ContactRelationships extends Table {
+  TextColumn get id => text()();
+  TextColumn get fromContactId =>
+      text().references(Contacts, #id, onDelete: KeyAction.cascade)();
+  TextColumn get toContactId =>
+      text().references(Contacts, #id, onDelete: KeyAction.cascade)();
+  TextColumn get relationshipLabel => text().withLength(min: 1, max: 80)();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+@TableIndex(name: 'idx_journal_contact_date', columns: {#dateKey})
+@TableIndex(
+  name: 'idx_journal_contact_unique',
+  columns: {#dateKey, #contactId},
+  unique: true,
+)
+class JournalContactLinks extends Table {
+  TextColumn get id => text()();
+  TextColumn get dateKey => text().withLength(min: 10, max: 10)();
+  TextColumn get contactId =>
+      text().references(Contacts, #id, onDelete: KeyAction.cascade)();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
