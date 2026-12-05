@@ -31,3 +31,37 @@ final securityServiceProvider = Provider<SecurityService>((ref) {
   return SecurityService();
 });
 
+final backupServiceProvider = Provider<BackupService>((ref) {
+  return BackupService(
+    db: ref.watch(appDatabaseProvider),
+    prefs: ref.watch(preferencesServiceProvider),
+  );
+});
+
+final selectedDateKeyProvider = StateProvider<String>((ref) {
+  return TimezoneService.instance.todayKey();
+});
+
+final themeModeProvider = StateProvider<ThemeMode>((ref) {
+  return ref.watch(preferencesServiceProvider).themeMode;
+});
+
+final useDynamicColorProvider = StateProvider<bool>((ref) {
+  return ref.watch(preferencesServiceProvider).useDynamicColor;
+});
+
+final seedColorProvider = StateProvider<int>((ref) {
+  return ref.watch(preferencesServiceProvider).seedColorValue;
+});
+
+final timezoneProvider = StateProvider<String>((ref) {
+  return ref.watch(preferencesServiceProvider).timezone;
+});
+
+final disabledJournalModulesProvider = StateProvider<Set<String>>((ref) {
+  return ref.watch(preferencesServiceProvider).disabledJournalModules;
+});
+
+final homeSectionsProvider = StateProvider<List<String>>((ref) {
+  return ref.watch(preferencesServiceProvider).homeSections;
+});
