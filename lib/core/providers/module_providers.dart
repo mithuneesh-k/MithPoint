@@ -33,3 +33,39 @@ final journalRepositoryProvider = Provider<JournalRepository>((ref) {
 });
 
 final focusRepositoryProvider = Provider<FocusRepository>((ref) {
+  return FocusRepository(
+    db: ref.watch(appDatabaseProvider),
+    activityRepo: ref.watch(activityRepositoryProvider),
+  );
+});
+
+final calendarRepositoryProvider = Provider<CalendarRepository>((ref) {
+  return CalendarRepository(
+    db: ref.watch(appDatabaseProvider),
+    activityRepo: ref.watch(activityRepositoryProvider),
+  );
+});
+
+final lifestyleRepositoryProvider = Provider<LifestyleRepository>((ref) {
+  return LifestyleRepository(ref.watch(appDatabaseProvider));
+});
+
+final learningRepositoryProvider = Provider<LearningRepository>((ref) {
+  return LearningRepository(ref.watch(appDatabaseProvider));
+});
+
+final peopleRepositoryProvider = Provider<PeopleRepository>((ref) {
+  return PeopleRepository(ref.watch(appDatabaseProvider));
+});
+
+final focusTimerProvider =
+    StateNotifierProvider<FocusTimerController, FocusTimerState>((ref) {
+  return FocusTimerController(
+    repo: ref.watch(focusRepositoryProvider),
+    prefs: ref.watch(sharedPreferencesProvider),
+  );
+});
+
+final calendarSyncStatusProvider = StateProvider<CalendarSyncStatus>((ref) {
+  return const CalendarSyncStatus(isSignedIn: false);
+});
