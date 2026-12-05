@@ -42,3 +42,47 @@ class TimezoneService {
     return tz.TZDateTime.now(tz.local);
   }
 
+  tz.TZDateTime toLocal(DateTime dt) {
+    if (!_initialized) initialize();
+    return tz.TZDateTime.from(dt.toUtc(), tz.local);
+  }
+
+  String dateKeyFor(DateTime dt) {
+    final local = toLocal(dt);
+    return DateFormat('yyyy-MM-dd').format(local);
+  }
+
+  String todayKey() => dateKeyFor(now());
+
+  DateTime parseDateKey(String dateKey) {
+    final parts = dateKey.split('-');
+    return tz.TZDateTime(
+      tz.local,
+      int.parse(parts[0]),
+      int.parse(parts[1]),
+      int.parse(parts[2]),
+    );
+  }
+
+  String formatDisplayDate(String dateKey) {
+    final dt = parseDateKey(dateKey);
+    return DateFormat('EEE, d MMM yyyy').format(dt);
+  }
+
+  String formatTime(DateTime dt) {
+    return DateFormat('h:mm a').format(toLocal(dt));
+  }
+
+  static const List<String> commonTimezones = [
+    'Asia/Kolkata',
+    'UTC',
+    'America/New_York',
+    'America/Los_Angeles',
+    'Europe/London',
+    'Europe/Berlin',
+    'Asia/Dubai',
+    'Asia/Singapore',
+    'Asia/Tokyo',
+    'Australia/Sydney',
+  ];
+}
