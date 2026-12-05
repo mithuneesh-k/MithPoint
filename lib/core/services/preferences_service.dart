@@ -53,3 +53,58 @@ class PreferencesService {
       ThemeMode.dark => 'dark',
       ThemeMode.system => 'system',
       ThemeMode.light => 'light',
+    };
+    await _prefs.setString(_keyThemeMode, val);
+  }
+
+  bool get useDynamicColor => _prefs.getBool(_keyDynamicColor) ?? true;
+  Future<void> setUseDynamicColor(bool value) =>
+      _prefs.setBool(_keyDynamicColor, value);
+
+  int get seedColorValue => _prefs.getInt(_keySeedColor) ?? 0xFF1565C0;
+  Future<void> setSeedColorValue(int value) =>
+      _prefs.setInt(_keySeedColor, value);
+
+  String get timezone =>
+      _prefs.getString(_keyTimezone) ?? TimezoneService.defaultTimezone;
+  Future<void> setTimezone(String tzName) async {
+    await _prefs.setString(_keyTimezone, tzName);
+    TimezoneService.instance.setTimezone(tzName);
+  }
+
+  /// Source modules disabled from automatic journal activity collection.
+  /// Valid module keys: 'finance', 'habits', 'tasks', 'focus', 'calendar'
+  Set<String> get disabledJournalModules {
+    final list = _prefs.getStringList(_keyDisabledJournalModules) ?? const [];
+    return list.toSet();
+  }
+
+  Future<void> setJournalModuleEnabled(String module, bool enabled) async {
+    final current = disabledJournalModules;
+    if (enabled) {
+      current.remove(module);
+    } else {
+      current.add(module);
+    }
+    await _prefs.setStringList(_keyDisabledJournalModules, current.toList());
+  }
+
+  static const List<String> defaultHomeSections = [
+    'spending',
+    'habits',
+    'focus',
+    'calendar',
+    'journal',
+    'timeline',
+  ];
+
+  List<String> get homeSections {
+    return _prefs.getStringList(_keyHomeSections) ?? defaultHomeSections;
+  }
+
+  Future<void> setHomeSections(List<String> sections) =>
+      _prefs.setStringList(_keyHomeSections, sections);
+
+  String? get lastBackupAt => _prefs.getString(_keyLastBackupAt);
+  String? get lastBackupStatus => _prefs.getString(_keyLastBackupStatus);
+
