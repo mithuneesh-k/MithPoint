@@ -124,3 +124,66 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
     _pinCtrl.dispose();
     super.dispose();
   }
+
+  @override
+  Widget build(BuildContext context) {
+    final prefs = ref.watch(preferencesServiceProvider);
+    final cs = Theme.of(context).colorScheme;
+    return Scaffold(
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.lock_rounded, size: 48, color: cs.primary),
+                const SizedBox(height: 16),
+                Text(
+                  'MithPoint Locked',
+                  style: Theme.of(context)
+                      .textTheme
+                      .headlineSmall
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 20),
+                TextField(
+                  controller: _pinCtrl,
+                  obscureText: true,
+                  keyboardType: TextInputType.number,
+                  textAlign: TextAlign.center,
+                  decoration: InputDecoration(
+                    labelText: 'Enter PIN',
+                    errorText: _error,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () async {
+                    final ok = await ref
+                        .read(securityServiceProvider)
+                        .verifyPin(_pinCtrl.text.trim());
+                    if (ok) {
+                      widget.onUnlocked();
+                    } else {
+                      setState(() => _error = 'Incorrect PIN');
+                    }
+                  },
+                  child: const Text('Unlock'),
+                ),
+                if (prefs.biometricEnabled) ...[
+                  const SizedBox(height: 10),
+                  TextButton.icon(
+                    onPressed: _tryBiometric,
+                    icon: const Icon(Icons.fingerprint_rounded),
+                    label: const Text('Use Biometrics'),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
