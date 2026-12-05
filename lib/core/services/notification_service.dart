@@ -98,3 +98,53 @@ class NotificationService {
       await _plugin.zonedSchedule(
         id: focusCompletionNotificationId,
         title: 'Focus Session Complete',
+        body: '$label finished. Great work!',
+        scheduledDate: scheduled,
+        notificationDetails: details,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+      );
+    } catch (_) {
+      try {
+        await _plugin.zonedSchedule(
+          id: focusCompletionNotificationId,
+          title: 'Focus Session Complete',
+          body: '$label finished. Great work!',
+          scheduledDate: scheduled,
+          notificationDetails: details,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        );
+      } catch (_) {}
+    }
+  }
+
+  Future<void> cancelFocusCompletion() async {
+    await initialize();
+    if (!_initialized) return;
+    try {
+      await _plugin.cancel(id: focusCompletionNotificationId);
+    } catch (_) {}
+  }
+
+  Future<void> showImmediateNotification({
+    required int id,
+    required String title,
+    required String body,
+  }) async {
+    await initialize();
+    const details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        'mithpoint_general',
+        'MithPoint Alerts',
+        channelDescription: 'General MithPoint alerts',
+        importance: Importance.high,
+        priority: Priority.high,
+      ),
+    );
+    await _plugin.show(
+      id: id,
+      title: title,
+      body: body,
+      notificationDetails: details,
+    );
+  }
+}
