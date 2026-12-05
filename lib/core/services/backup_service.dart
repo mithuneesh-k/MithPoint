@@ -129,3 +129,69 @@ class BackupService {
       }
       final manifestFile =
           archive.firstWhere((f) => f.name == 'manifest.json');
+      final manifestJson =
+          jsonDecode(utf8.decode(manifestFile.content as List<int>))
+              as Map<String, dynamic>;
+      if (manifestJson['app'] != 'MithPoint') {
+        return const RestoreValidationResult(
+          isValid: false,
+          message: 'Backup manifest does not belong to MithPoint.',
+        );
+      }
+      final attCount = archive
+          .where((f) => f.isFile && f.name.startsWith('attachments/'))
+          .length;
+      return RestoreValidationResult(
+        isValid: true,
+        message: 'Valid MithPoint backup (${manifestJson['createdAt']}).',
+        attachmentCount: attCount,
+      );
+    } catch (e) {
+      return RestoreValidationResult(
+        isValid: false,
+        message: 'Failed to read backup archive: $e',
+      );
+    }
+  }
+
+  Future<void> restoreFromBackupZip(String zipPath) async {
+    final validation = await validateBackupZip(zipPath);
+    if (!validation.isValid) {
+      throw StateError(validation.message);
+    }
+
+    final bytes = await File(zipPath).readAsBytes();
+    final archive = ZipDecoder().decodeBytes(bytes);
+
+    await db.close();
+
+    final dbFile = await AppDatabase.databaseFile();
+    final dbEntry = archive.firstWhere((f) => f.name == 'mithpoint.sqlite');
+    await dbFile.writeAsBytes(dbEntry.content as List<int>, flush: true);
+
+    final walFile = File('${dbFile.path}-wal');
+    final shmFile = File('${dbFile.path}-shm');
+    if (walFile.existsSync()) await walFile.delete();
+    if (shmFile.existsSync()) await shmFile.delete();
+
+    final attDir = await attachmentsDir();
+    for (final entry in archive) {
+      if (entry.isFile && entry.name.startsWith('attachments/')) {
+        final rel = entry.name.substring('attachments/'.length);
+        final outFile = File(p.join(attDir.path, rel));
+        await outFile.parent.create(recursive: true);
+        await outFile.writeAsBytes(entry.content as List<int>, flush: true);
+      }
+    }
+
+    final manifestEntry =
+        archive.firstWhere((f) => f.name == 'manifest.json');
+    final manifestJson =
+        jsonDecode(utf8.decode(manifestEntry.content as List<int>))
+            as Map<String, dynamic>;
+    if (manifestJson['preferences'] is Map<String, dynamic>) {
+      await prefs.importFromBackup(jsonEncode(manifestJson['preferences']));
+    }
+    await prefs.recordBackupStatus('Restored from backup');
+  }
+}
