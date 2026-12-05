@@ -48,3 +48,53 @@ class NotificationService {
     if (scheduled.isBefore(now)) {
       scheduled = scheduled.add(const Duration(days: 1));
     }
+
+    const details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        'habit_reminders',
+        'Habit Reminders',
+        channelDescription: 'Daily reminders for your scheduled habits',
+        importance: Importance.high,
+        priority: Priority.high,
+      ),
+    );
+
+    await _plugin.zonedSchedule(
+      id: id,
+      title: 'Habit Reminder',
+      body: 'Time for: $habitName',
+      scheduledDate: scheduled,
+      notificationDetails: details,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+      matchDateTimeComponents: DateTimeComponents.time,
+    );
+  }
+
+  Future<void> cancelHabitReminder(String habitId) async {
+    await initialize();
+    await _plugin.cancel(id: habitId.hashCode & 0x7FFFFFFF);
+  }
+
+  Future<void> scheduleFocusCompletion({
+    required DateTime endTimeUtc,
+    required String label,
+  }) async {
+    await initialize();
+    if (!_initialized) return;
+    final scheduled = tz.TZDateTime.from(endTimeUtc, tz.local);
+    if (scheduled.isBefore(tz.TZDateTime.now(tz.local))) return;
+
+    const details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        'focus_timer',
+        'Focus Timer',
+        channelDescription: 'Notifications when focus or break timers complete',
+        importance: Importance.max,
+        priority: Priority.high,
+      ),
+    );
+
+    try {
+      await _plugin.zonedSchedule(
+        id: focusCompletionNotificationId,
+        title: 'Focus Session Complete',
