@@ -30,3 +30,36 @@ class SecurityService {
   }
 
   Future<void> clearPin() async {
+    await _storage.delete(key: _keyPinHash);
+  }
+
+  Future<bool> verifyPin(String pin) async {
+    final stored = await _storage.read(key: _keyPinHash);
+    if (stored == null) return false;
+    return stored == _hashPin(pin);
+  }
+
+  Future<bool> canUseBiometrics() async {
+    try {
+      final supported = await _localAuth.isDeviceSupported();
+      final canCheck = await _localAuth.canCheckBiometrics;
+      return supported && canCheck;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<bool> authenticateBiometric() async {
+    try {
+      return await _localAuth.authenticate(
+        localizedReason: 'Unlock MithPoint',
+        options: const AuthenticationOptions(
+          biometricOnly: false,
+          stickyAuth: true,
+        ),
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+}
