@@ -108,3 +108,58 @@ class PreferencesService {
   String? get lastBackupAt => _prefs.getString(_keyLastBackupAt);
   String? get lastBackupStatus => _prefs.getString(_keyLastBackupStatus);
 
+  Future<void> recordBackupStatus(String status) async {
+    await _prefs.setString(
+      _keyLastBackupAt,
+      DateTime.now().toUtc().toIso8601String(),
+    );
+    await _prefs.setString(_keyLastBackupStatus, status);
+  }
+
+  bool get appLockEnabled => _prefs.getBool(_keyAppLockEnabled) ?? false;
+  Future<void> setAppLockEnabled(bool v) =>
+      _prefs.setBool(_keyAppLockEnabled, v);
+
+  bool get biometricEnabled => _prefs.getBool(_keyBiometricEnabled) ?? false;
+  Future<void> setBiometricEnabled(bool v) =>
+      _prefs.setBool(_keyBiometricEnabled, v);
+
+  Map<String, dynamic> exportForBackup() {
+    return {
+      _keyThemeMode: _prefs.getString(_keyThemeMode) ?? 'light',
+      _keyDynamicColor: useDynamicColor,
+      _keySeedColor: seedColorValue,
+      _keyTimezone: timezone,
+      _keyDisabledJournalModules: disabledJournalModules.toList(),
+      _keyHomeSections: homeSections,
+    };
+  }
+
+  Future<void> importFromBackup(String jsonStr) async {
+    final map = jsonDecode(jsonStr) as Map<String, dynamic>;
+    if (map[_keyThemeMode] is String) {
+      await _prefs.setString(_keyThemeMode, map[_keyThemeMode] as String);
+    }
+    if (map[_keyDynamicColor] is bool) {
+      await _prefs.setBool(_keyDynamicColor, map[_keyDynamicColor] as bool);
+    }
+    if (map[_keySeedColor] is int) {
+      await _prefs.setInt(_keySeedColor, map[_keySeedColor] as int);
+    }
+    if (map[_keyTimezone] is String) {
+      await setTimezone(map[_keyTimezone] as String);
+    }
+    if (map[_keyDisabledJournalModules] is List) {
+      await _prefs.setStringList(
+        _keyDisabledJournalModules,
+        (map[_keyDisabledJournalModules] as List).cast<String>(),
+      );
+    }
+    if (map[_keyHomeSections] is List) {
+      await _prefs.setStringList(
+        _keyHomeSections,
+        (map[_keyHomeSections] as List).cast<String>(),
+      );
+    }
+  }
+}
