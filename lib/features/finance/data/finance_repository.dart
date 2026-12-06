@@ -272,3 +272,141 @@ class FinanceRepository {
         occurredAt: occurredAt,
         dateKey: dateKey,
         referenceId: id,
+        metadata: {
+          'amountMinor': amountMinor,
+          'type': type,
+          'categoryId': categoryId,
+        },
+      );
+    });
+  }
+
+  Future<void> deleteTransaction(String id) async {
+    await db.transaction(() async {
+      await (db.delete(db.transactions)..where((t) => t.id.equals(id))).go();
+      await activityRepo.deleteByReference(ActivityEventType.financeExpense, id);
+      await activityRepo.deleteByReference(ActivityEventType.financeIncome, id);
+      await activityRepo.deleteByReference(ActivityEventType.financeTransfer, id);
+    });
+  }
+
+  Future<int> processDueRecurringTransactions() async {
+    final now = DateTime.now().toUtc();
+    final due = await (db.select(db.transactions)
+          ..where((t) =>
+              t.recurrenceRule.equals('none').not() &
+              t.nextOccurrenceAt.isSmallerOrEqualValue(now)))
+        .get();
+
+    var created = 0;
+    for (final tx in due) {
+      var next = tx.nextOccurrenceAt!;
+      while (!next.isAfter(now)) {
+        await addTransaction(
+          accountId: tx.accountId,
+          categoryId: tx.categoryId,
+          amountMinor: tx.amountMinor,
+          type: tx.type,
+          transferToAccountId: tx.transferToAccountId,
+          title: tx.title,
+          note: tx.note,
+          occurredAt: next,
+          recurrenceRule: 'none',
+          isSubscription: tx.isSubscription,
+        );
+        created++;
+        next = _computeNextOccurrence(next, tx.recurrenceRule);
+      }
+      await (db.update(db.transactions)..where((t) => t.id.equals(tx.id)))
+          .write(TransactionsCompanion(nextOccurrenceAt: Value(next.toUtc())));
+    }
+    return created;
+  }
+
+  Future<String> createAccount({
+    required String name,
+    required String accountType,
+    String currencyCode = 'INR',
+    String currencySymbol = '₹',
+    int initialBalanceMinor = 0,
+    String colorHex = '#1565C0',
+    String iconName = 'account_balance_wallet',
+  }) async {
+    final id = _uuid.v4();
+    final now = DateTime.now().toUtc();
+    await db.into(db.financialAccounts).insert(
+          FinancialAccountsCompanion.insert(
+            id: id,
+            name: name.trim(),
+            accountType: Value(accountType),
+            currencyCode: Value(currencyCode),
+            currencySymbol: Value(currencySymbol),
+            initialBalanceMinor: Value(initialBalanceMinor),
+            colorHex: Value(colorHex),
+            iconName: Value(iconName),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    return id;
+  }
+
+  Future<void> updateAccount({
+    required String id,
+    required String name,
+    required String accountType,
+    required String currencyCode,
+    required String currencySymbol,
+    required int initialBalanceMinor,
+    required String colorHex,
+    required String iconName,
+  }) async {
+    await (db.update(db.financialAccounts)..where((a) => a.id.equals(id)))
+        .write(
+      FinancialAccountsCompanion(
+        name: Value(name.trim()),
+        accountType: Value(accountType),
+        currencyCode: Value(currencyCode),
+        currencySymbol: Value(currencySymbol),
+        initialBalanceMinor: Value(initialBalanceMinor),
+        colorHex: Value(colorHex),
+        iconName: Value(iconName),
+        updatedAt: Value(DateTime.now().toUtc()),
+      ),
+    );
+  }
+
+  Future<void> archiveAccount(String id, bool archived) async {
+    await (db.update(db.financialAccounts)..where((a) => a.id.equals(id)))
+        .write(
+      FinancialAccountsCompanion(
+        isArchived: Value(archived),
+        updatedAt: Value(DateTime.now().toUtc()),
+      ),
+    );
+  }
+
+  Future<int> countAccountTransactions(String accountId) async {
+    final rows = await (db.select(db.transactions)
+          ..where((t) =>
+              t.accountId.equals(accountId) |
+              t.transferToAccountId.equals(accountId)))
+        .get();
+    return rows.length;
+  }
+
+  Future<bool> deleteAccountSafely(String id) async {
+    final txCount = await countAccountTransactions(id);
+    if (txCount > 0) {
+      await archiveAccount(id, true);
+      return false; // Archived instead of deleted to preserve transactions
+    }
+    await (db.delete(db.financialAccounts)..where((a) => a.id.equals(id))).go();
+    return true;
+  }
+
+  Future<String> createCategory({
+    required String name,
+    String? parentCategoryId,
+    required bool isIncome,
+    String iconName = 'category',
