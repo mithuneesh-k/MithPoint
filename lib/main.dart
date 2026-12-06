@@ -12,3 +12,17 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   final sharedPrefs = await SharedPreferences.getInstance();
+  final prefsService = PreferencesService(sharedPrefs);
+
+  TimezoneService.instance.initialize(prefsService.timezone);
+  await NotificationService.instance.initialize();
+
+  runApp(
+    ProviderScope(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(sharedPrefs),
+      ],
+      child: const MithPointApp(),
+    ),
+  );
+}
