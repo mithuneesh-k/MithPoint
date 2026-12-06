@@ -620,3 +620,211 @@ class GoalsManagerSheet extends ConsumerWidget {
                           : (g.currentAmountMinor / g.targetAmountMinor)
                               .clamp(0.0, 1.0);
                       return Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(g.name,
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.w700)),
+                                  ),
+                                  TextButton(
+                                    onPressed: () =>
+                                        repo.contributeToGoal(g.id, 50000),
+                                    child: const Text('+₹500'),
+                                  ),
+                                  IconButton(
+                                    icon: const Icon(Icons.delete_outline,
+                                        size: 18),
+                                    onPressed: () =>
+                                        repo.deleteSavingsGoal(g.id),
+                                  ),
+                                ],
+                              ),
+                              LinearProgressIndicator(
+                                value: ratio,
+                                borderRadius: BorderRadius.circular(8),
+                                minHeight: 8,
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                '₹${(g.currentAmountMinor / 100).toStringAsFixed(0)} / ₹${(g.targetAmountMinor / 100).toStringAsFixed(0)}',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _showAddGoal(
+      BuildContext context, FinanceRepository repo) async {
+    final nameCtrl = TextEditingController();
+    final targetCtrl = TextEditingController();
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('New Savings Goal'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameCtrl,
+              decoration: const InputDecoration(labelText: 'Goal Name'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: targetCtrl,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(labelText: 'Target Amount (₹)'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () async {
+              final target =
+                  ((double.tryParse(targetCtrl.text.trim()) ?? 0) * 100)
+                      .round();
+              if (nameCtrl.text.trim().isEmpty || target <= 0) return;
+              await repo.createSavingsGoal(
+                  name: nameCtrl.text, targetAmountMinor: target);
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class CategoriesManagerSheet extends ConsumerWidget {
+  const CategoriesManagerSheet({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final repo = ref.watch(financeRepositoryProvider);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+      child: StreamBuilder<List<FinanceCategory>>(
+        stream: repo.watchCategories(includeHidden: true),
+        builder: (context, snap) {
+          final cats = snap.data ?? const [];
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Categories',
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () async {
+                      await repo.restoreDefaultCategories();
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                              content: Text('Default categories restored')),
+                        );
+                      }
+                    },
+                    child: const Text('Restore'),
+                  ),
+                  FilledButton.tonalIcon(
+                    onPressed: () => _showAddCategory(context, repo, cats),
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: const Text('Add'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Flexible(
+                child: ReorderableListView.builder(
+                  shrinkWrap: true,
+                  itemCount: cats.length,
+                  onReorder: (oldIdx, newIdx) async {
+                    if (newIdx > oldIdx) newIdx--;
+                    final copy = List<FinanceCategory>.from(cats);
+                    final moved = copy.removeAt(oldIdx);
+                    copy.insert(newIdx, moved);
+                    await repo.reorderCategories(copy);
+                  },
+                  itemBuilder: (context, i) {
+                    final c = cats[i];
+                    final color = CategoryIcons.parseHex(c.colorHex, Colors.blue);
+                    return ListTile(
+                      key: ValueKey(c.id),
+                      leading: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.drag_handle_rounded, size: 18),
+                          const SizedBox(width: 8),
+                          CircleAvatar(
+                            radius: 16,
+                            backgroundColor: color.withValues(alpha: 0.14),
+                            child: Icon(
+                              CategoryIcons.forName(c.iconName),
+                              size: 16,
+                              color: color,
+                            ),
+                          ),
+                        ],
+                      ),
+                      title: Text(
+                        c.parentCategoryId != null ? '↳ ${c.name}' : c.name,
+                        style: TextStyle(
+                          decoration:
+                              c.isHidden ? TextDecoration.lineThrough : null,
+                        ),
+                      ),
+                      subtitle: Text(
+                          '${c.isIncome ? 'Income' : 'Expense'}${c.isHidden ? ' • Hidden' : ''}'),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: 'Rename',
+                            icon: const Icon(Icons.edit_outlined, size: 18),
+                            onPressed: () =>
+                                _showRenameCategory(context, repo, c),
+                          ),
+                          IconButton(
+                            tooltip: c.isHidden ? 'Unhide' : 'Hide',
+                            icon: Icon(
+                              c.isHidden
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined,
+                              size: 18,
+                            ),
+                            onPressed: () =>
+                                repo.setCategoryHidden(c.id, !c.isHidden),
+                          ),
+                          if (!c.isBuiltIn)
+                            IconButton(
+                              icon:
+                                  const Icon(Icons.delete_outline, size: 18),
+                              onPressed: () => repo.deleteCategory(c.id),
+                            ),
+                        ],
