@@ -413,3 +413,210 @@ class BudgetsManagerSheet extends ConsumerWidget {
                                         repo.deleteBudget(bp.budget.id),
                                   ),
                                 ],
+                              ),
+                              LinearProgressIndicator(
+                                value: bp.ratio.clamp(0.0, 1.0),
+                                color: over ? cs.error : cs.primary,
+                                borderRadius: BorderRadius.circular(8),
+                                minHeight: 8,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                '₹${(bp.spentMinor / 100).toStringAsFixed(0)} spent of ₹${(bp.budget.amountMinor / 100).toStringAsFixed(0)} (${bp.budget.periodType})',
+                                style: TextStyle(
+                                    color: over ? cs.error : cs.onSurfaceVariant,
+                                    fontSize: 12.5),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _showAddBudget(
+      BuildContext context, FinanceRepository repo) async {
+    final nameCtrl = TextEditingController();
+    final amountCtrl = TextEditingController();
+    var period = 'monthly';
+    String? catId;
+    final now = DateTime.now();
+    var start = DateTime(now.year, now.month, 1);
+    var end = DateTime(now.year, now.month + 1, 0, 23, 59);
+
+    final cats = await repo.watchCategories().first;
+    final expenseCats = cats.where((c) => !c.isIncome).toList();
+
+    if (!context.mounted) return;
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: const Text('New Budget'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameCtrl,
+                  decoration: const InputDecoration(labelText: 'Budget Name'),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: amountCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Limit (₹)'),
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String?>(
+                  value: catId,
+                  decoration:
+                      const InputDecoration(labelText: 'Category (Optional)'),
+                  items: [
+                    const DropdownMenuItem<String?>(
+                        value: null, child: Text('All Categories')),
+                    ...expenseCats.map((c) => DropdownMenuItem<String?>(
+                        value: c.id, child: Text(c.name))),
+                  ],
+                  onChanged: (v) => setState(() => catId = v),
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  value: period,
+                  decoration: const InputDecoration(labelText: 'Period'),
+                  items: const [
+                    DropdownMenuItem(value: 'weekly', child: Text('Weekly')),
+                    DropdownMenuItem(value: 'monthly', child: Text('Monthly')),
+                    DropdownMenuItem(value: 'yearly', child: Text('Yearly')),
+                    DropdownMenuItem(value: 'custom', child: Text('Custom')),
+                  ],
+                  onChanged: (v) {
+                    setState(() {
+                      period = v ?? 'monthly';
+                      if (period == 'weekly') {
+                        start = now.subtract(Duration(days: now.weekday - 1));
+                        end = start.add(const Duration(days: 6, hours: 23));
+                      } else if (period == 'monthly') {
+                        start = DateTime(now.year, now.month, 1);
+                        end = DateTime(now.year, now.month + 1, 0, 23, 59);
+                      } else if (period == 'yearly') {
+                        start = DateTime(now.year, 1, 1);
+                        end = DateTime(now.year, 12, 31, 23, 59);
+                      }
+                    });
+                  },
+                ),
+                if (period == 'custom') ...[
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: () async {
+                      final range = await showDateRangePicker(
+                        context: ctx,
+                        firstDate: DateTime(2020),
+                        lastDate: DateTime(2035),
+                        initialDateRange: DateTimeRange(start: start, end: end),
+                      );
+                      if (range != null) {
+                        setState(() {
+                          start = range.start;
+                          end = range.end;
+                        });
+                      }
+                    },
+                    child: Text(
+                      '${DateFormat('d MMM').format(start)} – ${DateFormat('d MMM').format(end)}',
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel')),
+            FilledButton(
+              onPressed: () async {
+                final limit =
+                    ((double.tryParse(amountCtrl.text.trim()) ?? 0) * 100)
+                        .round();
+                if (nameCtrl.text.trim().isEmpty || limit <= 0) return;
+                await repo.createBudget(
+                  name: nameCtrl.text,
+                  amountMinor: limit,
+                  periodType: period,
+                  startDate: start,
+                  endDate: end,
+                  categoryId: catId,
+                );
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+              child: const Text('Create'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class GoalsManagerSheet extends ConsumerWidget {
+  const GoalsManagerSheet({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final repo = ref.watch(financeRepositoryProvider);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+      child: StreamBuilder<List<SavingsGoal>>(
+        stream: repo.watchSavingsGoals(),
+        builder: (context, snap) {
+          final goals = snap.data ?? const [];
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Savings Goals',
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  FilledButton.tonalIcon(
+                    onPressed: () => _showAddGoal(context, repo),
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: const Text('Add Goal'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (goals.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24),
+                  child: Text('No savings goals yet.', textAlign: TextAlign.center),
+                )
+              else
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: goals.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 10),
+                    itemBuilder: (context, i) {
+                      final g = goals[i];
+                      final ratio = g.targetAmountMinor <= 0
+                          ? 0.0
+                          : (g.currentAmountMinor / g.targetAmountMinor)
+                              .clamp(0.0, 1.0);
+                      return Card(
