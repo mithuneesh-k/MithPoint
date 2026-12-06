@@ -205,3 +205,211 @@ class AccountsManagerSheet extends ConsumerWidget {
                     DropdownMenuItem(value: 'savings', child: Text('Savings')),
                   ],
                   onChanged: (v) => setState(() => type = v ?? 'bank'),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    SizedBox(
+                      width: 80,
+                      child: TextField(
+                        controller: symbolCtrl,
+                        decoration:
+                            const InputDecoration(labelText: 'Symbol'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextField(
+                        controller: balCtrl,
+                        keyboardType: const TextInputType.numberWithOptions(
+                            signed: true, decimal: true),
+                        decoration: const InputDecoration(
+                            labelText: 'Initial Balance'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 6,
+                  children: [
+                    for (final entry in const [
+                      ('account_balance_wallet', Icons.account_balance_wallet_rounded),
+                      ('account_balance', Icons.account_balance_rounded),
+                      ('payments', Icons.payments_rounded),
+                      ('credit_card', Icons.credit_card_rounded),
+                      ('savings', Icons.savings_rounded),
+                    ])
+                      ChoiceChip(
+                        label: Icon(entry.$2, size: 18),
+                        selected: iconName == entry.$1,
+                        onSelected: (_) => setState(() => iconName = entry.$1),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    const Text('Colour', style: TextStyle(fontSize: 12.5)),
+                    const Spacer(),
+                    for (final hex in _accountColors)
+                      GestureDetector(
+                        onTap: () => setState(() => colorHex = hex),
+                        child: Container(
+                          width: 24,
+                          height: 24,
+                          margin: const EdgeInsets.only(left: 6),
+                          decoration: BoxDecoration(
+                            color: _parseHex(hex, Colors.blue),
+                            shape: BoxShape.circle,
+                            border: colorHex == hex
+                                ? Border.all(
+                                    color: Theme.of(ctx).colorScheme.onSurface,
+                                    width: 2.5,
+                                  )
+                                : null,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel')),
+            FilledButton(
+              onPressed: () async {
+                if (nameCtrl.text.trim().isEmpty) return;
+                final minor =
+                    ((double.tryParse(balCtrl.text.trim()) ?? 0) * 100).round();
+                final sym = symbolCtrl.text.trim().isEmpty
+                    ? '₹'
+                    : symbolCtrl.text.trim();
+                if (existing == null) {
+                  await repo.createAccount(
+                    name: nameCtrl.text,
+                    accountType: type,
+                    currencySymbol: sym,
+                    initialBalanceMinor: minor,
+                    colorHex: colorHex,
+                    iconName: iconName,
+                  );
+                } else {
+                  await repo.updateAccount(
+                    id: existing.id,
+                    name: nameCtrl.text,
+                    accountType: type,
+                    currencyCode: existing.currencyCode,
+                    currencySymbol: sym,
+                    initialBalanceMinor: minor,
+                    colorHex: colorHex,
+                    iconName: iconName,
+                  );
+                }
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  static Color _parseHex(String hex, Color fallback) {
+    try {
+      return Color(int.parse('0xFF${hex.replaceAll('#', '')}'));
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  static IconData _iconForAccount(String name) {
+    return switch (name) {
+      'account_balance' => Icons.account_balance_rounded,
+      'payments' => Icons.payments_rounded,
+      'credit_card' => Icons.credit_card_rounded,
+      'savings' => Icons.savings_rounded,
+      _ => Icons.account_balance_wallet_rounded,
+    };
+  }
+}
+
+class BudgetsManagerSheet extends ConsumerWidget {
+  const BudgetsManagerSheet({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final repo = ref.watch(financeRepositoryProvider);
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+      child: StreamBuilder<List<BudgetProgress>>(
+        stream: repo.watchBudgetsWithProgress(),
+        builder: (context, snap) {
+          final budgets = snap.data ?? const [];
+          return Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Budgets',
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  FilledButton.tonalIcon(
+                    onPressed: () => _showAddBudget(context, repo),
+                    icon: const Icon(Icons.add_rounded, size: 18),
+                    label: const Text('New Budget'),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              if (budgets.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24),
+                  child: Text(
+                    'No budgets yet. Create a monthly, weekly, or custom period budget.',
+                    textAlign: TextAlign.center,
+                  ),
+                )
+              else
+                Flexible(
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: budgets.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 10),
+                    itemBuilder: (context, i) {
+                      final bp = budgets[i];
+                      final over = bp.spentMinor > bp.budget.amountMinor;
+                      return Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      bp.budget.name,
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.w700),
+                                    ),
+                                  ),
+                                  IconButton(
+                                    icon: const Icon(Icons.delete_outline,
+                                        size: 18),
+                                    onPressed: () =>
+                                        repo.deleteBudget(bp.budget.id),
+                                  ),
+                                ],
