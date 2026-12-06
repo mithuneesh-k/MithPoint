@@ -291,3 +291,149 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                                                 decoration: BoxDecoration(
                                                   color: color,
                                                   shape: BoxShape.circle,
+                                                ),
+                                              ),
+                                              const SizedBox(width: 6),
+                                              Expanded(
+                                                child: Text(
+                                                  catName,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                      fontSize: 12),
+                                                ),
+                                              ),
+                                              Text(
+                                                '₹${(kv.value / 100).toStringAsFixed(0)}',
+                                                style: const TextStyle(
+                                                    fontWeight: FontWeight.w600,
+                                                    fontSize: 12),
+                                              ),
+                                            ],
+                                          ),
+                                        );
+                                      }).toList(),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        ActionChip(
+                          avatar: const Icon(
+                              Icons.account_balance_wallet_rounded,
+                              size: 16),
+                          label: const Text('Accounts'),
+                          onPressed: () => _openSheet(
+                              context, const AccountsManagerSheet()),
+                        ),
+                        const SizedBox(width: 8),
+                        ActionChip(
+                          avatar: const Icon(Icons.pie_chart_rounded, size: 16),
+                          label: const Text('Budgets'),
+                          onPressed: () =>
+                              _openSheet(context, const BudgetsManagerSheet()),
+                        ),
+                        const SizedBox(width: 8),
+                        ActionChip(
+                          avatar: const Icon(Icons.savings_rounded, size: 16),
+                          label: const Text('Goals'),
+                          onPressed: () =>
+                              _openSheet(context, const GoalsManagerSheet()),
+                        ),
+                        const SizedBox(width: 8),
+                        ActionChip(
+                          avatar: const Icon(Icons.category_rounded, size: 16),
+                          label: const Text('Categories'),
+                          onPressed: () => _openSheet(
+                              context, const CategoriesManagerSheet()),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  TextField(
+                    decoration: const InputDecoration(
+                      hintText: 'Search transactions...',
+                      prefixIcon: Icon(Icons.search_rounded),
+                    ),
+                    onChanged: (v) => setState(() => _search = v),
+                  ),
+                  const SizedBox(height: 10),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: [
+                        for (final f in [
+                          ('all', 'All'),
+                          ('expense', 'Expenses'),
+                          ('income', 'Income'),
+                          ('transfer', 'Transfers'),
+                        ])
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: FilterChip(
+                              label: Text(f.$2),
+                              selected: _typeFilter == f.$1,
+                              onSelected: (_) =>
+                                  setState(() => _typeFilter = f.$1),
+                            ),
+                          ),
+                        StreamBuilder<List<Contact>>(
+                          stream:
+                              ref.read(peopleRepositoryProvider).watchContacts(),
+                          builder: (context, cSnap) {
+                            final contacts = cSnap.data ?? const [];
+                            if (contacts.isEmpty) {
+                              return const SizedBox.shrink();
+                            }
+                            final active = contacts
+                                .where((c) => c.id == _contactFilterId)
+                                .firstOrNull;
+                            return ActionChip(
+                              avatar: const Icon(Icons.person_outline, size: 16),
+                              label: Text(active?.fullName ?? 'Person'),
+                              onPressed: () async {
+                                final chosen =
+                                    await showModalBottomSheet<String?>(
+                                  context: context,
+                                  builder: (ctx) => ListView(
+                                    shrinkWrap: true,
+                                    padding: const EdgeInsets.all(16),
+                                    children: [
+                                      ListTile(
+                                        title: const Text('All People'),
+                                        onTap: () => Navigator.pop(ctx, ''),
+                                      ),
+                                      for (final c in contacts)
+                                        ListTile(
+                                          title: Text(c.fullName),
+                                          onTap: () =>
+                                              Navigator.pop(ctx, c.id),
+                                        ),
+                                    ],
+                                  ),
+                                );
+                                if (chosen != null) {
+                                  setState(() => _contactFilterId =
+                                      chosen.isEmpty ? null : chosen);
+                                }
+                              },
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  SectionHeader(
