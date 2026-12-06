@@ -35,3 +35,41 @@ class CategoryIcons {
   }
 
   static Color parseHex(String hex, Color fallback) {
+    try {
+      return Color(int.parse('0xFF${hex.replaceAll('#', '')}'));
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  static const List<String> selectableIconNames = [
+    'restaurant',
+    'shopping_basket',
+    'directions_car',
+    'shopping_bag',
+    'receipt_long',
+    'movie',
+    'favorite',
+    'school',
+    'home',
+    'flight',
+    'coffee',
+    'work',
+    'laptop_mac',
+    'autorenew',
+    'card_giftcard',
+    'category',
+  ];
+
+  static const List<String> selectableColors = [
+    '#1E90FF',
+    '#0E6FE0',
+    '#E65100',
+    '#2E7D32',
+    '#6A1B9A',
+    '#C62828',
+    '#00838F',
+    '#AD1457',
+    '#455A64',
+  ];
+}
