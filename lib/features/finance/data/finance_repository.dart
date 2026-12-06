@@ -410,3 +410,140 @@ class FinanceRepository {
     String? parentCategoryId,
     required bool isIncome,
     String iconName = 'category',
+    String colorHex = '#1565C0',
+  }) async {
+    final id = _uuid.v4();
+    final existing = await db.select(db.financeCategories).get();
+    await db.into(db.financeCategories).insert(
+          FinanceCategoriesCompanion.insert(
+            id: id,
+            name: name.trim(),
+            parentCategoryId: Value(parentCategoryId),
+            isIncome: Value(isIncome),
+            iconName: Value(iconName),
+            colorHex: Value(colorHex),
+            sortOrder: Value(existing.length + 1),
+            createdAt: DateTime.now().toUtc(),
+          ),
+        );
+    return id;
+  }
+
+  Future<void> updateCategory({
+    required String id,
+    required String name,
+    String? iconName,
+    String? colorHex,
+  }) async {
+    await (db.update(db.financeCategories)..where((c) => c.id.equals(id)))
+        .write(
+      FinanceCategoriesCompanion(
+        name: Value(name.trim()),
+        iconName: iconName != null ? Value(iconName) : const Value.absent(),
+        colorHex: colorHex != null ? Value(colorHex) : const Value.absent(),
+      ),
+    );
+  }
+
+  Future<void> setCategoryHidden(String id, bool hidden) async {
+    await (db.update(db.financeCategories)..where((c) => c.id.equals(id)))
+        .write(FinanceCategoriesCompanion(isHidden: Value(hidden)));
+  }
+
+  Future<void> reorderCategories(List<FinanceCategory> ordered) async {
+    await db.transaction(() async {
+      for (var i = 0; i < ordered.length; i++) {
+        await (db.update(db.financeCategories)
+              ..where((c) => c.id.equals(ordered[i].id)))
+            .write(FinanceCategoriesCompanion(sortOrder: Value(i + 1)));
+      }
+    });
+  }
+
+  Future<void> restoreDefaultCategories() async {
+    await db.seedDefaultFinanceCategories();
+    await (db.update(db.financeCategories)
+          ..where((c) => c.isBuiltIn.equals(true)))
+        .write(const FinanceCategoriesCompanion(isHidden: Value(false)));
+  }
+
+  Future<void> deleteCategory(String id) async {
+    await (db.delete(db.financeCategories)..where((c) => c.id.equals(id))).go();
+  }
+
+  Stream<List<BudgetProgress>> watchBudgetsWithProgress() {
+    return db.select(db.budgets).watch().asyncMap((budgets) async {
+      final txs = await (db.select(db.transactions)
+            ..where((t) => t.type.equals('expense')))
+          .get();
+      final cats = await db.select(db.financeCategories).get();
+      final result = <BudgetProgress>[];
+
+      for (final b in budgets) {
+        Set<String>? allowedCategories;
+        if (b.categoryId != null) {
+          allowedCategories = {b.categoryId!};
+          for (final c in cats) {
+            if (c.parentCategoryId == b.categoryId) {
+              allowedCategories.add(c.id);
+            }
+          }
+        }
+        var spent = 0;
+        for (final tx in txs) {
+          if (tx.occurredAt.isBefore(b.startDate) ||
+              tx.occurredAt.isAfter(b.endDate)) {
+            continue;
+          }
+          if (allowedCategories != null &&
+              !allowedCategories.contains(tx.categoryId)) {
+            continue;
+          }
+          spent += tx.amountMinor;
+        }
+        result.add(BudgetProgress(budget: b, spentMinor: spent));
+      }
+      return result;
+    });
+  }
+
+  Future<String> createBudget({
+    required String name,
+    required int amountMinor,
+    required String periodType,
+    required DateTime startDate,
+    required DateTime endDate,
+    String? categoryId,
+  }) async {
+    final id = _uuid.v4();
+    await db.into(db.budgets).insert(
+          BudgetsCompanion.insert(
+            id: id,
+            name: name.trim(),
+            amountMinor: amountMinor,
+            periodType: Value(periodType),
+            startDate: startDate.toUtc(),
+            endDate: endDate.toUtc(),
+            categoryId: Value(categoryId),
+            createdAt: DateTime.now().toUtc(),
+          ),
+        );
+    return id;
+  }
+
+  Future<void> deleteBudget(String id) async {
+    await (db.delete(db.budgets)..where((b) => b.id.equals(id))).go();
+  }
+
+  Stream<List<SavingsGoal>> watchSavingsGoals() {
+    return (db.select(db.savingsGoals)
+          ..orderBy([(g) => OrderingTerm.asc(g.isCompleted), (g) => OrderingTerm.desc(g.createdAt)]))
+        .watch();
+  }
+
+  Future<String> createSavingsGoal({
+    required String name,
+    required int targetAmountMinor,
+    DateTime? targetDate,
+  }) async {
+    final id = _uuid.v4();
