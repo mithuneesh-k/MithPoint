@@ -547,3 +547,141 @@ class FinanceRepository {
     DateTime? targetDate,
   }) async {
     final id = _uuid.v4();
+    await db.into(db.savingsGoals).insert(
+          SavingsGoalsCompanion.insert(
+            id: id,
+            name: name.trim(),
+            targetAmountMinor: targetAmountMinor,
+            targetDate: Value(targetDate?.toUtc()),
+            createdAt: DateTime.now().toUtc(),
+          ),
+        );
+    return id;
+  }
+
+  Future<void> contributeToGoal(String goalId, int deltaMinor) async {
+    final goal = await (db.select(db.savingsGoals)
+          ..where((g) => g.id.equals(goalId)))
+        .getSingleOrNull();
+    if (goal == null) return;
+    final next = max(0, goal.currentAmountMinor + deltaMinor);
+    await (db.update(db.savingsGoals)..where((g) => g.id.equals(goalId))).write(
+      SavingsGoalsCompanion(
+        currentAmountMinor: Value(next),
+        isCompleted: Value(next >= goal.targetAmountMinor),
+      ),
+    );
+  }
+
+  Future<void> deleteSavingsGoal(String id) async {
+    await (db.delete(db.savingsGoals)..where((g) => g.id.equals(id))).go();
+  }
+
+  FinanceSummary summarize(List<Transaction> txs) {
+    var income = 0;
+    var expense = 0;
+    final byCategory = <String, int>{};
+    for (final tx in txs) {
+      if (tx.type == 'income') {
+        income += tx.amountMinor;
+      } else if (tx.type == 'expense') {
+        expense += tx.amountMinor;
+        final catKey = tx.categoryId ?? 'uncategorized';
+        byCategory[catKey] = (byCategory[catKey] ?? 0) + tx.amountMinor;
+      }
+    }
+    return FinanceSummary(
+      incomeMinor: income,
+      expenseMinor: expense,
+      categoryTotalsMinor: byCategory,
+    );
+  }
+
+  Future<String> exportTransactionsCsv() async {
+    final txs = await (db.select(db.transactions)
+          ..orderBy([(t) => OrderingTerm.desc(t.occurredAt)]))
+        .get();
+    final accounts = {
+      for (final a in await db.select(db.financialAccounts).get()) a.id: a.name
+    };
+    final categories = {
+      for (final c in await db.select(db.financeCategories).get()) c.id: c.name
+    };
+
+    final rows = <List<dynamic>>[
+      ['id', 'date', 'type', 'title', 'amount', 'account', 'category', 'note'],
+      for (final tx in txs)
+        [
+          tx.id,
+          tx.occurredAt.toIso8601String(),
+          tx.type,
+          tx.title,
+          (tx.amountMinor / 100).toStringAsFixed(2),
+          accounts[tx.accountId] ?? tx.accountId,
+          tx.categoryId != null ? (categories[tx.categoryId] ?? '') : '',
+          tx.note,
+        ],
+    ];
+    return const ListToCsvConverter().convert(rows);
+  }
+
+  Future<int> importTransactionsCsv(String csvContent) async {
+    final rows = const CsvToListConverter(eol: '\n').convert(csvContent);
+    if (rows.length < 2) return 0;
+
+    final accounts = await db.select(db.financialAccounts).get();
+    final categories = await db.select(db.financeCategories).get();
+    final defaultAccId =
+        accounts.isNotEmpty ? accounts.first.id : 'acc_main';
+
+    var imported = 0;
+    for (var i = 1; i < rows.length; i++) {
+      final row = rows[i];
+      if (row.length < 5) continue;
+      final dateStr = row[1].toString().trim();
+      final type = row[2].toString().trim().toLowerCase();
+      final title = row[3].toString().trim();
+      final amountDouble = double.tryParse(row[4].toString().trim());
+      if (title.isEmpty || amountDouble == null) continue;
+      if (type != 'expense' && type != 'income' && type != 'transfer') continue;
+
+      final occurredAt = DateTime.tryParse(dateStr) ?? DateTime.now();
+      final accName = row.length > 5 ? row[5].toString().trim() : '';
+      final catName = row.length > 6 ? row[6].toString().trim() : '';
+      final note = row.length > 7 ? row[7].toString().trim() : '';
+
+      final acc = accounts.where((a) => a.name.toLowerCase() == accName.toLowerCase()).firstOrNull;
+      final cat = categories.where((c) => c.name.toLowerCase() == catName.toLowerCase()).firstOrNull;
+
+      await addTransaction(
+        accountId: acc?.id ?? defaultAccId,
+        categoryId: cat?.id,
+        amountMinor: (amountDouble * 100).round().abs(),
+        type: type,
+        title: title,
+        note: note,
+        occurredAt: occurredAt,
+      );
+      imported++;
+    }
+    return imported;
+  }
+
+  ActivityEventType _eventTypeFor(String type) {
+    return switch (type) {
+      'income' => ActivityEventType.financeIncome,
+      'transfer' => ActivityEventType.financeTransfer,
+      _ => ActivityEventType.financeExpense,
+    };
+  }
+
+  DateTime _computeNextOccurrence(DateTime from, String rule) {
+    return switch (rule) {
+      'daily' => from.add(const Duration(days: 1)),
+      'weekly' => from.add(const Duration(days: 7)),
+      'monthly' => DateTime(from.year, from.month + 1, from.day, from.hour, from.minute),
+      'yearly' => DateTime(from.year + 1, from.month, from.day, from.hour, from.minute),
+      _ => from,
+    };
+  }
+}
