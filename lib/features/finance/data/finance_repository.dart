@@ -135,3 +135,140 @@ class FinanceRepository {
                 (balances[tx.transferToAccountId!] ?? 0) + tx.amountMinor;
           }
         }
+      }
+      return balances;
+    });
+  }
+
+  Future<String> addTransaction({
+    required String accountId,
+    String? categoryId,
+    required int amountMinor,
+    required String type,
+    String? transferToAccountId,
+    required String title,
+    String note = '',
+    String paymentMethod = 'UPI',
+    required DateTime occurredAt,
+    String recurrenceRule = 'none',
+    bool isSubscription = false,
+    String? goalId,
+    String? contactId,
+    String loanDirection = 'none',
+  }) async {
+    final id = _uuid.v4();
+    final now = DateTime.now().toUtc();
+    final dateKey = TimezoneService.instance.dateKeyFor(occurredAt);
+    final nextOccurrence =
+        recurrenceRule == 'none' ? null : _computeNextOccurrence(occurredAt, recurrenceRule);
+
+    await db.transaction(() async {
+      await db.into(db.transactions).insert(
+            TransactionsCompanion.insert(
+              id: id,
+              accountId: accountId,
+              categoryId: Value(categoryId),
+              amountMinor: amountMinor,
+              type: type,
+              transferToAccountId: Value(transferToAccountId),
+              title: title.trim(),
+              note: Value(note.trim()),
+              paymentMethod: Value(paymentMethod),
+              occurredAt: occurredAt.toUtc(),
+              dateKey: dateKey,
+              recurrenceRule: Value(recurrenceRule),
+              isSubscription: Value(isSubscription),
+              nextOccurrenceAt: Value(nextOccurrence?.toUtc()),
+              goalId: Value(goalId),
+              contactId: Value(contactId),
+              loanDirection: Value(loanDirection),
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+
+      if (goalId != null) {
+        final goal = await (db.select(db.savingsGoals)
+              ..where((g) => g.id.equals(goalId)))
+            .getSingleOrNull();
+        if (goal != null) {
+          final updated = goal.currentAmountMinor + amountMinor;
+          await (db.update(db.savingsGoals)..where((g) => g.id.equals(goalId)))
+              .write(SavingsGoalsCompanion(
+            currentAmountMinor: Value(updated),
+            isCompleted: Value(updated >= goal.targetAmountMinor),
+          ));
+        }
+      }
+
+      await activityRepo.recordEvent(
+        type: _eventTypeFor(type),
+        occurredAt: occurredAt,
+        dateKey: dateKey,
+        referenceId: id,
+        metadata: {
+          'amountMinor': amountMinor,
+          'type': type,
+          'categoryId': categoryId,
+        },
+      );
+    });
+
+    return id;
+  }
+
+  Future<void> updateTransaction({
+    required String id,
+    required String accountId,
+    String? categoryId,
+    required int amountMinor,
+    required String type,
+    String? transferToAccountId,
+    required String title,
+    String note = '',
+    String paymentMethod = 'UPI',
+    required DateTime occurredAt,
+    String recurrenceRule = 'none',
+    bool isSubscription = false,
+    String? contactId,
+    String loanDirection = 'none',
+  }) async {
+    final now = DateTime.now().toUtc();
+    final dateKey = TimezoneService.instance.dateKeyFor(occurredAt);
+
+    await db.transaction(() async {
+      await (db.update(db.transactions)..where((t) => t.id.equals(id))).write(
+        TransactionsCompanion(
+          accountId: Value(accountId),
+          categoryId: Value(categoryId),
+          amountMinor: Value(amountMinor),
+          type: Value(type),
+          transferToAccountId: Value(transferToAccountId),
+          title: Value(title.trim()),
+          note: Value(note.trim()),
+          paymentMethod: Value(paymentMethod),
+          occurredAt: Value(occurredAt.toUtc()),
+          dateKey: Value(dateKey),
+          recurrenceRule: Value(recurrenceRule),
+          isSubscription: Value(isSubscription),
+          contactId: Value(contactId),
+          loanDirection: Value(loanDirection),
+          updatedAt: Value(now),
+        ),
+      );
+
+      for (final oldType in [
+        ActivityEventType.financeExpense,
+        ActivityEventType.financeIncome,
+        ActivityEventType.financeTransfer,
+      ]) {
+        if (oldType != _eventTypeFor(type)) {
+          await activityRepo.deleteByReference(oldType, id);
+        }
+      }
+
+      await activityRepo.recordEvent(
+        type: _eventTypeFor(type),
+        occurredAt: occurredAt,
+        dateKey: dateKey,
+        referenceId: id,
