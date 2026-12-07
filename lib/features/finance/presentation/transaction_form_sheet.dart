@@ -617,3 +617,158 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                                           },
                                         ),
                                       ],
+                                    );
+                                  },
+                                ),
+                                if (_contactId != null) ...[
+                                  const SizedBox(height: 12),
+                                  DropdownButtonFormField<String>(
+                                    value: _loanDirection,
+                                    decoration: const InputDecoration(
+                                      labelText:
+                                          'Loan / Repayment (Optional)',
+                                    ),
+                                    items: const [
+                                      DropdownMenuItem(
+                                          value: 'none',
+                                          child:
+                                              Text('Standard Payment / Receipt')),
+                                      DropdownMenuItem(
+                                          value: 'lent',
+                                          child: Text('Lent Money')),
+                                      DropdownMenuItem(
+                                          value: 'borrowed',
+                                          child: Text('Borrowed Money')),
+                                      DropdownMenuItem(
+                                          value: 'repayment_received',
+                                          child: Text('Repayment Received')),
+                                      DropdownMenuItem(
+                                          value: 'repayment_paid',
+                                          child: Text('Repayment Paid')),
+                                    ],
+                                    onChanged: (v) => setState(
+                                        () => _loanDirection = v ?? 'none'),
+                                  ),
+                                ],
+                                const SizedBox(height: 12),
+                                TextFormField(
+                                  controller: _noteCtrl,
+                                  maxLines: 2,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Notes (Optional)',
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          FilledButton(
+                            onPressed: _saving || _accountId == null
+                                ? null
+                                : () => _submit(accounts, cats),
+                            child: Text(_saving
+                                ? 'Saving...'
+                                : (widget.existing == null
+                                    ? 'Save Transaction'
+                                    : 'Update Transaction')),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _pickCategory(BuildContext context) async {
+    final picked = await showModalBottomSheet<FinanceCategory>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => CategoryPickerSheet(
+        isIncome: _type == 'income',
+        selectedCategoryId: _categoryId,
+      ),
+    );
+    if (picked != null && mounted) {
+      setState(() => _categoryId = picked.id);
+    }
+  }
+
+  Future<void> _submit(
+    List<FinancialAccount> accounts,
+    List<FinanceCategory> cats,
+  ) async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _saving = true);
+
+    final repo = ref.read(financeRepositoryProvider);
+    final amountMinor =
+        (double.parse(_amountCtrl.text.trim()) * 100).round().abs();
+    final transferTo = _type == 'transfer'
+        ? (_transferToId ??
+            accounts
+                .firstWhere((a) => a.id != _accountId,
+                    orElse: () => accounts.first)
+                .id)
+        : null;
+
+    var resolvedTitle = _titleCtrl.text.trim();
+    if (resolvedTitle.isEmpty) {
+      if (_type == 'transfer') {
+        resolvedTitle = 'Transfer';
+      } else {
+        final cat = cats.cast<FinanceCategory?>().firstWhere(
+              (c) => c?.id == _categoryId,
+              orElse: () => null,
+            );
+        resolvedTitle = cat?.name ??
+            (_type == 'income' ? 'Income' : 'Expense');
+      }
+    }
+
+    if (widget.existing == null) {
+      await repo.addTransaction(
+        accountId: _accountId!,
+        categoryId: _type == 'transfer' ? null : _categoryId,
+        amountMinor: amountMinor,
+        type: _type,
+        transferToAccountId: transferTo,
+        title: resolvedTitle,
+        note: _noteCtrl.text,
+        paymentMethod: _paymentMethod,
+        occurredAt: _occurredAt,
+        recurrenceRule: _recurrence,
+        isSubscription: _isSubscription,
+        goalId: _goalId,
+        contactId: _contactId,
+        loanDirection: _contactId == null ? 'none' : _loanDirection,
+      );
+    } else {
+      await repo.updateTransaction(
+        id: widget.existing!.id,
+        accountId: _accountId!,
+        categoryId: _type == 'transfer' ? null : _categoryId,
+        amountMinor: amountMinor,
+        type: _type,
+        transferToAccountId: transferTo,
+        title: resolvedTitle,
+        note: _noteCtrl.text,
+        paymentMethod: _paymentMethod,
+        occurredAt: _occurredAt,
+        recurrenceRule: _recurrence,
+        isSubscription: _isSubscription,
+        contactId: _contactId,
+        loanDirection: _contactId == null ? 'none' : _loanDirection,
+      );
+    }
+
+    if (mounted) Navigator.of(context).pop();
+  }
+}
