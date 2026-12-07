@@ -248,3 +248,128 @@ class HabitsRepository {
     if (habit == null) return false;
 
     if (habit.habitType == 'measurable') {
+      final existing = await (db.select(db.habitCompletions)
+            ..where((c) => c.habitId.equals(habitId) & c.dateKey.equals(dateKey)))
+          .getSingleOrNull();
+      final next = (existing?.progressValue ?? 0) >= habit.targetValue
+          ? 0
+          : habit.targetValue;
+      await setMeasurableProgress(
+        habitId: habitId,
+        dateKey: dateKey,
+        progressValue: next,
+        completedAt: completedAt,
+      );
+      return next >= habit.targetValue;
+    }
+
+    final existing = await (db.select(db.habitCompletions)
+          ..where((c) => c.habitId.equals(habitId) & c.dateKey.equals(dateKey)))
+        .getSingleOrNull();
+
+    if (existing != null) {
+      await db.transaction(() async {
+        await (db.delete(db.habitCompletions)
+              ..where((c) => c.id.equals(existing.id)))
+            .go();
+        await activityRepo.deleteByReference(
+          ActivityEventType.habitCompleted,
+          existing.id,
+        );
+      });
+      await WidgetSyncService.instance.refreshStreakWidget();
+      return false;
+    } else {
+      final compId = _uuid.v4();
+      final when = (completedAt ?? TimezoneService.instance.now()).toUtc();
+      await db.transaction(() async {
+        await db.into(db.habitCompletions).insert(
+              HabitCompletionsCompanion.insert(
+                id: compId,
+                habitId: habitId,
+                dateKey: dateKey,
+                completedAt: when,
+                progressValue: const Value(1),
+              ),
+            );
+        await activityRepo.recordEvent(
+          type: ActivityEventType.habitCompleted,
+          occurredAt: when,
+          dateKey: dateKey,
+          referenceId: compId,
+          metadata: {'habitId': habitId},
+        );
+      });
+      await WidgetSyncService.instance.refreshStreakWidget();
+      return true;
+    }
+  }
+
+  /// Sets or increments progress for a measurable habit (including Water Target).
+  /// Only emits HABIT_COMPLETED when [progressValue] >= habit.targetValue.
+  Future<void> setMeasurableProgress({
+    required String habitId,
+    required String dateKey,
+    required int progressValue,
+    DateTime? completedAt,
+  }) async {
+    final habit = await (db.select(db.habits)
+          ..where((h) => h.id.equals(habitId)))
+        .getSingleOrNull();
+    if (habit == null) return;
+
+    final clamped = max(0, progressValue);
+    final when = (completedAt ?? TimezoneService.instance.now()).toUtc();
+
+    final existing = await (db.select(db.habitCompletions)
+          ..where((c) => c.habitId.equals(habitId) & c.dateKey.equals(dateKey)))
+        .getSingleOrNull();
+
+    await db.transaction(() async {
+      if (clamped == 0) {
+        if (existing != null) {
+          await (db.delete(db.habitCompletions)
+                ..where((c) => c.id.equals(existing.id)))
+              .go();
+          await activityRepo.deleteByReference(
+            ActivityEventType.habitCompleted,
+            existing.id,
+          );
+        }
+        return;
+      }
+
+      final compId = existing?.id ?? _uuid.v4();
+      if (existing == null) {
+        await db.into(db.habitCompletions).insert(
+              HabitCompletionsCompanion.insert(
+                id: compId,
+                habitId: habitId,
+                dateKey: dateKey,
+                completedAt: when,
+                progressValue: Value(clamped),
+              ),
+            );
+      } else {
+        await (db.update(db.habitCompletions)
+              ..where((c) => c.id.equals(existing.id)))
+            .write(
+          HabitCompletionsCompanion(
+            progressValue: Value(clamped),
+            completedAt: Value(when),
+          ),
+        );
+      }
+
+      if (clamped >= habit.targetValue) {
+        await activityRepo.recordEvent(
+          type: ActivityEventType.habitCompleted,
+          occurredAt: when,
+          dateKey: dateKey,
+          referenceId: compId,
+          metadata: {'habitId': habitId, 'progressValue': clamped},
+        );
+      } else {
+        await activityRepo.deleteByReference(
+          ActivityEventType.habitCompleted,
+          compId,
