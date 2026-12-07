@@ -123,3 +123,128 @@ class HabitsRepository {
     required String name,
     String description = '',
     String categoryName = 'General',
+    String scheduleType = 'daily',
+    int scheduleDaysMask = 127,
+    String habitType = 'binary',
+    int targetValue = 1,
+    String unit = '',
+    int? reminderTimeMinutes,
+    String colorHex = '#1565C0',
+    String iconName = 'check_circle',
+  }) async {
+    final id = _uuid.v4();
+    final now = DateTime.now().toUtc();
+    final effectiveTarget = habitType == 'binary' ? 1 : max(1, targetValue);
+
+    await db.into(db.habits).insert(
+          HabitsCompanion.insert(
+            id: id,
+            name: name.trim(),
+            description: Value(description.trim()),
+            categoryName: Value(categoryName.trim()),
+            scheduleType: Value(scheduleType),
+            scheduleDaysMask: Value(scheduleDaysMask),
+            habitType: Value(habitType),
+            targetValue: Value(effectiveTarget),
+            unit: Value(unit.trim()),
+            reminderTimeMinutes: Value(reminderTimeMinutes),
+            colorHex: Value(colorHex),
+            iconName: Value(iconName),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    if (reminderTimeMinutes != null) {
+      await NotificationService.instance.scheduleDailyHabitReminder(
+        habitId: id,
+        habitName: name.trim(),
+        minutesFromMidnight: reminderTimeMinutes,
+      );
+    }
+    await WidgetSyncService.instance.refreshStreakWidget();
+    return id;
+  }
+
+  Future<void> updateHabit({
+    required String id,
+    required String name,
+    String description = '',
+    String categoryName = 'General',
+    String scheduleType = 'daily',
+    int scheduleDaysMask = 127,
+    String habitType = 'binary',
+    int targetValue = 1,
+    String unit = '',
+    int? reminderTimeMinutes,
+    String colorHex = '#1565C0',
+    String iconName = 'check_circle',
+    bool isArchived = false,
+  }) async {
+    final effectiveTarget = habitType == 'binary' ? 1 : max(1, targetValue);
+    await (db.update(db.habits)..where((h) => h.id.equals(id))).write(
+      HabitsCompanion(
+        name: Value(name.trim()),
+        description: Value(description.trim()),
+        categoryName: Value(categoryName.trim()),
+        scheduleType: Value(scheduleType),
+        scheduleDaysMask: Value(scheduleDaysMask),
+        habitType: Value(habitType),
+        targetValue: Value(effectiveTarget),
+        unit: Value(unit.trim()),
+        reminderTimeMinutes: Value(reminderTimeMinutes),
+        colorHex: Value(colorHex),
+        iconName: Value(iconName),
+        isArchived: Value(isArchived),
+        updatedAt: Value(DateTime.now().toUtc()),
+      ),
+    );
+    if (reminderTimeMinutes != null && !isArchived) {
+      await NotificationService.instance.scheduleDailyHabitReminder(
+        habitId: id,
+        habitName: name.trim(),
+        minutesFromMidnight: reminderTimeMinutes,
+      );
+    } else {
+      await NotificationService.instance.cancelHabitReminder(id);
+    }
+    await WidgetSyncService.instance.refreshStreakWidget();
+  }
+
+  Future<void> setHabitActive(String id, bool active) async {
+    await (db.update(db.habits)..where((h) => h.id.equals(id))).write(
+      HabitsCompanion(
+        isArchived: Value(!active),
+        updatedAt: Value(DateTime.now().toUtc()),
+      ),
+    );
+    await WidgetSyncService.instance.refreshStreakWidget();
+  }
+
+  Future<void> deleteHabit(String id) async {
+    if (id == waterHabitId) return; // Protect system water habit
+    final comps = await (db.select(db.habitCompletions)
+          ..where((c) => c.habitId.equals(id)))
+        .get();
+    await db.transaction(() async {
+      for (final c in comps) {
+        await activityRepo.deleteByReference(
+            ActivityEventType.habitCompleted, c.id);
+      }
+      await (db.delete(db.habits)..where((h) => h.id.equals(id))).go();
+    });
+    await NotificationService.instance.cancelHabitReminder(id);
+    await WidgetSyncService.instance.refreshStreakWidget();
+  }
+
+  /// Toggles a binary habit on [dateKey].
+  Future<bool> toggleHabitCompletion({
+    required String habitId,
+    required String dateKey,
+    DateTime? completedAt,
+  }) async {
+    final habit = await (db.select(db.habits)
+          ..where((h) => h.id.equals(habitId)))
+        .getSingleOrNull();
+    if (habit == null) return false;
+
+    if (habit.habitType == 'measurable') {
