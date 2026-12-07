@@ -281,3 +281,144 @@ class _HabitCard extends StatelessWidget {
             ),
             if (stat.isMeasurable) ...[
               const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: LinearProgressIndicator(
+                      value: stat.todayRatio,
+                      color: accent,
+                      borderRadius: BorderRadius.circular(8),
+                      minHeight: 8,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    '${stat.todayProgress} / ${h.targetValue} ${h.unit}',
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700, fontSize: 12.5),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 6,
+                children: [
+                  if (h.isSystemWater) ...[
+                    for (final ml in [250, 500])
+                      ActionChip(
+                        label: Text('+$ml ml'),
+                        onPressed: () => repo.addWater(activeDateKey, ml),
+                      ),
+                  ] else ...[
+                    for (final step in [1, 5, 10])
+                      ActionChip(
+                        label: Text('+$step ${h.unit}'),
+                        onPressed: () => repo.addMeasurableDelta(
+                          habitId: h.id,
+                          dateKey: activeDateKey,
+                          delta: step,
+                        ),
+                      ),
+                  ],
+                  ActionChip(
+                    label: const Text('Set'),
+                    onPressed: () => _promptCustomProgress(context),
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 12),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: last7.map((key) {
+                final done = stat.completedDateKeys.contains(key);
+                final dt = tz.parseDateKey(key);
+                return InkWell(
+                  onTap: stat.isMeasurable
+                      ? null
+                      : () => repo.toggleHabitCompletion(
+                            habitId: h.id,
+                            dateKey: key,
+                          ),
+                  borderRadius: BorderRadius.circular(8),
+                  child: Column(
+                    children: [
+                      Text(
+                        DateFormat('E').format(dt).substring(0, 1),
+                        style: TextStyle(
+                            fontSize: 11, color: cs.onSurfaceVariant),
+                      ),
+                      const SizedBox(height: 4),
+                      Container(
+                        width: 26,
+                        height: 26,
+                        decoration: BoxDecoration(
+                          color: done
+                              ? accent
+                              : cs.surfaceContainerHighest
+                                  .withValues(alpha: 0.55),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: done
+                            ? const Icon(Icons.check,
+                                size: 14, color: Colors.white)
+                            : null,
+                      ),
+                    ],
+                  ),
+                );
+              }).toList(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _promptCustomProgress(BuildContext context) async {
+    final ctrl = TextEditingController(text: '${stat.todayProgress}');
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('${stat.habit.name} (${stat.habit.unit})'),
+        content: TextField(
+          controller: ctrl,
+          keyboardType: TextInputType.number,
+          decoration: InputDecoration(
+            labelText: 'Progress (${stat.habit.unit})',
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () async {
+              final val = int.tryParse(ctrl.text.trim());
+              if (val == null) return;
+              await repo.setMeasurableProgress(
+                habitId: stat.habit.id,
+                dateKey: activeDateKey,
+                progressValue: val,
+              );
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Color _parseColor(String hex, Color fallback) {
+    try {
+      return Color(int.parse('0xFF${hex.replaceAll('#', '')}'));
+    } catch (_) {
+      return fallback;
+    }
+  }
+
+  IconData _iconFor(String name) {
+    return switch (name) {
+      'water_drop' => Icons.water_drop_rounded,
+      'fitness_center' => Icons.fitness_center_rounded,
+      'self_improvement' => Icons.self_improvement_rounded,
