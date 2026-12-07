@@ -43,3 +43,48 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'New Task',
+                style: Theme.of(context)
+                    .textTheme
+                    .titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: _titleCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Task Title',
+                  hintText: 'e.g. Pay electricity bill',
+                ),
+                validator: (v) =>
+                    (v == null || v.trim().isEmpty) ? 'Enter task title' : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _descCtrl,
+                decoration:
+                    const InputDecoration(labelText: 'Notes (Optional)'),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _catCtrl,
+                decoration: const InputDecoration(labelText: 'Category'),
+              ),
+              const SizedBox(height: 12),
+              SegmentedButton<int>(
+                segments: const [
+                  ButtonSegment(value: 0, label: Text('Low')),
+                  ButtonSegment(value: 1, label: Text('Medium')),
+                  ButtonSegment(value: 2, label: Text('High')),
+                ],
+                selected: {_priority},
+                onSelectionChanged: (s) =>
+                    setState(() => _priority = s.first),
+              ),
+              const SizedBox(height: 12),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.event_outlined),
+                title: const Text('Deadline (Optional)'),
