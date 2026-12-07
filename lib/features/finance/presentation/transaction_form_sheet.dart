@@ -462,3 +462,158 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                                   icon: const Icon(Icons.access_time_rounded,
                                       size: 16),
                                   label: Text(
+                                      DateFormat('h:mm a').format(_occurredAt)),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Theme(
+                            data: Theme.of(context)
+                                .copyWith(dividerColor: Colors.transparent),
+                            child: ExpansionTile(
+                              initiallyExpanded: _detailsExpanded,
+                              tilePadding: EdgeInsets.zero,
+                              onExpansionChanged: (v) =>
+                                  setState(() => _detailsExpanded = v),
+                              title: Text(
+                                'More Details',
+                                style: tt.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: cs.primary,
+                                ),
+                              ),
+                              subtitle: Text(
+                                'Payment method, person, recurrence, notes',
+                                style: tt.bodySmall?.copyWith(
+                                  color: cs.onSurfaceVariant,
+                                ),
+                              ),
+                              children: [
+                                const SizedBox(height: 8),
+                                DropdownButtonFormField<String>(
+                                  value: _paymentMethod,
+                                  decoration: const InputDecoration(
+                                      labelText: 'Payment Method'),
+                                  items: const [
+                                    DropdownMenuItem(
+                                        value: 'UPI', child: Text('UPI')),
+                                    DropdownMenuItem(
+                                        value: 'Cash', child: Text('Cash')),
+                                    DropdownMenuItem(
+                                        value: 'Card', child: Text('Card')),
+                                    DropdownMenuItem(
+                                        value: 'Bank Transfer',
+                                        child: Text('Bank Transfer')),
+                                    DropdownMenuItem(
+                                        value: 'Other', child: Text('Other')),
+                                  ],
+                                  onChanged: (v) => setState(
+                                      () => _paymentMethod = v ?? 'UPI'),
+                                ),
+                                const SizedBox(height: 12),
+                                DropdownButtonFormField<String>(
+                                  value: _recurrence,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Recurrence',
+                                  ),
+                                  items: const [
+                                    DropdownMenuItem(
+                                        value: 'none',
+                                        child: Text('One-time')),
+                                    DropdownMenuItem(
+                                        value: 'daily', child: Text('Daily')),
+                                    DropdownMenuItem(
+                                        value: 'weekly', child: Text('Weekly')),
+                                    DropdownMenuItem(
+                                        value: 'monthly',
+                                        child: Text('Monthly')),
+                                    DropdownMenuItem(
+                                        value: 'yearly', child: Text('Yearly')),
+                                  ],
+                                  onChanged: (v) => setState(
+                                      () => _recurrence = v ?? 'none'),
+                                ),
+                                if (_recurrence != 'none')
+                                  SwitchListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    title:
+                                        const Text('Track as Subscription'),
+                                    value: _isSubscription,
+                                    onChanged: (v) =>
+                                        setState(() => _isSubscription = v),
+                                  ),
+                                if (goals.isNotEmpty && _type != 'expense') ...[
+                                  const SizedBox(height: 12),
+                                  DropdownButtonFormField<String?>(
+                                    value: _goalId,
+                                    decoration: const InputDecoration(
+                                      labelText:
+                                          'Link to Savings Goal (Optional)',
+                                    ),
+                                    items: [
+                                      const DropdownMenuItem<String?>(
+                                          value: null, child: Text('None')),
+                                      ...goals
+                                          .map((g) => DropdownMenuItem<String?>(
+                                                value: g.id,
+                                                child: Text(g.name),
+                                              )),
+                                    ],
+                                    onChanged: (v) =>
+                                        setState(() => _goalId = v),
+                                  ),
+                                ],
+                                const SizedBox(height: 12),
+                                StreamBuilder<List<Contact>>(
+                                  stream: ref
+                                      .read(peopleRepositoryProvider)
+                                      .watchContacts(),
+                                  builder: (context, cSnap) {
+                                    final contacts = cSnap.data ?? const [];
+                                    return Row(
+                                      children: [
+                                        Expanded(
+                                          child:
+                                              DropdownButtonFormField<String?>(
+                                            value: contacts.any(
+                                                    (c) => c.id == _contactId)
+                                                ? _contactId
+                                                : null,
+                                            decoration: const InputDecoration(
+                                              labelText: 'Person (Optional)',
+                                            ),
+                                            items: [
+                                              const DropdownMenuItem<String?>(
+                                                  value: null,
+                                                  child: Text('None')),
+                                              ...contacts.map((c) =>
+                                                  DropdownMenuItem<String?>(
+                                                    value: c.id,
+                                                    child: Text(c.fullName),
+                                                  )),
+                                            ],
+                                            onChanged: (v) =>
+                                                setState(() => _contactId = v),
+                                          ),
+                                        ),
+                                        IconButton(
+                                          tooltip: 'New Contact',
+                                          icon: const Icon(
+                                              Icons.person_add_outlined),
+                                          onPressed: () async {
+                                            final newId =
+                                                await showModalBottomSheet<
+                                                    String>(
+                                              context: context,
+                                              isScrollControlled: true,
+                                              builder: (_) =>
+                                                  const ContactFormSheet(),
+                                            );
+                                            if (newId != null && mounted) {
+                                              setState(
+                                                  () => _contactId = newId);
+                                            }
+                                          },
+                                        ),
+                                      ],
