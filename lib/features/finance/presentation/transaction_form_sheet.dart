@@ -152,3 +152,158 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                               ButtonSegment(
                                 value: 'expense',
                                 label: Text('Expense'),
+                                icon: Icon(Icons.arrow_upward_rounded, size: 17),
+                              ),
+                              ButtonSegment(
+                                value: 'income',
+                                label: Text('Income'),
+                                icon:
+                                    Icon(Icons.arrow_downward_rounded, size: 17),
+                              ),
+                              ButtonSegment(
+                                value: 'transfer',
+                                label: Text('Transfer'),
+                                icon: Icon(Icons.swap_horiz_rounded, size: 17),
+                              ),
+                            ],
+                            selected: {_type},
+                            onSelectionChanged: (s) {
+                              setState(() {
+                                _type = s.first;
+                                _categoryId = null;
+                              });
+                            },
+                          ),
+                          const SizedBox(height: 14),
+                          // Cashew-style Hero Amount Input
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: cs.primaryContainer.withValues(alpha: 0.28),
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: cs.primary.withValues(alpha: 0.25),
+                              ),
+                            ),
+                            child: TextFormField(
+                              controller: _amountCtrl,
+                              autofocus: widget.existing == null,
+                              textAlign: TextAlign.center,
+                              style: tt.headlineMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                color: cs.primary,
+                              ),
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                      decimal: true),
+                              decoration: InputDecoration(
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                                fillColor: Colors.transparent,
+                                prefixText: '₹ ',
+                                prefixStyle: tt.headlineMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: cs.primary.withValues(alpha: 0.7),
+                                ),
+                                hintText: '0',
+                                hintStyle: tt.headlineMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: cs.onSurfaceVariant
+                                      .withValues(alpha: 0.4),
+                                ),
+                              ),
+                              validator: (v) {
+                                final parsed =
+                                    double.tryParse((v ?? '').trim());
+                                if (parsed == null || parsed <= 0) {
+                                  return 'Enter an amount greater than 0';
+                                }
+                                return null;
+                              },
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          // Visual Category Picker Pill + Quick Chips
+                          if (_type != 'transfer') ...[
+                            InkWell(
+                              borderRadius: BorderRadius.circular(14),
+                              onTap: () => _pickCategory(context),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 12),
+                                decoration: BoxDecoration(
+                                  color: cs.surface,
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: selectedCategory != null
+                                        ? CategoryIcons.parseHex(
+                                            selectedCategory.colorHex,
+                                            cs.primary,
+                                          ).withValues(alpha: 0.6)
+                                        : cs.outlineVariant,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 38,
+                                      height: 38,
+                                      decoration: BoxDecoration(
+                                        color: (selectedCategory != null
+                                                ? CategoryIcons.parseHex(
+                                                    selectedCategory.colorHex,
+                                                    cs.primary,
+                                                  )
+                                                : cs.primary)
+                                            .withValues(alpha: 0.14),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Icon(
+                                        selectedCategory != null
+                                            ? CategoryIcons.forName(
+                                                selectedCategory.iconName)
+                                            : Icons.grid_view_rounded,
+                                        size: 20,
+                                        color: selectedCategory != null
+                                            ? CategoryIcons.parseHex(
+                                                selectedCategory.colorHex,
+                                                cs.primary,
+                                              )
+                                            : cs.primary,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            selectedCategory?.name ??
+                                                'Select Category',
+                                            style: tt.titleSmall?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                              color: selectedCategory == null
+                                                  ? cs.onSurfaceVariant
+                                                  : cs.onSurface,
+                                            ),
+                                          ),
+                                          Text(
+                                            selectedCategory == null
+                                                ? 'Tap to browse icons & subcategories'
+                                                : 'Tap to change category',
+                                            style: tt.bodySmall?.copyWith(
+                                              color: cs.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Icon(
+                                      Icons.chevron_right_rounded,
+                                      color: cs.onSurfaceVariant,
+                                    ),
+                                  ],
+                                ),
