@@ -373,3 +373,129 @@ class HabitsRepository {
         await activityRepo.deleteByReference(
           ActivityEventType.habitCompleted,
           compId,
+        );
+      }
+    });
+
+    await WidgetSyncService.instance.refreshStreakWidget();
+  }
+
+  Future<void> addMeasurableDelta({
+    required String habitId,
+    required String dateKey,
+    required int delta,
+    DateTime? completedAt,
+  }) async {
+    final existing = await (db.select(db.habitCompletions)
+          ..where((c) => c.habitId.equals(habitId) & c.dateKey.equals(dateKey)))
+        .getSingleOrNull();
+    final next = max(0, (existing?.progressValue ?? 0) + delta);
+    await setMeasurableProgress(
+      habitId: habitId,
+      dateKey: dateKey,
+      progressValue: next,
+      completedAt: completedAt,
+    );
+  }
+
+  // ---- Water Tracking (Single Source of Truth via habit_water_target) ----
+
+  Stream<WaterStatus> watchWaterStatus(String dateKey) {
+    final habitStream = (db.select(db.habits)
+          ..where((h) => h.id.equals(waterHabitId)))
+        .watchSingleOrNull();
+    return habitStream.asyncExpand((habit) {
+      final target = habit?.targetValue ?? 3000;
+      return (db.select(db.habitCompletions)
+            ..where(
+                (c) => c.habitId.equals(waterHabitId) & c.dateKey.equals(dateKey)))
+          .watchSingleOrNull()
+          .map((comp) {
+        final consumed = comp?.progressValue ?? 0;
+        return WaterStatus(
+          consumedMl: consumed,
+          targetMl: target,
+          isTargetReached: consumed >= target,
+        );
+      });
+    });
+  }
+
+  Future<WaterStatus> getWaterStatus(String dateKey) async {
+    final habit = await (db.select(db.habits)
+          ..where((h) => h.id.equals(waterHabitId)))
+        .getSingleOrNull();
+    final target = habit?.targetValue ?? 3000;
+    final comp = await (db.select(db.habitCompletions)
+          ..where(
+              (c) => c.habitId.equals(waterHabitId) & c.dateKey.equals(dateKey)))
+        .getSingleOrNull();
+    final consumed = comp?.progressValue ?? 0;
+    return WaterStatus(
+      consumedMl: consumed,
+      targetMl: target,
+      isTargetReached: consumed >= target,
+    );
+  }
+
+  Future<void> addWater(String dateKey, int deltaMl) async {
+    await addMeasurableDelta(
+      habitId: waterHabitId,
+      dateKey: dateKey,
+      delta: deltaMl,
+    );
+  }
+
+  Future<void> setWaterConsumed(String dateKey, int totalMl) async {
+    await setMeasurableProgress(
+      habitId: waterHabitId,
+      dateKey: dateKey,
+      progressValue: max(0, totalMl),
+    );
+  }
+
+  Future<void> setWaterTarget(int targetMl) async {
+    final clamped = max(250, targetMl);
+    await (db.update(db.habits)..where((h) => h.id.equals(waterHabitId))).write(
+      HabitsCompanion(
+        targetValue: Value(clamped),
+        updatedAt: Value(DateTime.now().toUtc()),
+      ),
+    );
+    await WidgetSyncService.instance.refreshStreakWidget();
+  }
+
+  (int current, int longest) _computeStreaks(
+    Set<String> keys,
+    String anchorDateKey,
+  ) {
+    if (keys.isEmpty) return (0, 0);
+    final tz = TimezoneService.instance;
+
+    var current = 0;
+    var cursor = tz.parseDateKey(anchorDateKey);
+    if (!keys.contains(anchorDateKey)) {
+      cursor = cursor.subtract(const Duration(days: 1));
+    }
+    while (keys.contains(tz.dateKeyFor(cursor))) {
+      current++;
+      cursor = cursor.subtract(const Duration(days: 1));
+    }
+
+    final sorted = keys.map(tz.parseDateKey).toList()..sort();
+    var longest = 0;
+    var run = 0;
+    DateTime? prev;
+    for (final d in sorted) {
+      if (prev != null && d.difference(prev).inDays == 1) {
+        run++;
+      } else {
+        run = 1;
+      }
+      if (run > longest) longest = run;
+      prev = d;
+    }
+
+    return (current, longest);
+  }
+}
