@@ -94,3 +94,100 @@ class _CategoryPickerSheetState extends ConsumerState<CategoryPickerSheet> {
                           widget.isIncome
                               ? 'Select Income Category'
                               : 'Select Expense Category',
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleLarge
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: () =>
+                            _quickAddCategory(context, repo, allCats),
+                        icon: const Icon(Icons.add_rounded, size: 18),
+                        label: const Text('New'),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    decoration: const InputDecoration(
+                      hintText: 'Search categories...',
+                      prefixIcon: Icon(Icons.search_rounded),
+                      isDense: true,
+                    ),
+                    onChanged: (v) => setState(() => _search = v),
+                  ),
+                  if (frequentCats.isNotEmpty && q.isEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      'Frequently Used',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      children: frequentCats.map((c) {
+                        final color = CategoryIcons.parseHex(
+                            c.colorHex, cs.primary);
+                        final selected = c.id == widget.selectedCategoryId;
+                        return ActionChip(
+                          avatar: Icon(
+                            CategoryIcons.forName(c.iconName),
+                            size: 16,
+                            color: selected ? cs.onPrimary : color,
+                          ),
+                          backgroundColor: selected
+                              ? cs.primary
+                              : color.withValues(alpha: 0.10),
+                          label: Text(
+                            c.name,
+                            style: TextStyle(
+                              color: selected ? cs.onPrimary : null,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          onPressed: () => Navigator.of(context).pop(c),
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  Flexible(
+                    child: GridView.builder(
+                      shrinkWrap: true,
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: 3,
+                        mainAxisSpacing: 10,
+                        crossAxisSpacing: 10,
+                        childAspectRatio: 1.08,
+                      ),
+                      itemCount: topLevel.length,
+                      itemBuilder: (context, i) {
+                        final c = topLevel[i];
+                        final color = CategoryIcons.parseHex(
+                            c.colorHex, cs.primary);
+                        final selected = c.id == widget.selectedCategoryId;
+                        final subs = q.isEmpty
+                            ? (subsByParent[c.id] ?? const <FinanceCategory>[])
+                            : const <FinanceCategory>[];
+
+                        return InkWell(
+                          borderRadius: BorderRadius.circular(18),
+                          onTap: () {
+                            if (subs.isEmpty) {
+                              Navigator.of(context).pop(c);
+                            } else {
+                              _pickParentOrSub(context, c, subs);
+                            }
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: selected
+                                  ? color.withValues(alpha: 0.18)
