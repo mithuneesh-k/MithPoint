@@ -437,3 +437,150 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                   ),
                   const SizedBox(height: 14),
                   SectionHeader(
+                    title: 'Transactions',
+                    subtitle: '${txs.length} recorded',
+                  ),
+                  if (txs.isEmpty)
+                    EmptyState(
+                      icon: Icons.receipt_long_rounded,
+                      title: 'No transactions yet',
+                      subtitle:
+                          'Tap + Transaction to log an expense, income, or transfer.',
+                    )
+                  else
+                    Card(
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: txs.length,
+                        separatorBuilder: (_, __) => Divider(
+                          height: 1,
+                          color: cs.outlineVariant.withValues(alpha: 0.35),
+                        ),
+                        itemBuilder: (context, i) {
+                          final tx = txs[i];
+                          final cat = tx.categoryId != null
+                              ? cats[tx.categoryId]
+                              : null;
+                          final isExp = tx.type == 'expense';
+                          final isInc = tx.type == 'income';
+                          final color = isExp
+                              ? cs.error
+                              : isInc
+                                  ? const Color(0xFF2E7D32)
+                                  : cs.tertiary;
+                          final sign = isExp
+                              ? '-'
+                              : isInc
+                                  ? '+'
+                                  : '⇄ ';
+                          final catColor = cat != null
+                              ? CategoryIcons.parseHex(cat.colorHex, color)
+                              : color;
+                          return ListTile(
+                            onTap: () => _openForm(context, existing: tx),
+                            leading: CircleAvatar(
+                              backgroundColor: catColor.withValues(alpha: 0.14),
+                              child: Icon(
+                                cat != null
+                                    ? CategoryIcons.forName(cat.iconName)
+                                    : (isExp
+                                        ? Icons.arrow_upward_rounded
+                                        : isInc
+                                            ? Icons.arrow_downward_rounded
+                                            : Icons.swap_horiz_rounded),
+                                color: catColor,
+                                size: 20,
+                              ),
+                            ),
+                            title: Text(tx.title,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w600)),
+                            subtitle: Text(
+                              '${cat?.name ?? tx.type} • ${DateFormat('d MMM, h:mm a').format(TimezoneService.instance.toLocal(tx.occurredAt))}',
+                            ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  '$sign₹${(tx.amountMinor / 100).toStringAsFixed(tx.amountMinor % 100 == 0 ? 0 : 2)}',
+                                  style: TextStyle(
+                                    color: color,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.delete_outline,
+                                      size: 18),
+                                  onPressed: () =>
+                                      repo.deleteTransaction(tx.id),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  void _openForm(BuildContext context, {Transaction? existing}) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => TransactionFormSheet(existing: existing),
+    );
+  }
+
+  void _openSheet(BuildContext context, Widget sheet) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => SizedBox(
+        height: MediaQuery.of(context).size.height * 0.7,
+        child: sheet,
+      ),
+    );
+  }
+
+  Future<void> _exportCsv(BuildContext context) async {
+    final csv =
+        await ref.read(financeRepositoryProvider).exportTransactionsCsv();
+    final dir = await getTemporaryDirectory();
+    final file = File(p.join(dir.path, 'mithpoint_transactions.csv'));
+    await file.writeAsString(csv);
+    await Share.shareXFiles([XFile(file.path)], text: 'MithPoint Transactions');
+  }
+
+  Future<void> _importCsv(BuildContext context) async {
+    final picked = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['csv'],
+    );
+    if (picked == null || picked.files.single.path == null) return;
+    final content = await File(picked.files.single.path!).readAsString();
+    final count = await ref
+        .read(financeRepositoryProvider)
+        .importTransactionsCsv(content);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Imported $count transactions from CSV')),
+      );
+    }
+  }
+
+  static const _chartColors = [
+    Color(0xFF2E6B5E),
+    Color(0xFFE65100),
+    Color(0xFF1565C0),
+    Color(0xFF6A1B9A),
+    Color(0xFFC62828),
+    Color(0xFF00897B),
+  ];
+}
