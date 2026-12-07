@@ -191,3 +191,100 @@ class _CategoryPickerSheetState extends ConsumerState<CategoryPickerSheet> {
                             decoration: BoxDecoration(
                               color: selected
                                   ? color.withValues(alpha: 0.18)
+                                  : cs.surfaceContainerLow,
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: selected
+                                    ? color
+                                    : cs.outlineVariant.withValues(alpha: 0.4),
+                                width: selected ? 1.8 : 0.8,
+                              ),
+                            ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                CircleAvatar(
+                                  radius: 20,
+                                  backgroundColor:
+                                      color.withValues(alpha: 0.15),
+                                  child: Icon(
+                                    CategoryIcons.forName(c.iconName),
+                                    color: color,
+                                    size: 20,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                Text(
+                                  c.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                if (subs.isNotEmpty)
+                                  Text(
+                                    '+${subs.length} sub',
+                                    style: TextStyle(
+                                      fontSize: 10,
+                                      color: cs.onSurfaceVariant,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _pickParentOrSub(
+    BuildContext context,
+    FinanceCategory parent,
+    List<FinanceCategory> subs,
+  ) async {
+    final chosen = await showModalBottomSheet<FinanceCategory>(
+      context: context,
+      builder: (ctx) => ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.all(16),
+        children: [
+          ListTile(
+            leading: Icon(CategoryIcons.forName(parent.iconName)),
+            title: Text(parent.name,
+                style: const TextStyle(fontWeight: FontWeight.w700)),
+            subtitle: const Text('Use main category'),
+            onTap: () => Navigator.pop(ctx, parent),
+          ),
+          const Divider(),
+          for (final s in subs)
+            ListTile(
+              leading: Icon(CategoryIcons.forName(s.iconName)),
+              title: Text(s.name),
+              onTap: () => Navigator.pop(ctx, s),
+            ),
+        ],
+      ),
+    );
+    if (chosen != null && context.mounted) {
+      Navigator.of(context).pop(chosen);
+    }
+  }
+
+  Future<void> _quickAddCategory(
+    BuildContext context,
+    FinanceRepository repo,
+    List<FinanceCategory> existing,
+  ) async {
+    final nameCtrl = TextEditingController();
+    var iconName = CategoryIcons.selectableIconNames.first;
