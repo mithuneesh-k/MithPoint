@@ -171,3 +171,89 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
               TextFormField(
                 controller: _catCtrl,
                 decoration: const InputDecoration(labelText: 'Category'),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                children: _icons.map((item) {
+                  final selected = _iconName == item.$1;
+                  return ChoiceChip(
+                    label: Icon(item.$2, size: 18),
+                    selected: selected,
+                    onSelected: (_) => setState(() => _iconName = item.$1),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  const Text('Colour', style: TextStyle(fontSize: 13)),
+                  const Spacer(),
+                  for (final hex in _colors)
+                    GestureDetector(
+                      onTap: () => setState(() => _colorHex = hex),
+                      child: Container(
+                        width: 26,
+                        height: 26,
+                        margin: const EdgeInsets.only(left: 6),
+                        decoration: BoxDecoration(
+                          color: Color(int.parse('0xFF${hex.substring(1)}')),
+                          shape: BoxShape.circle,
+                          border: _colorHex == hex
+                              ? Border.all(color: cs.onSurface, width: 2.5)
+                              : null,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<String>(
+                value: _scheduleType,
+                decoration: const InputDecoration(labelText: 'Schedule'),
+                items: const [
+                  DropdownMenuItem(value: 'daily', child: Text('Daily')),
+                  DropdownMenuItem(value: 'weekly', child: Text('Weekly')),
+                  DropdownMenuItem(value: 'custom', child: Text('Custom Days')),
+                ],
+                onChanged: (v) => setState(() {
+                  _scheduleType = v ?? 'daily';
+                  if (_scheduleType == 'daily') _daysMask = 127;
+                }),
+              ),
+              if (_scheduleType != 'daily') ...[
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 6,
+                  children: List.generate(7, (idx) {
+                    final bit = 1 << idx;
+                    final selected = (_daysMask & bit) != 0;
+                    return FilterChip(
+                      label: Text(_dayLabels[idx]),
+                      selected: selected,
+                      onSelected: (v) {
+                        setState(() {
+                          if (v) {
+                            _daysMask |= bit;
+                          } else {
+                            _daysMask &= ~bit;
+                          }
+                        });
+                      },
+                    );
+                  }),
+                ),
+              ],
+              const SizedBox(height: 8),
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.notifications_active_outlined),
+                title: const Text('Daily Reminder'),
+                subtitle: Text(_reminderMinutes == null
+                    ? 'Off'
+                    : TimeOfDay(
+                        hour: _reminderMinutes! ~/ 60,
+                        minute: _reminderMinutes! % 60,
+                      ).format(context)),
+                trailing: _reminderMinutes != null
+                    ? IconButton(
