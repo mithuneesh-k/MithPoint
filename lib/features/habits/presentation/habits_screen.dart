@@ -422,3 +422,145 @@ class _HabitCard extends StatelessWidget {
       'water_drop' => Icons.water_drop_rounded,
       'fitness_center' => Icons.fitness_center_rounded,
       'self_improvement' => Icons.self_improvement_rounded,
+      'menu_book' => Icons.menu_book_rounded,
+      'code' => Icons.code_rounded,
+      _ => Icons.circle_outlined,
+    };
+  }
+}
+
+class _HabitsStatsView extends ConsumerWidget {
+  const _HabitsStatsView({
+    required this.repo,
+    required this.activeDateKey,
+  });
+
+  final HabitsRepository repo;
+  final String activeDateKey;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cs = Theme.of(context).colorScheme;
+    final tz = TimezoneService.instance;
+    final anchor = tz.parseDateKey(activeDateKey);
+    final last7 = List.generate(
+      7,
+      (i) => tz.dateKeyFor(anchor.subtract(Duration(days: 6 - i))),
+    );
+    final monthPrefix = activeDateKey.substring(0, 7); // YYYY-MM
+
+    return StreamBuilder<List<HabitStats>>(
+      stream: repo.watchHabitsWithStats(activeDateKey),
+      builder: (context, snap) {
+        final stats = snap.data ?? const [];
+        if (stats.isEmpty) {
+          return const EmptyState(
+            icon: Icons.bar_chart_rounded,
+            title: 'No habit statistics yet',
+            subtitle: 'Create habits and check them off to see progress.',
+          );
+        }
+
+        final dailyCounts = [
+          for (final key in last7)
+            stats.where((s) => s.completedDateKeys.contains(key)).length
+        ];
+
+        return ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Card(
+              child: CalendarDatePicker(
+                initialDate: anchor,
+                firstDate: DateTime(2020),
+                lastDate: DateTime(2035),
+                onDateChanged: (dt) {
+                  ref.read(selectedDateKeyProvider.notifier).state =
+                      tz.dateKeyFor(dt);
+                },
+              ),
+            ),
+            const SizedBox(height: 12),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Weekly Completions',
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleMedium
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 16),
+                    SizedBox(
+                      height: 160,
+                      child: BarChart(
+                        BarChartData(
+                          alignment: BarChartAlignment.spaceAround,
+                          maxY: (stats.length + 1).toDouble(),
+                          titlesData: FlTitlesData(
+                            topTitles: const AxisTitles(
+                                sideTitles: SideTitles(showTitles: false)),
+                            rightTitles: const AxisTitles(
+                                sideTitles: SideTitles(showTitles: false)),
+                            bottomTitles: AxisTitles(
+                              sideTitles: SideTitles(
+                                showTitles: true,
+                                getTitlesWidget: (val, _) {
+                                  final idx = val.toInt();
+                                  if (idx < 0 || idx >= last7.length) {
+                                    return const SizedBox.shrink();
+                                  }
+                                  final dt = tz.parseDateKey(last7[idx]);
+                                  return Text(
+                                    DateFormat('E').format(dt).substring(0, 2),
+                                    style: const TextStyle(fontSize: 11),
+                                  );
+                                },
+                              ),
+                            ),
+                          ),
+                          borderData: FlBorderData(show: false),
+                          barGroups: List.generate(7, (i) {
+                            return BarChartGroupData(
+                              x: i,
+                              barRods: [
+                                BarChartRodData(
+                                  toY: dailyCounts[i].toDouble(),
+                                  color: cs.primary,
+                                  width: 18,
+                                  borderRadius: BorderRadius.circular(6),
+                                ),
+                              ],
+                            );
+                          }),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            for (final s in stats)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Card(
+                  child: ListTile(
+                    title: Text(s.habit.name,
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
+                    subtitle: Text(
+                      'This month: ${s.completedDateKeys.where((k) => k.startsWith(monthPrefix)).length}d • Current: ${s.currentStreak}d • Best: ${s.longestStreak}d',
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
