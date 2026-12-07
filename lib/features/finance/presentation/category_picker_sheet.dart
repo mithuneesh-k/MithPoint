@@ -288,3 +288,100 @@ class _CategoryPickerSheetState extends ConsumerState<CategoryPickerSheet> {
   ) async {
     final nameCtrl = TextEditingController();
     var iconName = CategoryIcons.selectableIconNames.first;
+    var colorHex = CategoryIcons.selectableColors.first;
+    String? parentId;
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: Text(
+              widget.isIncome ? 'New Income Category' : 'New Expense Category'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameCtrl,
+                  autofocus: true,
+                  decoration:
+                      const InputDecoration(labelText: 'Category Name'),
+                ),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String?>(
+                  value: parentId,
+                  decoration: const InputDecoration(
+                      labelText: 'Parent Category (Optional)'),
+                  items: [
+                    const DropdownMenuItem<String?>(
+                        value: null, child: Text('Top-level Category')),
+                    ...existing
+                        .where((c) => c.parentCategoryId == null)
+                        .map((c) => DropdownMenuItem<String?>(
+                            value: c.id, child: Text(c.name))),
+                  ],
+                  onChanged: (v) => setState(() => parentId = v),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: CategoryIcons.selectableIconNames.map((name) {
+                    return ChoiceChip(
+                      label: Icon(CategoryIcons.forName(name), size: 18),
+                      selected: iconName == name,
+                      onSelected: (_) => setState(() => iconName = name),
+                    );
+                  }).toList(),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 6,
+                  children: CategoryIcons.selectableColors.map((hex) {
+                    final color = CategoryIcons.parseHex(hex, Colors.blue);
+                    return GestureDetector(
+                      onTap: () => setState(() => colorHex = hex),
+                      child: Container(
+                        width: 24,
+                        height: 24,
+                        decoration: BoxDecoration(
+                          color: color,
+                          shape: BoxShape.circle,
+                          border: colorHex == hex
+                              ? Border.all(
+                                  color: Theme.of(ctx).colorScheme.onSurface,
+                                  width: 2.5,
+                                )
+                              : null,
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel')),
+            FilledButton(
+              onPressed: () async {
+                if (nameCtrl.text.trim().isEmpty) return;
+                await repo.createCategory(
+                  name: nameCtrl.text,
+                  parentCategoryId: parentId,
+                  isIncome: widget.isIncome,
+                  iconName: iconName,
+                  colorHex: colorHex,
+                );
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+              child: const Text('Create'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
