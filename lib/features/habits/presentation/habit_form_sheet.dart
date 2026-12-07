@@ -257,3 +257,90 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
                       ).format(context)),
                 trailing: _reminderMinutes != null
                     ? IconButton(
+                        icon: const Icon(Icons.clear),
+                        onPressed: () =>
+                            setState(() => _reminderMinutes = null),
+                      )
+                    : null,
+                onTap: () async {
+                  final picked = await showTimePicker(
+                    context: context,
+                    initialTime: _reminderMinutes != null
+                        ? TimeOfDay(
+                            hour: _reminderMinutes! ~/ 60,
+                            minute: _reminderMinutes! % 60,
+                          )
+                        : const TimeOfDay(hour: 7, minute: 0),
+                  );
+                  if (picked != null) {
+                    setState(() {
+                      _reminderMinutes = picked.hour * 60 + picked.minute;
+                    });
+                  }
+                },
+              ),
+              if (widget.existing != null && !isSystemWater)
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Active'),
+                  value: _isActive,
+                  onChanged: (v) => setState(() => _isActive = v),
+                ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: _saving ? null : _submit,
+                child: Text(_saving
+                    ? 'Saving...'
+                    : (widget.existing == null ? 'Create Habit' : 'Save Habit')),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _saving = true);
+    final repo = ref.read(habitsRepositoryProvider);
+    final targetVal = _habitType == 'measurable'
+        ? int.parse(_targetCtrl.text.trim())
+        : 1;
+
+    if (widget.existing == null) {
+      await repo.createHabit(
+        name: _nameCtrl.text,
+        description: _descCtrl.text,
+        categoryName:
+            _catCtrl.text.trim().isEmpty ? 'General' : _catCtrl.text,
+        scheduleType: _scheduleType,
+        scheduleDaysMask: _daysMask == 0 ? 127 : _daysMask,
+        habitType: _habitType,
+        targetValue: targetVal,
+        unit: _unitCtrl.text,
+        reminderTimeMinutes: _reminderMinutes,
+        colorHex: _colorHex,
+        iconName: _iconName,
+      );
+    } else {
+      await repo.updateHabit(
+        id: widget.existing!.id,
+        name: _nameCtrl.text,
+        description: _descCtrl.text,
+        categoryName:
+            _catCtrl.text.trim().isEmpty ? 'General' : _catCtrl.text,
+        scheduleType: _scheduleType,
+        scheduleDaysMask: _daysMask == 0 ? 127 : _daysMask,
+        habitType: _habitType,
+        targetValue: targetVal,
+        unit: _unitCtrl.text,
+        reminderTimeMinutes: _reminderMinutes,
+        colorHex: _colorHex,
+        iconName: _iconName,
+        isArchived: !_isActive,
+      );
+    }
+    if (mounted) Navigator.of(context).pop();
+  }
+}
