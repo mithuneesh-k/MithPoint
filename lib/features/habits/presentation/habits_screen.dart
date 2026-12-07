@@ -139,3 +139,145 @@ class _HabitsList extends StatelessWidget {
                     LinearProgressIndicator(
                       value: stats.isEmpty ? 0 : doneCount / stats.length,
                       borderRadius: BorderRadius.circular(8),
+                      minHeight: 8,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            for (final s in stats)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: _HabitCard(
+                  stat: s,
+                  repo: repo,
+                  activeDateKey: activeDateKey,
+                  last7: last7,
+                ),
+              ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _HabitCard extends StatelessWidget {
+  const _HabitCard({
+    required this.stat,
+    required this.repo,
+    required this.activeDateKey,
+    required this.last7,
+  });
+
+  final HabitStats stat;
+  final HabitsRepository repo;
+  final String activeDateKey;
+  final List<String> last7;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tz = TimezoneService.instance;
+    final h = stat.habit;
+    final accent = _parseColor(h.colorHex, cs.primary);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => repo.toggleHabitCompletion(
+                    habitId: h.id,
+                    dateKey: activeDateKey,
+                  ),
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    width: 42,
+                    height: 42,
+                    decoration: BoxDecoration(
+                      color: stat.completedToday
+                          ? accent
+                          : cs.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(
+                      stat.completedToday
+                          ? Icons.check_rounded
+                          : _iconFor(h.iconName),
+                      color: stat.completedToday ? Colors.white : accent,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        h.name,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          fontSize: 15.5,
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          Text(
+                            '${h.categoryName} • ',
+                            style: TextStyle(
+                              color: cs.onSurfaceVariant,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                          Icon(
+                            Icons.local_fire_department_rounded,
+                            size: 14,
+                            color: cs.primary,
+                          ),
+                          const SizedBox(width: 2),
+                          Expanded(
+                            child: Text(
+                              '${stat.currentStreak}d streak (best ${stat.longestStreak}d)',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: cs.onSurfaceVariant,
+                                fontSize: 12.5,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                PopupMenuButton<String>(
+                  onSelected: (v) {
+                    if (v == 'edit') {
+                      showModalBottomSheet(
+                        context: context,
+                        isScrollControlled: true,
+                        builder: (_) => HabitFormSheet(existing: h),
+                      );
+                    } else if (v == 'delete') {
+                      repo.deleteHabit(h.id);
+                    }
+                  },
+                  itemBuilder: (_) => [
+                    const PopupMenuItem(value: 'edit', child: Text('Edit')),
+                    if (!h.isSystemWater)
+                      const PopupMenuItem(
+                          value: 'delete', child: Text('Delete')),
+                  ],
+                ),
+              ],
+            ),
+            if (stat.isMeasurable) ...[
+              const SizedBox(height: 12),
