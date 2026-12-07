@@ -307,3 +307,158 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                                     ),
                                   ],
                                 ),
+                              ),
+                            ),
+                            if (quickCats.isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              SizedBox(
+                                height: 38,
+                                child: ListView.separated(
+                                  scrollDirection: Axis.horizontal,
+                                  itemCount: quickCats.length,
+                                  separatorBuilder: (_, __) =>
+                                      const SizedBox(width: 8),
+                                  itemBuilder: (_, i) {
+                                    final c = quickCats[i];
+                                    final color = CategoryIcons.parseHex(
+                                        c.colorHex, cs.primary);
+                                    final selected = _categoryId == c.id;
+                                    return FilterChip(
+                                      selected: selected,
+                                      showCheckmark: false,
+                                      avatar: Icon(
+                                        CategoryIcons.forName(c.iconName),
+                                        size: 16,
+                                        color: selected ? Colors.white : color,
+                                      ),
+                                      label: Text(c.name),
+                                      selectedColor: color,
+                                      labelStyle: TextStyle(
+                                        color: selected
+                                            ? Colors.white
+                                            : cs.onSurface,
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 12,
+                                      ),
+                                      onSelected: (_) {
+                                        setState(() {
+                                          _categoryId = c.id;
+                                        });
+                                      },
+                                    );
+                                  },
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 12),
+                          ],
+                          TextFormField(
+                            controller: _titleCtrl,
+                            decoration: InputDecoration(
+                              labelText: 'Title (Optional)',
+                              hintText: selectedCategory != null
+                                  ? 'Defaults to "${selectedCategory.name}"'
+                                  : 'e.g. Lunch, Salary, Metro',
+                              prefixIcon: const Icon(Icons.edit_note_rounded),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          // Compact Account + Date + Time row
+                          if (accounts.isNotEmpty)
+                            DropdownButtonFormField<String>(
+                              value: accounts.any((a) => a.id == _accountId)
+                                  ? _accountId
+                                  : accounts.first.id,
+                              decoration: InputDecoration(
+                                labelText: _type == 'transfer'
+                                    ? 'From Account'
+                                    : 'Account',
+                                prefixIcon: const Icon(
+                                    Icons.account_balance_wallet_outlined),
+                              ),
+                              items: accounts
+                                  .map((a) => DropdownMenuItem(
+                                        value: a.id,
+                                        child: Text(a.name),
+                                      ))
+                                  .toList(),
+                              onChanged: (v) => setState(() => _accountId = v),
+                            ),
+                          if (_type == 'transfer' && accounts.length > 1) ...[
+                            const SizedBox(height: 12),
+                            DropdownButtonFormField<String>(
+                              value: accounts.any((a) => a.id == _transferToId)
+                                  ? _transferToId
+                                  : accounts
+                                      .firstWhere((a) => a.id != _accountId,
+                                          orElse: () => accounts.first)
+                                      .id,
+                              decoration: const InputDecoration(
+                                labelText: 'To Account',
+                                prefixIcon: Icon(Icons.swap_horiz_rounded),
+                              ),
+                              items: accounts
+                                  .where((a) => a.id != _accountId)
+                                  .map((a) => DropdownMenuItem(
+                                        value: a.id,
+                                        child: Text(a.name),
+                                      ))
+                                  .toList(),
+                              onChanged: (v) =>
+                                  setState(() => _transferToId = v),
+                            ),
+                          ],
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: () async {
+                                    final picked = await showDatePicker(
+                                      context: context,
+                                      initialDate: _occurredAt,
+                                      firstDate: DateTime(2015),
+                                      lastDate: DateTime(2035),
+                                    );
+                                    if (picked != null) {
+                                      setState(() {
+                                        _occurredAt = DateTime(
+                                          picked.year,
+                                          picked.month,
+                                          picked.day,
+                                          _occurredAt.hour,
+                                          _occurredAt.minute,
+                                        );
+                                      });
+                                    }
+                                  },
+                                  icon: const Icon(Icons.calendar_today_rounded,
+                                      size: 16),
+                                  label: Text(DateFormat('d MMM yyyy')
+                                      .format(_occurredAt)),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: () async {
+                                    final t = await showTimePicker(
+                                      context: context,
+                                      initialTime:
+                                          TimeOfDay.fromDateTime(_occurredAt),
+                                    );
+                                    if (t != null) {
+                                      setState(() {
+                                        _occurredAt = DateTime(
+                                          _occurredAt.year,
+                                          _occurredAt.month,
+                                          _occurredAt.day,
+                                          t.hour,
+                                          t.minute,
+                                        );
+                                      });
+                                    }
+                                  },
+                                  icon: const Icon(Icons.access_time_rounded,
+                                      size: 16),
+                                  label: Text(
