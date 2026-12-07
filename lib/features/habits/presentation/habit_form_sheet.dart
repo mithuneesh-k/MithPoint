@@ -84,3 +84,90 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
       padding: EdgeInsets.only(
         left: 20,
         right: 20,
+        top: 8,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+      ),
+      child: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                widget.existing == null ? 'New Habit' : 'Edit Habit',
+                style: Theme.of(context)
+                    .textTheme
+                    .titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                controller: _nameCtrl,
+                enabled: !isSystemWater,
+                decoration: const InputDecoration(
+                  labelText: 'Habit Name',
+                  hintText: 'e.g. Exercise, Meditation, Reading, DSA practice',
+                ),
+                validator: (v) =>
+                    (v == null || v.trim().isEmpty) ? 'Enter habit name' : null,
+              ),
+              const SizedBox(height: 12),
+              if (!isSystemWater) ...[
+                SegmentedButton<String>(
+                  segments: const [
+                    ButtonSegment(
+                      value: 'binary',
+                      label: Text('Binary (Done / Not)'),
+                    ),
+                    ButtonSegment(
+                      value: 'measurable',
+                      label: Text('Measurable Target'),
+                    ),
+                  ],
+                  selected: {_habitType},
+                  onSelectionChanged: (s) =>
+                      setState(() => _habitType = s.first),
+                ),
+                const SizedBox(height: 12),
+              ],
+              if (_habitType == 'measurable') ...[
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _targetCtrl,
+                        keyboardType: TextInputType.number,
+                        decoration: const InputDecoration(labelText: 'Target'),
+                        validator: (v) {
+                          final n = int.tryParse((v ?? '').trim());
+                          if (n == null || n <= 0) return 'Invalid target';
+                          return null;
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _unitCtrl,
+                        enabled: !isSystemWater,
+                        decoration: const InputDecoration(
+                          labelText: 'Unit',
+                          hintText: 'ml, minutes, reps',
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+              ],
+              TextFormField(
+                controller: _descCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Description (Optional)',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _catCtrl,
+                decoration: const InputDecoration(labelText: 'Category'),
