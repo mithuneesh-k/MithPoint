@@ -88,3 +88,48 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.event_outlined),
                 title: const Text('Deadline (Optional)'),
+                subtitle: Text(_dueDate == null
+                    ? 'No deadline'
+                    : DateFormat('EEE, d MMM yyyy').format(_dueDate!)),
+                trailing: _dueDate != null
+                    ? IconButton(
+                        icon: const Icon(Icons.clear),
+                        onPressed: () => setState(() => _dueDate = null),
+                      )
+                    : null,
+                onTap: () async {
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: _dueDate ?? DateTime.now(),
+                    firstDate: DateTime(2020),
+                    lastDate: DateTime(2035),
+                  );
+                  if (picked != null) setState(() => _dueDate = picked);
+                },
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: _saving ? null : _submit,
+                child: Text(_saving ? 'Saving...' : 'Add Task'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _saving = true);
+    await ref.read(habitsRepositoryProvider).createTask(
+          title: _titleCtrl.text,
+          description: _descCtrl.text,
+          categoryName:
+              _catCtrl.text.trim().isEmpty ? 'Personal' : _catCtrl.text,
+          dueDate: _dueDate,
+          priority: _priority,
+        );
+    if (mounted) Navigator.of(context).pop();
+  }
+}
