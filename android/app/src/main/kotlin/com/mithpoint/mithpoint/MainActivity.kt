@@ -20,3 +20,26 @@ class MainActivity : FlutterFragmentActivity() {
         setIntent(intent)
         val shared = extractShareIntent(intent)
         if (shared != null) {
+            shareChannel?.invokeMethod("onSharedText", shared)
+        }
+    }
+
+    private fun extractShareIntent(intent: Intent?): String? {
+        if (intent == null) return null
+        if (intent.action == Intent.ACTION_SEND && intent.type == "text/plain") {
+            val text = intent.getStringExtra(Intent.EXTRA_TEXT)
+            if (!text.isNullOrBlank()) {
+                pendingSharedText = text
+                return text
+            }
+        }
+        return null
+    }
+
+    override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
+        super.configureFlutterEngine(flutterEngine)
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.mithpoint.mithpoint/widget"
+        ).setMethodCallHandler { call, result ->
+            if (call.method == "refreshStreakWidget") {
