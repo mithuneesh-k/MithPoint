@@ -53,3 +53,58 @@ class MithPointJournalWidgetProvider : AppWidgetProvider() {
         const val ACTION_REFRESH = "com.mithpoint.mithpoint.REFRESH_JOURNAL_WIDGET"
 
         fun refreshAll(context: Context) {
+            val mgr = AppWidgetManager.getInstance(context)
+            val cn = ComponentName(context, MithPointJournalWidgetProvider::class.java)
+            val ids = mgr.getAppWidgetIds(cn)
+            for (id in ids) {
+                updateAppWidget(context, mgr, id, mgr.getAppWidgetOptions(id))
+            }
+        }
+
+        private fun updateAppWidget(
+            context: Context,
+            appWidgetManager: AppWidgetManager,
+            appWidgetId: Int,
+            options: Bundle?
+        ) {
+            val minWidth = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 110) ?: 110
+            val minHeight = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 40) ?: 40
+
+            val data = readJournalStreakFromDb(context)
+            val views = RemoteViews(context.packageName, R.layout.widget_journal_streak)
+
+            views.setTextViewText(R.id.journal_widget_count, data.currentStreak.toString())
+            views.setTextViewText(
+                R.id.journal_widget_subtitle,
+                if (data.writtenToday) "Recorded today" else "Write today's entry"
+            )
+            views.setTextViewText(
+                R.id.journal_widget_extra,
+                "Best: ${data.longestStreak}d  •  ${data.recentDots}"
+            )
+
+            val isCompact = minWidth < 105
+            val isExpanded = minHeight >= 95 || minWidth >= 210
+            views.setViewVisibility(
+                R.id.journal_widget_label_group,
+                if (isCompact) View.GONE else View.VISIBLE
+            )
+            views.setViewVisibility(
+                R.id.journal_widget_extra,
+                if (isExpanded) View.VISIBLE else View.GONE
+            )
+
+            val launchIntent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            val pi = PendingIntent.getActivity(
+                context,
+                20000 + appWidgetId,
+                launchIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            views.setOnClickPendingIntent(R.id.journal_widget_root, pi)
+
+            appWidgetManager.updateAppWidget(appWidgetId, views)
+        }
+
