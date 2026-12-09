@@ -42,3 +42,47 @@ class HabitWidgetConfigActivity : Activity() {
         val habits = loadActiveHabits()
 
         val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(Color.WHITE)
+            setPadding(40, 36, 40, 28)
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            )
+        }
+
+        val title = TextView(this).apply {
+            text = "Choose Habit for Widget"
+            textSize = 19f
+            setTextColor(Color.parseColor("#1565C0"))
+            setPadding(0, 0, 0, 8)
+        }
+        root.addView(title)
+
+        val subtitle = TextView(this).apply {
+            text = "Each widget tracks its selected habit independently."
+            textSize = 13f
+            setTextColor(Color.parseColor("#546E7A"))
+            setPadding(0, 0, 0, 20)
+        }
+        root.addView(subtitle)
+
+        if (habits.isEmpty()) {
+            val empty = TextView(this).apply {
+                text = "No active habits found yet. Open MithPoint and add a habit first."
+                textSize = 14f
+                setTextColor(Color.parseColor("#334155"))
+                setPadding(0, 12, 0, 24)
+            }
+            root.addView(empty)
+
+            val cancelBtn = Button(this).apply {
+                text = "Close"
+                setOnClickListener { finish() }
+            }
+            root.addView(cancelBtn)
+        } else {
+            val labels = habits.map { "${it.name}\n${it.subtitle}" }
+            val listView = ListView(this).apply {
+                adapter = ArrayAdapter(
+                    this@HabitWidgetConfigActivity,
