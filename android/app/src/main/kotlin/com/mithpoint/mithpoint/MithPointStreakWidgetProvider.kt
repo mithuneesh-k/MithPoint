@@ -93,3 +93,98 @@ class MithPointStreakWidgetProvider : AppWidgetProvider() {
         ) {
             val minWidth = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 110) ?: 110
             val minHeight = options?.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 40) ?: 40
+
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            val configuredHabitId = prefs.getString(prefKey(appWidgetId), null)
+
+            val data = readHabitStreakFromDb(context, configuredHabitId)
+            val views = RemoteViews(context.packageName, R.layout.widget_streak)
+
+            views.setTextViewText(R.id.widget_streak_count, data.currentStreak.toString())
+            views.setTextViewText(R.id.widget_habit_name, data.label)
+
+            val statusText = if (data.isMeasurable) {
+                val u = if (data.unit.isNotBlank()) " ${data.unit}" else ""
+                "${data.todayProgress}/${data.targetValue}$u"
+            } else {
+                if (data.completedToday) "Done today" else "Tap to complete"
+            }
+            views.setTextViewText(
+                R.id.widget_streak_label,
+                "${data.currentStreak}d • $statusText"
+            )
+            views.setTextViewText(
+                R.id.widget_extra_info,
+                "Best: ${data.longestStreak}d  •  ${data.recentDots}"
+            )
+            views.setImageViewResource(
+                R.id.widget_action_btn,
+                if (data.completedToday) R.drawable.ic_check_circle_done else R.drawable.ic_check_circle
+            )
+
+            // Adaptive sizing without text clipping
+            val isCompact = minWidth < 105
+            val isExpanded = minHeight >= 95 || minWidth >= 210
+            views.setViewVisibility(
+                R.id.widget_label_group,
+                if (isCompact) View.GONE else View.VISIBLE
+            )
+            views.setViewVisibility(
+                R.id.widget_action_btn,
+                if (isCompact || data.habitId == null) View.GONE else View.VISIBLE
+            )
+            views.setViewVisibility(
+                R.id.widget_extra_info,
+                if (isExpanded) View.VISIBLE else View.GONE
+            )
+
+            val launchIntent = Intent(context, MainActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            }
+            val launchPi = PendingIntent.getActivity(
+                context,
+                appWidgetId,
+                launchIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            views.setOnClickPendingIntent(R.id.widget_root, launchPi)
+
+            if (data.habitId != null) {
+                val toggleIntent = Intent(context, MithPointStreakWidgetProvider::class.java).apply {
+                    action = ACTION_TOGGLE_HABIT
+                    putExtra(EXTRA_HABIT_ID, data.habitId)
+                }
+                val togglePi = PendingIntent.getBroadcast(
+                    context,
+                    10000 + appWidgetId,
+                    toggleIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                )
+                views.setOnClickPendingIntent(R.id.widget_action_btn, togglePi)
+            }
+
+            appWidgetManager.updateAppWidget(appWidgetId, views)
+        }
+
+        private data class HabitWidgetData(
+            val habitId: String?,
+            val currentStreak: Int,
+            val longestStreak: Int,
+            val label: String,
+            val recentDots: String,
+            val isMeasurable: Boolean,
+            val todayProgress: Int,
+            val targetValue: Int,
+            val unit: String,
+            val completedToday: Boolean
+        )
+
+        private fun openDb(context: Context, readOnly: Boolean): SQLiteDatabase? {
+            val dbCandidates = listOf(
+                File(context.filesDir.parentFile, "app_flutter/mithpoint.sqlite"),
+                File(context.filesDir, "mithpoint.sqlite")
+            )
+            val dbFile = dbCandidates.firstOrNull { it.exists() } ?: return null
+            val flags = if (readOnly) SQLiteDatabase.OPEN_READONLY else SQLiteDatabase.OPEN_READWRITE
+            return SQLiteDatabase.openDatabase(dbFile.absolutePath, null, flags)
+        }
