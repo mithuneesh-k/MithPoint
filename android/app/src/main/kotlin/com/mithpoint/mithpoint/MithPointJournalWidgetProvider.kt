@@ -163,3 +163,58 @@ class MithPointJournalWidgetProvider : AppWidgetProvider() {
                 }
 
                 val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+                val todayKey = sdf.format(Calendar.getInstance().time)
+                val writtenToday = qualifyingDates.contains(todayKey)
+                val (cur, lng) = computeStreaks(qualifyingDates, todayKey, sdf)
+
+                val dots = StringBuilder()
+                for (offset in 6 downTo 0) {
+                    val cal = Calendar.getInstance()
+                    cal.add(Calendar.DAY_OF_YEAR, -offset)
+                    val k = sdf.format(cal.time)
+                    dots.append(if (qualifyingDates.contains(k)) "●" else "○")
+                }
+
+                JournalStreakData(cur, lng, writtenToday, dots.toString())
+            } catch (_: Exception) {
+                JournalStreakData(0, 0, false, "·······")
+            } finally {
+                db?.close()
+            }
+        }
+
+        private fun computeStreaks(
+            keys: Set<String>,
+            todayKey: String,
+            sdf: SimpleDateFormat
+        ): Pair<Int, Int> {
+            if (keys.isEmpty()) return Pair(0, 0)
+
+            var current = 0
+            val cal = Calendar.getInstance()
+            if (!keys.contains(todayKey)) {
+                cal.add(Calendar.DAY_OF_YEAR, -1)
+            }
+            while (keys.contains(sdf.format(cal.time))) {
+                current++
+                cal.add(Calendar.DAY_OF_YEAR, -1)
+            }
+
+            val sorted = keys.sorted()
+            var longest = 0
+            var run = 0
+            var prevMillis: Long? = null
+            for (k in sorted) {
+                val d = sdf.parse(k)?.time ?: continue
+                if (prevMillis != null && ((d - prevMillis) / 86400000L) == 1L) {
+                    run++
+                } else {
+                    run = 1
+                }
+                if (run > longest) longest = run
+                prevMillis = d
+            }
+            return Pair(current, longest)
+        }
+    }
+}
