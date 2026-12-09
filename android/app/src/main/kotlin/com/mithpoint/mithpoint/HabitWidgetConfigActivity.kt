@@ -86,3 +86,47 @@ class HabitWidgetConfigActivity : Activity() {
             val listView = ListView(this).apply {
                 adapter = ArrayAdapter(
                     this@HabitWidgetConfigActivity,
+                    android.R.layout.simple_list_item_1,
+                    labels
+                )
+                setOnItemClickListener { _, _, position, _ ->
+                    val chosen = habits[position]
+                    val prefs = getSharedPreferences(
+                        MithPointStreakWidgetProvider.PREFS_NAME,
+                        Context.MODE_PRIVATE
+                    )
+                    prefs.edit()
+                        .putString(
+                            MithPointStreakWidgetProvider.prefKey(appWidgetId),
+                            chosen.id
+                        )
+                        .apply()
+
+                    val mgr = AppWidgetManager.getInstance(this@HabitWidgetConfigActivity)
+                    MithPointStreakWidgetProvider.updateAppWidget(
+                        this@HabitWidgetConfigActivity,
+                        mgr,
+                        appWidgetId,
+                        mgr.getAppWidgetOptions(appWidgetId)
+                    )
+
+                    val resultValue = Intent().apply {
+                        putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+                    }
+                    setResult(RESULT_OK, resultValue)
+                    finish()
+                }
+            }
+            val listLp = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                0,
+                1f
+            )
+            root.addView(listView, listLp)
+
+            val cancelBtn = Button(this).apply {
+                text = "Cancel"
+                gravity = Gravity.CENTER
+                setOnClickListener { finish() }
+            }
+            root.addView(cancelBtn)
