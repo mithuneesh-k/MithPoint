@@ -108,3 +108,58 @@ class MithPointJournalWidgetProvider : AppWidgetProvider() {
             appWidgetManager.updateAppWidget(appWidgetId, views)
         }
 
+        private data class JournalStreakData(
+            val currentStreak: Int,
+            val longestStreak: Int,
+            val writtenToday: Boolean,
+            val recentDots: String
+        )
+
+        private fun readJournalStreakFromDb(context: Context): JournalStreakData {
+            val dbCandidates = listOf(
+                File(context.filesDir.parentFile, "app_flutter/mithpoint.sqlite"),
+                File(context.filesDir, "mithpoint.sqlite")
+            )
+            val dbFile = dbCandidates.firstOrNull { it.exists() }
+                ?: return JournalStreakData(0, 0, false, "·······")
+
+            var db: SQLiteDatabase? = null
+            return try {
+                db = SQLiteDatabase.openDatabase(
+                    dbFile.absolutePath,
+                    null,
+                    SQLiteDatabase.OPEN_READONLY
+                )
+                val qualifyingDates = mutableSetOf<String>()
+
+                // Only count days with actual user-recorded journal content (never empty auto-created rows)
+                db.rawQuery(
+                    """
+                    SELECT date_key FROM journal_entries
+                    WHERE TRIM(COALESCE(content_markdown, '')) != ''
+                       OR TRIM(COALESCE(learnings_json, '[]')) NOT IN ('', '[]')
+                       OR mood IS NOT NULL
+                       OR energy IS NOT NULL
+                       OR wake_up_time_minutes IS NOT NULL
+                       OR sleep_time_minutes IS NOT NULL
+                    """.trimIndent(),
+                    null
+                ).use { c ->
+                    while (c.moveToNext()) {
+                        qualifyingDates.add(c.getString(0))
+                    }
+                }
+
+                db.rawQuery("SELECT DISTINCT date_key FROM learning_resources", null).use { c ->
+                    while (c.moveToNext()) {
+                        qualifyingDates.add(c.getString(0))
+                    }
+                }
+
+                db.rawQuery("SELECT DISTINCT date_key FROM journal_contact_links", null).use { c ->
+                    while (c.moveToNext()) {
+                        qualifyingDates.add(c.getString(0))
+                    }
+                }
+
+                val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
