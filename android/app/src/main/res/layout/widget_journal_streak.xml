@@ -49,3 +49,29 @@
                 android:textColor="#1E293B"
                 android:textSize="13sp"
                 android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/journal_widget_subtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Write today's entry"
+                android:textColor="#546E7A"
+                android:textSize="11sp" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/journal_widget_extra"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="Best: 0d"
+        android:textColor="#1565C0"
+        android:textSize="11sp"
+        android:visibility="gone" />
+
+</LinearLayout>
