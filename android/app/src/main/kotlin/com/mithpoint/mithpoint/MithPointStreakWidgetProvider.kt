@@ -284,3 +284,98 @@ class MithPointStreakWidgetProvider : AppWidgetProvider() {
                 }
 
                 HabitWidgetData(
+                    habitId = chosenMeta.id,
+                    currentStreak = cur,
+                    longestStreak = lng,
+                    label = chosenMeta.name,
+                    recentDots = dots.toString(),
+                    isMeasurable = chosenMeta.habitType == "measurable",
+                    todayProgress = todayProg,
+                    targetValue = chosenMeta.targetValue,
+                    unit = chosenMeta.unit,
+                    completedToday = isCompletedToday
+                )
+            } catch (_: Exception) {
+                HabitWidgetData(
+                    null, 0, 0, "MithPoint Habits", "·······", false, 0, 1, "", false
+                )
+            } finally {
+                db?.close()
+            }
+        }
+
+        private fun toggleOrIncrementHabit(context: Context, habitId: String) {
+            var db: SQLiteDatabase? = null
+            try {
+                db = openDb(context, readOnly = false) ?: return
+                var habitName = "Habit"
+                var habitType = "binary"
+                var targetValue = 1
+                var unit = ""
+                var isSystemWater = false
+
+                db.rawQuery(
+                    "SELECT name, habit_type, target_value, unit, is_system_water FROM habits WHERE id = ? LIMIT 1",
+                    arrayOf(habitId)
+                ).use { c ->
+                    if (!c.moveToFirst()) return
+                    habitName = c.getString(0)
+                    habitType = c.getString(1) ?: "binary"
+                    targetValue = c.getInt(2).coerceAtLeast(1)
+                    unit = c.getString(3) ?: ""
+                    isSystemWater = c.getInt(4) == 1
+                }
+
+                val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+                val todayKey = sdf.format(Calendar.getInstance().time)
+                val nowSec = System.currentTimeMillis() / 1000L
+
+                var existingId: String? = null
+                var existingProgress = 0
+                db.rawQuery(
+                    "SELECT id, progress_value FROM habit_completions WHERE habit_id = ? AND date_key = ? LIMIT 1",
+                    arrayOf(habitId, todayKey)
+                ).use { c ->
+                    if (c.moveToFirst()) {
+                        existingId = c.getString(0)
+                        existingProgress = c.getInt(1)
+                    }
+                }
+
+                db.beginTransaction()
+                try {
+                    if (habitType == "binary") {
+                        if (existingId != null) {
+                            db.delete(
+                                "habit_completions",
+                                "id = ?",
+                                arrayOf(existingId)
+                            )
+                            db.delete(
+                                "activity_events",
+                                "source_module = 'habits' AND reference_id = ?",
+                                arrayOf(existingId)
+                            )
+                        } else {
+                            val compId = UUID.randomUUID().toString()
+                            val cv = ContentValues().apply {
+                                put("id", compId)
+                                put("habit_id", habitId)
+                                put("date_key", todayKey)
+                                put("completed_at", nowSec)
+                                put("count", 1)
+                                put("progress_value", targetValue)
+                                put("note", "")
+                            }
+                            db.insert("habit_completions", null, cv)
+
+                            val ev = ContentValues().apply {
+                                put("id", UUID.randomUUID().toString())
+                                put("event_type", "HABIT_COMPLETED")
+                                put("occurred_at", nowSec)
+                                put("date_key", todayKey)
+                                put("source_module", "habits")
+                                put("reference_id", compId)
+                                put("title", habitName)
+                                put("subtitle", "Completed")
+                                put("metadata_json", "{\"habitId\":\"$habitId\"}")
