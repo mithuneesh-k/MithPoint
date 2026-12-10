@@ -188,3 +188,99 @@ class MithPointStreakWidgetProvider : AppWidgetProvider() {
             val flags = if (readOnly) SQLiteDatabase.OPEN_READONLY else SQLiteDatabase.OPEN_READWRITE
             return SQLiteDatabase.openDatabase(dbFile.absolutePath, null, flags)
         }
+
+        private fun readHabitStreakFromDb(
+            context: Context,
+            configuredHabitId: String?
+        ): HabitWidgetData {
+            var db: SQLiteDatabase? = null
+            return try {
+                db = openDb(context, readOnly = true)
+                    ?: return HabitWidgetData(
+                        null, 0, 0, "MithPoint Habits", "·······", false, 0, 1, "", false
+                    )
+
+                data class HabitMeta(
+                    val id: String,
+                    val name: String,
+                    val habitType: String,
+                    val targetValue: Int,
+                    val unit: String
+                )
+
+                val activeHabits = mutableMapOf<String, HabitMeta>()
+                db.rawQuery(
+                    "SELECT id, name, habit_type, target_value, unit FROM habits WHERE is_archived = 0",
+                    null
+                ).use { c ->
+                    while (c.moveToNext()) {
+                        val id = c.getString(0)
+                        activeHabits[id] = HabitMeta(
+                            id = id,
+                            name = c.getString(1),
+                            habitType = c.getString(2) ?: "binary",
+                            targetValue = c.getInt(3).coerceAtLeast(1),
+                            unit = c.getString(4) ?: ""
+                        )
+                    }
+                }
+                if (activeHabits.isEmpty()) {
+                    return HabitWidgetData(
+                        null, 0, 0, "No Active Habits", "·······", false, 0, 1, "", false
+                    )
+                }
+
+                val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+                val todayKey = sdf.format(Calendar.getInstance().time)
+
+                val completedDatesByHabit = mutableMapOf<String, MutableSet<String>>()
+                val todayProgressByHabit = mutableMapOf<String, Int>()
+                db.rawQuery(
+                    "SELECT habit_id, date_key, progress_value FROM habit_completions",
+                    null
+                ).use { c ->
+                    while (c.moveToNext()) {
+                        val hId = c.getString(0)
+                        val dk = c.getString(1)
+                        val prog = c.getInt(2)
+                        val meta = activeHabits[hId] ?: continue
+                        if (dk == todayKey) {
+                            todayProgressByHabit[hId] = prog
+                        }
+                        if (prog >= meta.targetValue) {
+                            completedDatesByHabit.getOrPut(hId) { mutableSetOf() }.add(dk)
+                        }
+                    }
+                }
+
+                val chosenMeta: HabitMeta = if (configuredHabitId != null && activeHabits.containsKey(configuredHabitId)) {
+                    activeHabits[configuredHabitId]!!
+                } else {
+                    // Fallback to best active habit when unconfigured
+                    var fallback = activeHabits.values.first()
+                    var bestCur = -1
+                    for (meta in activeHabits.values) {
+                        val keys = completedDatesByHabit[meta.id] ?: emptySet()
+                        val (cur, _) = computeStreaks(keys, todayKey, sdf)
+                        if (cur > bestCur) {
+                            bestCur = cur
+                            fallback = meta
+                        }
+                    }
+                    fallback
+                }
+
+                val keys = completedDatesByHabit[chosenMeta.id] ?: emptySet()
+                val (cur, lng) = computeStreaks(keys, todayKey, sdf)
+                val todayProg = todayProgressByHabit[chosenMeta.id] ?: 0
+                val isCompletedToday = todayProg >= chosenMeta.targetValue
+
+                val dots = StringBuilder()
+                for (offset in 6 downTo 0) {
+                    val cal = Calendar.getInstance()
+                    cal.add(Calendar.DAY_OF_YEAR, -offset)
+                    val k = sdf.format(cal.time)
+                    dots.append(if (keys.contains(k)) "●" else "○")
+                }
+
+                HabitWidgetData(
