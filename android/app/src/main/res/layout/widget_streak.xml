@@ -56,3 +56,33 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
+                android:text="0d streak • Pending"
+                android:textColor="#546E7A"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/widget_action_btn"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:layout_marginStart="6dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Complete habit"
+            android:padding="4dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_check_circle" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/widget_extra_info"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="Best: 0d"
+        android:textColor="#1565C0"
+        android:textSize="11sp"
+        android:visibility="gone" />
+
+</LinearLayout>
