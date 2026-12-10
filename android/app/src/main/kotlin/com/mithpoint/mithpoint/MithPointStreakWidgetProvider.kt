@@ -379,3 +379,99 @@ class MithPointStreakWidgetProvider : AppWidgetProvider() {
                                 put("title", habitName)
                                 put("subtitle", "Completed")
                                 put("metadata_json", "{\"habitId\":\"$habitId\"}")
+                            }
+                            db.insert("activity_events", null, ev)
+                        }
+                    } else {
+                        val step = if (isSystemWater || unit.equals("ml", ignoreCase = true)) 250 else 1
+                        val nextProgress = existingProgress + step
+                        val compId = existingId ?: UUID.randomUUID().toString()
+                        if (existingId != null) {
+                            val cv = ContentValues().apply {
+                                put("progress_value", nextProgress)
+                                put("completed_at", nowSec)
+                            }
+                            db.update("habit_completions", cv, "id = ?", arrayOf(compId))
+                        } else {
+                            val cv = ContentValues().apply {
+                                put("id", compId)
+                                put("habit_id", habitId)
+                                put("date_key", todayKey)
+                                put("completed_at", nowSec)
+                                put("count", 1)
+                                put("progress_value", nextProgress)
+                                put("note", "")
+                            }
+                            db.insert("habit_completions", null, cv)
+                        }
+
+                        if (nextProgress >= targetValue) {
+                            var hasEvent = false
+                            db.rawQuery(
+                                "SELECT 1 FROM activity_events WHERE source_module = 'habits' AND reference_id = ? LIMIT 1",
+                                arrayOf(compId)
+                            ).use { c ->
+                                hasEvent = c.moveToFirst()
+                            }
+                            if (!hasEvent) {
+                                val ev = ContentValues().apply {
+                                    put("id", UUID.randomUUID().toString())
+                                    put("event_type", "HABIT_COMPLETED")
+                                    put("occurred_at", nowSec)
+                                    put("date_key", todayKey)
+                                    put("source_module", "habits")
+                                    put("reference_id", compId)
+                                    put("title", habitName)
+                                    put("subtitle", "$nextProgress/$targetValue $unit")
+                                    put("metadata_json", "{\"habitId\":\"$habitId\"}")
+                                }
+                                db.insert("activity_events", null, ev)
+                            }
+                        }
+                    }
+                    db.setTransactionSuccessful()
+                } finally {
+                    db.endTransaction()
+                }
+            } catch (_: Exception) {
+                // Ignore transient lock errors on background widget tap
+            } finally {
+                db?.close()
+            }
+        }
+
+        private fun computeStreaks(
+            keys: Set<String>,
+            todayKey: String,
+            sdf: SimpleDateFormat
+        ): Pair<Int, Int> {
+            if (keys.isEmpty()) return Pair(0, 0)
+
+            var current = 0
+            val cal = Calendar.getInstance()
+            if (!keys.contains(todayKey)) {
+                cal.add(Calendar.DAY_OF_YEAR, -1)
+            }
+            while (keys.contains(sdf.format(cal.time))) {
+                current++
+                cal.add(Calendar.DAY_OF_YEAR, -1)
+            }
+
+            val sorted = keys.sorted()
+            var longest = 0
+            var run = 0
+            var prevMillis: Long? = null
+            for (k in sorted) {
+                val d = sdf.parse(k)?.time ?: continue
+                if (prevMillis != null && ((d - prevMillis) / 86400000L) == 1L) {
+                    run++
+                } else {
+                    run = 1
+                }
+                if (run > longest) longest = run
+                prevMillis = d
+            }
+            return Pair(current, longest)
+        }
+    }
+}
