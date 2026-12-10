@@ -17,3 +17,23 @@
     <!-- Right architectural pillar (deep Dodger Blue) -->
     <path
         android:fillColor="#0E6FE0"
+        android:pathData="M68.5,33 L73,33 C75.2,33 77,34.8 77,37 L77,73 C77,74.6 75.7,76 74,76 L71.5,76 C69.8,76 68.5,74.6 68.5,73 Z" />
+
+    <!-- Left diagonal ribbon (bright Dodger Blue) -->
+    <path
+        android:fillColor="#1E90FF"
+        android:pathData="M31,36.5 C31,34.5 32.6,33 34.6,33 L39.8,33 L54,56.5 L54,68 L48.5,68 L31,39.5 Z" />
+
+    <!-- Right diagonal ribbon (luminous Dodger Blue) -->
+    <path
+        android:fillColor="#3BA3FF"
+        android:pathData="M68.2,33 L73.4,33 C75.4,33 77,34.5 77,36.5 L77,39.5 L59.5,68 L54,68 L54,56.5 Z" />
+
+    <!-- Center MithPoint focal node ("Point" above the V-valley) -->
+    <path
+        android:fillColor="#1E90FF"
+        android:pathData="M54,32.5 A4.8,4.8 0 1,1 53.99,32.5 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M54,35.1 A2.2,2.2 0 1,1 53.99,35.1 Z" />
+</vector>
