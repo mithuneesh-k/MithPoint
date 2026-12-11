@@ -48,3 +48,54 @@ class JournalRepository {
       final deduped = <JournalEntry>[];
       for (final r in rows) {
         if (seen.add(r.dateKey)) {
+          deduped.add(r);
+        }
+      }
+      if (search == null || search.trim().isEmpty) return deduped;
+      final q = search.trim().toLowerCase();
+      return deduped.where((e) {
+        return e.contentMarkdown.toLowerCase().contains(q) ||
+            e.highlightsJson.toLowerCase().contains(q) ||
+            e.learningsJson.toLowerCase().contains(q) ||
+            e.dateKey.contains(q);
+      }).toList();
+    });
+  }
+
+  Stream<List<JournalAttachment>> watchAttachments(String entryId) {
+    return (db.select(db.journalAttachments)
+          ..where((a) => a.entryId.equals(entryId)))
+        .watch();
+  }
+
+  Future<String> saveDailyEntry({
+    required String dateKey,
+    String? todayParagraph,
+    List<String>? highlights,
+    List<String>? learnings,
+    int? wakeUpTimeMinutes,
+    bool clearWakeUp = false,
+    int? sleepTimeMinutes,
+    bool clearSleep = false,
+    int? mood,
+    int? energy,
+  }) async {
+    final existing = await getDailyEntry(dateKey);
+    final now = DateTime.now().toUtc();
+    final entryId = existing?.id ?? _uuid.v4();
+
+    await db.transaction(() async {
+      if (existing == null) {
+        await db.into(db.journalEntries).insert(
+              JournalEntriesCompanion.insert(
+                id: entryId,
+                dateKey: dateKey,
+                title: Value('Daily Log - $dateKey'),
+                contentMarkdown: Value(todayParagraph ?? ''),
+                highlightsJson: Value(jsonEncode(highlights ?? const [])),
+                learningsJson: Value(jsonEncode(learnings ?? const [])),
+                wakeUpTimeMinutes: Value(wakeUpTimeMinutes),
+                sleepTimeMinutes: Value(sleepTimeMinutes),
+                mood: Value(mood),
+                energy: Value(energy),
+                createdAt: now,
