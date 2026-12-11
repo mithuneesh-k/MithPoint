@@ -109,3 +109,58 @@ class LifestyleRepository {
 
   Future<void> removeFoodLog(String id) async {
     await (db.delete(db.dailyFoodLogs)..where((f) => f.id.equals(id))).go();
+  }
+
+  // ---- Clothing Library & Daily Clothing Logs ----
+
+  Stream<List<ClothingItem>> watchClothingItems({String? collection}) {
+    final q = db.select(db.clothingItems);
+    if (collection != null) {
+      q.where((c) => c.collection.equals(collection));
+    }
+    q.orderBy([
+      (c) => OrderingTerm.asc(c.subCategory),
+      (c) => OrderingTerm.asc(c.name),
+    ]);
+    return q.watch();
+  }
+
+  Future<String> addClothingItem({
+    required String name,
+    required String collection, // 'tops' | 'bottoms'
+    required String subCategory,
+    String colorName = '',
+    String description = '',
+    String? imagePath,
+  }) async {
+    final id = _uuid.v4();
+    await db.into(db.clothingItems).insert(
+          ClothingItemsCompanion.insert(
+            id: id,
+            name: name.trim(),
+            collection: collection,
+            subCategory: Value(subCategory),
+            colorName: Value(colorName.trim()),
+            description: Value(description.trim()),
+            imagePath: Value(imagePath),
+            createdAt: DateTime.now().toUtc(),
+          ),
+        );
+    return id;
+  }
+
+  Future<void> updateClothingItem({
+    required String id,
+    required String name,
+    required String collection,
+    required String subCategory,
+    String colorName = '',
+    String description = '',
+    String? imagePath,
+  }) async {
+    await (db.update(db.clothingItems)..where((c) => c.id.equals(id))).write(
+      ClothingItemsCompanion(
+        name: Value(name.trim()),
+        collection: Value(collection),
+        subCategory: Value(subCategory),
+        colorName: Value(colorName.trim()),
