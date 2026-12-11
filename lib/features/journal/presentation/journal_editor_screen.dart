@@ -311,3 +311,82 @@ class _JournalEditorScreenState extends ConsumerState<JournalEditorScreen> {
     if (mounted) {
       setState(() => _saving = false);
       if (closeAfter) Navigator.of(context).pop();
+    }
+    return savedId;
+  }
+
+  Future<void> _attachImage(JournalRepository repo) async {
+    final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (picked == null) return;
+    final id = _entryId ?? await _save(closeAfter: false);
+    await repo.addAttachment(
+      entryId: id,
+      sourceFile: File(picked.path),
+      mimeType: 'image/jpeg',
+    );
+  }
+
+  Future<void> _attachFile(JournalRepository repo) async {
+    final picked = await FilePicker.platform.pickFiles();
+    if (picked == null || picked.files.single.path == null) return;
+    final id = _entryId ?? await _save(closeAfter: false);
+    await repo.addAttachment(
+      entryId: id,
+      sourceFile: File(picked.files.single.path!),
+      mimeType: 'application/octet-stream',
+    );
+  }
+
+  Future<void> _pickTemplate(
+      BuildContext context, JournalRepository repo) async {
+    final templates = await repo.watchTemplates().first;
+    if (!context.mounted) return;
+    await showModalBottomSheet(
+      context: context,
+      builder: (ctx) => ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text('Choose Template',
+              style: Theme.of(ctx)
+                  .textTheme
+                  .titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 10),
+          for (final t in templates)
+            ListTile(
+              leading: const Icon(Icons.description_outlined),
+              title: Text(t.name),
+              subtitle: Text(t.description),
+              onTap: () {
+                setState(() {
+                  _titleCtrl.text =
+                      repo.applyTemplateVariables(t.titleTemplate, widget.dateKey);
+                  _bodyCtrl.text =
+                      repo.applyTemplateVariables(t.bodyTemplate, widget.dateKey);
+                  if (t.defaultMood != null) _mood = t.defaultMood;
+                  final tags = JournalRepository.decodeTags(t.defaultTagsJson);
+                  if (tags.isNotEmpty) _tagsCtrl.text = tags.join(', ');
+                });
+                Navigator.pop(ctx);
+              },
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FormatChip extends StatelessWidget {
+  const _FormatChip({required this.label, required this.onTap});
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 6),
+      child: ActionChip(label: Text(label), onPressed: onTap),
+    );
+  }
+}
