@@ -99,3 +99,54 @@ class JournalRepository {
                 mood: Value(mood),
                 energy: Value(energy),
                 createdAt: now,
+                updatedAt: now,
+              ),
+            );
+      } else {
+        await (db.update(db.journalEntries)
+              ..where((e) => e.id.equals(existing.id)))
+            .write(
+          JournalEntriesCompanion(
+            contentMarkdown: todayParagraph != null
+                ? Value(todayParagraph)
+                : const Value.absent(),
+            highlightsJson: highlights != null
+                ? Value(jsonEncode(highlights))
+                : const Value.absent(),
+            learningsJson: learnings != null
+                ? Value(jsonEncode(learnings))
+                : const Value.absent(),
+            wakeUpTimeMinutes: clearWakeUp
+                ? const Value(null)
+                : (wakeUpTimeMinutes != null
+                    ? Value(wakeUpTimeMinutes)
+                    : const Value.absent()),
+            sleepTimeMinutes: clearSleep
+                ? const Value(null)
+                : (sleepTimeMinutes != null
+                    ? Value(sleepTimeMinutes)
+                    : const Value.absent()),
+            mood: mood != null ? Value(mood) : const Value.absent(),
+            energy: energy != null ? Value(energy) : const Value.absent(),
+            updatedAt: Value(now),
+          ),
+        );
+      }
+
+      await activityRepo.recordEvent(
+        type: ActivityEventType.journalCreated,
+        occurredAt: now,
+        dateKey: dateKey,
+        referenceId: entryId,
+        metadata: {'dateKey': dateKey},
+      );
+    });
+
+    unawaited(WidgetSyncService.instance.refreshStreakWidget());
+    return entryId;
+  }
+
+  Future<JournalAttachment> addAttachment({
+    required String entryId,
+    required File sourceFile,
+    required String mimeType,
