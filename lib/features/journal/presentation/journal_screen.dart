@@ -1460,3 +1460,296 @@ class _TodayParagraphCardState extends State<_TodayParagraphCard> {
       _ctrl.text = widget.initialText;
     }
   }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Text('Today',
+                    style:
+                        TextStyle(fontWeight: FontWeight.w700, fontSize: 16)),
+                const Spacer(),
+                Text(
+                  _dirty ? 'Saving...' : 'Auto-saved',
+                  style: TextStyle(
+                    fontSize: 11.5,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: _ctrl,
+              minLines: 5,
+              maxLines: 14,
+              decoration: const InputDecoration(
+                hintText: 'Write what happened today...',
+              ),
+              onChanged: (val) {
+                setState(() => _dirty = true);
+                _debounce?.cancel();
+                _debounce = Timer(const Duration(milliseconds: 550), () async {
+                  await widget.onSave(val);
+                  if (mounted) setState(() => _dirty = false);
+                });
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _StringListCard extends StatelessWidget {
+  const _StringListCard({
+    required this.title,
+    required this.subtitle,
+    required this.emptyHint,
+    required this.items,
+    required this.allowReorder,
+    required this.onChanged,
+    this.extraAction,
+    this.footer,
+  });
+
+  final String title;
+  final String subtitle;
+  final String emptyHint;
+  final List<String> items;
+  final bool allowReorder;
+  final ValueChanged<List<String>> onChanged;
+  final Widget? extraAction;
+  final Widget? footer;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(title,
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w700, fontSize: 15.5)),
+                      Text(subtitle,
+                          style: TextStyle(
+                              fontSize: 12, color: cs.onSurfaceVariant)),
+                    ],
+                  ),
+                ),
+                if (extraAction != null) extraAction!,
+                IconButton.filledTonal(
+                  icon: const Icon(Icons.add_rounded, size: 18),
+                  onPressed: () => _editDialog(context),
+                ),
+              ],
+            ),
+            if (items.isEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 10),
+                child: Text(emptyHint,
+                    style: TextStyle(color: cs.onSurfaceVariant)),
+              )
+            else ...[
+              const SizedBox(height: 8),
+              for (var i = 0; i < items.length; i++)
+                ListTile(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(items[i]),
+                  onTap: () => _editDialog(context, index: i),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (allowReorder && i > 0)
+                        IconButton(
+                          icon: const Icon(Icons.arrow_upward_rounded, size: 16),
+                          onPressed: () {
+                            final next = List<String>.from(items);
+                            final item = next.removeAt(i);
+                            next.insert(i - 1, item);
+                            onChanged(next);
+                          },
+                        ),
+                      if (allowReorder && i < items.length - 1)
+                        IconButton(
+                          icon:
+                              const Icon(Icons.arrow_downward_rounded, size: 16),
+                          onPressed: () {
+                            final next = List<String>.from(items);
+                            final item = next.removeAt(i);
+                            next.insert(i + 1, item);
+                            onChanged(next);
+                          },
+                        ),
+                      IconButton(
+                        icon: const Icon(Icons.delete_outline, size: 18),
+                        onPressed: () {
+                          final next = List<String>.from(items)..removeAt(i);
+                          onChanged(next);
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+            if (footer != null) footer!,
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _editDialog(BuildContext context, {int? index}) async {
+    final ctrl =
+        TextEditingController(text: index != null ? items[index] : '');
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(index == null ? 'Add to $title' : 'Edit $title'),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          maxLines: 2,
+          decoration: InputDecoration(labelText: title),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () {
+              final text = ctrl.text.trim();
+              if (text.isEmpty) return;
+              final next = List<String>.from(items);
+              if (index == null) {
+                next.add(text);
+              } else {
+                next[index] = text;
+              }
+              onChanged(next);
+              Navigator.pop(ctx);
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HistoryView extends StatelessWidget {
+  const _HistoryView({
+    required this.repo,
+    required this.search,
+    required this.onSearchChanged,
+    required this.onSelectDate,
+  });
+
+  final JournalRepository repo;
+  final String search;
+  final ValueChanged<String> onSearchChanged;
+  final ValueChanged<String> onSelectDate;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+          child: TextField(
+            decoration: const InputDecoration(
+              hintText: 'Search daily logs, highlights, learnings...',
+              prefixIcon: Icon(Icons.search_rounded),
+            ),
+            onChanged: onSearchChanged,
+          ),
+        ),
+        Expanded(
+          child: StreamBuilder<List<JournalEntry>>(
+            stream: repo.watchAllEntries(search: search),
+            builder: (context, snap) {
+              final entries = snap.data ?? const [];
+              if (entries.isEmpty) {
+                return const EmptyState(
+                  icon: Icons.search_off_rounded,
+                  title: 'No matching daily entries',
+                );
+              }
+              return ListView.separated(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
+                itemCount: entries.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 8),
+                itemBuilder: (context, i) {
+                  final e = entries[i];
+                  return Card(
+                    child: ListTile(
+                      onTap: () => onSelectDate(e.dateKey),
+                      title: Text(
+                        TimezoneService.instance.formatDisplayDate(e.dateKey),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      subtitle: Text(
+                        e.contentMarkdown.isNotEmpty
+                            ? e.contentMarkdown.replaceAll('\n', ' ')
+                            : 'Mood: ${e.mood ?? '-'} • Energy: ${e.energy ?? '-'}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _FinPill extends StatelessWidget {
+  const _FinPill({required this.label, required this.val});
+  final String label;
+  final String val;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(label,
+              style: TextStyle(
+                  fontSize: 11.5,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          Text(val,
+              style:
+                  const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+        ],
+      ),
+    );
+  }
+}
