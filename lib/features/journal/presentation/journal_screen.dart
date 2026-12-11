@@ -583,3 +583,295 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                                         padding:
                                             const EdgeInsets.only(bottom: 10),
                                         child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                Text(meal.$2,
+                                                    style: const TextStyle(
+                                                        fontWeight:
+                                                            FontWeight.w600)),
+                                                const Spacer(),
+                                                TextButton.icon(
+                                                  onPressed: () =>
+                                                      showModalBottomSheet(
+                                                    context: context,
+                                                    isScrollControlled: true,
+                                                    builder: (_) => SizedBox(
+                                                      height: MediaQuery.of(
+                                                                  context)
+                                                              .size
+                                                              .height *
+                                                          0.75,
+                                                      child:
+                                                          FoodMealPickerSheet(
+                                                        dateKey: dateKey,
+                                                        mealCategory: meal.$1,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  icon: const Icon(
+                                                      Icons.add_rounded,
+                                                      size: 16),
+                                                  label: const Text('Add'),
+                                                ),
+                                              ],
+                                            ),
+                                            Wrap(
+                                              spacing: 6,
+                                              runSpacing: 4,
+                                              children: logs
+                                                  .where((l) =>
+                                                      l.mealCategory == meal.$1)
+                                                  .map((l) => InputChip(
+                                                        label: Text(l
+                                                                .quantityNote
+                                                                .isNotEmpty
+                                                            ? '${l.foodName} (${l.quantityNote})'
+                                                            : l.foodName),
+                                                        onDeleted: () =>
+                                                            lifestyleRepo
+                                                                .removeFoodLog(
+                                                                    l.id),
+                                                      ))
+                                                  .toList(),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                  ],
+                                );
+                              },
+                            ),
+                            const Divider(height: 20),
+
+                            // Clothing (Tops & Bottoms)
+                            StreamBuilder<List<ClothingItem>>(
+                              stream: lifestyleRepo
+                                  .watchWornClothingForDate(dateKey),
+                              builder: (context, clothSnap) {
+                                final worn = clothSnap.data ?? const [];
+                                final tops = worn
+                                    .where((c) => c.collection == 'tops')
+                                    .toList();
+                                final bottoms = worn
+                                    .where((c) => c.collection == 'bottoms')
+                                    .toList();
+
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const Text('Clothing',
+                                        style: TextStyle(
+                                            fontWeight: FontWeight.w700)),
+                                    const SizedBox(height: 8),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: OutlinedButton.icon(
+                                            onPressed: () =>
+                                                showModalBottomSheet(
+                                              context: context,
+                                              isScrollControlled: true,
+                                              builder: (_) => SizedBox(
+                                                height: MediaQuery.of(context)
+                                                        .size
+                                                        .height *
+                                                    0.75,
+                                                child: ClothingLibrarySheet(
+                                                  selectForDateKey: dateKey,
+                                                  initialCollection: 'tops',
+                                                ),
+                                              ),
+                                            ),
+                                            icon: const Icon(
+                                                Icons.checkroom_rounded,
+                                                size: 18),
+                                            label: Text(
+                                              tops.isEmpty
+                                                  ? 'Select Tops'
+                                                  : tops
+                                                      .map((e) => e.name)
+                                                      .join(', '),
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Expanded(
+                                          child: OutlinedButton.icon(
+                                            onPressed: () =>
+                                                showModalBottomSheet(
+                                              context: context,
+                                              isScrollControlled: true,
+                                              builder: (_) => SizedBox(
+                                                height: MediaQuery.of(context)
+                                                        .size
+                                                        .height *
+                                                    0.75,
+                                                child: ClothingLibrarySheet(
+                                                  selectForDateKey: dateKey,
+                                                  initialCollection: 'bottoms',
+                                                ),
+                                              ),
+                                            ),
+                                            icon: const Icon(
+                                                Icons.accessibility_new_rounded,
+                                                size: 18),
+                                            label: Text(
+                                              bottoms.isEmpty
+                                                  ? 'Select Bottoms'
+                                                  : bottoms
+                                                      .map((e) => e.name)
+                                                      .join(', '),
+                                              overflow: TextOverflow.ellipsis,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                );
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // G. HABITS SUMMARY (Automatic from HabitsRepository)
+                    if (!disabledModules.contains('habits'))
+                      StreamBuilder<List<HabitStats>>(
+                        stream: habitsRepo.watchHabitsWithStats(dateKey),
+                        builder: (context, snap) {
+                          final stats = snap.data ?? const [];
+                          final completed = stats
+                              .where((s) => s.completedToday)
+                              .toList();
+                          final incomplete = stats
+                              .where((s) => !s.completedToday)
+                              .toList();
+                          final pct = stats.isEmpty
+                              ? 0
+                              : ((completed.length / stats.length) * 100)
+                                  .round();
+                          final water = stats
+                              .where((s) => s.habit.isSystemWater)
+                              .firstOrNull;
+
+                          return Card(
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    children: [
+                                      const Expanded(
+                                        child: Text('Habits Summary',
+                                            style: TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                                fontSize: 15.5)),
+                                      ),
+                                      Text(
+                                        '${completed.length}/${stats.length} ($pct%)',
+                                        style: TextStyle(
+                                            color: cs.primary,
+                                            fontWeight: FontWeight.w700),
+                                      ),
+                                    ],
+                                  ),
+                                  if (water != null) ...[
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      'Water Target: ${water.todayProgress} / ${water.habit.targetValue} ${water.habit.unit}',
+                                      style: TextStyle(
+                                          fontSize: 12.5,
+                                          color: cs.onSurfaceVariant),
+                                    ),
+                                  ],
+                                  if (completed.isNotEmpty) ...[
+                                    const SizedBox(height: 8),
+                                    Wrap(
+                                      spacing: 6,
+                                      runSpacing: 4,
+                                      children: completed
+                                          .map((s) => ActionChip(
+                                                avatar: const Icon(
+                                                    Icons.check_circle_rounded,
+                                                    size: 16),
+                                                label: Text(s.habit.name),
+                                                onPressed: () => habitsRepo
+                                                    .toggleHabitCompletion(
+                                                  habitId: s.habit.id,
+                                                  dateKey: dateKey,
+                                                ),
+                                              ))
+                                          .toList(),
+                                    ),
+                                  ],
+                                  if (incomplete.isNotEmpty) ...[
+                                    const SizedBox(height: 8),
+                                    Wrap(
+                                      spacing: 6,
+                                      runSpacing: 4,
+                                      children: incomplete
+                                          .map((s) => ActionChip(
+                                                avatar: const Icon(
+                                                    Icons.circle_outlined,
+                                                    size: 16),
+                                                label: Text(s.habit.name),
+                                                onPressed: () => habitsRepo
+                                                    .toggleHabitCompletion(
+                                                  habitId: s.habit.id,
+                                                  dateKey: dateKey,
+                                                ),
+                                              ))
+                                          .toList(),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    const SizedBox(height: 12),
+
+                    // H. FINANCE SUMMARY (Automatic from FinanceRepository)
+                    if (!disabledModules.contains('finance'))
+                      StreamBuilder<List<FinanceCategory>>(
+                        stream: financeRepo.watchCategories(includeHidden: true),
+                        builder: (context, catSnap) {
+                          final cats = {
+                            for (final c
+                                in (catSnap.data ?? const <FinanceCategory>[]))
+                              c.id: c.name
+                          };
+                          return StreamBuilder<List<Transaction>>(
+                            stream: financeRepo.watchTransactions(
+                                dateKey: dateKey),
+                            builder: (context, txSnap) {
+                              final txs = txSnap.data ?? const [];
+                              final sum = financeRepo.summarize(txs);
+                              return Card(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const Text('Finance Summary',
+                                          style: TextStyle(
+                                              fontWeight: FontWeight.w700,
+                                              fontSize: 15.5)),
+                                      const SizedBox(height: 8),
+                                      Row(
+                                        children: [
+                                          _FinPill(
+                                              label: 'Income',
+                                              val:
+                                                  '+₹${(sum.incomeMinor / 100).toStringAsFixed(0)}'),
+                                          _FinPill(
