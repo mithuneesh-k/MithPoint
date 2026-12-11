@@ -150,3 +150,54 @@ class JournalRepository {
     required String entryId,
     required File sourceFile,
     required String mimeType,
+  }) async {
+    final attDir = await BackupService.attachmentsDir();
+    final attId = _uuid.v4();
+    final ext = p.extension(sourceFile.path);
+    final fileName = p.basename(sourceFile.path);
+    final destPath = p.join(attDir.path, '$attId$ext');
+    await sourceFile.copy(destPath);
+    final size = File(destPath).lengthSync();
+
+    await db.into(db.journalAttachments).insert(
+          JournalAttachmentsCompanion.insert(
+            id: attId,
+            entryId: entryId,
+            filePath: destPath,
+            fileName: fileName,
+            mimeType: Value(mimeType),
+            fileSizeBytes: Value(size),
+            createdAt: DateTime.now().toUtc(),
+          ),
+        );
+
+    return (db.select(db.journalAttachments)..where((a) => a.id.equals(attId)))
+        .getSingle();
+  }
+
+  Future<void> deleteAttachment(JournalAttachment att) async {
+    await (db.delete(db.journalAttachments)..where((a) => a.id.equals(att.id)))
+        .go();
+    final f = File(att.filePath);
+    if (f.existsSync()) {
+      await f.delete();
+    }
+  }
+
+  static List<String> decodeStringList(String jsonStr) {
+    try {
+      final decoded = jsonDecode(jsonStr);
+      if (decoded is List) return decoded.map((e) => e.toString()).toList();
+    } catch (_) {}
+    return const [];
+  }
+
+  static String formatMinutesOfDay(int? mins) {
+    if (mins == null) return 'Not set';
+    final h24 = (mins ~/ 60) % 24;
+    final m = mins % 60;
+    final period = h24 >= 12 ? 'PM' : 'AM';
+    final h12 = h24 % 12 == 0 ? 12 : h24 % 12;
+    return '$h12:${m.toString().padLeft(2, '0')} $period';
+  }
+}
