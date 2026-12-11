@@ -154,3 +154,82 @@ class _JournalEditorScreenState extends ConsumerState<JournalEditorScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  Row(
+                    children: [
+                      const Text('Mood (1–10)',
+                          style: TextStyle(fontWeight: FontWeight.w600)),
+                      const Spacer(),
+                      Text(_mood != null ? '$_mood / 10' : 'Not set',
+                          style: TextStyle(color: cs.primary)),
+                    ],
+                  ),
+                  Slider(
+                    value: (_mood ?? 7).toDouble(),
+                    min: 1,
+                    max: 10,
+                    divisions: 9,
+                    label: '${_mood ?? 7}',
+                    onChanged: (v) => setState(() => _mood = v.round()),
+                  ),
+                  Row(
+                    children: [
+                      const Text('Energy (1–5)',
+                          style: TextStyle(fontWeight: FontWeight.w600)),
+                      const Spacer(),
+                      Text(_energy != null ? '$_energy / 5' : 'Not set',
+                          style: TextStyle(color: cs.primary)),
+                    ],
+                  ),
+                  Slider(
+                    value: (_energy ?? 3).toDouble(),
+                    min: 1,
+                    max: 5,
+                    divisions: 4,
+                    label: '${_energy ?? 3}',
+                    onChanged: (v) => setState(() => _energy = v.round()),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Mark as Daily Reflection'),
+                    value: _isReflection,
+                    onChanged: (v) => setState(() => _isReflection = v),
+                  ),
+                  TextField(
+                    controller: _tagsCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Tags (comma-separated)',
+                      hintText: 'e.g. gratitude, work, health',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (_entryId != null) ...[
+            const SizedBox(height: 14),
+            StreamBuilder<List<JournalAttachment>>(
+              stream: repo.watchAttachments(_entryId!),
+              builder: (context, snap) {
+                final atts = snap.data ?? const [];
+                if (atts.isEmpty) return const SizedBox.shrink();
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Attachments',
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleSmall
+                            ?.copyWith(fontWeight: FontWeight.w700)),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: atts.map((a) {
+                        final isImage = a.mimeType.startsWith('image/');
+                        return Stack(
+                          children: [
+                            Container(
+                              width: 110,
+                              height: 110,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(14),
