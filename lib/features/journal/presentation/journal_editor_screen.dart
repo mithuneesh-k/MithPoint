@@ -233,3 +233,81 @@ class _JournalEditorScreenState extends ConsumerState<JournalEditorScreen> {
                               height: 110,
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(14),
+                                color: cs.surfaceContainerHighest,
+                              ),
+                              clipBehavior: Clip.antiAlias,
+                              child: isImage && File(a.filePath).existsSync()
+                                  ? Image.file(File(a.filePath),
+                                      fit: BoxFit.cover)
+                                  : Center(
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(8),
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            const Icon(Icons
+                                                .insert_drive_file_rounded),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              a.fileName,
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                              textAlign: TextAlign.center,
+                                              style:
+                                                  const TextStyle(fontSize: 11),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                            ),
+                            Positioned(
+                              top: 4,
+                              right: 4,
+                              child: CircleAvatar(
+                                radius: 12,
+                                backgroundColor: Colors.black54,
+                                child: IconButton(
+                                  padding: EdgeInsets.zero,
+                                  icon: const Icon(Icons.close,
+                                      size: 14, color: Colors.white),
+                                  onPressed: () => repo.deleteAttachment(a),
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      }).toList(),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<String> _save({required bool closeAfter}) async {
+    setState(() => _saving = true);
+    final tags = _tagsCtrl.text
+        .split(',')
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toList();
+
+    final savedId = await ref.read(journalRepositoryProvider).saveEntry(
+          id: _entryId,
+          dateKey: widget.dateKey,
+          title: _titleCtrl.text,
+          contentMarkdown: _bodyCtrl.text,
+          mood: _mood,
+          energy: _energy,
+          tags: tags,
+          isDailyReflection: _isReflection,
+        );
+    _entryId = savedId;
+    if (mounted) {
+      setState(() => _saving = false);
+      if (closeAfter) Navigator.of(context).pop();
