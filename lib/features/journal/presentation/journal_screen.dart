@@ -1168,3 +1168,295 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
       sections: ExportSection.values.toSet(),
       format: ExportFormat.markdown,
     );
+    await Clipboard.setData(ClipboardData(text: md));
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Daily journal entry copied to clipboard')),
+      );
+    }
+  }
+
+  Future<void> _pickTime(
+    BuildContext context, {
+    int? initialMinutes,
+    required ValueChanged<int> onPicked,
+  }) async {
+    final picked = await showTimePicker(
+      context: context,
+      initialTime: initialMinutes != null
+          ? TimeOfDay(
+              hour: initialMinutes ~/ 60, minute: initialMinutes % 60)
+          : TimeOfDay.now(),
+    );
+    if (picked != null) {
+      onPicked(picked.hour * 60 + picked.minute);
+    }
+  }
+
+  Future<void> _customWaterDialog(
+    BuildContext context,
+    HabitsRepository repo,
+    String dateKey,
+    int currentMl,
+  ) async {
+    final ctrl = TextEditingController(text: '$currentMl');
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Water Consumed (ml)'),
+        content: TextField(
+          controller: ctrl,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: 'Total ml today'),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () async {
+              final val = int.tryParse(ctrl.text.trim());
+              if (val == null) return;
+              await repo.setWaterConsumed(dateKey, val);
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _editWaterTarget(
+    BuildContext context,
+    HabitsRepository repo,
+    int currentTarget,
+  ) async {
+    final ctrl = TextEditingController(text: '$currentTarget');
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Daily Water Target (ml)'),
+        content: TextField(
+          controller: ctrl,
+          keyboardType: TextInputType.number,
+          decoration: const InputDecoration(labelText: 'Target ml'),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () async {
+              final val = int.tryParse(ctrl.text.trim());
+              if (val == null || val <= 0) return;
+              await repo.setWaterTarget(val);
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showTrendsSheet(BuildContext context, JournalRepository repo) {
+    final cs = Theme.of(context).colorScheme;
+    showModalBottomSheet(
+      context: context,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(20),
+        child: StreamBuilder<List<JournalEntry>>(
+          stream: repo.watchAllEntries(),
+          builder: (ctx, snap) {
+            final entries = (snap.data ?? const [])
+                .where((e) => e.mood != null || e.energy != null)
+                .take(14)
+                .toList()
+                .reversed
+                .toList();
+            if (entries.isEmpty) {
+              return const EmptyState(
+                icon: Icons.show_chart_rounded,
+                title: 'No mood or energy history yet',
+              );
+            }
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Mood & Energy Trend (Recent Days)',
+                    style: Theme.of(ctx)
+                        .textTheme
+                        .titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 16),
+                SizedBox(
+                  height: 180,
+                  child: LineChart(
+                    LineChartData(
+                      minY: 1,
+                      maxY: 10,
+                      borderData: FlBorderData(show: false),
+                      titlesData: const FlTitlesData(
+                        topTitles: AxisTitles(
+                            sideTitles: SideTitles(showTitles: false)),
+                        rightTitles: AxisTitles(
+                            sideTitles: SideTitles(showTitles: false)),
+                        bottomTitles: AxisTitles(
+                            sideTitles: SideTitles(showTitles: false)),
+                      ),
+                      lineBarsData: [
+                        LineChartBarData(
+                          spots: [
+                            for (var i = 0; i < entries.length; i++)
+                              if (entries[i].mood != null)
+                                FlSpot(i.toDouble(), entries[i].mood!.toDouble()),
+                          ],
+                          isCurved: true,
+                          color: cs.primary,
+                          barWidth: 3,
+                        ),
+                        LineChartBarData(
+                          spots: [
+                            for (var i = 0; i < entries.length; i++)
+                              if (entries[i].energy != null)
+                                FlSpot(
+                                    i.toDouble(), entries[i].energy!.toDouble()),
+                          ],
+                          isCurved: true,
+                          color: cs.tertiary,
+                          barWidth: 3,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Text('Blue: Mood (1–10)  •  Accent: Energy (1–10)',
+                    style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _DateNavBar extends StatelessWidget {
+  const _DateNavBar({required this.dateKey, required this.onChanged});
+  final String dateKey;
+  final ValueChanged<String> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final tz = TimezoneService.instance;
+    final current = tz.parseDateKey(dateKey);
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        child: Row(
+          children: [
+            IconButton(
+              icon: const Icon(Icons.chevron_left_rounded),
+              onPressed: () => onChanged(
+                  tz.dateKeyFor(current.subtract(const Duration(days: 1)))),
+            ),
+            Expanded(
+              child: InkWell(
+                onTap: () async {
+                  final picked = await showDatePicker(
+                    context: context,
+                    initialDate: current,
+                    firstDate: DateTime(2015),
+                    lastDate: DateTime(2035),
+                  );
+                  if (picked != null) onChanged(tz.dateKeyFor(picked));
+                },
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.calendar_month_rounded, size: 18),
+                      const SizedBox(width: 8),
+                      Text(
+                        tz.formatDisplayDate(dateKey),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            IconButton(
+              icon: const Icon(Icons.chevron_right_rounded),
+              onPressed: () =>
+                  onChanged(tz.dateKeyFor(current.add(const Duration(days: 1)))),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _IncompleteStrip extends StatelessWidget {
+  const _IncompleteStrip({
+    required this.entry,
+    required this.learnings,
+  });
+
+  final JournalEntry? entry;
+  final List<String> learnings;
+
+  @override
+  Widget build(BuildContext context) {
+    final missing = <String>[
+      if (entry == null || entry!.contentMarkdown.trim().isEmpty) 'Today',
+      if (learnings.isEmpty) 'Learnings',
+      if (entry?.mood == null) 'Mood',
+      if (entry?.energy == null) 'Energy',
+    ];
+    if (missing.isEmpty) return const SizedBox.shrink();
+    final cs = Theme.of(context).colorScheme;
+    return Text(
+      'Optional sections open: ${missing.join(' • ')}',
+      style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+    );
+  }
+}
+
+class _TodayParagraphCard extends StatefulWidget {
+  const _TodayParagraphCard({
+    super.key,
+    required this.dateKey,
+    required this.initialText,
+    required this.onSave,
+  });
+
+  final String dateKey;
+  final String initialText;
+  final Future<void> Function(String) onSave;
+
+  @override
+  State<_TodayParagraphCard> createState() => _TodayParagraphCardState();
+}
+
+class _TodayParagraphCardState extends State<_TodayParagraphCard> {
+  late TextEditingController _ctrl;
+  Timer? _debounce;
+  bool _dirty = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = TextEditingController(text: widget.initialText);
+  }
+
+  @override
+  void didUpdateWidget(covariant _TodayParagraphCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_dirty && widget.initialText != _ctrl.text) {
+      _ctrl.text = widget.initialText;
+    }
+  }
