@@ -875,3 +875,296 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                                               val:
                                                   '+₹${(sum.incomeMinor / 100).toStringAsFixed(0)}'),
                                           _FinPill(
+                                              label: 'Expense',
+                                              val:
+                                                  '-₹${(sum.expenseMinor / 100).toStringAsFixed(0)}'),
+                                          _FinPill(
+                                              label: 'Net',
+                                              val:
+                                                  '₹${(sum.netMinor / 100).toStringAsFixed(0)}'),
+                                        ],
+                                      ),
+                                      if (txs.isNotEmpty) ...[
+                                        const SizedBox(height: 8),
+                                        for (final tx in txs)
+                                          ListTile(
+                                            dense: true,
+                                            contentPadding: EdgeInsets.zero,
+                                            onTap: () => showModalBottomSheet(
+                                              context: context,
+                                              isScrollControlled: true,
+                                              builder: (_) =>
+                                                  TransactionFormSheet(
+                                                      existing: tx),
+                                            ),
+                                            title: Text(tx.title,
+                                                style: const TextStyle(
+                                                    fontWeight:
+                                                        FontWeight.w600)),
+                                            subtitle: Text(
+                                                '${cats[tx.categoryId] ?? tx.type} • ${tx.paymentMethod}'),
+                                            trailing: Text(
+                                              '${tx.type == 'expense' ? '-' : '+'}₹${(tx.amountMinor / 100).toStringAsFixed(0)}',
+                                              style: const TextStyle(
+                                                  fontWeight: FontWeight.w700),
+                                            ),
+                                          ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              );
+                            },
+                          );
+                        },
+                      ),
+                    const SizedBox(height: 12),
+
+                    // I. FOCUS & CALENDAR SUMMARY
+                    if (!disabledModules.contains('focus') ||
+                        !disabledModules.contains('calendar'))
+                      Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('Focus & Calendar',
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 15.5)),
+                              if (!disabledModules.contains('focus'))
+                                StreamBuilder<List<FocusSession>>(
+                                  stream:
+                                      focusRepo.watchSessions(dateKey: dateKey),
+                                  builder: (context, snap) {
+                                    final sessions = snap.data ?? const [];
+                                    final totalMins = sessions.fold<int>(
+                                            0,
+                                            (s, e) =>
+                                                s + e.actualDurationSeconds) ~/
+                                        60;
+                                    return Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const SizedBox(height: 8),
+                                        InkWell(
+                                          onTap: widget.onOpenFocus,
+                                          child: Text(
+                                            'Focus: ${totalMins}m across ${sessions.length} sessions',
+                                            style: TextStyle(
+                                                color: cs.primary,
+                                                fontWeight: FontWeight.w600),
+                                          ),
+                                        ),
+                                        for (final s in sessions)
+                                          Padding(
+                                            padding:
+                                                const EdgeInsets.only(top: 4),
+                                            child: Text(
+                                              '• ${s.label} (${(s.actualDurationSeconds / 60).round()}m, ${s.sessionType})',
+                                              style: TextStyle(
+                                                  color: cs.onSurfaceVariant,
+                                                  fontSize: 13),
+                                            ),
+                                          ),
+                                      ],
+                                    );
+                                  },
+                                ),
+                              if (!disabledModules.contains('calendar'))
+                                StreamBuilder<List<CalendarEvent>>(
+                                  stream:
+                                      calRepo.watchEventsForDate(dateKey),
+                                  builder: (context, snap) {
+                                    final events = snap.data ?? const [];
+                                    if (events.isEmpty) {
+                                      return const SizedBox.shrink();
+                                    }
+                                    return Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        const SizedBox(height: 10),
+                                        InkWell(
+                                          onTap: widget.onOpenCalendar,
+                                          child: Text(
+                                            'Calendar Events (${events.length})',
+                                            style: TextStyle(
+                                                color: cs.primary,
+                                                fontWeight: FontWeight.w600),
+                                          ),
+                                        ),
+                                        for (final e in events)
+                                          Padding(
+                                            padding:
+                                                const EdgeInsets.only(top: 4),
+                                            child: Text(
+                                              '• ${e.title} (${e.isAllDay ? 'All day' : DateFormat('h:mm a').format(tz.toLocal(e.startTime))})',
+                                              style: TextStyle(
+                                                  color: cs.onSurfaceVariant,
+                                                  fontSize: 13),
+                                            ),
+                                          ),
+                                      ],
+                                    );
+                                  },
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 12),
+
+                    // J. LEARNINGS (Final Section: Text + Saved Learning Links)
+                    _StringListCard(
+                      title: 'Learnings',
+                      subtitle: 'Things learned & saved resources',
+                      emptyHint: 'No learnings added yet.',
+                      items: learnings,
+                      allowReorder: false,
+                      extraAction: TextButton.icon(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                SaveLearningScreen(dateKey: dateKey),
+                          ),
+                        ),
+                        icon: const Icon(Icons.add_link_rounded, size: 16),
+                        label: const Text('Save Link'),
+                      ),
+                      footer: StreamBuilder<List<LearningResource>>(
+                        stream: learningRepo.watchForDate(dateKey),
+                        builder: (context, lSnap) {
+                          final links = lSnap.data ?? const [];
+                          if (links.isEmpty) return const SizedBox.shrink();
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Divider(height: 18),
+                              Row(
+                                children: [
+                                  const Text('Saved Links',
+                                      style: TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          fontSize: 13)),
+                                  const Spacer(),
+                                  TextButton(
+                                    onPressed: () => Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                          builder: (_) =>
+                                              const LearningLibraryScreen()),
+                                    ),
+                                    child: const Text('Library'),
+                                  ),
+                                ],
+                              ),
+                              for (final r in links)
+                                ListTile(
+                                  dense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                  leading:
+                                      const Icon(Icons.link_rounded, size: 18),
+                                  title: Text(
+                                    r.title.isNotEmpty ? r.title : r.url,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  subtitle: Text(
+                                    r.notes.isNotEmpty
+                                        ? '${r.sourceDomain} • ${r.notes}'
+                                        : '${r.sourceDomain} • ${r.category}',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                  trailing: IconButton(
+                                    tooltip: 'Edit Notes',
+                                    icon: const Icon(Icons.edit_outlined,
+                                        size: 16),
+                                    onPressed: () =>
+                                        Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            SaveLearningScreen(existing: r),
+                                      ),
+                                    ),
+                                  ),
+                                  onTap: () async {
+                                    final uri = Uri.tryParse(r.url);
+                                    if (uri != null) {
+                                      await launchUrl(uri,
+                                          mode: LaunchMode.externalApplication);
+                                    }
+                                  },
+                                ),
+                            ],
+                          );
+                        },
+                      ),
+                      onChanged: (next) => journalRepo.saveDailyEntry(
+                        dateKey: dateKey,
+                        learnings: next,
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+    );
+  }
+
+  Future<void> _pickContactForJournal(
+      BuildContext context, String dateKey) async {
+    final peopleRepo = ref.read(peopleRepositoryProvider);
+    final contacts = await peopleRepo.getAllActiveContacts();
+    if (!context.mounted) return;
+    if (contacts.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No contacts yet. Add people in More → People.')),
+      );
+      return;
+    }
+    await showModalBottomSheet(
+      context: context,
+      builder: (ctx) => ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.all(16),
+        children: [
+          Text('Link Person to $dateKey',
+              style: Theme.of(ctx)
+                  .textTheme
+                  .titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          for (final c in contacts)
+            ListTile(
+              leading: CircleAvatar(child: Text(c.fullName[0].toUpperCase())),
+              title: Text(c.fullName),
+              subtitle: c.relationshipCategory.isNotEmpty
+                  ? Text(c.relationshipCategory)
+                  : null,
+              onTap: () async {
+                await peopleRepo.linkContactToJournalDate(dateKey, c.id);
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+            ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _copyDayToClipboard(BuildContext context, String dateKey) async {
+    final service = ExportCentreService(
+      db: ref.read(appDatabaseProvider),
+      journalRepo: ref.read(journalRepositoryProvider),
+      habitsRepo: ref.read(habitsRepositoryProvider),
+      lifestyleRepo: ref.read(lifestyleRepositoryProvider),
+    );
+    final dt = TimezoneService.instance.parseDateKey(dateKey);
+    final md = await service.generateExport(
+      startDate: dt,
+      endDate: dt,
+      sections: ExportSection.values.toSet(),
+      format: ExportFormat.markdown,
+    );
