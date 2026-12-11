@@ -1,0 +1,292 @@
+import 'dart:async';
+
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+
+import 'package:url_launcher/url_launcher.dart';
+
+import '../../../core/database/app_database.dart';
+import '../../../core/providers/core_providers.dart';
+import '../../../core/providers/module_providers.dart';
+import '../../../core/services/timezone_service.dart';
+import '../../../core/widgets/empty_state.dart';
+import '../../export/data/export_service.dart';
+import '../../export/presentation/export_centre_screen.dart';
+import '../../finance/presentation/transaction_form_sheet.dart';
+import '../../habits/data/habits_repository.dart';
+import '../../learnings/presentation/learning_library_screen.dart';
+import '../../learnings/presentation/save_learning_screen.dart';
+import '../../lifestyle/presentation/clothing_sheets.dart';
+import '../../lifestyle/presentation/food_sheets.dart';
+import '../../people/presentation/contact_profile_screen.dart';
+import '../data/journal_repository.dart';
+
+class JournalScreen extends ConsumerStatefulWidget {
+  const JournalScreen({super.key, this.onOpenHabits, this.onOpenFocus, this.onOpenCalendar});
+
+  final VoidCallback? onOpenHabits;
+  final VoidCallback? onOpenFocus;
+  final VoidCallback? onOpenCalendar;
+
+  @override
+  ConsumerState<JournalScreen> createState() => _JournalScreenState();
+}
+
+class _JournalScreenState extends ConsumerState<JournalScreen> {
+  bool _historyMode = false;
+  String _search = '';
+  final Set<String> _dismissedContactIds = {};
+  List<Contact> _nameSuggestions = const [];
+
+  static const List<IconData> _moodIcons = [
+    Icons.sentiment_very_dissatisfied_rounded,
+    Icons.sentiment_very_dissatisfied_outlined,
+    Icons.sentiment_dissatisfied_rounded,
+    Icons.sentiment_dissatisfied_outlined,
+    Icons.sentiment_neutral_rounded,
+    Icons.sentiment_neutral_outlined,
+    Icons.sentiment_satisfied_rounded,
+    Icons.sentiment_satisfied_alt_rounded,
+    Icons.sentiment_very_satisfied_outlined,
+    Icons.sentiment_very_satisfied_rounded,
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final dateKey = ref.watch(selectedDateKeyProvider);
+    final journalRepo = ref.watch(journalRepositoryProvider);
+    final habitsRepo = ref.watch(habitsRepositoryProvider);
+    final lifestyleRepo = ref.watch(lifestyleRepositoryProvider);
+    final financeRepo = ref.watch(financeRepositoryProvider);
+    final focusRepo = ref.watch(focusRepositoryProvider);
+    final calRepo = ref.watch(calendarRepositoryProvider);
+    final learningRepo = ref.watch(learningRepositoryProvider);
+    final peopleRepo = ref.watch(peopleRepositoryProvider);
+    final disabledModules = ref.watch(disabledJournalModulesProvider);
+    final tz = TimezoneService.instance;
+    final cs = Theme.of(context).colorScheme;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(_historyMode ? 'Journal History' : 'Daily Journal'),
+        actions: [
+          IconButton(
+            tooltip: 'Mood & Energy Trends',
+            icon: const Icon(Icons.show_chart_rounded),
+            onPressed: () => _showTrendsSheet(context, journalRepo),
+          ),
+          IconButton(
+            tooltip: _historyMode ? 'Daily View' : 'Browse History',
+            icon: Icon(_historyMode
+                ? Icons.today_rounded
+                : Icons.history_edu_rounded),
+            onPressed: () => setState(() => _historyMode = !_historyMode),
+          ),
+          IconButton(
+            tooltip: 'Copy Daily Entry',
+            icon: const Icon(Icons.copy_rounded),
+            onPressed: () => _copyDayToClipboard(context, dateKey),
+          ),
+          IconButton(
+            tooltip: 'Export Centre',
+            icon: const Icon(Icons.ios_share_rounded),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ExportCentreScreen()),
+            ),
+          ),
+        ],
+      ),
+      body: _historyMode
+          ? _HistoryView(
+              repo: journalRepo,
+              search: _search,
+              onSearchChanged: (v) => setState(() => _search = v),
+              onSelectDate: (dk) {
+                ref.read(selectedDateKeyProvider.notifier).state = dk;
+                setState(() => _historyMode = false);
+              },
+            )
+          : StreamBuilder<JournalEntry?>(
+              stream: journalRepo.watchDailyEntry(dateKey),
+              builder: (context, entrySnap) {
+                final entry = entrySnap.data;
+                final learnings = entry != null
+                    ? JournalRepository.decodeStringList(entry.learningsJson)
+                    : const <String>[];
+
+                return ListView(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
+                  children: [
+                    _DateNavBar(
+                      dateKey: dateKey,
+                      onChanged: (next) =>
+                          ref.read(selectedDateKeyProvider.notifier).state =
+                              next,
+                    ),
+                    const SizedBox(height: 10),
+
+                    // Gentle incomplete indicators (never blocking)
+                    _IncompleteStrip(
+                      entry: entry,
+                      learnings: learnings,
+                    ),
+                    const SizedBox(height: 12),
+
+                    // A. TODAY PARAGRAPH + PEOPLE LINKS & CONTACT RECOGNITION
+                    _TodayParagraphCard(
+                      key: ValueKey('today_$dateKey'),
+                      dateKey: dateKey,
+                      initialText: entry?.contentMarkdown ?? '',
+                      onSave: (text) async {
+                        await journalRepo.saveDailyEntry(
+                          dateKey: dateKey,
+                          todayParagraph: text,
+                        );
+                        final linked = await peopleRepo
+                            .watchContactsForJournalDate(dateKey)
+                            .first;
+                        final excluded = {
+                          ...linked.map((c) => c.id),
+                          ..._dismissedContactIds,
+                        };
+                        final suggestions = await peopleRepo.findNameSuggestions(
+                          text: text,
+                          excludeContactIds: excluded,
+                        );
+                        if (mounted) {
+                          setState(() => _nameSuggestions = suggestions);
+                        }
+                      },
+                    ),
+                    if (_nameSuggestions.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      Card(
+                        color: cs.secondaryContainer.withValues(alpha: 0.6),
+                        child: Padding(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              for (final s in _nameSuggestions.take(2))
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 4),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          '${s.fullName} — Is this the ${s.fullName.split(' ').first} in your contacts?',
+                                          style: const TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w600),
+                                        ),
+                                      ),
+                                      TextButton(
+                                        onPressed: () async {
+                                          await peopleRepo
+                                              .linkContactToJournalDate(
+                                                  dateKey, s.id);
+                                          setState(() => _nameSuggestions
+                                              .removeWhere((c) => c.id == s.id));
+                                        },
+                                        child: const Text('Link'),
+                                      ),
+                                      TextButton(
+                                        onPressed: () =>
+                                            _pickContactForJournal(
+                                                context, dateKey),
+                                        child: const Text('Other'),
+                                      ),
+                                      IconButton(
+                                        icon: const Icon(Icons.close, size: 16),
+                                        onPressed: () {
+                                          setState(() {
+                                            _dismissedContactIds.add(s.id);
+                                            _nameSuggestions.removeWhere(
+                                                (c) => c.id == s.id);
+                                          });
+                                        },
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 8),
+                    StreamBuilder<List<Contact>>(
+                      stream: peopleRepo.watchContactsForJournalDate(dateKey),
+                      builder: (context, peopleSnap) {
+                        final linked = peopleSnap.data ?? const [];
+                        return Card(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 10),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Row(
+                                  children: [
+                                    const Icon(Icons.people_outline_rounded,
+                                        size: 18),
+                                    const SizedBox(width: 8),
+                                    const Expanded(
+                                      child: Text('People',
+                                          style: TextStyle(
+                                              fontWeight: FontWeight.w700)),
+                                    ),
+                                    TextButton.icon(
+                                      onPressed: () => _pickContactForJournal(
+                                          context, dateKey),
+                                      icon: const Icon(Icons.add_rounded,
+                                          size: 16),
+                                      label: const Text('Link'),
+                                    ),
+                                  ],
+                                ),
+                                if (linked.isNotEmpty)
+                                  Wrap(
+                                    spacing: 6,
+                                    children: linked
+                                        .map((c) => InputChip(
+                                              avatar: CircleAvatar(
+                                                child: Text(
+                                                    c.fullName[0].toUpperCase(),
+                                                    style: const TextStyle(
+                                                        fontSize: 11)),
+                                              ),
+                                              label: Text(c.fullName),
+                                              onPressed: () =>
+                                                  Navigator.of(context).push(
+                                                MaterialPageRoute(
+                                                  builder: (_) =>
+                                                      ContactProfileScreen(
+                                                          contactId: c.id),
+                                                ),
+                                              ),
+                                              onDeleted: () => peopleRepo
+                                                  .unlinkContactFromJournalDate(
+                                                      dateKey, c.id),
+                                            ))
+                                        .toList(),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 12),
+
+                    // E & F. MOOD & ENERGY TRACKERS
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
