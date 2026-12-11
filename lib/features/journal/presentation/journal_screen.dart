@@ -290,3 +290,296 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
+                              children: [
+                                const Text('Mood',
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 15.5)),
+                                const Spacer(),
+                                Text(
+                                  entry?.mood != null
+                                      ? '${entry!.mood}/10'
+                                      : 'Not set',
+                                  style: TextStyle(
+                                      color: cs.primary,
+                                      fontWeight: FontWeight.w600),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: List.generate(10, (i) {
+                                final score = i + 1;
+                                final selected = entry?.mood == score;
+                                return GestureDetector(
+                                  onTap: () => journalRepo.saveDailyEntry(
+                                    dateKey: dateKey,
+                                    mood: score,
+                                  ),
+                                  child: AnimatedContainer(
+                                    duration:
+                                        const Duration(milliseconds: 140),
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 4, vertical: 5),
+                                    decoration: BoxDecoration(
+                                      color: selected
+                                          ? cs.primaryContainer
+                                          : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(10),
+                                      border: selected
+                                          ? Border.all(
+                                              color: cs.primary, width: 1.5)
+                                          : null,
+                                    ),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          _moodIcons[i],
+                                          size: selected ? 20 : 17,
+                                          color: selected
+                                              ? cs.primary
+                                              : cs.onSurfaceVariant,
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          '$score',
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: selected
+                                                ? FontWeight.w700
+                                                : FontWeight.w500,
+                                            color: selected
+                                                ? cs.primary
+                                                : cs.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ),
+                            const SizedBox(height: 18),
+                            Row(
+                              children: [
+                                const Text('Energy',
+                                    style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 15.5)),
+                                const Spacer(),
+                                Text(
+                                  entry?.energy != null
+                                      ? '${entry!.energy} / 10'
+                                      : 'Not set',
+                                  style: TextStyle(
+                                      color: cs.primary,
+                                      fontWeight: FontWeight.w600),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Row(
+                              children: List.generate(10, (i) {
+                                final val = i + 1;
+                                final filled =
+                                    entry?.energy != null && val <= entry!.energy!;
+                                return Expanded(
+                                  child: GestureDetector(
+                                    onTap: () => journalRepo.saveDailyEntry(
+                                      dateKey: dateKey,
+                                      energy: val,
+                                    ),
+                                    child: Container(
+                                      height: 22,
+                                      margin: const EdgeInsets.symmetric(
+                                          horizontal: 2),
+                                      decoration: BoxDecoration(
+                                        color: filled
+                                            ? Color.lerp(
+                                                cs.primary.withValues(alpha: 0.45),
+                                                cs.primary,
+                                                val / 10,
+                                              )
+                                            : cs.surfaceContainerHighest
+                                                .withValues(alpha: 0.6),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // D. DAILY ESSENTIALS (Food, Water, Sleep, Clothing)
+                    Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                const Expanded(
+                                  child: Text(
+                                    'Daily Essentials',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                ),
+                                TextButton(
+                                  onPressed: () => showModalBottomSheet(
+                                    context: context,
+                                    isScrollControlled: true,
+                                    builder: (_) => SizedBox(
+                                      height:
+                                          MediaQuery.of(context).size.height *
+                                              0.75,
+                                      child: const FoodLibrarySheet(),
+                                    ),
+                                  ),
+                                  child: const Text('Food Library'),
+                                ),
+                              ],
+                            ),
+                            const Divider(height: 20),
+
+                            // Water (Synced 1:1 with Water Target habit)
+                            StreamBuilder<WaterStatus>(
+                              stream: habitsRepo.watchWaterStatus(dateKey),
+                              builder: (context, waterSnap) {
+                                final w = waterSnap.data ??
+                                    const WaterStatus(
+                                      consumedMl: 0,
+                                      targetMl: 3000,
+                                      isTargetReached: false,
+                                    );
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Icon(Icons.water_drop_rounded,
+                                            size: 18, color: cs.primary),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          'Water: ${w.consumedMl} / ${w.targetMl} ml',
+                                          style: const TextStyle(
+                                              fontWeight: FontWeight.w700),
+                                        ),
+                                        const Spacer(),
+                                        IconButton(
+                                          tooltip: 'Configure Target',
+                                          icon: const Icon(Icons.tune_rounded,
+                                              size: 18),
+                                          onPressed: () => _editWaterTarget(
+                                              context, habitsRepo, w.targetMl),
+                                        ),
+                                      ],
+                                    ),
+                                    LinearProgressIndicator(
+                                      value: w.ratio,
+                                      borderRadius: BorderRadius.circular(8),
+                                      minHeight: 8,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Wrap(
+                                      spacing: 6,
+                                      children: [
+                                        for (final ml in ref
+                                            .watch(preferencesServiceProvider)
+                                            .waterServingSizes)
+                                          ActionChip(
+                                            label: Text('+$ml ml'),
+                                            onPressed: () => habitsRepo
+                                                .addWater(dateKey, ml),
+                                          ),
+                                        ActionChip(
+                                          label: const Text('Custom'),
+                                          onPressed: () => _customWaterDialog(
+                                              context,
+                                              habitsRepo,
+                                              dateKey,
+                                              w.consumedMl),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                );
+                              },
+                            ),
+                            const Divider(height: 24),
+
+                            // Sleep & Wake-up
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    onPressed: () => _pickTime(
+                                      context,
+                                      initialMinutes: entry?.wakeUpTimeMinutes,
+                                      onPicked: (mins) =>
+                                          journalRepo.saveDailyEntry(
+                                        dateKey: dateKey,
+                                        wakeUpTimeMinutes: mins,
+                                      ),
+                                    ),
+                                    icon: const Icon(Icons.wb_sunny_outlined,
+                                        size: 18),
+                                    label: Text(
+                                      'Wake: ${JournalRepository.formatMinutesOfDay(entry?.wakeUpTimeMinutes)}',
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: OutlinedButton.icon(
+                                    onPressed: () => _pickTime(
+                                      context,
+                                      initialMinutes: entry?.sleepTimeMinutes,
+                                      onPicked: (mins) =>
+                                          journalRepo.saveDailyEntry(
+                                        dateKey: dateKey,
+                                        sleepTimeMinutes: mins,
+                                      ),
+                                    ),
+                                    icon: const Icon(Icons.bedtime_outlined,
+                                        size: 18),
+                                    label: Text(
+                                      'Sleep: ${JournalRepository.formatMinutesOfDay(entry?.sleepTimeMinutes)}',
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const Divider(height: 24),
+
+                            // Food (Breakfast, Lunch, Dinner, Snacks)
+                            StreamBuilder<List<DailyFoodLog>>(
+                              stream:
+                                  lifestyleRepo.watchFoodLogsForDate(dateKey),
+                              builder: (context, foodSnap) {
+                                final logs = foodSnap.data ?? const [];
+                                return Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    for (final meal in const [
+                                      ('breakfast', 'Breakfast'),
+                                      ('lunch', 'Lunch'),
+                                      ('dinner', 'Dinner'),
+                                      ('snacks', 'Snacks'),
+                                    ])
+                                      Padding(
+                                        padding:
+                                            const EdgeInsets.only(bottom: 10),
+                                        child: Column(
