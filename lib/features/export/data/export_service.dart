@@ -80,3 +80,85 @@ class ExportCentreService {
     if (format == ExportFormat.csv) {
       return _generateCsv(dateKeys, sections);
     }
+
+    final isMd = format == ExportFormat.markdown;
+    final buf = StringBuffer();
+    if (isMd) {
+      buf.writeln(
+          '# MithPoint Export (${dateKeys.first} to ${dateKeys.last})\n');
+    } else {
+      buf.writeln(
+          'MITHPOINT EXPORT (${dateKeys.first} to ${dateKeys.last})\n========================================\n');
+    }
+
+    final allHabits = await db.select(db.habits).get();
+    final allHabitComps = await db.select(db.habitCompletions).get();
+    final allCats = {
+      for (final c in await db.select(db.financeCategories).get()) c.id: c.name
+    };
+
+    for (final dk in dateKeys) {
+      final dayBuf = StringBuffer();
+      final entry = await journalRepo.getDailyEntry(dk);
+      final foodLogs = sections.contains(ExportSection.food)
+          ? await lifestyleRepo.getFoodLogsForDate(dk)
+          : const <DailyFoodLog>[];
+      final water = sections.contains(ExportSection.water)
+          ? await habitsRepo.getWaterStatus(dk)
+          : null;
+      final clothes = sections.contains(ExportSection.clothing)
+          ? await lifestyleRepo.getWornClothingForDate(dk)
+          : const <ClothingItem>[];
+      final txs = sections.contains(ExportSection.finance)
+          ? await (db.select(db.transactions)
+                ..where((t) => t.dateKey.equals(dk)))
+              .get()
+          : const <Transaction>[];
+      final focusSessions = sections.contains(ExportSection.focus)
+          ? await (db.select(db.focusSessions)
+                ..where((s) => s.dateKey.equals(dk)))
+              .get()
+          : const <FocusSession>[];
+      final calEvents = sections.contains(ExportSection.calendar)
+          ? await (db.select(db.calendarEvents)
+                ..where((c) => c.dateKey.equals(dk)))
+              .get()
+          : const <CalendarEvent>[];
+
+      void addHeading(String title) {
+        dayBuf.writeln(isMd ? '### $title' : '$title:');
+      }
+
+      if (sections.contains(ExportSection.today)) {
+        final text = entry?.contentMarkdown.trim() ?? '';
+        if (text.isNotEmpty || includeEmptySections) {
+          addHeading('Today');
+          dayBuf.writeln(text.isEmpty ? '(none)' : text);
+          dayBuf.writeln();
+        }
+      }
+
+      if (sections.contains(ExportSection.highlights)) {
+        final list = entry != null
+            ? JournalRepository.decodeStringList(entry.highlightsJson)
+            : const <String>[];
+        if (list.isNotEmpty || includeEmptySections) {
+          addHeading('Highlights');
+          if (list.isEmpty) {
+            dayBuf.writeln('- (none)');
+          } else {
+            for (final h in list) {
+              dayBuf.writeln('- $h');
+            }
+          }
+          dayBuf.writeln();
+        }
+      }
+
+      if (sections.contains(ExportSection.learnings)) {
+        final list = entry != null
+            ? JournalRepository.decodeStringList(entry.learningsJson)
+            : const <String>[];
+        if (list.isNotEmpty || includeEmptySections) {
+          addHeading('Learnings');
+          if (list.isEmpty) {
