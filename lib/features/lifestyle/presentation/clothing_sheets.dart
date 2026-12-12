@@ -184,3 +184,65 @@ class _ClothingLibrarySheetState extends ConsumerState<ClothingLibrarySheet> {
             ),
           ),
         );
+      },
+    );
+  }
+
+  Future<void> _editItemDialog(
+    BuildContext context,
+    LifestyleRepository repo, {
+    ClothingItem? existing,
+  }) async {
+    final nameCtrl = TextEditingController(text: existing?.name ?? '');
+    final colorCtrl = TextEditingController(text: existing?.colorName ?? '');
+    final descCtrl = TextEditingController(text: existing?.description ?? '');
+    var collection = existing?.collection ?? _collection;
+    var subCat = existing?.subCategory ??
+        (collection == 'tops' ? 'Shirts' : 'Jeans');
+    String? imagePath = existing?.imagePath;
+
+    final topSubs = ['Shirts', 'T-shirts', 'Other tops'];
+    final bottomSubs = ['Jeans', 'Trousers', 'Shorts', 'Other bottoms'];
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) {
+          final subs = collection == 'tops' ? topSubs : bottomSubs;
+          if (!subs.contains(subCat)) subCat = subs.first;
+          return AlertDialog(
+            title:
+                Text(existing == null ? 'Add Clothing Item' : 'Edit Clothing'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  TextField(
+                    controller: nameCtrl,
+                    decoration: const InputDecoration(labelText: 'Item Name'),
+                  ),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<String>(
+                    value: collection,
+                    decoration: const InputDecoration(labelText: 'Collection'),
+                    items: const [
+                      DropdownMenuItem(value: 'tops', child: Text('Tops')),
+                      DropdownMenuItem(
+                          value: 'bottoms', child: Text('Bottoms')),
+                    ],
+                    onChanged: (v) =>
+                        setState(() => collection = v ?? 'tops'),
+                  ),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<String>(
+                    value: subCat,
+                    decoration: const InputDecoration(labelText: 'Type'),
+                    items: subs
+                        .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                        .toList(),
+                    onChanged: (v) => setState(() => subCat = v ?? subs.first),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: colorCtrl,
+                    decoration:
