@@ -250,3 +250,67 @@ class _ExportCentreScreenState extends ConsumerState<ExportCentreScreen> {
             children: [
               Expanded(
                 child: OutlinedButton.icon(
+                  onPressed: _sections.isEmpty || _generating
+                      ? null
+                      : _buildOutput,
+                  icon: const Icon(Icons.preview_rounded, size: 18),
+                  label: const Text('Preview'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _sections.isEmpty || _generating
+                      ? null
+                      : () async {
+                          final text = _preview ?? await _buildOutput();
+                          await Clipboard.setData(ClipboardData(text: text));
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                  content: Text('Copied to clipboard')),
+                            );
+                          }
+                        },
+                  icon: const Icon(Icons.copy_rounded, size: 18),
+                  label: const Text('Copy'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: _sections.isEmpty || _generating
+                      ? null
+                      : () async {
+                          final text = _preview ?? await _buildOutput();
+                          final dir = await getTemporaryDirectory();
+                          final file = File(p.join(dir.path,
+                              'mithpoint_export.${_format.extension}'));
+                          await file.writeAsString(text);
+                          await Share.shareXFiles([XFile(file.path)],
+                              text: 'MithPoint Export');
+                        },
+                  icon: const Icon(Icons.share_rounded, size: 18),
+                  label: const Text('Share'),
+                ),
+              ),
+            ],
+          ),
+          if (_preview != null) ...[
+            const SizedBox(height: 16),
+            Card(
+              color: cs.surfaceContainerLow,
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: SelectableText(
+                  _preview!,
+                  style: const TextStyle(fontFamily: 'monospace', fontSize: 12),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
