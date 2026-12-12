@@ -164,3 +164,59 @@ class LifestyleRepository {
         collection: Value(collection),
         subCategory: Value(subCategory),
         colorName: Value(colorName.trim()),
+        description: Value(description.trim()),
+        imagePath: Value(imagePath),
+      ),
+    );
+  }
+
+  Future<void> deleteClothingItem(String id) async {
+    await (db.delete(db.clothingItems)..where((c) => c.id.equals(id))).go();
+  }
+
+  Stream<List<ClothingItem>> watchWornClothingForDate(String dateKey) {
+    return (db.select(db.dailyClothingLogs)
+          ..where((l) => l.dateKey.equals(dateKey)))
+        .watch()
+        .asyncMap((logs) async {
+      if (logs.isEmpty) return const [];
+      final ids = logs.map((l) => l.clothingItemId).toList();
+      return (db.select(db.clothingItems)..where((c) => c.id.isIn(ids))).get();
+    });
+  }
+
+  Future<List<ClothingItem>> getWornClothingForDate(String dateKey) async {
+    final logs = await (db.select(db.dailyClothingLogs)
+          ..where((l) => l.dateKey.equals(dateKey)))
+        .get();
+    if (logs.isEmpty) return const [];
+    final ids = logs.map((l) => l.clothingItemId).toList();
+    return (db.select(db.clothingItems)..where((c) => c.id.isIn(ids))).get();
+  }
+
+  Future<void> toggleClothingWorn({
+    required String dateKey,
+    required ClothingItem item,
+  }) async {
+    final existing = await (db.select(db.dailyClothingLogs)
+          ..where((l) =>
+              l.dateKey.equals(dateKey) & l.clothingItemId.equals(item.id)))
+        .getSingleOrNull();
+
+    if (existing != null) {
+      await (db.delete(db.dailyClothingLogs)
+            ..where((l) => l.id.equals(existing.id)))
+          .go();
+    } else {
+      await db.into(db.dailyClothingLogs).insert(
+            DailyClothingLogsCompanion.insert(
+              id: _uuid.v4(),
+              dateKey: dateKey,
+              clothingItemId: item.id,
+              collection: item.collection,
+              createdAt: DateTime.now().toUtc(),
+            ),
+          );
+    }
+  }
+}
