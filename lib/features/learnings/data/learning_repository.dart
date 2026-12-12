@@ -88,3 +88,48 @@ class LearningRepository {
   }
 
   Stream<List<LearningResource>> watchForDate(String dateKey) {
+    return (db.select(db.learningResources)
+          ..where((r) => r.dateKey.equals(dateKey))
+          ..orderBy([(r) => OrderingTerm.desc(r.createdAt)]))
+        .watch();
+  }
+
+  Stream<List<LearningResource>> watchAll({String? search, String? category}) {
+    return (db.select(db.learningResources)
+          ..orderBy([
+            (r) => OrderingTerm.desc(r.dateKey),
+            (r) => OrderingTerm.desc(r.createdAt),
+          ]))
+        .watch()
+        .map((rows) {
+      return rows.where((r) {
+        if (category != null &&
+            category != 'All' &&
+            r.category != category) {
+          return false;
+        }
+        if (search != null && search.trim().isNotEmpty) {
+          final q = search.trim().toLowerCase();
+          if (!r.title.toLowerCase().contains(q) &&
+              !r.url.toLowerCase().contains(q) &&
+              !r.notes.toLowerCase().contains(q) &&
+              !r.sourceDomain.toLowerCase().contains(q)) {
+            return false;
+          }
+        }
+        return true;
+      }).toList();
+    });
+  }
+
+  Future<String> saveResource({
+    String? id,
+    required String url,
+    required String title,
+    String notes = '',
+    String category = 'General',
+    List<String> tags = const [],
+    String? thumbnailUrl,
+    required String dateKey,
+  }) async {
+    final resId = id ?? _uuid.v4();
