@@ -244,3 +244,85 @@ class ExportCentreService {
         dayBuf.writeln();
       }
 
+      if (sections.contains(ExportSection.habits)) {
+        final compsForDay = {
+          for (final c in allHabitComps.where((c) => c.dateKey == dk))
+            c.habitId: c.progressValue
+        };
+        final activeHabits = allHabits.where((h) => !h.isArchived).toList();
+        if ((compsForDay.isNotEmpty || includeEmptySections) &&
+            activeHabits.isNotEmpty) {
+          addHeading('Habits');
+          for (final h in activeHabits) {
+            final prog = compsForDay[h.id] ?? 0;
+            final done = prog >= h.targetValue;
+            if (h.habitType == 'measurable') {
+              dayBuf.writeln(
+                  '- [${done ? 'x' : ' '}] ${h.name}: $prog / ${h.targetValue} ${h.unit}');
+            } else {
+              dayBuf.writeln('- [${done ? 'x' : ' '}] ${h.name}');
+            }
+          }
+          dayBuf.writeln();
+        }
+      }
+
+      if (sections.contains(ExportSection.finance) &&
+          (txs.isNotEmpty || includeEmptySections)) {
+        addHeading('Finance');
+        if (txs.isEmpty) {
+          dayBuf.writeln('- (none)');
+        } else {
+          if (isMd) {
+            dayBuf.writeln('| Type | Title | Category | Amount |');
+            dayBuf.writeln('| :--- | :--- | :--- | ---: |');
+            for (final t in txs) {
+              dayBuf.writeln(
+                  '| ${t.type} | ${t.title} | ${allCats[t.categoryId] ?? '-'} | ₹${(t.amountMinor / 100).toStringAsFixed(0)} |');
+            }
+          } else {
+            for (final t in txs) {
+              dayBuf.writeln(
+                  '- [${t.type.toUpperCase()}] ${t.title}: ₹${(t.amountMinor / 100).toStringAsFixed(0)} (${allCats[t.categoryId] ?? '-'})');
+            }
+          }
+        }
+        dayBuf.writeln();
+      }
+
+      if (sections.contains(ExportSection.focus) &&
+          (focusSessions.isNotEmpty || includeEmptySections)) {
+        addHeading('Focus');
+        final totalMins = focusSessions.fold<int>(
+                0, (s, e) => s + e.actualDurationSeconds) ~/
+            60;
+        dayBuf.writeln('Total: ${totalMins}m (${focusSessions.length} sessions)');
+        for (final s in focusSessions) {
+          dayBuf.writeln(
+              '- ${s.label} (${(s.actualDurationSeconds / 60).round()}m, ${s.sessionType})');
+        }
+        dayBuf.writeln();
+      }
+
+      if (sections.contains(ExportSection.calendar) &&
+          (calEvents.isNotEmpty || includeEmptySections)) {
+        addHeading('Calendar');
+        for (final c in calEvents) {
+          dayBuf.writeln('- ${c.title}${c.location.isNotEmpty ? ' @ ${c.location}' : ''}');
+        }
+        dayBuf.writeln();
+      }
+
+      if (dayBuf.isNotEmpty) {
+        buf.writeln(isMd ? '## $dk\n' : '--- $dk ---\n');
+        buf.write(dayBuf.toString());
+      }
+    }
+
+    return buf.toString();
+  }
+
+  Future<String> _generateCsv(
+    List<String> dateKeys,
+    Set<ExportSection> sections,
+  ) async {
