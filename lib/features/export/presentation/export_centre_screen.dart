@@ -124,3 +124,66 @@ class _ExportCentreScreenState extends ConsumerState<ExportCentreScreen> {
                         onSelected: (_) => setState(() {
                           _rangePreset = p;
                           _preview = null;
+                        }),
+                      );
+                    }).toList(),
+                  ),
+                  if (_rangePreset == ExportRangePreset.custom) ...[
+                    const SizedBox(height: 10),
+                    OutlinedButton.icon(
+                      onPressed: () async {
+                        final range = await showDateRangePicker(
+                          context: context,
+                          firstDate: DateTime(2015),
+                          lastDate: DateTime(2035),
+                          initialDateRange: DateTimeRange(
+                              start: _customStart, end: _customEnd),
+                        );
+                        if (range != null) {
+                          setState(() {
+                            _customStart = range.start;
+                            _customEnd = range.end;
+                            _preview = null;
+                          });
+                        }
+                      },
+                      icon: const Icon(Icons.date_range_rounded, size: 18),
+                      label: Text(
+                          '${DateFormat('d MMM yyyy').format(start)} – ${DateFormat('d MMM yyyy').format(end)}'),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text('Sections',
+                            style: TextStyle(
+                                fontWeight: FontWeight.w700, fontSize: 15)),
+                      ),
+                      TextButton(
+                        onPressed: () => setState(() {
+                          _sections.addAll(ExportSection.values);
+                          _preview = null;
+                        }),
+                        child: const Text('All'),
+                      ),
+                      TextButton(
+                        onPressed: () => setState(() {
+                          _sections.clear();
+                          _preview = null;
+                        }),
+                        child: const Text('None'),
+                      ),
+                    ],
+                  ),
+                  Wrap(
