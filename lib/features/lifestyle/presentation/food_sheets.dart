@@ -217,3 +217,76 @@ class _FoodLibrarySheetState extends ConsumerState<FoodLibrarySheet> {
                       ?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
+              FilledButton.tonalIcon(
+                onPressed: () => _editPresetDialog(context, repo),
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: const Text('Add'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          SegmentedButton<String>(
+            segments: const [
+              ButtonSegment(value: 'breakfast', label: Text('Breakfast')),
+              ButtonSegment(value: 'lunch', label: Text('Lunch')),
+              ButtonSegment(value: 'dinner', label: Text('Dinner')),
+              ButtonSegment(value: 'snacks', label: Text('Snacks')),
+            ],
+            selected: {_mealFilter},
+            onSelectionChanged: (s) => setState(() => _mealFilter = s.first),
+          ),
+          const SizedBox(height: 10),
+          Expanded(
+            child: StreamBuilder<List<FoodPreset>>(
+              stream: repo.watchFoodPresets(mealCategory: _mealFilter),
+              builder: (context, snap) {
+                final items = snap.data ?? const [];
+                if (items.isEmpty) {
+                  return const Center(
+                    child: Text('No food presets in this meal category.'),
+                  );
+                }
+                return ReorderableListView.builder(
+                  itemCount: items.length,
+                  onReorder: (oldIndex, newIndex) async {
+                    if (newIndex > oldIndex) newIndex--;
+                    final copy = List<FoodPreset>.from(items);
+                    final moved = copy.removeAt(oldIndex);
+                    copy.insert(newIndex, moved);
+                    await repo.reorderFoodPresets(copy);
+                  },
+                  itemBuilder: (context, i) {
+                    final f = items[i];
+                    return ListTile(
+                      key: ValueKey(f.id),
+                      leading: const Icon(Icons.drag_handle_rounded),
+                      title: Text(f.name,
+                          style: const TextStyle(fontWeight: FontWeight.w600)),
+                      subtitle: f.defaultPortion.isNotEmpty
+                          ? Text(f.defaultPortion)
+                          : null,
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            icon: const Icon(Icons.edit_outlined, size: 18),
+                            onPressed: () =>
+                                _editPresetDialog(context, repo, existing: f),
+                          ),
+                          IconButton(
+                            icon: const Icon(Icons.delete_outline, size: 18),
+                            onPressed: () => repo.deleteFoodPreset(f.id),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
