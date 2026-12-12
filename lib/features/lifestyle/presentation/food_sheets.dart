@@ -144,3 +144,76 @@ class _FoodMealPickerSheetState extends ConsumerState<FoodMealPickerSheet> {
   }
 
   Future<void> _showAddCustomFood(
+      BuildContext context, LifestyleRepository repo) async {
+    final nameCtrl = TextEditingController();
+    final portionCtrl = TextEditingController();
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Add Custom Food'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameCtrl,
+              decoration: const InputDecoration(labelText: 'Food Name'),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: portionCtrl,
+              decoration: const InputDecoration(
+                  labelText: 'Default Portion (Optional)'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () async {
+              if (nameCtrl.text.trim().isEmpty) return;
+              final id = await repo.addFoodPreset(
+                name: nameCtrl.text,
+                mealCategory: widget.mealCategory,
+                defaultPortion: portionCtrl.text,
+              );
+              setState(() => _selectedIds.add(id));
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            child: const Text('Add'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class FoodLibrarySheet extends ConsumerStatefulWidget {
+  const FoodLibrarySheet({super.key});
+
+  @override
+  ConsumerState<FoodLibrarySheet> createState() => _FoodLibrarySheetState();
+}
+
+class _FoodLibrarySheetState extends ConsumerState<FoodLibrarySheet> {
+  String _mealFilter = 'breakfast';
+
+  @override
+  Widget build(BuildContext context) {
+    final repo = ref.watch(lifestyleRepositoryProvider);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Food Preset Library',
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
