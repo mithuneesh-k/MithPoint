@@ -122,3 +122,65 @@ class _ClothingLibrarySheetState extends ConsumerState<ClothingLibrarySheet> {
     return ListView.separated(
       itemCount: items.length,
       separatorBuilder: (_, __) => const SizedBox(height: 6),
+      itemBuilder: (context, i) {
+        final item = items[i];
+        final isWorn = wornIds.contains(item.id);
+        final hasImage =
+            item.imagePath != null && File(item.imagePath!).existsSync();
+
+        return Card(
+          color: isWorn ? cs.primaryContainer.withValues(alpha: 0.45) : null,
+          child: ListTile(
+            onTap: widget.selectForDateKey != null
+                ? () => repo.toggleClothingWorn(
+                      dateKey: widget.selectForDateKey!,
+                      item: item,
+                    )
+                : null,
+            leading: hasImage
+                ? ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.file(
+                      File(item.imagePath!),
+                      width: 44,
+                      height: 44,
+                      fit: BoxFit.cover,
+                    ),
+                  )
+                : CircleAvatar(
+                    backgroundColor: isWorn
+                        ? cs.primary
+                        : cs.surfaceContainerHighest,
+                    child: Icon(
+                      isWorn ? Icons.check_rounded : Icons.checkroom_rounded,
+                      color: isWorn ? cs.onPrimary : cs.onSurfaceVariant,
+                      size: 20,
+                    ),
+                  ),
+            title: Text(item.name,
+                style: const TextStyle(fontWeight: FontWeight.w600)),
+            subtitle: Text(
+              [
+                item.subCategory,
+                if (item.colorName.isNotEmpty) item.colorName,
+                if (item.description.isNotEmpty) item.description,
+              ].join(' • '),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            trailing: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  onPressed: () =>
+                      _editItemDialog(context, repo, existing: item),
+                ),
+                IconButton(
+                  icon: const Icon(Icons.delete_outline, size: 18),
+                  onPressed: () => repo.deleteClothingItem(item.id),
+                ),
+              ],
+            ),
+          ),
+        );
