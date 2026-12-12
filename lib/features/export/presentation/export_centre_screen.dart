@@ -61,3 +61,66 @@ class _ExportCentreScreenState extends ConsumerState<ExportCentreScreen> {
           DateTime(now.year, now.month, 1),
           today,
         ),
+      ExportRangePreset.previousMonth => (
+          DateTime(now.year, now.month - 1, 1),
+          DateTime(now.year, now.month, 0),
+        ),
+      ExportRangePreset.custom => (_customStart, _customEnd),
+    };
+  }
+
+  Future<String> _buildOutput() async {
+    setState(() => _generating = true);
+    final (start, end) = _resolvedRange();
+    final svc = ExportCentreService(
+      db: ref.read(appDatabaseProvider),
+      journalRepo: ref.read(journalRepositoryProvider),
+      habitsRepo: ref.read(habitsRepositoryProvider),
+      lifestyleRepo: ref.read(lifestyleRepositoryProvider),
+    );
+    final out = await svc.generateExport(
+      startDate: start,
+      endDate: end,
+      sections: _sections,
+      format: _format,
+      includeEmptySections: _includeEmpty,
+    );
+    if (mounted) {
+      setState(() {
+        _preview = out;
+        _generating = false;
+      });
+    }
+    return out;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final (start, end) = _resolvedRange();
+    final cs = Theme.of(context).colorScheme;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Export Centre')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+        children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Date Range',
+                      style:
+                          TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: ExportRangePreset.values.map((p) {
+                      return ChoiceChip(
+                        label: Text(p.label),
+                        selected: _rangePreset == p,
+                        onSelected: (_) => setState(() {
+                          _rangePreset = p;
+                          _preview = null;
