@@ -71,3 +71,76 @@ class _FoodMealPickerSheetState extends ConsumerState<FoodMealPickerSheet> {
                     label: const Text('Custom'),
                   ),
                 ],
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: ListView.builder(
+                  itemCount: ordered.length,
+                  itemBuilder: (context, i) {
+                    final f = ordered[i];
+                    final selected = _selectedIds.contains(f.id);
+                    final ctrl = _qtyCtrls.putIfAbsent(
+                      f.id,
+                      () => TextEditingController(text: f.defaultPortion),
+                    );
+                    return CheckboxListTile(
+                      value: selected,
+                      onChanged: (v) {
+                        setState(() {
+                          if (v == true) {
+                            _selectedIds.add(f.id);
+                          } else {
+                            _selectedIds.remove(f.id);
+                          }
+                        });
+                      },
+                      title: Text(f.name,
+                          style: const TextStyle(fontWeight: FontWeight.w600)),
+                      subtitle: selected
+                          ? Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: TextField(
+                                controller: ctrl,
+                                decoration: const InputDecoration(
+                                  hintText: 'Quantity / portion (optional)',
+                                  isDense: true,
+                                ),
+                              ),
+                            )
+                          : Text(
+                              '${f.mealCategory}${f.defaultPortion.isNotEmpty ? ' • ${f.defaultPortion}' : ''}',
+                              style: TextStyle(color: cs.onSurfaceVariant),
+                            ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 10),
+              FilledButton(
+                onPressed: _selectedIds.isEmpty
+                    ? null
+                    : () async {
+                        for (final f in ordered) {
+                          if (_selectedIds.contains(f.id)) {
+                            await repo.logFoodItem(
+                              dateKey: widget.dateKey,
+                              mealCategory: widget.mealCategory,
+                              foodPresetId: f.id,
+                              foodName: f.name,
+                              quantityNote: _qtyCtrls[f.id]?.text ?? '',
+                            );
+                          }
+                        }
+                        if (context.mounted) Navigator.pop(context);
+                      },
+                child: Text(
+                    'Add ${_selectedIds.isEmpty ? '' : '(${_selectedIds.length}) '}Selected'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _showAddCustomFood(
