@@ -246,3 +246,65 @@ class _ClothingLibrarySheetState extends ConsumerState<ClothingLibrarySheet> {
                   TextField(
                     controller: colorCtrl,
                     decoration:
+                        const InputDecoration(labelText: 'Colour (Optional)'),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: descCtrl,
+                    decoration: const InputDecoration(
+                        labelText: 'Description (Optional)'),
+                  ),
+                  const SizedBox(height: 10),
+                  OutlinedButton.icon(
+                    onPressed: () async {
+                      final picked = await ImagePicker()
+                          .pickImage(source: ImageSource.gallery);
+                      if (picked != null) {
+                        setState(() => imagePath = picked.path);
+                      }
+                    },
+                    icon: const Icon(Icons.photo_outlined, size: 18),
+                    label: Text(
+                        imagePath != null ? 'Photo Attached' : 'Attach Photo'),
+                  ),
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Cancel')),
+              FilledButton(
+                onPressed: () async {
+                  if (nameCtrl.text.trim().isEmpty) return;
+                  if (existing == null) {
+                    await repo.addClothingItem(
+                      name: nameCtrl.text,
+                      collection: collection,
+                      subCategory: subCat,
+                      colorName: colorCtrl.text,
+                      description: descCtrl.text,
+                      imagePath: imagePath,
+                    );
+                  } else {
+                    await repo.updateClothingItem(
+                      id: existing.id,
+                      name: nameCtrl.text,
+                      collection: collection,
+                      subCategory: subCat,
+                      colorName: colorCtrl.text,
+                      description: descCtrl.text,
+                      imagePath: imagePath,
+                    );
+                  }
+                  if (ctx.mounted) Navigator.pop(ctx);
+                },
+                child: const Text('Save'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
