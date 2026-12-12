@@ -39,3 +39,45 @@ class _LearningLibraryScreenState extends ConsumerState<LearningLibraryScreen> {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: TextField(
               decoration: const InputDecoration(
+                hintText: 'Search saved links, domains, notes...',
+                prefixIcon: Icon(Icons.search_rounded),
+              ),
+              onChanged: (v) => setState(() => _search = v),
+            ),
+          ),
+          Expanded(
+            child: StreamBuilder<List<LearningResource>>(
+              stream: repo.watchAll(search: _search, category: _category),
+              builder: (context, snap) {
+                final items = snap.data ?? const [];
+                final categories = <String>{
+                  'All',
+                  ...items.map((e) => e.category),
+                }.toList();
+
+                return Column(
+                  children: [
+                    if (categories.length > 1)
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Row(
+                          children: categories.map((cat) {
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 6),
+                              child: FilterChip(
+                                label: Text(cat),
+                                selected: _category == cat,
+                                onSelected: (_) =>
+                                    setState(() => _category = cat),
+                              ),
+                            );
+                          }).toList(),
+                        ),
+                      ),
+                    Expanded(
+                      child: items.isEmpty
+                          ? const EmptyState(
+                              icon: Icons.bookmarks_outlined,
+                              title: 'No learning links yet',
+                              subtitle:
