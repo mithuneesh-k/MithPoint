@@ -133,3 +133,48 @@ class LearningRepository {
     required String dateKey,
   }) async {
     final resId = id ?? _uuid.v4();
+    final now = DateTime.now().toUtc();
+    final norm = normalizeUrl(url);
+    final domain = domainFor(url);
+
+    if (id == null) {
+      await db.into(db.learningResources).insert(
+            LearningResourcesCompanion.insert(
+              id: resId,
+              url: url.trim(),
+              normalizedUrl: norm,
+              title: Value(title.trim().isEmpty ? domain : title.trim()),
+              notes: Value(notes.trim()),
+              category: Value(category.trim().isEmpty ? 'General' : category.trim()),
+              tagsJson: Value(jsonEncode(tags)),
+              thumbnailUrl: Value(thumbnailUrl),
+              sourceDomain: Value(domain),
+              dateKey: dateKey,
+              createdAt: now,
+              updatedAt: now,
+            ),
+          );
+    } else {
+      await (db.update(db.learningResources)..where((r) => r.id.equals(id)))
+          .write(
+        LearningResourcesCompanion(
+          url: Value(url.trim()),
+          normalizedUrl: Value(norm),
+          title: Value(title.trim().isEmpty ? domain : title.trim()),
+          notes: Value(notes.trim()),
+          category: Value(category.trim().isEmpty ? 'General' : category.trim()),
+          tagsJson: Value(jsonEncode(tags)),
+          thumbnailUrl: Value(thumbnailUrl),
+          sourceDomain: Value(domain),
+          dateKey: Value(dateKey),
+          updatedAt: Value(now),
+        ),
+      );
+    }
+    return resId;
+  }
+
+  Future<void> deleteResource(String id) async {
+    await (db.delete(db.learningResources)..where((r) => r.id.equals(id))).go();
+  }
+}
