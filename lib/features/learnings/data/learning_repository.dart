@@ -43,3 +43,48 @@ class LearningRepository {
     if (uri == null || uri.host.isEmpty) return 'web';
     return uri.host.replaceFirst(RegExp(r'^www\.'), '');
   }
+
+  Future<LinkMetadata> fetchMetadata(String rawUrl) async {
+    final domain = domainFor(rawUrl);
+    try {
+      final uri = Uri.parse(rawUrl.trim());
+      final resp = await http
+          .get(uri, headers: {'User-Agent': 'MithPoint/1.0'})
+          .timeout(const Duration(seconds: 4));
+      if (resp.statusCode >= 200 && resp.statusCode < 300) {
+        final html = resp.body;
+        final ogTitle = RegExp(
+          r'<meta[^>]+property=["\x27]og:title["\x27][^>]+content=["\x27]([^"\x27]+)["\x27]',
+          caseSensitive: false,
+        ).firstMatch(html)?.group(1);
+        final titleTag = RegExp(
+          r'<title[^>]*>([^<]+)</title>',
+          caseSensitive: false,
+        ).firstMatch(html)?.group(1);
+        final ogImage = RegExp(
+          r'<meta[^>]+property=["\x27]og:image["\x27][^>]+content=["\x27]([^"\x27]+)["\x27]',
+          caseSensitive: false,
+        ).firstMatch(html)?.group(1);
+
+        return LinkMetadata(
+          title: (ogTitle ?? titleTag)?.trim(),
+          thumbnailUrl: ogImage?.trim(),
+          sourceDomain: domain,
+        );
+      }
+    } catch (_) {
+      // Optional metadata: ignore network/blocked errors cleanly.
+    }
+    return LinkMetadata(sourceDomain: domain);
+  }
+
+  Future<LearningResource?> findByUrl(String rawUrl) async {
+    final norm = normalizeUrl(rawUrl);
+    return (db.select(db.learningResources)
+          ..where((r) => r.normalizedUrl.equals(norm))
+          ..orderBy([(r) => OrderingTerm.desc(r.createdAt)])
+          ..limit(1))
+        .getSingleOrNull();
+  }
+
+  Stream<List<LearningResource>> watchForDate(String dateKey) {
