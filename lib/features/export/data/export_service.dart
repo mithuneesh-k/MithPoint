@@ -326,3 +326,86 @@ class ExportCentreService {
     List<String> dateKeys,
     Set<ExportSection> sections,
   ) async {
+    final rows = <List<dynamic>>[];
+    rows.add([
+      'date',
+      if (sections.contains(ExportSection.mood)) 'mood',
+      if (sections.contains(ExportSection.energy)) 'energy',
+      if (sections.contains(ExportSection.water)) 'water_ml',
+      if (sections.contains(ExportSection.wakeUp)) 'wake_up',
+      if (sections.contains(ExportSection.sleep)) 'sleep',
+      if (sections.contains(ExportSection.today)) 'today',
+      if (sections.contains(ExportSection.highlights)) 'highlights',
+      if (sections.contains(ExportSection.learnings)) 'learnings',
+      if (sections.contains(ExportSection.food)) 'food',
+      if (sections.contains(ExportSection.clothing)) 'clothing',
+      if (sections.contains(ExportSection.finance)) 'finance_expense_inr',
+      if (sections.contains(ExportSection.focus)) 'focus_minutes',
+    ]);
+
+    for (final dk in dateKeys) {
+      final entry = await journalRepo.getDailyEntry(dk);
+      final water = sections.contains(ExportSection.water)
+          ? await habitsRepo.getWaterStatus(dk)
+          : null;
+      final foods = sections.contains(ExportSection.food)
+          ? await lifestyleRepo.getFoodLogsForDate(dk)
+          : const <DailyFoodLog>[];
+      final clothes = sections.contains(ExportSection.clothing)
+          ? await lifestyleRepo.getWornClothingForDate(dk)
+          : const <ClothingItem>[];
+      final txs = sections.contains(ExportSection.finance)
+          ? await (db.select(db.transactions)
+                ..where((t) => t.dateKey.equals(dk)))
+              .get()
+          : const <Transaction>[];
+      final focus = sections.contains(ExportSection.focus)
+          ? await (db.select(db.focusSessions)
+                ..where((s) => s.dateKey.equals(dk)))
+              .get()
+          : const <FocusSession>[];
+
+      final expenseMinor = txs
+          .where((t) => t.type == 'expense')
+          .fold<int>(0, (s, t) => s + t.amountMinor);
+      final focusMins =
+          focus.fold<int>(0, (s, f) => s + f.actualDurationSeconds) ~/ 60;
+
+      rows.add([
+        dk,
+        if (sections.contains(ExportSection.mood)) entry?.mood ?? '',
+        if (sections.contains(ExportSection.energy)) entry?.energy ?? '',
+        if (sections.contains(ExportSection.water)) water?.consumedMl ?? 0,
+        if (sections.contains(ExportSection.wakeUp))
+          entry?.wakeUpTimeMinutes != null
+              ? JournalRepository.formatMinutesOfDay(entry!.wakeUpTimeMinutes)
+              : '',
+        if (sections.contains(ExportSection.sleep))
+          entry?.sleepTimeMinutes != null
+              ? JournalRepository.formatMinutesOfDay(entry!.sleepTimeMinutes)
+              : '',
+        if (sections.contains(ExportSection.today))
+          entry?.contentMarkdown ?? '',
+        if (sections.contains(ExportSection.highlights))
+          entry != null
+              ? JournalRepository.decodeStringList(entry.highlightsJson)
+                  .join('; ')
+              : '',
+        if (sections.contains(ExportSection.learnings))
+          entry != null
+              ? JournalRepository.decodeStringList(entry.learningsJson)
+                  .join('; ')
+              : '',
+        if (sections.contains(ExportSection.food))
+          foods.map((f) => '${f.mealCategory}:${f.foodName}').join('; '),
+        if (sections.contains(ExportSection.clothing))
+          clothes.map((c) => c.name).join('; '),
+        if (sections.contains(ExportSection.finance))
+          (expenseMinor / 100).toStringAsFixed(2),
+        if (sections.contains(ExportSection.focus)) focusMins,
+      ]);
+    }
+
+    return const ListToCsvConverter().convert(rows);
+  }
+}
