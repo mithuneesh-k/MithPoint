@@ -290,3 +290,76 @@ class _FoodLibrarySheetState extends ConsumerState<FoodLibrarySheet> {
     );
   }
 
+  Future<void> _editPresetDialog(
+    BuildContext context,
+    LifestyleRepository repo, {
+    FoodPreset? existing,
+  }) async {
+    final nameCtrl = TextEditingController(text: existing?.name ?? '');
+    final portionCtrl =
+        TextEditingController(text: existing?.defaultPortion ?? '');
+    var meal = existing?.mealCategory ?? _mealFilter;
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: Text(existing == null ? 'Add Food Preset' : 'Edit Food Preset'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameCtrl,
+                decoration: const InputDecoration(labelText: 'Food Name'),
+              ),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                value: meal,
+                decoration: const InputDecoration(labelText: 'Meal Category'),
+                items: const [
+                  DropdownMenuItem(value: 'breakfast', child: Text('Breakfast')),
+                  DropdownMenuItem(value: 'lunch', child: Text('Lunch')),
+                  DropdownMenuItem(value: 'dinner', child: Text('Dinner')),
+                  DropdownMenuItem(value: 'snacks', child: Text('Snacks')),
+                ],
+                onChanged: (v) => setState(() => meal = v ?? 'breakfast'),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: portionCtrl,
+                decoration: const InputDecoration(
+                    labelText: 'Default Portion (Optional)'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel')),
+            FilledButton(
+              onPressed: () async {
+                if (nameCtrl.text.trim().isEmpty) return;
+                if (existing == null) {
+                  await repo.addFoodPreset(
+                    name: nameCtrl.text,
+                    mealCategory: meal,
+                    defaultPortion: portionCtrl.text,
+                  );
+                } else {
+                  await repo.updateFoodPreset(
+                    id: existing.id,
+                    name: nameCtrl.text,
+                    mealCategory: meal,
+                    defaultPortion: portionCtrl.text,
+                  );
+                }
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
