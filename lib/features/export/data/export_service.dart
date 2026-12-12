@@ -162,3 +162,85 @@ class ExportCentreService {
         if (list.isNotEmpty || includeEmptySections) {
           addHeading('Learnings');
           if (list.isEmpty) {
+            dayBuf.writeln('- (none)');
+          } else {
+            for (final l in list) {
+              dayBuf.writeln('- $l');
+            }
+          }
+          dayBuf.writeln();
+        }
+      }
+
+      if (sections.contains(ExportSection.mood) &&
+          (entry?.mood != null || includeEmptySections)) {
+        addHeading('Mood');
+        dayBuf.writeln(entry?.mood != null ? '${entry!.mood}/10' : 'Not set');
+        dayBuf.writeln();
+      }
+
+      if (sections.contains(ExportSection.energy) &&
+          (entry?.energy != null || includeEmptySections)) {
+        addHeading('Energy');
+        dayBuf.writeln(
+            entry?.energy != null ? '${entry!.energy}/10' : 'Not set');
+        dayBuf.writeln();
+      }
+
+      if (sections.contains(ExportSection.wakeUp) &&
+          (entry?.wakeUpTimeMinutes != null || includeEmptySections)) {
+        addHeading('Wake-up Time');
+        dayBuf.writeln(
+            JournalRepository.formatMinutesOfDay(entry?.wakeUpTimeMinutes));
+        dayBuf.writeln();
+      }
+
+      if (sections.contains(ExportSection.sleep) &&
+          (entry?.sleepTimeMinutes != null || includeEmptySections)) {
+        addHeading('Sleep Time');
+        dayBuf.writeln(
+            JournalRepository.formatMinutesOfDay(entry?.sleepTimeMinutes));
+        dayBuf.writeln();
+      }
+
+      if (sections.contains(ExportSection.water) &&
+          (water != null && (water.consumedMl > 0 || includeEmptySections))) {
+        addHeading('Water');
+        dayBuf.writeln('${water.consumedMl} / ${water.targetMl} ml');
+        dayBuf.writeln();
+      }
+
+      if (sections.contains(ExportSection.food) &&
+          (foodLogs.isNotEmpty || includeEmptySections)) {
+        addHeading('Food');
+        if (foodLogs.isEmpty) {
+          dayBuf.writeln('- (none)');
+        } else {
+          for (final meal in ['breakfast', 'lunch', 'dinner', 'snacks']) {
+            final items = foodLogs.where((f) => f.mealCategory == meal).toList();
+            if (items.isNotEmpty) {
+              final names = items
+                  .map((i) => i.quantityNote.isNotEmpty
+                      ? '${i.foodName} (${i.quantityNote})'
+                      : i.foodName)
+                  .join(', ');
+              dayBuf.writeln('- ${meal[0].toUpperCase()}${meal.substring(1)}: $names');
+            }
+          }
+        }
+        dayBuf.writeln();
+      }
+
+      if (sections.contains(ExportSection.clothing) &&
+          (clothes.isNotEmpty || includeEmptySections)) {
+        addHeading('Clothing');
+        if (clothes.isEmpty) {
+          dayBuf.writeln('- (none)');
+        } else {
+          for (final c in clothes) {
+            dayBuf.writeln('- [${c.collection.toUpperCase()}] ${c.name}');
+          }
+        }
+        dayBuf.writeln();
+      }
+
