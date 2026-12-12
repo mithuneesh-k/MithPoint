@@ -187,3 +187,66 @@ class _ExportCentreScreenState extends ConsumerState<ExportCentreScreen> {
                     ],
                   ),
                   Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: ExportSection.values.map((s) {
+                      return FilterChip(
+                        label: Text(s.label),
+                        selected: _sections.contains(s),
+                        onSelected: (v) => setState(() {
+                          if (v) {
+                            _sections.add(s);
+                          } else {
+                            _sections.remove(s);
+                          }
+                          _preview = null;
+                        }),
+                      );
+                    }).toList(),
+                  ),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Include empty sections'),
+                    value: _includeEmpty,
+                    onChanged: (v) => setState(() {
+                      _includeEmpty = v;
+                      _preview = null;
+                    }),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('Format',
+                      style:
+                          TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                  const SizedBox(height: 10),
+                  SegmentedButton<ExportFormat>(
+                    segments: ExportFormat.values
+                        .map((f) => ButtonSegment(
+                              value: f,
+                              label: Text(f.extension.toUpperCase()),
+                            ))
+                        .toList(),
+                    selected: {_format},
+                    onSelectionChanged: (s) => setState(() {
+                      _format = s.first;
+                      _preview = null;
+                    }),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton.icon(
