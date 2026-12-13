@@ -81,3 +81,45 @@ class _LearningLibraryScreenState extends ConsumerState<LearningLibraryScreen> {
                               icon: Icons.bookmarks_outlined,
                               title: 'No learning links yet',
                               subtitle:
+                                  'Share a link from YouTube, Chrome, or any app to save it here.',
+                            )
+                          : ListView.separated(
+                              padding:
+                                  const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                              itemCount: items.length,
+                              separatorBuilder: (_, __) =>
+                                  const SizedBox(height: 8),
+                              itemBuilder: (context, i) {
+                                final r = items[i];
+                                return Card(
+                                  child: ListTile(
+                                    onTap: () => _openUrl(context, r.url),
+                                    leading: CircleAvatar(
+                                      backgroundColor:
+                                          cs.primary.withValues(alpha: 0.12),
+                                      child: Icon(Icons.link_rounded,
+                                          color: cs.primary),
+                                    ),
+                                    title: Text(
+                                      r.title.isNotEmpty ? r.title : r.url,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.w600),
+                                    ),
+                                    subtitle: Text(
+                                      '${r.sourceDomain} • ${r.category} • ${r.dateKey}${r.notes.isNotEmpty ? '\n${r.notes}' : ''}',
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    trailing: PopupMenuButton<String>(
+                                      onSelected: (v) {
+                                        if (v == 'open') {
+                                          _openUrl(context, r.url);
+                                        } else if (v == 'edit') {
+                                          Navigator.of(context).push(
+                                            MaterialPageRoute(
+                                              builder: (_) =>
+                                                  SaveLearningScreen(
+                                                      existing: r),
+                                            ),
