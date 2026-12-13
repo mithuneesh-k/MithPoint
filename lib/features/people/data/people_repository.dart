@@ -658,3 +658,136 @@ class PeopleRepository {
     // Interactions
     final interactions = <ContactInteractionItem>[];
 
+    // 1. Journal links
+    final jLinks = await (db.select(db.journalContactLinks)
+          ..where((l) => l.contactId.equals(contactId)))
+        .get();
+    if (jLinks.isNotEmpty) {
+      final dks = jLinks.map((l) => l.dateKey).toList();
+      final entries = await (db.select(db.journalEntries)
+            ..where((e) => e.dateKey.isIn(dks)))
+          .get();
+      final entryByDate = {for (final e in entries) e.dateKey: e};
+      for (final l in jLinks) {
+        final e = entryByDate[l.dateKey];
+        final preview = (e?.contentMarkdown.trim().isNotEmpty == true)
+            ? e!.contentMarkdown.trim().replaceAll('\n', ' ')
+            : 'Mentioned in Daily Journal';
+        interactions.add(ContactInteractionItem(
+          module: 'Journal',
+          dateKey: l.dateKey,
+          occurredAt: e?.updatedAt ?? l.createdAt,
+          title: preview,
+          subtitle: '${l.dateKey} • Journal',
+          referenceId: l.dateKey,
+        ));
+      }
+    }
+
+    // 2. Finance transactions
+    final txs = await (db.select(db.transactions)
+          ..where((t) => t.contactId.equals(contactId))
+          ..orderBy([(t) => OrderingTerm.desc(t.occurredAt)]))
+        .get();
+    var totalPaid = 0;
+    var totalReceived = 0;
+    var netLent = 0;
+    var netBorrowed = 0;
+    var hasLoans = false;
+
+    for (final tx in txs) {
+      if (tx.type == 'expense') totalPaid += tx.amountMinor;
+      if (tx.type == 'income') totalReceived += tx.amountMinor;
+      switch (tx.loanDirection) {
+        case 'lent':
+          hasLoans = true;
+          netLent += tx.amountMinor;
+        case 'repayment_received':
+          hasLoans = true;
+          netLent -= tx.amountMinor;
+        case 'borrowed':
+          hasLoans = true;
+          netBorrowed += tx.amountMinor;
+        case 'repayment_paid':
+          hasLoans = true;
+          netBorrowed -= tx.amountMinor;
+      }
+
+      final prefix = tx.type == 'expense' ? 'Paid' : 'Received';
+      interactions.add(ContactInteractionItem(
+        module: 'Finance',
+        dateKey: tx.dateKey,
+        occurredAt: tx.occurredAt,
+        title: '$prefix ₹${(tx.amountMinor / 100).toStringAsFixed(0)} — ${tx.title}',
+        subtitle: '${tx.dateKey} • Finance',
+        referenceId: tx.id,
+      ));
+    }
+
+    // 3. Calendar events matched by email
+    final contactEmails =
+        decodeStringList(contact.emailsJson).map((e) => e.toLowerCase()).toSet();
+    if (contactEmails.isNotEmpty) {
+      final calEvents = await db.select(db.calendarEvents).get();
+      for (final cal in calEvents) {
+        final attendees = decodeAttendees(cal.attendeesJson);
+        final matched = attendees.any((a) => contactEmails.contains(a.toLowerCase()));
+        if (matched) {
+          interactions.add(ContactInteractionItem(
+            module: 'Calendar',
+            dateKey: cal.dateKey,
+            occurredAt: cal.startTime,
+            title: cal.title,
+            subtitle: '${cal.dateKey} • Calendar',
+            referenceId: cal.id,
+          ));
+        }
+      }
+    }
+
+    interactions.sort((a, b) => b.occurredAt.compareTo(a.occurredAt));
+
+    final sortedKeys = interactions.map((i) => i.dateKey).toList()..sort();
+    return ContactProfileData(
+      contact: contact,
+      tags: tags,
+      relationships: relationships,
+      interactions: interactions,
+      financialSummary: ContactFinancialSummary(
+        totalPaidMinor: totalPaid,
+        totalReceivedMinor: totalReceived,
+        netLoanLentMinor: netLent,
+        netLoanBorrowedMinor: netBorrowed,
+        hasTransactions: txs.isNotEmpty,
+        hasLoans: hasLoans,
+      ),
+      transactions: txs,
+      firstInteractionDateKey:
+          sortedKeys.isNotEmpty ? sortedKeys.first : null,
+      lastInteractionDateKey: sortedKeys.isNotEmpty ? sortedKeys.last : null,
+    );
+  }
+
+  static List<String> decodeStringList(String jsonStr) {
+    try {
+      final list = jsonDecode(jsonStr);
+      if (list is List) return list.map((e) => e.toString()).toList();
+    } catch (_) {}
+    return const [];
+  }
+
+  static List<String> decodeAttendees(String jsonStr) {
+    try {
+      final list = jsonDecode(jsonStr);
+      if (list is List) {
+        return list
+            .map((e) => e is Map ? (e['email']?.toString() ?? '') : e.toString())
+            .where((s) => s.isNotEmpty)
+            .toList();
+      }
+    } catch (_) {}
+    return const [];
+  }
+
+  static String _digitsOnly(String s) => s.replaceAll(RegExp(r'\D'), '');
+}
