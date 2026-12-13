@@ -165,3 +165,87 @@ class FocusTimerController extends StateNotifier<FocusTimerState> {
         syncWithClock();
         if (state.isRunning) {
           _startTicker();
+        }
+      } else if (isPaused) {
+        state = FocusTimerState(
+          mode: mode,
+          label: label,
+          plannedSeconds: planned,
+          remainingSeconds: (map['remainingSeconds'] as int?) ?? planned,
+          elapsedSeconds: (map['elapsedSeconds'] as int?) ?? 0,
+          pausedSeconds: pausedSec,
+          isRunning: false,
+          isPaused: true,
+          startedAtUtc: startedAt,
+          targetEndAtUtc: targetEnd,
+          pausedAtUtc: pausedAt,
+        );
+      }
+    } catch (_) {
+      prefs.remove(_prefsKey);
+    }
+  }
+
+  /// Recalculates remaining/elapsed time from wall-clock UTC timestamps.
+  /// Safe to call on every tick and on AppLifecycleState.resumed.
+  void syncWithClock() {
+    if (!state.isRunning || state.startedAtUtc == null) return;
+    final now = DateTime.now().toUtc();
+
+    if (state.isStopwatch) {
+      final elapsed = max(
+        0,
+        now.difference(state.startedAtUtc!).inSeconds - state.pausedSeconds,
+      );
+      state = state.copyWith(elapsedSeconds: elapsed);
+    } else if (state.targetEndAtUtc != null) {
+      final remainingMs = state.targetEndAtUtc!.difference(now).inMilliseconds;
+      if (remainingMs <= 0) {
+        _completeSession(endTime: state.targetEndAtUtc!);
+      } else {
+        final remaining = (remainingMs / 1000).ceil().clamp(0, state.plannedSeconds);
+        state = state.copyWith(
+          remainingSeconds: remaining,
+          elapsedSeconds: state.plannedSeconds - remaining,
+        );
+      }
+    }
+  }
+
+  Future<void> _persist() async {
+    if (!state.isActive) {
+      await prefs.remove(_prefsKey);
+      return;
+    }
+    await prefs.setString(
+      _prefsKey,
+      jsonEncode({
+        'mode': state.mode.code,
+        'label': state.label,
+        'plannedSeconds': state.plannedSeconds,
+        'remainingSeconds': state.remainingSeconds,
+        'elapsedSeconds': state.elapsedSeconds,
+        'pausedSeconds': state.pausedSeconds,
+        'isRunning': state.isRunning,
+        'isPaused': state.isPaused,
+        'startedAtUtc': state.startedAtUtc?.toIso8601String(),
+        'targetEndAtUtc': state.targetEndAtUtc?.toIso8601String(),
+        'pausedAtUtc': state.pausedAtUtc?.toIso8601String(),
+      }),
+    );
+  }
+
+  void configure({
+    FocusModeType? mode,
+    String? label,
+    int? durationMinutes,
+  }) {
+    if (state.isActive) return;
+    final nextMode = mode ?? state.mode;
+    final nextPlanned = durationMinutes != null
+        ? max(1, durationMinutes) * 60
+        : (mode != null ? nextMode.defaultSeconds : state.plannedSeconds);
+    state = FocusTimerState(
+      mode: nextMode,
+      label: label ?? state.label,
+      plannedSeconds: nextPlanned,
