@@ -249,3 +249,87 @@ class FocusTimerController extends StateNotifier<FocusTimerState> {
       mode: nextMode,
       label: label ?? state.label,
       plannedSeconds: nextPlanned,
+      remainingSeconds: nextPlanned,
+      elapsedSeconds: 0,
+      pausedSeconds: 0,
+      isRunning: false,
+      isPaused: false,
+    );
+  }
+
+  Future<void> start() async {
+    if (state.isRunning) return;
+    final now = DateTime.now().toUtc();
+
+    if (state.isStopwatch) {
+      final addedPause = (state.isPaused && state.pausedAtUtc != null)
+          ? max(0, now.difference(state.pausedAtUtc!).inSeconds)
+          : 0;
+      state = state.copyWith(
+        isRunning: true,
+        isPaused: false,
+        startedAtUtc: state.startedAtUtc ?? now,
+        pausedSeconds: state.pausedSeconds + addedPause,
+      );
+    } else {
+      final remaining =
+          state.isPaused ? state.remainingSeconds : state.plannedSeconds;
+      final addedPause = (state.isPaused && state.pausedAtUtc != null)
+          ? max(0, now.difference(state.pausedAtUtc!).inSeconds)
+          : 0;
+      final targetEnd = now.add(Duration(seconds: remaining));
+      state = state.copyWith(
+        isRunning: true,
+        isPaused: false,
+        startedAtUtc: state.startedAtUtc ?? now,
+        targetEndAtUtc: targetEnd,
+        pausedSeconds: state.pausedSeconds + addedPause,
+      );
+      await _persist();
+      _startTicker();
+      await NotificationService.instance.scheduleFocusCompletion(
+        endTimeUtc: targetEnd,
+        label: state.label,
+      );
+      return;
+    }
+    await _persist();
+    _startTicker();
+  }
+
+  Future<void> pause() async {
+    if (!state.isRunning) return;
+    syncWithClock();
+    _ticker?.cancel();
+    await NotificationService.instance.cancelFocusCompletion();
+    state = state.copyWith(
+      isRunning: false,
+      isPaused: true,
+      pausedAtUtc: DateTime.now().toUtc(),
+    );
+    await _persist();
+  }
+
+  Future<void> reset() async {
+    _ticker?.cancel();
+    await NotificationService.instance.cancelFocusCompletion();
+    state = FocusTimerState(
+      mode: state.mode,
+      label: state.label,
+      plannedSeconds: state.plannedSeconds,
+      remainingSeconds: state.plannedSeconds,
+      elapsedSeconds: 0,
+      pausedSeconds: 0,
+      isRunning: false,
+      isPaused: false,
+    );
+    await _persist();
+  }
+
+  Future<void> finishStopwatch() async {
+    if (!state.isStopwatch || !state.isActive) return;
+    syncWithClock();
+    await _completeSession(endTime: DateTime.now().toUtc());
+  }
+
+  void _startTicker() {
