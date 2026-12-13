@@ -71,3 +71,76 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
   }
 
   @override
+  Widget build(BuildContext context) {
+    final timerState = ref.watch(focusTimerProvider);
+    final timerCtrl = ref.read(focusTimerProvider.notifier);
+    final focusRepo = ref.watch(focusRepositoryProvider);
+    final cs = Theme.of(context).colorScheme;
+    final tz = TimezoneService.instance;
+
+    final displaySeconds = timerState.isStopwatch
+        ? timerState.elapsedSeconds
+        : timerState.remainingSeconds;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Focus & Time')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+        children: [
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: FocusModeType.values.map((m) {
+                final selected = timerState.mode == m;
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: ChoiceChip(
+                    label: Text(m.displayName),
+                    selected: selected,
+                    onSelected: timerState.isActive
+                        ? null
+                        : (_) => timerCtrl.configure(mode: m),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+          const SizedBox(height: 18),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+              child: Column(
+                children: [
+                  SizedBox(
+                    width: 210,
+                    height: 210,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        SizedBox(
+                          width: 210,
+                          height: 210,
+                          child: CircularProgressIndicator(
+                            value: timerState.isStopwatch
+                                ? (timerState.isRunning ? null : 0)
+                                : (1.0 - timerState.progress),
+                            strokeWidth: 10,
+                            backgroundColor:
+                                cs.surfaceContainerHighest.withValues(alpha: 0.5),
+                          ),
+                        ),
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              _formatClock(displaySeconds),
+                              style: const TextStyle(
+                                fontSize: 42,
+                                fontWeight: FontWeight.w800,
+                                fontFeatures: [FontFeature.tabularFigures()],
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              timerState.mode.displayName,
+                              style: TextStyle(color: cs.onSurfaceVariant),
