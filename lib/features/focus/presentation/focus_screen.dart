@@ -144,3 +144,76 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                             Text(
                               timerState.mode.displayName,
                               style: TextStyle(color: cs.onSurfaceVariant),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (!timerState.isStopwatch && !timerState.isActive) ...[
+                    const SizedBox(height: 16),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 6,
+                      children: [
+                        for (final mins in (timerState.mode ==
+                                    FocusModeType.shortBreak ||
+                                timerState.mode == FocusModeType.longBreak
+                            ? [5, 10, 15, 20]
+                            : [15, 25, 30, 45, 60]))
+                          ActionChip(
+                            label: Text('${mins}m'),
+                            onPressed: () =>
+                                timerCtrl.configure(durationMinutes: mins),
+                          ),
+                        ActionChip(
+                          label: const Text('Custom'),
+                          onPressed: () => _pickCustomMinutes(
+                            context,
+                            timerCtrl,
+                            timerState.plannedSeconds ~/ 60,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  const SizedBox(height: 18),
+                  TextField(
+                    controller: _labelCtrl,
+                    enabled: !timerState.isActive,
+                    decoration: const InputDecoration(
+                      labelText: 'Session Label',
+                      prefixIcon: Icon(Icons.label_outline_rounded),
+                    ),
+                    onChanged: (v) => timerCtrl.configure(label: v),
+                  ),
+                  if (timerState.mode == FocusModeType.pomodoro ||
+                      timerState.mode == FocusModeType.shortBreak ||
+                      timerState.mode == FocusModeType.longBreak)
+                    SwitchListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: const Text('Auto-transition to break / next round'),
+                      value: timerCtrl.autoTransition,
+                      onChanged: (v) => timerCtrl.setAutoTransition(v),
+                    ),
+                  const SizedBox(height: 18),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (!timerState.isRunning)
+                        FilledButton.icon(
+                          onPressed: timerCtrl.start,
+                          icon: const Icon(Icons.play_arrow_rounded),
+                          label: Text(timerState.isPaused ? 'Resume' : 'Start'),
+                        )
+                      else
+                        FilledButton.tonalIcon(
+                          onPressed: timerCtrl.pause,
+                          icon: const Icon(Icons.pause_rounded),
+                          label: const Text('Pause'),
+                        ),
+                      const SizedBox(width: 10),
+                      if (timerState.isStopwatch && timerState.isActive)
+                        FilledButton.icon(
+                          onPressed: timerCtrl.finishStopwatch,
+                          icon: const Icon(Icons.check_rounded),
