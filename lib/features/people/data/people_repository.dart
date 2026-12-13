@@ -262,3 +262,135 @@ class PeopleRepository {
             id: id,
             name: clean,
             createdAt: DateTime.now().toUtc(),
+          ),
+        );
+    return id;
+  }
+
+  Future<void> renameTag(String id, String newName) async {
+    await (db.update(db.contactTags)..where((t) => t.id.equals(id)))
+        .write(ContactTagsCompanion(name: Value(newName.trim())));
+  }
+
+  Future<void> deleteTag(String id) async {
+    await (db.delete(db.contactTags)..where((t) => t.id.equals(id))).go();
+  }
+
+  Future<List<ContactTag>> getTagsForContact(String contactId) async {
+    final links = await (db.select(db.contactTagLinks)
+          ..where((l) => l.contactId.equals(contactId)))
+        .get();
+    if (links.isEmpty) return const [];
+    final ids = links.map((l) => l.tagId).toList();
+    return (db.select(db.contactTags)..where((t) => t.id.isIn(ids))).get();
+  }
+
+  // ---- Directional Relationships ----
+
+  Future<void> addRelationship({
+    required String fromContactId,
+    required String toContactId,
+    required String relationshipLabel,
+  }) async {
+    if (fromContactId == toContactId) return;
+    await db.into(db.contactRelationships).insert(
+          ContactRelationshipsCompanion.insert(
+            id: _uuid.v4(),
+            fromContactId: fromContactId,
+            toContactId: toContactId,
+            relationshipLabel: relationshipLabel.trim(),
+            createdAt: DateTime.now().toUtc(),
+          ),
+        );
+  }
+
+  Future<void> updateRelationship(String id, String newLabel) async {
+    await (db.update(db.contactRelationships)..where((r) => r.id.equals(id)))
+        .write(
+      ContactRelationshipsCompanion(
+          relationshipLabel: Value(newLabel.trim())),
+    );
+  }
+
+  Future<void> deleteRelationship(String id) async {
+    await (db.delete(db.contactRelationships)..where((r) => r.id.equals(id)))
+        .go();
+  }
+
+  // ---- Journal Contact Linking & Name Recognition ----
+
+  Stream<List<Contact>> watchContactsForJournalDate(String dateKey) {
+    return db
+        .customSelect(
+          'SELECT 1',
+          readsFrom: {db.journalContactLinks, db.contacts},
+        )
+        .watch()
+        .asyncMap((_) async {
+          final links = await (db.select(db.journalContactLinks)
+                ..where((l) => l.dateKey.equals(dateKey)))
+              .get();
+          if (links.isEmpty) return const [];
+          final ids = links.map((l) => l.contactId).toList();
+          return (db.select(db.contacts)
+                ..where((c) => c.id.isIn(ids) & c.isArchived.equals(false)))
+              .get();
+        });
+  }
+
+  Future<void> linkContactToJournalDate(String dateKey, String contactId) async {
+    await db.into(db.journalContactLinks).insert(
+          JournalContactLinksCompanion.insert(
+            id: _uuid.v4(),
+            dateKey: dateKey,
+            contactId: contactId,
+            createdAt: DateTime.now().toUtc(),
+          ),
+          mode: InsertMode.insertOrIgnore,
+        );
+  }
+
+  Future<void> unlinkContactFromJournalDate(
+      String dateKey, String contactId) async {
+    await (db.delete(db.journalContactLinks)
+          ..where((l) =>
+              l.dateKey.equals(dateKey) & l.contactId.equals(contactId)))
+        .go();
+  }
+
+  /// Lightweight deterministic name matcher for Journal "Today" text.
+  /// Matches whole words against contact fullName or first name (>= 3 chars),
+  /// excluding already-linked or dismissed contact IDs.
+  Future<List<Contact>> findNameSuggestions({
+    required String text,
+    required Set<String> excludeContactIds,
+  }) async {
+    final trimmed = text.trim();
+    if (trimmed.length < 3) return const [];
+    final contacts = await getAllActiveContacts();
+    final lowerText = trimmed.toLowerCase();
+    final matches = <Contact>[];
+
+    for (final c in contacts) {
+      if (excludeContactIds.contains(c.id)) continue;
+      final full = c.fullName.trim().toLowerCase();
+      final first = full.split(RegExp(r'\s+')).first;
+      final fullHit = full.length >= 3 &&
+          RegExp(r'\b' + RegExp.escape(full) + r'\b').hasMatch(lowerText);
+      final firstHit = first.length >= 3 &&
+          RegExp(r'\b' + RegExp.escape(first) + r'\b').hasMatch(lowerText);
+      if (fullHit || firstHit) {
+        matches.add(c);
+      }
+    }
+    return matches;
+  }
+
+  // ---- VCF / vCard Import ----
+
+  Future<List<VcfImportPreviewItem>> buildVcfPreview(
+      List<ParsedVcfContact> parsed) async {
+    final existing = await getAllActiveContacts();
+    final previews = <VcfImportPreviewItem>[];
+
+    for (final p in parsed) {
