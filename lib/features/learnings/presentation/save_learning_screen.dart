@@ -104,3 +104,57 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
     final tz = TimezoneService.instance;
 
     return Scaffold(
+      appBar: AppBar(
+        title: Text(widget.existing == null ? 'Save Learning' : 'Edit Learning'),
+        actions: [
+          FilledButton(
+            onPressed: _saving ? null : () => _save(),
+            child: Text(_saving ? '...' : 'Save'),
+          ),
+          const SizedBox(width: 10),
+        ],
+      ),
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            if (_duplicateMatch != null && widget.existing == null)
+              Card(
+                color: cs.secondaryContainer,
+                margin: const EdgeInsets.only(bottom: 12),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'This URL was already saved on ${_duplicateMatch!.dateKey} (${_duplicateMatch!.title}).',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: cs.onSecondaryContainer,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        children: [
+                          FilledButton.tonal(
+                            onPressed: () =>
+                                _save(updateExistingId: _duplicateMatch!.id),
+                            child: const Text('Update Existing'),
+                          ),
+                          OutlinedButton(
+                            onPressed: () =>
+                                setState(() => _duplicateMatch = null),
+                            child: const Text('Save Again Today'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            TextFormField(
+              controller: _urlCtrl,
+              keyboardType: TextInputType.url,
