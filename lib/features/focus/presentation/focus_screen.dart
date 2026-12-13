@@ -217,3 +217,76 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                         FilledButton.icon(
                           onPressed: timerCtrl.finishStopwatch,
                           icon: const Icon(Icons.check_rounded),
+                          label: const Text('Save'),
+                        ),
+                      if (timerState.isActive) ...[
+                        const SizedBox(width: 10),
+                        OutlinedButton.icon(
+                          onPressed: timerCtrl.reset,
+                          icon: const Icon(Icons.refresh_rounded),
+                          label: const Text('Reset'),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 18),
+          StreamBuilder<List<FocusSession>>(
+            stream: focusRepo.watchSessions(),
+            builder: (context, snap) {
+              final all = snap.data ?? const [];
+              final todayKey = tz.todayKey();
+              final now = tz.now();
+              final weekCutoff = now.subtract(const Duration(days: 7));
+              final monthCutoff = DateTime(now.year, now.month, 1);
+
+              final todayMins = all
+                      .where((s) => s.dateKey == todayKey)
+                      .fold<int>(0, (sum, s) => sum + s.actualDurationSeconds) ~/
+                  60;
+              final weekMins = all
+                      .where((s) => s.startedAt.isAfter(weekCutoff.toUtc()))
+                      .fold<int>(0, (sum, s) => sum + s.actualDurationSeconds) ~/
+                  60;
+              final monthMins = all
+                      .where((s) => s.startedAt.isAfter(monthCutoff.toUtc()))
+                      .fold<int>(0, (sum, s) => sum + s.actualDurationSeconds) ~/
+                  60;
+
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const SectionHeader(title: 'Focus Reports'),
+                  Row(
+                    children: [
+                      _FocusStatCard(label: 'Today', minutes: todayMins),
+                      const SizedBox(width: 8),
+                      _FocusStatCard(label: '7 Days', minutes: weekMins),
+                      const SizedBox(width: 8),
+                      _FocusStatCard(label: 'This Month', minutes: monthMins),
+                    ],
+                  ),
+                  const SizedBox(height: 18),
+                  SectionHeader(
+                    title: 'Session History',
+                    subtitle: '${all.length} completed',
+                  ),
+                  if (all.isEmpty)
+                    const Card(
+                      child: EmptyState(
+                        icon: Icons.timer_outlined,
+                        title: 'No focus sessions yet',
+                        subtitle:
+                            'Complete a Pomodoro, timer, or stopwatch session to log it automatically.',
+                      ),
+                    )
+                  else
+                    Card(
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: all.length.clamp(0, 30),
+                        separatorBuilder: (_, __) => Divider(
