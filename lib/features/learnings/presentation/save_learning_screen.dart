@@ -211,3 +211,57 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
             const SizedBox(height: 12),
             TextFormField(
               controller: _notesCtrl,
+              minLines: 3,
+              maxLines: 6,
+              decoration: const InputDecoration(
+                labelText: 'What did you learn? (Optional)',
+                hintText: 'Key takeaways or summary from this resource...',
+              ),
+            ),
+            const SizedBox(height: 12),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.calendar_today_rounded),
+              title: const Text('Date Saved'),
+              subtitle: Text(DateFormat('EEE, d MMM yyyy')
+                  .format(tz.parseDateKey(_dateKey))),
+              onTap: () async {
+                final picked = await showDatePicker(
+                  context: context,
+                  initialDate: tz.parseDateKey(_dateKey),
+                  firstDate: DateTime(2015),
+                  lastDate: DateTime(2035),
+                );
+                if (picked != null) {
+                  setState(() => _dateKey = tz.dateKeyFor(picked));
+                }
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _save({String? updateExistingId}) async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _saving = true);
+    final tags = _tagsCtrl.text
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+
+    await ref.read(learningRepositoryProvider).saveResource(
+          id: updateExistingId ?? widget.existing?.id,
+          url: _urlCtrl.text,
+          title: _titleCtrl.text,
+          notes: _notesCtrl.text,
+          category: _categoryCtrl.text,
+          tags: tags,
+          thumbnailUrl: _thumbnailUrl,
+          dateKey: _dateKey,
+        );
+    if (mounted) Navigator.of(context).pop(true);
+  }
+}
