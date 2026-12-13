@@ -526,3 +526,135 @@ class PeopleRepository {
 
         final phones = (p.phoneNumbers ?? const [])
             .map((e) => e.value ?? '')
+            .where((s) => s.isNotEmpty)
+            .toList();
+        final emails = (p.emailAddresses ?? const [])
+            .map((e) => e.value ?? '')
+            .where((s) => s.isNotEmpty)
+            .toList();
+        final org = p.organizations?.firstOrNull?.name ?? '';
+        final jobTitle = p.organizations?.firstOrNull?.title ?? '';
+        final bio = p.biographies?.firstOrNull?.value ?? '';
+        final bdayDate = p.birthdays?.firstOrNull?.date;
+        final bdayStr = bdayDate != null && bdayDate.month != null && bdayDate.day != null
+            ? '${bdayDate.year ?? 0}-${bdayDate.month.toString().padLeft(2, '0')}-${bdayDate.day.toString().padLeft(2, '0')}'
+            : null;
+
+        final existing = await (db.select(db.contacts)
+              ..where((c) => c.googleResourceName.equals(resName)))
+            .getSingleOrNull();
+
+        if (existing == null) {
+          await db.into(db.contacts).insert(
+                ContactsCompanion.insert(
+                  id: _uuid.v4(),
+                  fullName: fullName,
+                  phonesJson: Value(jsonEncode(phones)),
+                  emailsJson: Value(jsonEncode(emails)),
+                  birthday: Value(bdayStr),
+                  organisation: Value(org),
+                  jobTitle: Value(jobTitle),
+                  notes: Value(bio),
+                  source: const Value('google'),
+                  googleResourceName: Value(resName),
+                  googleEtag: Value(p.etag),
+                  createdAt: now,
+                  updatedAt: now,
+                ),
+              );
+        } else {
+          await (db.update(db.contacts)
+                ..where((c) => c.id.equals(existing.id)))
+              .write(
+            ContactsCompanion(
+              fullName: Value(fullName),
+              phonesJson: Value(jsonEncode(phones)),
+              emailsJson: Value(jsonEncode(emails)),
+              birthday: Value(bdayStr),
+              organisation: Value(org),
+              jobTitle: Value(jobTitle),
+              notes: Value(bio.isNotEmpty ? bio : existing.notes),
+              googleEtag: Value(p.etag),
+              updatedAt: Value(now),
+            ),
+          );
+        }
+        synced++;
+      }
+      return 'Synced $synced Google Contacts from ${account.email}.';
+    } catch (e) {
+      return 'Google Contacts sync unavailable: $e';
+    }
+  }
+
+  Future<void> disconnectGoogleContacts() async {
+    try {
+      await _googleSignIn.signOut();
+    } catch (_) {}
+    // Local MithPoint records are preserved; never deleted on disconnect.
+  }
+
+  // ---- Unified Contact Profile History ----
+
+  Stream<ContactProfileData?> watchContactProfile(String contactId) {
+    return db
+        .customSelect(
+          'SELECT 1',
+          readsFrom: {
+            db.contacts,
+            db.contactTags,
+            db.contactTagLinks,
+            db.contactRelationships,
+            db.journalContactLinks,
+            db.journalEntries,
+            db.transactions,
+            db.calendarEvents,
+          },
+        )
+        .watch()
+        .asyncMap((_) => getContactProfile(contactId));
+  }
+
+  Future<ContactProfileData?> getContactProfile(String contactId) async {
+    final contact = await (db.select(db.contacts)
+          ..where((c) => c.id.equals(contactId)))
+        .getSingleOrNull();
+    if (contact == null) return null;
+
+    final tags = await getTagsForContact(contactId);
+
+    // Relationships (outgoing and incoming)
+    final relRows = await (db.select(db.contactRelationships)
+          ..where((r) =>
+              r.fromContactId.equals(contactId) |
+              r.toContactId.equals(contactId)))
+        .get();
+    final otherIds = relRows
+        .map((r) =>
+            r.fromContactId == contactId ? r.toContactId : r.fromContactId)
+        .toSet()
+        .toList();
+    final otherMap = <String, Contact>{};
+    if (otherIds.isNotEmpty) {
+      for (final c in await (db.select(db.contacts)
+            ..where((c) => c.id.isIn(otherIds)))
+          .get()) {
+        otherMap[c.id] = c;
+      }
+    }
+    final relationships = <ContactRelationshipView>[];
+    for (final r in relRows) {
+      final isOut = r.fromContactId == contactId;
+      final other = otherMap[isOut ? r.toContactId : r.fromContactId];
+      if (other != null) {
+        relationships.add(ContactRelationshipView(
+          relationship: r,
+          otherContact: other,
+          isOutgoing: isOut,
+        ));
+      }
+    }
+
+    // Interactions
+    final interactions = <ContactInteractionItem>[];
+
