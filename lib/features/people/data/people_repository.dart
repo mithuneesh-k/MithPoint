@@ -394,3 +394,135 @@ class PeopleRepository {
     final previews = <VcfImportPreviewItem>[];
 
     for (final p in parsed) {
+      Contact? dup;
+      final pPhones = p.phones.map(_digitsOnly).where((s) => s.length >= 7).toSet();
+      final pEmails = p.emails.map((e) => e.toLowerCase()).toSet();
+      final pName = p.fullName.trim().toLowerCase();
+
+      for (final c in existing) {
+        final cPhones = decodeStringList(c.phonesJson)
+            .map(_digitsOnly)
+            .where((s) => s.length >= 7)
+            .toSet();
+        final cEmails =
+            decodeStringList(c.emailsJson).map((e) => e.toLowerCase()).toSet();
+        if (pPhones.intersection(cPhones).isNotEmpty ||
+            pEmails.intersection(cEmails).isNotEmpty ||
+            (pName.isNotEmpty && c.fullName.trim().toLowerCase() == pName)) {
+          dup = c;
+          break;
+        }
+      }
+
+      previews.add(VcfImportPreviewItem(
+        parsed: p,
+        existingDuplicate: dup,
+        resolution: dup == null
+            ? DuplicateResolution.importAsNew
+            : DuplicateResolution.skip,
+      ));
+    }
+    return previews;
+  }
+
+  Future<int> applyVcfImport(List<VcfImportPreviewItem> items) async {
+    var count = 0;
+    for (final item in items) {
+      final p = item.parsed;
+      if (item.existingDuplicate != null &&
+          item.resolution == DuplicateResolution.skip) {
+        continue;
+      }
+
+      final tagIds = <String>[];
+      for (final t in p.tags) {
+        tagIds.add(await getOrCreateTag(t));
+      }
+
+      if (item.existingDuplicate != null &&
+          item.resolution == DuplicateResolution.merge) {
+        final c = item.existingDuplicate!;
+        final mergedPhones = {
+          ...decodeStringList(c.phonesJson),
+          ...p.phones,
+        }.toList();
+        final mergedEmails = {
+          ...decodeStringList(c.emailsJson),
+          ...p.emails,
+        }.toList();
+        final existingTags = (await getTagsForContact(c.id)).map((t) => t.id);
+        final mergedNotes = [
+          if (c.notes.isNotEmpty) c.notes,
+          if (p.notes.isNotEmpty && !c.notes.contains(p.notes)) p.notes,
+        ].join('\n');
+
+        await saveContact(
+          id: c.id,
+          fullName: c.fullName,
+          photoPath: c.photoPath,
+          phones: mergedPhones,
+          emails: mergedEmails,
+          birthday: c.birthday ?? p.birthday,
+          organisation:
+              c.organisation.isNotEmpty ? c.organisation : p.organisation,
+          jobTitle: c.jobTitle.isNotEmpty ? c.jobTitle : p.jobTitle,
+          relationshipCategory: c.relationshipCategory,
+          notes: mergedNotes,
+          tagIds: {...existingTags, ...tagIds}.toList(),
+        );
+        count++;
+      } else {
+        final relNote = p.relationshipHints.isNotEmpty
+            ? 'Imported relations: ${p.relationshipHints.join(', ')}'
+            : '';
+        final fullNotes = [
+          if (p.notes.isNotEmpty) p.notes,
+          if (relNote.isNotEmpty) relNote,
+        ].join('\n');
+        await saveContact(
+          fullName: p.fullName,
+          phones: p.phones,
+          emails: p.emails,
+          birthday: p.birthday,
+          organisation: p.organisation,
+          jobTitle: p.jobTitle,
+          notes: fullNotes,
+          source: 'vcf',
+          tagIds: tagIds,
+        );
+        count++;
+      }
+    }
+    return count;
+  }
+
+  // ---- Google Contacts OAuth 2.0 One-Way Sync ----
+
+  Future<String> syncGoogleContacts() async {
+    try {
+      final account =
+          await _googleSignIn.signInSilently() ?? await _googleSignIn.signIn();
+      if (account == null) {
+        return 'Google sign-in cancelled.';
+      }
+      final headers = await account.authHeaders;
+      final api = people.PeopleServiceApi(_GooglePeopleAuthClient(headers));
+      final resp = await api.people.connections.list(
+        'people/me',
+        personFields:
+            'names,phoneNumbers,emailAddresses,organizations,birthdays,biographies',
+        pageSize: 500,
+      );
+
+      final conns = resp.connections ?? const [];
+      var synced = 0;
+      final now = DateTime.now().toUtc();
+
+      for (final p in conns) {
+        final resName = p.resourceName;
+        if (resName == null) continue;
+        final fullName = p.names?.firstOrNull?.displayName?.trim() ?? '';
+        if (fullName.isEmpty) continue;
+
+        final phones = (p.phoneNumbers ?? const [])
+            .map((e) => e.value ?? '')
