@@ -290,3 +290,76 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                         physics: const NeverScrollableScrollPhysics(),
                         itemCount: all.length.clamp(0, 30),
                         separatorBuilder: (_, __) => Divider(
+                          height: 1,
+                          color: cs.outlineVariant.withValues(alpha: 0.3),
+                        ),
+                        itemBuilder: (context, i) {
+                          final s = all[i];
+                          final mins = (s.actualDurationSeconds / 60).round();
+                          return ListTile(
+                            leading: CircleAvatar(
+                              backgroundColor:
+                                  cs.primary.withValues(alpha: 0.12),
+                              child: Icon(Icons.timer_rounded,
+                                  color: cs.primary, size: 20),
+                            ),
+                            title: Text(s.label,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w600)),
+                            subtitle: Text(
+                              '${s.sessionType} • ${DateFormat('d MMM, h:mm a').format(tz.toLocal(s.startedAt))}',
+                            ),
+                            trailing: Text(
+                              '${mins}m',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w700,
+                                color: cs.primary,
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _FocusStatCard extends StatelessWidget {
+  const _FocusStatCard({required this.label, required this.minutes});
+  final String label;
+  final int minutes;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Expanded(
+      child: Card(
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label,
+                  style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant)),
+              const SizedBox(height: 4),
+              Text(
+                '${minutes}m',
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                  color: cs.primary,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
