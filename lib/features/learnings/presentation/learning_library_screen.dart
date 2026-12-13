@@ -123,3 +123,45 @@ class _LearningLibraryScreenState extends ConsumerState<LearningLibraryScreen> {
                                                   SaveLearningScreen(
                                                       existing: r),
                                             ),
+                                          );
+                                        } else if (v == 'delete') {
+                                          repo.deleteResource(r.id);
+                                        }
+                                      },
+                                      itemBuilder: (_) => const [
+                                        PopupMenuItem(
+                                            value: 'open',
+                                            child: Text('Open Link')),
+                                        PopupMenuItem(
+                                            value: 'edit', child: Text('Edit')),
+                                        PopupMenuItem(
+                                            value: 'delete',
+                                            child: Text('Delete')),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openUrl(BuildContext context, String rawUrl) async {
+    final uri = Uri.tryParse(rawUrl);
+    if (uri == null) return;
+    final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!launched && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not open $rawUrl')),
+      );
+    }
+  }
+}
