@@ -51,3 +51,56 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
     );
     _dateKey = e?.dateKey ??
         widget.dateKey ??
+        ref.read(selectedDateKeyProvider);
+    _thumbnailUrl = e?.thumbnailUrl;
+
+    if (e == null && _urlCtrl.text.trim().isNotEmpty) {
+      Future.microtask(() => _inspectUrl(_urlCtrl.text.trim()));
+    }
+  }
+
+  List<String> _decodeTags(String raw) {
+    try {
+      final list = jsonDecode(raw);
+      if (list is List) return list.map((e) => e.toString()).toList();
+    } catch (_) {}
+    return const [];
+  }
+
+  Future<void> _inspectUrl(String url) async {
+    if (url.isEmpty) return;
+    final repo = ref.read(learningRepositoryProvider);
+    final dup = await repo.findByUrl(url);
+    if (mounted) setState(() => _duplicateMatch = dup);
+
+    if (_titleCtrl.text.trim().isEmpty) {
+      setState(() => _fetchingMeta = true);
+      final meta = await repo.fetchMetadata(url);
+      if (mounted) {
+        setState(() {
+          _fetchingMeta = false;
+          if (_titleCtrl.text.trim().isEmpty && meta.title != null) {
+            _titleCtrl.text = meta.title!;
+          }
+          _thumbnailUrl ??= meta.thumbnailUrl;
+        });
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    _urlCtrl.dispose();
+    _titleCtrl.dispose();
+    _notesCtrl.dispose();
+    _categoryCtrl.dispose();
+    _tagsCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tz = TimezoneService.instance;
+
+    return Scaffold(
