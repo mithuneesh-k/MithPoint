@@ -25,3 +25,31 @@ class FocusRepository {
     return q.watch();
   }
 
+  Future<String> recordCompletedSession({
+    required String sessionType,
+    required String label,
+    String? taskId,
+    required int plannedDurationSeconds,
+    required int actualDurationSeconds,
+    required DateTime startedAt,
+    required DateTime endedAt,
+    String status = 'completed',
+  }) async {
+    final id = _uuid.v4();
+    final now = DateTime.now().toUtc();
+    final dateKey = TimezoneService.instance.dateKeyFor(endedAt);
+
+    await db.transaction(() async {
+      await db.into(db.focusSessions).insert(
+            FocusSessionsCompanion.insert(
+              id: id,
+              sessionType: sessionType,
+              label: Value(label.trim().isEmpty ? 'Focus Session' : label.trim()),
+              taskId: Value(taskId),
+              plannedDurationSeconds: Value(plannedDurationSeconds),
+              actualDurationSeconds: actualDurationSeconds,
+              startedAt: startedAt.toUtc(),
+              endedAt: endedAt.toUtc(),
+              dateKey: dateKey,
+              status: Value(status),
+              createdAt: now,
