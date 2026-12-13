@@ -333,3 +333,87 @@ class FocusTimerController extends StateNotifier<FocusTimerState> {
   }
 
   void _startTicker() {
+    _ticker?.cancel();
+    _ticker = Timer.periodic(const Duration(milliseconds: 500), (_) {
+      syncWithClock();
+    });
+  }
+
+  Future<void> _completeSession({required DateTime endTime}) async {
+    if (_completing) return;
+    _completing = true;
+    try {
+      _ticker?.cancel();
+      final started = state.startedAtUtc ?? endTime;
+      final actual = state.isStopwatch
+          ? state.elapsedSeconds
+          : state.plannedSeconds;
+      final mode = state.mode;
+      final label = state.label;
+      final planned = state.plannedSeconds;
+
+      if (mode == FocusModeType.pomodoro) {
+        _completedPomodoroRounds++;
+      }
+
+      final shouldAutoNext = autoTransition &&
+          (mode == FocusModeType.pomodoro ||
+              mode == FocusModeType.shortBreak ||
+              mode == FocusModeType.longBreak);
+
+      if (shouldAutoNext) {
+        final nextMode = mode == FocusModeType.pomodoro
+            ? (_completedPomodoroRounds % 4 == 0
+                ? FocusModeType.longBreak
+                : FocusModeType.shortBreak)
+            : FocusModeType.pomodoro;
+        state = FocusTimerState(
+          mode: nextMode,
+          label: label,
+          plannedSeconds: nextMode.defaultSeconds,
+          remainingSeconds: nextMode.defaultSeconds,
+          elapsedSeconds: 0,
+          pausedSeconds: 0,
+          isRunning: false,
+          isPaused: false,
+        );
+      } else {
+        state = FocusTimerState(
+          mode: mode,
+          label: label,
+          plannedSeconds: planned,
+          remainingSeconds: planned,
+          elapsedSeconds: 0,
+          pausedSeconds: 0,
+          isRunning: false,
+          isPaused: false,
+        );
+      }
+      await _persist();
+
+      if (actual > 0) {
+        await repo.recordCompletedSession(
+          sessionType: mode.code,
+          label: label,
+          plannedDurationSeconds: planned,
+          actualDurationSeconds: actual,
+          startedAt: started,
+          endedAt: endTime,
+        );
+      }
+
+      if (shouldAutoNext) {
+        await start();
+      }
+    } finally {
+      _completing = false;
+    }
+  }
+
+  @override
+  void dispose() {
+    _ticker?.cancel();
+    _lifecycleListener?.dispose();
+    super.dispose();
+  }
+}
