@@ -39,3 +39,45 @@ class VcfParser {
     var fn = '';
     var nName = '';
     final phones = <String>[];
+    final emails = <String>[];
+    var org = '';
+    var title = '';
+    String? bday;
+    var adr = '';
+    final notesParts = <String>[];
+    final tags = <String>{};
+    final relHints = <String>[];
+
+    void reset() {
+      fn = '';
+      nName = '';
+      phones.clear();
+      emails.clear();
+      org = '';
+      title = '';
+      bday = null;
+      adr = '';
+      notesParts.clear();
+      tags.clear();
+      relHints.clear();
+    }
+
+    for (final rawLine in lines) {
+      final line = rawLine.trim();
+      if (line.isEmpty) continue;
+      final upper = line.toUpperCase();
+
+      if (upper == 'BEGIN:VCARD') {
+        inCard = true;
+        reset();
+        continue;
+      }
+      if (upper == 'END:VCARD') {
+        if (inCard) {
+          final resolvedName = fn.isNotEmpty ? fn : nName;
+          if (resolvedName.isNotEmpty || phones.isNotEmpty || emails.isNotEmpty) {
+            final combinedNotes = [
+              if (adr.isNotEmpty) 'Address: $adr',
+              ...notesParts,
+            ].join('\n');
+            results.add(ParsedVcfContact(
