@@ -158,3 +158,56 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
             TextFormField(
               controller: _urlCtrl,
               keyboardType: TextInputType.url,
+              decoration: InputDecoration(
+                labelText: 'URL',
+                hintText: 'https://...',
+                suffixIcon: _fetchingMeta
+                    ? const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      )
+                    : IconButton(
+                        tooltip: 'Fetch Title',
+                        icon: const Icon(Icons.auto_fix_high_rounded),
+                        onPressed: () => _inspectUrl(_urlCtrl.text.trim()),
+                      ),
+              ),
+              validator: (v) {
+                final val = (v ?? '').trim();
+                final uri = Uri.tryParse(val);
+                if (val.isEmpty || uri == null || !uri.hasScheme) {
+                  return 'Enter a valid http/https URL';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _titleCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Title',
+                hintText: 'e.g. Dynamic Programming Lecture',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _categoryCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Category',
+                hintText: 'e.g. DSA, Flutter, Design',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _tagsCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Tags (comma-separated, optional)',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _notesCtrl,
