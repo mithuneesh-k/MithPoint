@@ -53,3 +53,31 @@ class FocusRepository {
               dateKey: dateKey,
               status: Value(status),
               createdAt: now,
+            ),
+          );
+
+      if (status == 'completed' && actualDurationSeconds > 0) {
+        await activityRepo.recordEvent(
+          type: ActivityEventType.focusCompleted,
+          occurredAt: endedAt,
+          dateKey: dateKey,
+          referenceId: id,
+          metadata: {
+            'sessionType': sessionType,
+            'actualDurationSeconds': actualDurationSeconds,
+            'taskId': taskId,
+          },
+        );
+      }
+    });
+
+    return id;
+  }
+
+  Future<void> deleteSession(String id) async {
+    await db.transaction(() async {
+      await activityRepo.deleteByReference(ActivityEventType.focusCompleted, id);
+      await (db.delete(db.focusSessions)..where((s) => s.id.equals(id))).go();
+    });
+  }
+}
