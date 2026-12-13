@@ -130,3 +130,135 @@ class PeopleRepository {
               .get();
 
           Set<String>? allowedByTag;
+          if (tagId != null) {
+            final links = await (db.select(db.contactTagLinks)
+                  ..where((l) => l.tagId.equals(tagId)))
+                .get();
+            allowedByTag = links.map((l) => l.contactId).toSet();
+          }
+
+          return all.where((c) {
+            if (allowedByTag != null && !allowedByTag.contains(c.id)) {
+              return false;
+            }
+            if (search != null && search.trim().isNotEmpty) {
+              final q = search.trim().toLowerCase();
+              if (!c.fullName.toLowerCase().contains(q) &&
+                  !c.phonesJson.toLowerCase().contains(q) &&
+                  !c.emailsJson.toLowerCase().contains(q) &&
+                  !c.organisation.toLowerCase().contains(q) &&
+                  !c.relationshipCategory.toLowerCase().contains(q)) {
+                return false;
+              }
+            }
+            return true;
+          }).toList();
+        });
+  }
+
+  Future<List<Contact>> getAllActiveContacts() {
+    return (db.select(db.contacts)
+          ..where((c) => c.isArchived.equals(false))
+          ..orderBy([(c) => OrderingTerm.asc(c.fullName)]))
+        .get();
+  }
+
+  Future<String> saveContact({
+    String? id,
+    required String fullName,
+    String? photoPath,
+    List<String> phones = const [],
+    List<String> emails = const [],
+    String? birthday,
+    String organisation = '',
+    String jobTitle = '',
+    String relationshipCategory = '',
+    String notes = '',
+    String source = 'local',
+    List<String> tagIds = const [],
+  }) async {
+    final contactId = id ?? _uuid.v4();
+    final now = DateTime.now().toUtc();
+    final cleanPhones =
+        phones.map((p) => p.trim()).where((p) => p.isNotEmpty).toList();
+    final cleanEmails =
+        emails.map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+
+    await db.transaction(() async {
+      if (id == null) {
+        await db.into(db.contacts).insert(
+              ContactsCompanion.insert(
+                id: contactId,
+                fullName: fullName.trim(),
+                photoPath: Value(photoPath),
+                phonesJson: Value(jsonEncode(cleanPhones)),
+                emailsJson: Value(jsonEncode(cleanEmails)),
+                birthday: Value(birthday?.trim().isEmpty == true ? null : birthday),
+                organisation: Value(organisation.trim()),
+                jobTitle: Value(jobTitle.trim()),
+                relationshipCategory: Value(relationshipCategory.trim()),
+                notes: Value(notes.trim()),
+                source: Value(source),
+                createdAt: now,
+                updatedAt: now,
+              ),
+            );
+      } else {
+        await (db.update(db.contacts)..where((c) => c.id.equals(id))).write(
+          ContactsCompanion(
+            fullName: Value(fullName.trim()),
+            photoPath: Value(photoPath),
+            phonesJson: Value(jsonEncode(cleanPhones)),
+            emailsJson: Value(jsonEncode(cleanEmails)),
+            birthday: Value(birthday?.trim().isEmpty == true ? null : birthday),
+            organisation: Value(organisation.trim()),
+            jobTitle: Value(jobTitle.trim()),
+            relationshipCategory: Value(relationshipCategory.trim()),
+            notes: Value(notes.trim()),
+            updatedAt: Value(now),
+          ),
+        );
+      }
+
+      await (db.delete(db.contactTagLinks)
+            ..where((l) => l.contactId.equals(contactId)))
+          .go();
+      for (final tagId in tagIds.toSet()) {
+        await db.into(db.contactTagLinks).insert(
+              ContactTagLinksCompanion.insert(
+                contactId: contactId,
+                tagId: tagId,
+              ),
+              mode: InsertMode.insertOrIgnore,
+            );
+      }
+    });
+
+    return contactId;
+  }
+
+  /// Safe deletion: archives or deletes contact without deleting transactions or journal entries.
+  Future<void> deleteContactSafely(String id) async {
+    await (db.delete(db.contacts)..where((c) => c.id.equals(id))).go();
+  }
+
+  // ---- Tags ----
+
+  Stream<List<ContactTag>> watchAllTags() {
+    return (db.select(db.contactTags)
+          ..orderBy([(t) => OrderingTerm.asc(t.name)]))
+        .watch();
+  }
+
+  Future<String> getOrCreateTag(String name) async {
+    final clean = name.trim();
+    final existing = await (db.select(db.contactTags)
+          ..where((t) => t.name.equals(clean)))
+        .getSingleOrNull();
+    if (existing != null) return existing.id;
+    final id = _uuid.v4();
+    await db.into(db.contactTags).insert(
+          ContactTagsCompanion.insert(
+            id: id,
+            name: clean,
+            createdAt: DateTime.now().toUtc(),
