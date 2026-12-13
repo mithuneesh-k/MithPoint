@@ -81,3 +81,87 @@ class FocusTimerState {
       isRunning: isRunning ?? this.isRunning,
       isPaused: isPaused ?? this.isPaused,
       startedAtUtc: startedAtUtc ?? this.startedAtUtc,
+      targetEndAtUtc: targetEndAtUtc ?? this.targetEndAtUtc,
+      pausedAtUtc: pausedAtUtc ?? this.pausedAtUtc,
+    );
+  }
+}
+
+class FocusTimerController extends StateNotifier<FocusTimerState> {
+  FocusTimerController({
+    required this.repo,
+    required this.prefs,
+  }) : super(
+          const FocusTimerState(
+            mode: FocusModeType.pomodoro,
+            label: 'Deep Work',
+            plannedSeconds: 25 * 60,
+            remainingSeconds: 25 * 60,
+            elapsedSeconds: 0,
+            pausedSeconds: 0,
+            isRunning: false,
+            isPaused: false,
+          ),
+        ) {
+    _lifecycleListener = AppLifecycleListener(
+      onResume: syncWithClock,
+    );
+    _restoreState();
+  }
+
+  final FocusRepository repo;
+  final SharedPreferences prefs;
+  Timer? _ticker;
+  AppLifecycleListener? _lifecycleListener;
+  bool _completing = false;
+  int _completedPomodoroRounds = 0;
+  static const _prefsKey = 'mithpoint_active_focus_timer';
+  static const _autoTransitionKey = 'mithpoint_focus_auto_transition';
+
+  bool get autoTransition => prefs.getBool(_autoTransitionKey) ?? true;
+
+  Future<void> setAutoTransition(bool value) async {
+    await prefs.setBool(_autoTransitionKey, value);
+    state = state.copyWith();
+  }
+
+  void _restoreState() {
+    final raw = prefs.getString(_prefsKey);
+    if (raw == null) return;
+    try {
+      final map = jsonDecode(raw) as Map<String, dynamic>;
+      final mode = FocusModeType.values.firstWhere(
+        (m) => m.code == map['mode'],
+        orElse: () => FocusModeType.pomodoro,
+      );
+      final label = (map['label'] as String?) ?? 'Focus Session';
+      final planned = (map['plannedSeconds'] as int?) ?? mode.defaultSeconds;
+      final pausedSec = (map['pausedSeconds'] as int?) ?? 0;
+      final isRunning = (map['isRunning'] as bool?) ?? false;
+      final isPaused = (map['isPaused'] as bool?) ?? false;
+      final startedAt = map['startedAtUtc'] != null
+          ? DateTime.parse(map['startedAtUtc'] as String)
+          : null;
+      final targetEnd = map['targetEndAtUtc'] != null
+          ? DateTime.parse(map['targetEndAtUtc'] as String)
+          : null;
+      final pausedAt = map['pausedAtUtc'] != null
+          ? DateTime.parse(map['pausedAtUtc'] as String)
+          : null;
+
+      if (isRunning && startedAt != null) {
+        state = FocusTimerState(
+          mode: mode,
+          label: label,
+          plannedSeconds: planned,
+          remainingSeconds: planned,
+          elapsedSeconds: 0,
+          pausedSeconds: pausedSec,
+          isRunning: true,
+          isPaused: false,
+          startedAtUtc: startedAt,
+          targetEndAtUtc: targetEnd,
+        );
+        syncWithClock();
+        if (state.isRunning) {
+          _startTicker();
