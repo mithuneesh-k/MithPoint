@@ -161,3 +161,84 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                     final c = contacts[i];
                     final phones =
                         PeopleRepository.decodeStringList(c.phonesJson);
+                    final emails =
+                        PeopleRepository.decodeStringList(c.emailsJson);
+                    final sub = [
+                      if (c.relationshipCategory.isNotEmpty)
+                        c.relationshipCategory,
+                      if (c.organisation.isNotEmpty) c.organisation,
+                      if (phones.isNotEmpty) phones.first,
+                      if (phones.isEmpty && emails.isNotEmpty) emails.first,
+                    ].join(' • ');
+
+                    return Card(
+                      child: ListTile(
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                ContactProfileScreen(contactId: c.id),
+                          ),
+                        ),
+                        leading: CircleAvatar(
+                          backgroundImage: c.photoPath != null &&
+                                  File(c.photoPath!).existsSync()
+                              ? FileImage(File(c.photoPath!))
+                              : null,
+                          child: c.photoPath == null
+                              ? Text(c.fullName[0].toUpperCase())
+                              : null,
+                        ),
+                        title: Text(c.fullName,
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w600)),
+                        subtitle: Text(
+                          sub.isEmpty ? c.source : sub,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: Text(
+                          c.source,
+                          style: TextStyle(
+                              fontSize: 11, color: cs.onSurfaceVariant),
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _importVcf(BuildContext context, PeopleRepository repo) async {
+    final picked = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['vcf', 'vcard'],
+    );
+    if (picked == null || picked.files.single.path == null) return;
+    final raw = await File(picked.files.single.path!).readAsString();
+    final parsed = VcfParser.parse(raw);
+    if (parsed.isEmpty) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No valid contacts found in VCF file.')),
+        );
+      }
+      return;
+    }
+
+    final preview = await repo.buildVcfPreview(parsed);
+    if (!context.mounted) return;
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => SizedBox(
+          height: MediaQuery.of(ctx).size.height * 0.78,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+            child: Column(
