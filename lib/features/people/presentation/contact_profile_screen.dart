@@ -295,3 +295,102 @@ class ContactProfileScreen extends ConsumerWidget {
                             Text(
                               fin.netLoanLentMinor > 0
                                   ? '${c.fullName} owes you: ₹${(fin.netLoanLentMinor / 100).toStringAsFixed(0)}'
+                                  : 'Over-repaid lent: ₹${(-fin.netLoanLentMinor / 100).toStringAsFixed(0)}',
+                              style: TextStyle(
+                                  color: cs.primary,
+                                  fontWeight: FontWeight.w700),
+                            ),
+                          if (fin.netLoanBorrowedMinor != 0)
+                            Text(
+                              fin.netLoanBorrowedMinor > 0
+                                  ? 'You owe ${c.fullName}: ₹${(fin.netLoanBorrowedMinor / 100).toStringAsFixed(0)}'
+                                  : 'Over-repaid borrowed: ₹${(-fin.netLoanBorrowedMinor / 100).toStringAsFixed(0)}',
+                              style: TextStyle(
+                                  color: cs.error, fontWeight: FontWeight.w700),
+                            ),
+                          if (fin.netLoanLentMinor == 0 &&
+                              fin.netLoanBorrowedMinor == 0)
+                            Text('No outstanding balance.',
+                                style: TextStyle(color: cs.onSurfaceVariant)),
+                        ],
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              // Chronological Interactions
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Interactions History',
+                          style: TextStyle(
+                              fontWeight: FontWeight.w700, fontSize: 15.5)),
+                      if (data.firstInteractionDateKey != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          'First recorded: ${data.firstInteractionDateKey}  •  Latest: ${data.lastInteractionDateKey}',
+                          style: TextStyle(
+                              fontSize: 12, color: cs.onSurfaceVariant),
+                        ),
+                      ],
+                      const SizedBox(height: 8),
+                      if (data.interactions.isEmpty)
+                        Text('No recorded interactions yet.',
+                            style: TextStyle(color: cs.onSurfaceVariant))
+                      else
+                        for (final item in data.interactions)
+                          ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(
+                              item.module == 'Journal'
+                                  ? Icons.menu_book_rounded
+                                  : item.module == 'Finance'
+                                      ? Icons.account_balance_wallet_rounded
+                                      : Icons.event_rounded,
+                              color: cs.primary,
+                              size: 20,
+                            ),
+                            title: Text(item.title,
+                                maxLines: 2, overflow: TextOverflow.ellipsis),
+                            subtitle: Text(item.subtitle),
+                            onTap: () async {
+                              if (item.module == 'Journal') {
+                                ref
+                                    .read(selectedDateKeyProvider.notifier)
+                                    .state = item.dateKey;
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                      builder: (_) => const JournalScreen()),
+                                );
+                              } else if (item.module == 'Finance') {
+                                final tx = data.transactions
+                                    .where((t) => t.id == item.referenceId)
+                                    .firstOrNull;
+                                if (tx != null) {
+                                  showModalBottomSheet(
+                                    context: context,
+                                    isScrollControlled: true,
+                                    builder: (_) =>
+                                        TransactionFormSheet(existing: tx),
+                                  );
+                                }
+                              }
+                            },
+                          ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
