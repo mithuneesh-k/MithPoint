@@ -394,3 +394,103 @@ class ContactProfileScreen extends ConsumerWidget {
     );
   }
 
+  Future<void> _addRelationshipDialog(
+    BuildContext context,
+    PeopleRepository repo,
+    String fromId,
+  ) async {
+    final others = (await repo.getAllActiveContacts())
+        .where((c) => c.id != fromId)
+        .toList();
+    if (others.isEmpty) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Add another contact first.')),
+        );
+      }
+      return;
+    }
+    var selectedToId = others.first.id;
+    final labelCtrl = TextEditingController();
+
+    if (!context.mounted) return;
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: const Text('Link Relationship'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonFormField<String>(
+                value: selectedToId,
+                decoration: const InputDecoration(labelText: 'Person'),
+                items: others
+                    .map((c) => DropdownMenuItem(
+                        value: c.id, child: Text(c.fullName)))
+                    .toList(),
+                onChanged: (v) =>
+                    setState(() => selectedToId = v ?? others.first.id),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: labelCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Relationship Label',
+                  hintText: 'e.g. Brother, Friend, Classmate, Mentor',
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel')),
+            FilledButton(
+              onPressed: () async {
+                if (labelCtrl.text.trim().isEmpty) return;
+                await repo.addRelationship(
+                  fromContactId: fromId,
+                  toContactId: selectedToId,
+                  relationshipLabel: labelCtrl.text,
+                );
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+              child: const Text('Link'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _editRelLabel(
+    BuildContext context,
+    PeopleRepository repo,
+    ContactRelationship rel,
+  ) async {
+    final ctrl = TextEditingController(text: rel.relationshipLabel);
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Edit Relationship'),
+        content: TextField(
+          controller: ctrl,
+          decoration: const InputDecoration(labelText: 'Relationship Label'),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () async {
+              if (ctrl.text.trim().isEmpty) return;
+              await repo.updateRelationship(rel.id, ctrl.text);
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+}
