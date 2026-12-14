@@ -240,3 +240,246 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
 
                                         return switch (_view) {
                                           CalendarViewMode.day => _DayView(
+                                              day: selectedDay,
+                                              dateKey: selectedDateKey,
+                                              data: data,
+                                              filter: _filter,
+                                            ),
+                                          CalendarViewMode.threeDay =>
+                                            _ThreeDayView(
+                                              startDay: selectedDay,
+                                              data: data,
+                                              filter: _filter,
+                                              onSelectDay: (dk) => ref
+                                                  .read(selectedDateKeyProvider
+                                                      .notifier)
+                                                  .state = dk,
+                                            ),
+                                          CalendarViewMode.week => _WeekView(
+                                              selectedDay: selectedDay,
+                                              selectedDateKey: selectedDateKey,
+                                              data: data,
+                                              filter: _filter,
+                                              onSelectDay: (dk) => ref
+                                                  .read(selectedDateKeyProvider
+                                                      .notifier)
+                                                  .state = dk,
+                                            ),
+                                          CalendarViewMode.month => _MonthView(
+                                              selectedDay: selectedDay,
+                                              selectedDateKey: selectedDateKey,
+                                              data: data,
+                                              filter: _filter,
+                                              onSelectDay: (dk) => ref
+                                                  .read(selectedDateKeyProvider
+                                                      .notifier)
+                                                  .state = dk,
+                                            ),
+                                        };
+                                      },
+                                    );
+                                  },
+                                );
+                              },
+                            );
+                          },
+                        );
+                      },
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  IconData _filterIcon(CalendarFilter f) => switch (f) {
+        CalendarFilter.all => Icons.apps_rounded,
+        CalendarFilter.finance => Icons.account_balance_wallet_outlined,
+        CalendarFilter.habits => Icons.check_circle_outline_rounded,
+        CalendarFilter.focus => Icons.timer_outlined,
+        CalendarFilter.mood => Icons.sentiment_satisfied_rounded,
+        CalendarFilter.calendar => Icons.event_outlined,
+      };
+
+  Future<void> _openSyncSheet(BuildContext context) async {
+    final calRepo = ref.read(calendarRepositoryProvider);
+    await showModalBottomSheet(
+      context: context,
+      builder: (ctx) => Consumer(
+        builder: (ctx, ref, _) {
+          final syncStatus = ref.watch(calendarSyncStatusProvider);
+          final cs = Theme.of(ctx).colorScheme;
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Google Calendar Sync',
+                  style: Theme.of(ctx)
+                      .textTheme
+                      .titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Icon(
+                      syncStatus.isSignedIn
+                          ? Icons.cloud_done_rounded
+                          : Icons.cloud_off_rounded,
+                      color: syncStatus.isError
+                          ? cs.error
+                          : syncStatus.isSignedIn
+                              ? cs.primary
+                              : cs.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        syncStatus.isSignedIn
+                            ? 'Connected: ${syncStatus.accountEmail}'
+                            : (syncStatus.lastMessage ??
+                                'Optional: connect Google Calendar to show external events alongside your MithPoint life log.'),
+                        style: TextStyle(
+                          color: syncStatus.isError
+                              ? cs.error
+                              : cs.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    FilledButton.icon(
+                      onPressed: _syncing
+                          ? null
+                          : () async {
+                              Navigator.pop(ctx);
+                              await _handleSync();
+                            },
+                      icon: Icon(syncStatus.isSignedIn
+                          ? Icons.refresh_rounded
+                          : Icons.login_rounded),
+                      label: Text(syncStatus.isSignedIn
+                          ? 'Refresh Events'
+                          : 'Connect Google'),
+                    ),
+                    if (syncStatus.isSignedIn) ...[
+                      const SizedBox(width: 10),
+                      OutlinedButton(
+                        onPressed: () async {
+                          await calRepo.signOut();
+                          ref.read(calendarSyncStatusProvider.notifier).state =
+                              const CalendarSyncStatus(
+                            isSignedIn: false,
+                            lastMessage: 'Disconnected Google Calendar.',
+                          );
+                          if (ctx.mounted) Navigator.pop(ctx);
+                        },
+                        child: const Text('Disconnect'),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _handleSync() async {
+    setState(() => _syncing = true);
+    final repo = ref.read(calendarRepositoryProvider);
+    final result = repo.currentUser == null
+        ? await repo.signInAndSync()
+        : await repo.syncEvents();
+    ref.read(calendarSyncStatusProvider.notifier).state = result;
+    if (mounted) setState(() => _syncing = false);
+  }
+}
+
+class _DayBundle {
+  _DayBundle({
+    required this.transactions,
+    required this.categories,
+    required this.habitCompletions,
+    required this.habitsById,
+    required this.focusSessions,
+    required this.calendarEvents,
+    this.journal,
+  });
+
+  final List<Transaction> transactions;
+  final Map<String, FinanceCategory> categories;
+  final List<HabitCompletion> habitCompletions;
+  final Map<String, Habit> habitsById;
+  final List<FocusSession> focusSessions;
+  final List<CalendarEvent> calendarEvents;
+  final JournalEntry? journal;
+
+  int get incomeMinor => transactions
+      .where((t) => t.type == 'income')
+      .fold(0, (s, t) => s + t.amountMinor);
+
+  int get expenseMinor => transactions
+      .where((t) => t.type == 'expense')
+      .fold(0, (s, t) => s + t.amountMinor);
+
+  int get netMinor => incomeMinor - expenseMinor;
+
+  int get focusMinutes =>
+      focusSessions.fold(0, (s, f) => s + f.actualDurationSeconds) ~/ 60;
+
+  int get completedHabitCount => habitCompletions.where((c) {
+        final h = habitsById[c.habitId];
+        if (h == null) return false;
+        return c.progressValue >= h.targetValue;
+      }).length;
+}
+
+class _CalendarDataIndex {
+  _CalendarDataIndex({
+    required this.txByDate,
+    required this.categories,
+    required this.compByDate,
+    required this.habitsById,
+    required this.focusByDate,
+    required this.journalByDate,
+    required this.calByDate,
+  });
+
+  final Map<String, List<Transaction>> txByDate;
+  final Map<String, FinanceCategory> categories;
+  final Map<String, List<HabitCompletion>> compByDate;
+  final Map<String, Habit> habitsById;
+  final Map<String, List<FocusSession>> focusByDate;
+  final Map<String, JournalEntry> journalByDate;
+  final Map<String, List<CalendarEvent>> calByDate;
+
+  factory _CalendarDataIndex.build({
+    required List<Transaction> transactions,
+    required List<FinanceCategory> categories,
+    required List<Habit> habits,
+    required List<HabitCompletion> completions,
+    required List<FocusSession> focusSessions,
+    required List<JournalEntry> journals,
+    required List<CalendarEvent> calendarEvents,
+  }) {
+    final txByDate = <String, List<Transaction>>{};
+    for (final t in transactions) {
+      txByDate.putIfAbsent(t.dateKey, () => []).add(t);
+    }
+    final compByDate = <String, List<HabitCompletion>>{};
+    for (final c in completions) {
+      compByDate.putIfAbsent(c.dateKey, () => []).add(c);
+    }
