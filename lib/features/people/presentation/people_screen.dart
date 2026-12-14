@@ -324,3 +324,85 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
   void _manageTagsSheet(BuildContext context, PeopleRepository repo) {
     showModalBottomSheet(
       context: context,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(20),
+        child: StreamBuilder<List<ContactTag>>(
+          stream: repo.watchAllTags(),
+          builder: (ctx, snap) {
+            final tags = snap.data ?? const [];
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Contact Tags',
+                    style: Theme.of(ctx)
+                        .textTheme
+                        .titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 10),
+                if (tags.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                    child: Text('No tags yet.'),
+                  )
+                else
+                  Flexible(
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: tags.length,
+                      itemBuilder: (ctx, i) {
+                        final t = tags[i];
+                        return ListTile(
+                          title: Text('#${t.name}'),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon:
+                                    const Icon(Icons.edit_outlined, size: 18),
+                                onPressed: () async {
+                                  final c =
+                                      TextEditingController(text: t.name);
+                                  await showDialog(
+                                    context: ctx,
+                                    builder: (d) => AlertDialog(
+                                      title: const Text('Rename Tag'),
+                                      content: TextField(controller: c),
+                                      actions: [
+                                        TextButton(
+                                            onPressed: () => Navigator.pop(d),
+                                            child: const Text('Cancel')),
+                                        FilledButton(
+                                          onPressed: () async {
+                                            if (c.text.trim().isNotEmpty) {
+                                              await repo.renameTag(
+                                                  t.id, c.text);
+                                            }
+                                            if (d.mounted) Navigator.pop(d);
+                                          },
+                                          child: const Text('Save'),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                              ),
+                              IconButton(
+                                icon:
+                                    const Icon(Icons.delete_outline, size: 18),
+                                onPressed: () => repo.deleteTag(t.id),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
