@@ -196,3 +196,102 @@ class ContactProfileScreen extends ConsumerWidget {
                           const Expanded(
                             child: Text('Relationships',
                                 style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 15.5)),
+                          ),
+                          TextButton.icon(
+                            onPressed: () =>
+                                _addRelationshipDialog(context, repo, c.id),
+                            icon: const Icon(Icons.add_rounded, size: 16),
+                            label: const Text('Link'),
+                          ),
+                        ],
+                      ),
+                      if (data.relationships.isEmpty)
+                        Text('No relationships linked.',
+                            style: TextStyle(color: cs.onSurfaceVariant))
+                      else
+                        for (final r in data.relationships)
+                          ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => ContactProfileScreen(
+                                    contactId: r.otherContact.id),
+                              ),
+                            ),
+                            title: Text(
+                              r.isOutgoing
+                                  ? '${c.fullName} → ${r.otherContact.fullName}'
+                                  : '${r.otherContact.fullName} → ${c.fullName}',
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w600),
+                            ),
+                            subtitle: Text(r.relationship.relationshipLabel),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  icon:
+                                      const Icon(Icons.edit_outlined, size: 16),
+                                  onPressed: () => _editRelLabel(
+                                      context, repo, r.relationship),
+                                ),
+                                IconButton(
+                                  icon: const Icon(Icons.delete_outline,
+                                      size: 16),
+                                  onPressed: () => repo.deleteRelationship(
+                                      r.relationship.id),
+                                ),
+                              ],
+                            ),
+                          ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              // Financial Summary
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Financial Summary',
+                          style: TextStyle(
+                              fontWeight: FontWeight.w700, fontSize: 15.5)),
+                      const SizedBox(height: 8),
+                      if (!fin.hasTransactions)
+                        Text('No financial activity recorded.',
+                            style: TextStyle(color: cs.onSurfaceVariant))
+                      else ...[
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Paid: ₹${(fin.totalPaidMinor / 100).toStringAsFixed(0)}',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                            Expanded(
+                              child: Text(
+                                'Received: ₹${(fin.totalReceivedMinor / 100).toStringAsFixed(0)}',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        if (!fin.hasLoans)
+                          Text('No outstanding balance.',
+                              style: TextStyle(color: cs.onSurfaceVariant))
+                        else ...[
+                          if (fin.netLoanLentMinor != 0)
+                            Text(
+                              fin.netLoanLentMinor > 0
+                                  ? '${c.fullName} owes you: ₹${(fin.netLoanLentMinor / 100).toStringAsFixed(0)}'
