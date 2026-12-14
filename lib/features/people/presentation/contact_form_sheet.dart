@@ -254,3 +254,67 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                         : 'Update Contact')),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _addTagDialog(BuildContext context, PeopleRepository repo) async {
+    final ctrl = TextEditingController();
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('New Contact Tag'),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Tag Name'),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () async {
+              if (ctrl.text.trim().isEmpty) return;
+              final id = await repo.getOrCreateTag(ctrl.text);
+              setState(() => _selectedTagIds.add(id));
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            child: const Text('Create'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _saving = true);
+    final phones = _phonesCtrl.text
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    final emails = _emailsCtrl.text
+        .split(',')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+
+    final savedId = await ref.read(peopleRepositoryProvider).saveContact(
+          id: widget.existing?.id,
+          fullName: _nameCtrl.text,
+          photoPath: _photoPath,
+          phones: phones,
+          emails: emails,
+          birthday: _bdayCtrl.text,
+          organisation: _orgCtrl.text,
+          jobTitle: _titleCtrl.text,
+          relationshipCategory: _relCatCtrl.text,
+          notes: _notesCtrl.text,
+          tagIds: _selectedTagIds.toList(),
+        );
+    if (mounted) Navigator.of(context).pop(savedId);
+  }
+}
