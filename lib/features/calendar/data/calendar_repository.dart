@@ -57,3 +57,63 @@ class CalendarRepository {
   Future<GoogleSignInAccount?> trySilentSignIn() async {
     try {
       return await _googleSignIn.signInSilently();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<CalendarSyncStatus> signInAndSync() async {
+    try {
+      final account = await _googleSignIn.signIn();
+      if (account == null) {
+        return const CalendarSyncStatus(
+          isSignedIn: false,
+          lastMessage: 'Google sign-in was cancelled.',
+        );
+      }
+      return await syncEvents(account: account);
+    } catch (e) {
+      return CalendarSyncStatus(
+        isSignedIn: false,
+        lastMessage:
+            'Google Sign-In failed. Ensure Google Cloud OAuth 2.0 Android client ID (package com.mithpoint.mithpoint + SHA-1) is configured: $e',
+        isError: true,
+      );
+    }
+  }
+
+  Future<void> signOut() async {
+    try {
+      await _googleSignIn.signOut();
+    } catch (_) {}
+  }
+
+  Future<CalendarSyncStatus> syncEvents({GoogleSignInAccount? account}) async {
+    final user = account ?? _googleSignIn.currentUser ?? await trySilentSignIn();
+    if (user == null) {
+      return const CalendarSyncStatus(
+        isSignedIn: false,
+        lastMessage: 'Not signed in to Google Calendar.',
+      );
+    }
+
+    try {
+      final authHeaders = await user.authHeaders;
+      final client = _GoogleAuthClient(authHeaders);
+      final api = gcal.CalendarApi(client);
+
+      final now = DateTime.now().toUtc();
+      final timeMin = now.subtract(const Duration(days: 14));
+      final timeMax = now.add(const Duration(days: 45));
+
+      final eventsResp = await api.events.list(
+        'primary',
+        timeMin: timeMin,
+        timeMax: timeMax,
+        singleEvents: true,
+        orderBy: 'startTime',
+        maxResults: 250,
+      );
+
+      final items = eventsResp.items ?? const [];
+      var syncedCount = 0;
