@@ -725,3 +725,246 @@ class _WeekView extends StatelessWidget {
 
   final DateTime selectedDay;
   final String selectedDateKey;
+  final _CalendarDataIndex data;
+  final CalendarFilter filter;
+  final ValueChanged<String> onSelectDay;
+
+  @override
+  Widget build(BuildContext context) {
+    final tz = TimezoneService.instance;
+    final cs = Theme.of(context).colorScheme;
+    final weekStart =
+        selectedDay.subtract(Duration(days: selectedDay.weekday - 1));
+    final days = [for (var i = 0; i < 7; i++) weekStart.add(Duration(days: i))];
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+            child: Row(
+              children: days.map((d) {
+                final dk = tz.dateKeyFor(d);
+                final selected = dk == selectedDateKey;
+                final b = data.bundleFor(dk);
+                return Expanded(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => onSelectDay(dk),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      decoration: BoxDecoration(
+                        color: selected ? cs.primary : Colors.transparent,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        children: [
+                          Text(
+                            DateFormat('E').format(d).substring(0, 1),
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: selected
+                                  ? Colors.white70
+                                  : cs.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${d.day}',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              color: selected ? Colors.white : cs.onSurface,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          _DotStrip(bundle: b, filter: filter),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        for (final d in days) ...[
+          _WeekDayAgendaSection(
+            day: d,
+            dateKey: tz.dateKeyFor(d),
+            bundle: data.bundleFor(tz.dateKeyFor(d)),
+            filter: filter,
+          ),
+          const SizedBox(height: 10),
+        ],
+      ],
+    );
+  }
+}
+
+class _MonthView extends StatelessWidget {
+  const _MonthView({
+    required this.selectedDay,
+    required this.selectedDateKey,
+    required this.data,
+    required this.filter,
+    required this.onSelectDay,
+  });
+
+  final DateTime selectedDay;
+  final String selectedDateKey;
+  final _CalendarDataIndex data;
+  final CalendarFilter filter;
+  final ValueChanged<String> onSelectDay;
+
+  @override
+  Widget build(BuildContext context) {
+    final tz = TimezoneService.instance;
+    final cs = Theme.of(context).colorScheme;
+    final firstOfMonth = DateTime(selectedDay.year, selectedDay.month, 1);
+    final daysInMonth =
+        DateTime(selectedDay.year, selectedDay.month + 1, 0).day;
+    final leadingBlanks = firstOfMonth.weekday - 1;
+    final totalCells = leadingBlanks + daysInMonth;
+    final rows = (totalCells / 7).ceil();
+    final todayKey = tz.todayKey();
+    final selectedBundle = data.bundleFor(selectedDateKey);
+    final items = _buildTimelineItems(context, selectedBundle, filter);
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              children: [
+                Row(
+                  children: const ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+                      .map((l) => Expanded(
+                            child: Center(
+                              child: Text(
+                                l,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ),
+                            ),
+                          ))
+                      .toList(),
+                ),
+                const SizedBox(height: 8),
+                for (var r = 0; r < rows; r++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Row(
+                      children: [
+                        for (var c = 0; c < 7; c++)
+                          Expanded(
+                            child: Builder(
+                              builder: (context) {
+                                final idx = r * 7 + c - leadingBlanks + 1;
+                                if (idx < 1 || idx > daysInMonth) {
+                                  return const SizedBox(height: 52);
+                                }
+                                final d = DateTime(
+                                    selectedDay.year, selectedDay.month, idx);
+                                final dk = tz.dateKeyFor(d);
+                                final isSelected = dk == selectedDateKey;
+                                final isToday = dk == todayKey;
+                                final b = data.bundleFor(dk);
+                                return InkWell(
+                                  borderRadius: BorderRadius.circular(12),
+                                  onTap: () => onSelectDay(dk),
+                                  child: Container(
+                                    height: 54,
+                                    margin: const EdgeInsets.all(1.5),
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 4, horizontal: 2),
+                                    decoration: BoxDecoration(
+                                      color: isSelected
+                                          ? cs.primary
+                                          : isToday
+                                              ? cs.primaryContainer
+                                                  .withValues(alpha: 0.65)
+                                              : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          '$idx',
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                            color: isSelected
+                                                ? Colors.white
+                                                : cs.onSurface,
+                                          ),
+                                        ),
+                                        if (_showModule(
+                                                filter, CalendarFilter.finance) &&
+                                            b.transactions.isNotEmpty)
+                                          Text(
+                                            b.netMinor >= 0
+                                                ? '+${(b.netMinor / 100).toStringAsFixed(0)}'
+                                                : '-${(b.netMinor.abs() / 100).toStringAsFixed(0)}',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 9.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: isSelected
+                                                  ? Colors.white
+                                                  : (b.netMinor >= 0
+                                                      ? const Color(0xFF2E7D32)
+                                                      : cs.error),
+                                            ),
+                                          )
+                                        else
+                                          _DotStrip(bundle: b, filter: filter),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        _DaySummaryBanner(
+            day: selectedDay, bundle: selectedBundle, filter: filter),
+        const SizedBox(height: 10),
+        if (items.isEmpty)
+          Card(
+            child: EmptyState(
+              icon: Icons.event_available_rounded,
+              title: 'No ${filter == CalendarFilter.all ? 'activity' : filter.label.toLowerCase()} on ${DateFormat('d MMM').format(selectedDay)}',
+              subtitle: 'Select another day or change the filter above.',
+            ),
+          )
+        else
+          for (final item in items) ...[
+            item,
+            const SizedBox(height: 8),
+          ],
+      ],
+    );
+  }
+}
+
+class _DaySummaryBanner extends StatelessWidget {
+  const _DaySummaryBanner({
