@@ -176,3 +176,63 @@ class CalendarRepository {
                     startTime: Value(startDt),
                     endTime: Value(endDt),
                     isAllDay: Value(isAllDay),
+                    dateKey: Value(dateKey),
+                    hasReminder: Value(hasReminder),
+                    reminderMinutes: Value(reminderMin),
+                    htmlLink: Value(item.htmlLink),
+                    attendeesJson: Value(attendeesJson),
+                    syncedAt: Value(now),
+                  ),
+                  target: [db.calendarEvents.googleEventId],
+                ),
+              );
+
+          await activityRepo.recordEvent(
+            type: ActivityEventType.calendarEvent,
+            occurredAt: startDt,
+            dateKey: dateKey,
+            referenceId: localId,
+            metadata: {'googleEventId': gId, 'title': title},
+          );
+        });
+        syncedCount++;
+      }
+
+      return CalendarSyncStatus(
+        isSignedIn: true,
+        accountEmail: user.email,
+        lastSyncAt: DateTime.now(),
+        lastMessage: 'Synced $syncedCount events from ${user.email}',
+      );
+    } catch (e) {
+      return CalendarSyncStatus(
+        isSignedIn: true,
+        accountEmail: user.email,
+        lastMessage: 'Calendar sync failed: $e',
+        isError: true,
+      );
+    }
+  }
+
+  Stream<List<CalendarEvent>> watchEventsForDate(String dateKey) {
+    return (db.select(db.calendarEvents)
+          ..where((c) => c.dateKey.equals(dateKey))
+          ..orderBy([(c) => OrderingTerm.asc(c.startTime)]))
+        .watch();
+  }
+
+  Stream<List<CalendarEvent>> watchUpcomingEvents() {
+    final cutoff = DateTime.now().toUtc().subtract(const Duration(hours: 2));
+    return (db.select(db.calendarEvents)
+          ..where((c) => c.endTime.isBiggerOrEqualValue(cutoff))
+          ..orderBy([(c) => OrderingTerm.asc(c.startTime)])
+          ..limit(50))
+        .watch();
+  }
+
+  Stream<List<CalendarEvent>> watchAllEvents() {
+    return (db.select(db.calendarEvents)
+          ..orderBy([(c) => OrderingTerm.asc(c.startTime)]))
+        .watch();
+  }
+}
