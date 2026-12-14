@@ -126,3 +126,67 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                           : null,
                     ),
                   ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _nameCtrl,
+                      decoration: const InputDecoration(labelText: 'Full Name'),
+                      validator: (v) => (v == null || v.trim().isEmpty)
+                          ? 'Enter full name'
+                          : null,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _phonesCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Phone Numbers (comma-separated)',
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: _emailsCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Email Addresses (comma-separated)',
+                ),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _orgCtrl,
+                      decoration: const InputDecoration(
+                          labelText: 'Organisation / College'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _titleCtrl,
+                      decoration: const InputDecoration(labelText: 'Job Title'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _relCatCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Relationship Category',
+                        hintText: 'Friend, Family, Classmate',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _bdayCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Birthday',
+                        hintText: 'YYYY-MM-DD',
