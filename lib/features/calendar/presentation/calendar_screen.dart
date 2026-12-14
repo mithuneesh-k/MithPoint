@@ -968,3 +968,245 @@ class _MonthView extends StatelessWidget {
 
 class _DaySummaryBanner extends StatelessWidget {
   const _DaySummaryBanner({
+    required this.day,
+    required this.bundle,
+    required this.filter,
+  });
+
+  final DateTime day;
+  final _DayBundle bundle;
+  final CalendarFilter filter;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              DateFormat('EEEE, d MMMM').format(day),
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                if (_showModule(filter, CalendarFilter.mood) &&
+                    bundle.journal?.mood != null)
+                  _SummaryChip(
+                    icon: Icons.sentiment_satisfied_rounded,
+                    label: 'Mood ${bundle.journal!.mood}/10',
+                    color: const Color(0xFFF59E0B),
+                  ),
+                if (_showModule(filter, CalendarFilter.mood) &&
+                    bundle.journal?.energy != null)
+                  _SummaryChip(
+                    icon: Icons.bolt_rounded,
+                    label: 'Energy ${bundle.journal!.energy}/10',
+                    color: const Color(0xFF0284C7),
+                  ),
+                if (_showModule(filter, CalendarFilter.finance))
+                  _SummaryChip(
+                    icon: Icons.account_balance_wallet_outlined,
+                    label:
+                        'Spent ₹${(bundle.expenseMinor / 100).toStringAsFixed(0)} • In ₹${(bundle.incomeMinor / 100).toStringAsFixed(0)}',
+                    color: cs.primary,
+                  ),
+                if (_showModule(filter, CalendarFilter.habits))
+                  _SummaryChip(
+                    icon: Icons.check_circle_outline_rounded,
+                    label: '${bundle.completedHabitCount} habits',
+                    color: const Color(0xFF2E7D32),
+                  ),
+                if (_showModule(filter, CalendarFilter.focus))
+                  _SummaryChip(
+                    icon: Icons.timer_outlined,
+                    label: '${bundle.focusMinutes}m focus',
+                    color: const Color(0xFF6A1B9A),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _WeekDayAgendaSection extends StatelessWidget {
+  const _WeekDayAgendaSection({
+    required this.day,
+    required this.dateKey,
+    required this.bundle,
+    required this.filter,
+  });
+
+  final DateTime day;
+  final String dateKey;
+  final _DayBundle bundle;
+  final CalendarFilter filter;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = _buildTimelineItems(context, bundle, filter);
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 6),
+          child: Text(
+            DateFormat('EEE, d MMM').format(day),
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+          ),
+        ),
+        for (final item in items) ...[
+          item,
+          const SizedBox(height: 6),
+        ],
+      ],
+    );
+  }
+}
+
+class _DotStrip extends StatelessWidget {
+  const _DotStrip({required this.bundle, required this.filter});
+  final _DayBundle bundle;
+  final CalendarFilter filter;
+
+  @override
+  Widget build(BuildContext context) {
+    final dots = <Color>[];
+    if (_showModule(filter, CalendarFilter.finance) &&
+        bundle.transactions.isNotEmpty) {
+      dots.add(bundle.netMinor >= 0
+          ? const Color(0xFF2E7D32)
+          : Theme.of(context).colorScheme.error);
+    }
+    if (_showModule(filter, CalendarFilter.habits) &&
+        bundle.completedHabitCount > 0) {
+      dots.add(const Color(0xFF1565C0));
+    }
+    if (_showModule(filter, CalendarFilter.focus) &&
+        bundle.focusSessions.isNotEmpty) {
+      dots.add(const Color(0xFF6A1B9A));
+    }
+    if (_showModule(filter, CalendarFilter.calendar) &&
+        bundle.calendarEvents.isNotEmpty) {
+      dots.add(const Color(0xFF00897B));
+    }
+    if (_showModule(filter, CalendarFilter.mood) &&
+        bundle.journal?.mood != null) {
+      dots.add(const Color(0xFFF59E0B));
+    }
+    if (dots.isEmpty) return const SizedBox(height: 6);
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: dots
+          .take(4)
+          .map((c) => Container(
+                width: 5,
+                height: 5,
+                margin: const EdgeInsets.symmetric(horizontal: 1),
+                decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+              ))
+          .toList(),
+    );
+  }
+}
+
+class _MiniPill extends StatelessWidget {
+  const _MiniPill({required this.text, required this.color});
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 9.5,
+          fontWeight: FontWeight.w700,
+          color: color,
+        ),
+      ),
+    );
+  }
+}
+
+class _SummaryChip extends StatelessWidget {
+  const _SummaryChip({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+List<Widget> _buildCompactBlocks(
+  BuildContext context,
+  _DayBundle b,
+  CalendarFilter filter,
+) {
+  final blocks = <Widget>[];
+  final cs = Theme.of(context).colorScheme;
+
+  if (_showModule(filter, CalendarFilter.calendar)) {
+    for (final e in b.calendarEvents) {
+      blocks.add(_CompactEventBlock(
+        title: e.title,
+        subtitle: e.isAllDay
+            ? 'All day'
+            : DateFormat('h:mm a').format(TimezoneService.instance.toLocal(e.startTime)),
+        color: const Color(0xFF00897B),
+      ));
+    }
+  }
+  if (_showModule(filter, CalendarFilter.finance)) {
+    for (final tx in b.transactions) {
+      final isInc = tx.type == 'income';
+      final color = isInc ? const Color(0xFF2E7D32) : cs.error;
+      blocks.add(_CompactEventBlock(
+        title: tx.title,
