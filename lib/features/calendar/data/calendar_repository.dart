@@ -117,3 +117,62 @@ class CalendarRepository {
 
       final items = eventsResp.items ?? const [];
       var syncedCount = 0;
+
+      for (final item in items) {
+        final gId = item.id;
+        if (gId == null) continue;
+
+        final isAllDay = item.start?.date != null && item.start?.dateTime == null;
+        final startDt = (item.start?.dateTime ?? item.start?.date)?.toUtc();
+        final endDt = (item.end?.dateTime ?? item.end?.date)?.toUtc() ?? startDt;
+        if (startDt == null || endDt == null) continue;
+
+        final dateKey = TimezoneService.instance.dateKeyFor(startDt);
+        final title = (item.summary ?? '(No title)').trim();
+        final desc = item.description ?? '';
+        final loc = item.location ?? '';
+        final reminders = item.reminders?.overrides;
+        final hasReminder = reminders != null && reminders.isNotEmpty;
+        final reminderMin = hasReminder ? reminders.first.minutes : null;
+        final attendees = (item.attendees ?? const [])
+            .map((a) => {
+                  'email': a.email ?? '',
+                  'displayName': a.displayName ?? '',
+                })
+            .where((m) => (m['email'] as String).isNotEmpty)
+            .toList();
+        final attendeesJson = jsonEncode(attendees);
+
+        final existing = await (db.select(db.calendarEvents)
+              ..where((c) => c.googleEventId.equals(gId)))
+            .getSingleOrNull();
+
+        final localId = existing?.id ?? _uuid.v4();
+
+        await db.transaction(() async {
+          await db.into(db.calendarEvents).insert(
+                CalendarEventsCompanion.insert(
+                  id: localId,
+                  googleEventId: gId,
+                  calendarId: const Value('primary'),
+                  title: title,
+                  description: Value(desc),
+                  location: Value(loc),
+                  startTime: startDt,
+                  endTime: endDt,
+                  isAllDay: Value(isAllDay),
+                  dateKey: dateKey,
+                  hasReminder: Value(hasReminder),
+                  reminderMinutes: Value(reminderMin),
+                  htmlLink: Value(item.htmlLink),
+                  attendeesJson: Value(attendeesJson),
+                  syncedAt: now,
+                ),
+                onConflict: DoUpdate(
+                  (old) => CalendarEventsCompanion(
+                    title: Value(title),
+                    description: Value(desc),
+                    location: Value(loc),
+                    startTime: Value(startDt),
+                    endTime: Value(endDt),
+                    isAllDay: Value(isAllDay),
