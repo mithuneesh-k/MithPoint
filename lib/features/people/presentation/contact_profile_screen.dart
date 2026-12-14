@@ -97,3 +97,102 @@ class ContactProfileScreen extends ConsumerWidget {
                                     File(c.photoPath!).existsSync()
                                 ? FileImage(File(c.photoPath!))
                                 : null,
+                            child: c.photoPath == null
+                                ? Text(
+                                    c.fullName[0].toUpperCase(),
+                                    style: const TextStyle(
+                                        fontSize: 22,
+                                        fontWeight: FontWeight.w700),
+                                  )
+                                : null,
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(c.fullName,
+                                    style: const TextStyle(
+                                        fontSize: 19,
+                                        fontWeight: FontWeight.w800)),
+                                if (c.organisation.isNotEmpty ||
+                                    c.jobTitle.isNotEmpty)
+                                  Text(
+                                    [
+                                      if (c.jobTitle.isNotEmpty) c.jobTitle,
+                                      if (c.organisation.isNotEmpty)
+                                        c.organisation,
+                                    ].join(' @ '),
+                                    style:
+                                        TextStyle(color: cs.onSurfaceVariant),
+                                  ),
+                                const SizedBox(height: 4),
+                                Wrap(
+                                  spacing: 6,
+                                  children: [
+                                    Chip(
+                                      label: Text(c.source.toUpperCase(),
+                                          style: const TextStyle(fontSize: 11)),
+                                      visualDensity: VisualDensity.compact,
+                                    ),
+                                    if (c.relationshipCategory.isNotEmpty)
+                                      Chip(
+                                        label: Text(c.relationshipCategory,
+                                            style:
+                                                const TextStyle(fontSize: 11)),
+                                        visualDensity: VisualDensity.compact,
+                                      ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (phones.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Text('Phone: ${phones.join(', ')}'),
+                      ],
+                      if (emails.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text('Email: ${emails.join(', ')}'),
+                      ],
+                      if (c.birthday != null && c.birthday!.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text('Birthday: ${c.birthday}'),
+                      ],
+                      if (data.tags.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 6,
+                          children: data.tags
+                              .map((t) => Chip(
+                                    label: Text('#${t.name}'),
+                                    visualDensity: VisualDensity.compact,
+                                  ))
+                              .toList(),
+                        ),
+                      ],
+                      if (c.notes.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Text(c.notes,
+                            style: TextStyle(color: cs.onSurfaceVariant)),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+
+              // Relationships
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Expanded(
+                            child: Text('Relationships',
+                                style: TextStyle(
