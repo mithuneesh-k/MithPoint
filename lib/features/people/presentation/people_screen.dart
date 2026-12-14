@@ -242,3 +242,85 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'VCF Import Preview (${preview.length} contacts)',
+                  style: Theme.of(ctx)
+                      .textTheme
+                      .titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 10),
+                Expanded(
+                  child: ListView.separated(
+                    itemCount: preview.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 6),
+                    itemBuilder: (ctx, i) {
+                      final item = preview[i];
+                      final dup = item.existingDuplicate;
+                      return Card(
+                        child: ListTile(
+                          title: Text(item.parsed.fullName,
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w600)),
+                          subtitle: Text(
+                            dup != null
+                                ? 'Possible duplicate of ${dup.fullName}'
+                                : [
+                                    ...item.parsed.phones,
+                                    ...item.parsed.emails,
+                                    ...item.parsed.tags.map((t) => '#$t'),
+                                  ].join(' • '),
+                          ),
+                          trailing: dup != null
+                              ? DropdownButton<DuplicateResolution>(
+                                  value: item.resolution,
+                                  underline: const SizedBox.shrink(),
+                                  items: const [
+                                    DropdownMenuItem(
+                                        value: DuplicateResolution.skip,
+                                        child: Text('Skip')),
+                                    DropdownMenuItem(
+                                        value: DuplicateResolution.merge,
+                                        child: Text('Merge')),
+                                    DropdownMenuItem(
+                                        value: DuplicateResolution.importAsNew,
+                                        child: Text('Import New')),
+                                  ],
+                                  onChanged: (v) {
+                                    if (v != null) {
+                                      setState(() => item.resolution = v);
+                                    }
+                                  },
+                                )
+                              : const Icon(Icons.check_circle_outline),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 10),
+                FilledButton(
+                  onPressed: () async {
+                    final count = await repo.applyVcfImport(preview);
+                    if (ctx.mounted) {
+                      Navigator.pop(ctx);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Imported/merged $count contacts')),
+                      );
+                    }
+                  },
+                  child: const Text('Confirm Import'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _manageTagsSheet(BuildContext context, PeopleRepository repo) {
+    showModalBottomSheet(
+      context: context,
