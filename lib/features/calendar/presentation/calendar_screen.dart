@@ -1210,3 +1210,246 @@ List<Widget> _buildCompactBlocks(
       final color = isInc ? const Color(0xFF2E7D32) : cs.error;
       blocks.add(_CompactEventBlock(
         title: tx.title,
+        subtitle:
+            '${isInc ? '+' : '-'}₹${(tx.amountMinor / 100).toStringAsFixed(0)}',
+        color: color,
+      ));
+    }
+  }
+  if (_showModule(filter, CalendarFilter.habits)) {
+    for (final c in b.habitCompletions) {
+      final h = b.habitsById[c.habitId];
+      if (h == null || c.progressValue < h.targetValue) continue;
+      blocks.add(_CompactEventBlock(
+        title: h.name,
+        subtitle: 'Habit done',
+        color: cs.primary,
+      ));
+    }
+  }
+  if (_showModule(filter, CalendarFilter.focus)) {
+    for (final f in b.focusSessions) {
+      blocks.add(_CompactEventBlock(
+        title: f.label,
+        subtitle: '${f.actualDurationSeconds ~/ 60}m focus',
+        color: const Color(0xFF6A1B9A),
+      ));
+    }
+  }
+  return blocks;
+}
+
+class _CompactEventBlock extends StatelessWidget {
+  const _CompactEventBlock({
+    required this.title,
+    required this.subtitle,
+    required this.color,
+  });
+
+  final String title;
+  final String subtitle;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(8),
+        border: Border(left: BorderSide(color: color, width: 3)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+          ),
+          Text(
+            subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 10, color: color, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+List<Widget> _buildTimelineItems(
+  BuildContext context,
+  _DayBundle b,
+  CalendarFilter filter,
+) {
+  final tz = TimezoneService.instance;
+  final cs = Theme.of(context).colorScheme;
+  final items = <Widget>[];
+
+  if (_showModule(filter, CalendarFilter.mood) &&
+      (b.journal?.mood != null || b.journal?.energy != null)) {
+    items.add(_CalendarEventCard(
+      accentColor: const Color(0xFFF59E0B),
+      icon: Icons.sentiment_satisfied_rounded,
+      title: 'Mood & Energy',
+      subtitle: [
+        if (b.journal?.mood != null) 'Mood ${b.journal!.mood}/10',
+        if (b.journal?.energy != null) 'Energy ${b.journal!.energy}/10',
+      ].join(' • '),
+      trailingText: 'Journal',
+    ));
+  }
+
+  if (_showModule(filter, CalendarFilter.calendar)) {
+    for (final e in b.calendarEvents) {
+      items.add(_CalendarEventCard(
+        accentColor: const Color(0xFF00897B),
+        icon: Icons.event_rounded,
+        title: e.title,
+        subtitle: e.location.isNotEmpty ? e.location : 'Google Calendar',
+        trailingText: e.isAllDay
+            ? 'All day'
+            : DateFormat('h:mm a').format(tz.toLocal(e.startTime)),
+      ));
+    }
+  }
+
+  if (_showModule(filter, CalendarFilter.finance)) {
+    for (final tx in b.transactions) {
+      final cat = b.categories[tx.categoryId];
+      final isInc = tx.type == 'income';
+      final isExp = tx.type == 'expense';
+      final color = isInc
+          ? const Color(0xFF2E7D32)
+          : isExp
+              ? cs.error
+              : cs.primary;
+      items.add(_CalendarEventCard(
+        accentColor: color,
+        icon: cat != null
+            ? CategoryIcons.forName(cat.iconName)
+            : Icons.account_balance_wallet_outlined,
+        title: tx.title,
+        subtitle:
+            '${cat?.name ?? tx.type} • ${DateFormat('h:mm a').format(tz.toLocal(tx.occurredAt))}',
+        trailingText:
+            '${isInc ? '+' : isExp ? '-' : ''}₹${(tx.amountMinor / 100).toStringAsFixed(0)}',
+        onTap: () => showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          builder: (_) => TransactionFormSheet(existing: tx),
+        ),
+      ));
+    }
+  }
+
+  if (_showModule(filter, CalendarFilter.habits)) {
+    for (final c in b.habitCompletions) {
+      final h = b.habitsById[c.habitId];
+      if (h == null || c.progressValue < h.targetValue) continue;
+      items.add(_CalendarEventCard(
+        accentColor: cs.primary,
+        icon: Icons.check_circle_rounded,
+        title: h.name,
+        subtitle: h.habitType == 'measurable'
+            ? '${c.progressValue}/${h.targetValue} ${h.unit}'
+            : 'Completed',
+        trailingText: DateFormat('h:mm a').format(tz.toLocal(c.completedAt)),
+      ));
+    }
+  }
+
+  if (_showModule(filter, CalendarFilter.focus)) {
+    for (final f in b.focusSessions) {
+      items.add(_CalendarEventCard(
+        accentColor: const Color(0xFF6A1B9A),
+        icon: Icons.timer_rounded,
+        title: f.label,
+        subtitle: '${f.actualDurationSeconds ~/ 60} min ${f.sessionType}',
+        trailingText: DateFormat('h:mm a').format(tz.toLocal(f.endedAt)),
+      ));
+    }
+  }
+
+  return items;
+}
+
+class _CalendarEventCard extends StatelessWidget {
+  const _CalendarEventCard({
+    required this.accentColor,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.trailingText,
+    this.onTap,
+  });
+
+  final Color accentColor;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String trailingText;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            border: Border(left: BorderSide(color: accentColor, width: 4)),
+            borderRadius: BorderRadius.circular(22),
+          ),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 18,
+                backgroundColor: accentColor.withValues(alpha: 0.14),
+                child: Icon(icon, size: 18, color: accentColor),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                trailingText,
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                  color: accentColor,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
