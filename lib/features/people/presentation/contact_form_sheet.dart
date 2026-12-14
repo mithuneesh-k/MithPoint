@@ -190,3 +190,67 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                       decoration: const InputDecoration(
                         labelText: 'Birthday',
                         hintText: 'YYYY-MM-DD',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              StreamBuilder<List<ContactTag>>(
+                stream: repo.watchAllTags(),
+                builder: (context, snap) {
+                  final tags = snap.data ?? const [];
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Text('Tags',
+                              style: TextStyle(fontWeight: FontWeight.w600)),
+                          const Spacer(),
+                          TextButton.icon(
+                            onPressed: () => _addTagDialog(context, repo),
+                            icon: const Icon(Icons.add_rounded, size: 16),
+                            label: const Text('New Tag'),
+                          ),
+                        ],
+                      ),
+                      Wrap(
+                        spacing: 6,
+                        children: tags.map((t) {
+                          return FilterChip(
+                            label: Text(t.name),
+                            selected: _selectedTagIds.contains(t.id),
+                            onSelected: (v) {
+                              setState(() {
+                                if (v) {
+                                  _selectedTagIds.add(t.id);
+                                } else {
+                                  _selectedTagIds.remove(t.id);
+                                }
+                              });
+                            },
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                  );
+                },
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: _notesCtrl,
+                minLines: 2,
+                maxLines: 4,
+                decoration: const InputDecoration(labelText: 'Personal Notes'),
+              ),
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: _saving ? null : _submit,
+                child: Text(_saving
+                    ? 'Saving...'
+                    : (widget.existing == null
+                        ? 'Save Contact'
+                        : 'Update Contact')),
+              ),
+            ],
