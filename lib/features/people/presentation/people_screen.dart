@@ -79,3 +79,85 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                     child: Text('Disconnect Google Contacts')),
                 PopupMenuItem(value: 'tags', child: Text('Manage Tags')),
               ],
+            ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          builder: (_) => const ContactFormSheet(),
+        ),
+        icon: const Icon(Icons.person_add_rounded),
+        label: const Text('Add Person'),
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: TextField(
+              decoration: const InputDecoration(
+                hintText: 'Search people, phones, emails, tags...',
+                prefixIcon: Icon(Icons.search_rounded),
+              ),
+              onChanged: (v) => setState(() => _search = v),
+            ),
+          ),
+          StreamBuilder<List<ContactTag>>(
+            stream: repo.watchAllTags(),
+            builder: (context, tagSnap) {
+              final tags = tagSnap.data ?? const [];
+              if (tags.isEmpty) return const SizedBox.shrink();
+              return SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: FilterChip(
+                        label: const Text('All'),
+                        selected: _selectedTagId == null,
+                        onSelected: (_) =>
+                            setState(() => _selectedTagId = null),
+                      ),
+                    ),
+                    for (final t in tags)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: FilterChip(
+                          label: Text('#${t.name}'),
+                          selected: _selectedTagId == t.id,
+                          onSelected: (_) => setState(() =>
+                              _selectedTagId =
+                                  _selectedTagId == t.id ? null : t.id),
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
+          Expanded(
+            child: StreamBuilder<List<Contact>>(
+              stream: repo.watchContacts(
+                  search: _search, tagId: _selectedTagId),
+              builder: (context, snap) {
+                final contacts = snap.data ?? const [];
+                if (contacts.isEmpty) {
+                  return EmptyState(
+                    icon: Icons.people_outline_rounded,
+                    title: 'No contacts yet',
+                    subtitle:
+                        'Add people manually, import a .vcf file, or sync Google Contacts.',
+                  );
+                }
+
+                return ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                  itemCount: contacts.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (context, i) {
+                    final c = contacts[i];
+                    final phones =
+                        PeopleRepository.decodeStringList(c.phonesJson);
