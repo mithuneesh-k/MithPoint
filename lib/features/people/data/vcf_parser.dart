@@ -122,3 +122,45 @@ class VcfParser {
           } else if (parts.isNotEmpty) {
             nName = parts.first;
           }
+        case 'TEL':
+          if (valuePart.isNotEmpty) phones.add(valuePart);
+        case 'EMAIL':
+          if (valuePart.isNotEmpty) emails.add(valuePart);
+        case 'ORG':
+          org = valuePart.replaceAll(';', ', ').replaceAll(RegExp(r',\s*$'), '');
+        case 'TITLE':
+          title = valuePart;
+        case 'BDAY':
+          if (valuePart.isNotEmpty) bday = valuePart;
+        case 'ADR':
+          final cleaned = valuePart
+              .split(';')
+              .map((s) => s.trim())
+              .where((s) => s.isNotEmpty)
+              .join(', ');
+          if (cleaned.isNotEmpty) adr = cleaned;
+        case 'NOTE':
+          if (valuePart.isNotEmpty) notesParts.add(valuePart);
+        case 'CATEGORIES':
+          for (final t in valuePart.split(',')) {
+            final clean = t.trim();
+            if (clean.isNotEmpty) tags.add(clean);
+          }
+        case 'RELATED':
+        case 'X-ABRELATEDNAMES':
+          if (valuePart.isNotEmpty) relHints.add(valuePart);
+      }
+    }
+
+    return results;
+  }
+
+  static String _unescape(String s) {
+    return s
+        .replaceAll(r'\n', '\n')
+        .replaceAll(r'\N', '\n')
+        .replaceAll(r'\,', ',')
+        .replaceAll(r'\;', ';')
+        .replaceAll(r'\\', r'\');
+  }
+}
