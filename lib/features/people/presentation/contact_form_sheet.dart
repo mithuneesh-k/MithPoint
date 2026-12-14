@@ -62,3 +62,67 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
         if (mounted) {
           setState(() => _selectedTagIds.addAll(tags.map((t) => t.id)));
         }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _phonesCtrl.dispose();
+    _emailsCtrl.dispose();
+    _bdayCtrl.dispose();
+    _orgCtrl.dispose();
+    _titleCtrl.dispose();
+    _relCatCtrl.dispose();
+    _notesCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final repo = ref.watch(peopleRepositoryProvider);
+
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 20,
+        right: 20,
+        top: 8,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+      ),
+      child: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                widget.existing == null ? 'New Contact' : 'Edit Contact',
+                style: Theme.of(context)
+                    .textTheme
+                    .titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  GestureDetector(
+                    onTap: () async {
+                      final picked = await ImagePicker()
+                          .pickImage(source: ImageSource.gallery);
+                      if (picked != null) {
+                        setState(() => _photoPath = picked.path);
+                      }
+                    },
+                    child: CircleAvatar(
+                      radius: 28,
+                      backgroundImage: _photoPath != null &&
+                              File(_photoPath!).existsSync()
+                          ? FileImage(File(_photoPath!))
+                          : null,
+                      child: _photoPath == null
+                          ? const Icon(Icons.add_a_photo_outlined)
+                          : null,
+                    ),
+                  ),
