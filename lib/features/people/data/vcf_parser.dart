@@ -81,3 +81,44 @@ class VcfParser {
               ...notesParts,
             ].join('\n');
             results.add(ParsedVcfContact(
+              fullName: resolvedName.isNotEmpty
+                  ? resolvedName
+                  : (phones.isNotEmpty ? phones.first : emails.first),
+              phones: List.unmodifiable(phones.toSet().toList()),
+              emails: List.unmodifiable(emails.toSet().toList()),
+              organisation: org,
+              jobTitle: title,
+              birthday: bday,
+              address: adr,
+              notes: combinedNotes,
+              tags: List.unmodifiable(tags.toList()),
+              relationshipHints: List.unmodifiable(relHints),
+            ));
+          }
+        }
+        inCard = false;
+        continue;
+      }
+      if (!inCard) continue;
+
+      final colonIdx = line.indexOf(':');
+      if (colonIdx <= 0) continue;
+      final propPart = line.substring(0, colonIdx);
+      final valuePart = _unescape(line.substring(colonIdx + 1).trim());
+      final propName = propPart.split(';').first.toUpperCase();
+
+      switch (propName) {
+        case 'FN':
+          fn = valuePart;
+        case 'N':
+          // N:Last;First;Middle;Prefix;Suffix
+          final parts = valuePart
+              .split(';')
+              .map((s) => s.trim())
+              .where((s) => s.isNotEmpty)
+              .toList();
+          if (parts.length >= 2) {
+            nName = '${parts[1]} ${parts[0]}'.trim();
+          } else if (parts.isNotEmpty) {
+            nName = parts.first;
+          }
