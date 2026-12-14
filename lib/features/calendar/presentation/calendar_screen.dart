@@ -483,3 +483,245 @@ class _CalendarDataIndex {
     for (final c in completions) {
       compByDate.putIfAbsent(c.dateKey, () => []).add(c);
     }
+    final focusByDate = <String, List<FocusSession>>{};
+    for (final f in focusSessions) {
+      focusByDate.putIfAbsent(f.dateKey, () => []).add(f);
+    }
+    final journalByDate = <String, JournalEntry>{
+      for (final j in journals) j.dateKey: j,
+    };
+    final calByDate = <String, List<CalendarEvent>>{};
+    for (final e in calendarEvents) {
+      calByDate.putIfAbsent(e.dateKey, () => []).add(e);
+    }
+    return _CalendarDataIndex(
+      txByDate: txByDate,
+      categories: {for (final c in categories) c.id: c},
+      compByDate: compByDate,
+      habitsById: {for (final h in habits) h.id: h},
+      focusByDate: focusByDate,
+      journalByDate: journalByDate,
+      calByDate: calByDate,
+    );
+  }
+
+  _DayBundle bundleFor(String dateKey) {
+    return _DayBundle(
+      transactions: txByDate[dateKey] ?? const [],
+      categories: categories,
+      habitCompletions: compByDate[dateKey] ?? const [],
+      habitsById: habitsById,
+      focusSessions: focusByDate[dateKey] ?? const [],
+      calendarEvents: calByDate[dateKey] ?? const [],
+      journal: journalByDate[dateKey],
+    );
+  }
+}
+
+bool _showModule(CalendarFilter filter, CalendarFilter target) =>
+    filter == CalendarFilter.all || filter == target;
+
+class _DayView extends StatelessWidget {
+  const _DayView({
+    required this.day,
+    required this.dateKey,
+    required this.data,
+    required this.filter,
+  });
+
+  final DateTime day;
+  final String dateKey;
+  final _CalendarDataIndex data;
+  final CalendarFilter filter;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = data.bundleFor(dateKey);
+    final cs = Theme.of(context).colorScheme;
+    final items = _buildTimelineItems(context, b, filter);
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+      children: [
+        _DaySummaryBanner(day: day, bundle: b, filter: filter),
+        const SizedBox(height: 12),
+        if (items.isEmpty)
+          Card(
+            child: EmptyState(
+              icon: Icons.event_available_rounded,
+              title: 'Nothing recorded for ${DateFormat('d MMM').format(day)}',
+              subtitle: filter == CalendarFilter.all
+                  ? 'Transactions, habits, focus sessions, mood & calendar events appear here.'
+                  : 'No ${filter.label.toLowerCase()} records on this day.',
+            ),
+          )
+        else
+          for (final item in items) ...[
+            item,
+            const SizedBox(height: 8),
+          ],
+      ],
+    );
+  }
+}
+
+class _ThreeDayView extends StatelessWidget {
+  const _ThreeDayView({
+    required this.startDay,
+    required this.data,
+    required this.filter,
+    required this.onSelectDay,
+  });
+
+  final DateTime startDay;
+  final _CalendarDataIndex data;
+  final CalendarFilter filter;
+  final ValueChanged<String> onSelectDay;
+
+  @override
+  Widget build(BuildContext context) {
+    final tz = TimezoneService.instance;
+    final cs = Theme.of(context).colorScheme;
+    final todayKey = tz.todayKey();
+    final days = [
+      startDay,
+      startDay.add(const Duration(days: 1)),
+      startDay.add(const Duration(days: 2)),
+    ];
+
+    return Column(
+      children: [
+        // 3-Column Header
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Row(
+            children: days.map((d) {
+              final dk = tz.dateKeyFor(d);
+              final isToday = dk == todayKey;
+              final b = data.bundleFor(dk);
+              return Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => onSelectDay(dk),
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: isToday
+                          ? cs.primaryContainer.withValues(alpha: 0.7)
+                          : Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: isToday
+                            ? cs.primary
+                            : const Color(0xFFE3ECF8),
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          DateFormat('EEE').format(d),
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: isToday ? cs.primary : cs.onSurfaceVariant,
+                          ),
+                        ),
+                        Text(
+                          '${d.day}',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: isToday ? cs.primary : cs.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Wrap(
+                          spacing: 4,
+                          runSpacing: 2,
+                          alignment: WrapAlignment.center,
+                          children: [
+                            if (_showModule(filter, CalendarFilter.mood) &&
+                                b.journal?.mood != null)
+                              _MiniPill(
+                                text: 'M${b.journal!.mood}',
+                                color: const Color(0xFFF59E0B),
+                              ),
+                            if (_showModule(filter, CalendarFilter.finance) &&
+                                b.transactions.isNotEmpty)
+                              _MiniPill(
+                                text: b.netMinor >= 0
+                                    ? '+₹${(b.netMinor / 100).toStringAsFixed(0)}'
+                                    : '-₹${(b.netMinor.abs() / 100).toStringAsFixed(0)}',
+                                color: b.netMinor >= 0
+                                    ? const Color(0xFF2E7D32)
+                                    : cs.error,
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+        const SizedBox(height: 8),
+        // 3-Column Event Blocks
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: days.map((d) {
+                final dk = tz.dateKeyFor(d);
+                final b = data.bundleFor(dk);
+                final blocks = _buildCompactBlocks(context, b, filter);
+                return Expanded(
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0xFFE3ECF8)),
+                    ),
+                    child: blocks.isEmpty
+                        ? Center(
+                            child: Text(
+                              '—',
+                              style: TextStyle(
+                                color: cs.onSurfaceVariant.withValues(alpha: 0.4),
+                              ),
+                            ),
+                          )
+                        : ListView.separated(
+                            itemCount: blocks.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: 6),
+                            itemBuilder: (_, i) => blocks[i],
+                          ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _WeekView extends StatelessWidget {
+  const _WeekView({
+    required this.selectedDay,
+    required this.selectedDateKey,
+    required this.data,
+    required this.filter,
+    required this.onSelectDay,
+  });
+
+  final DateTime selectedDay;
+  final String selectedDateKey;
