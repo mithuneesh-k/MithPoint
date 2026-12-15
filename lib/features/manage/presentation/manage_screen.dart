@@ -1,0 +1,60 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/providers/core_providers.dart';
+import '../../../core/providers/module_providers.dart';
+import '../../../core/services/timezone_service.dart';
+import '../../calendar/presentation/calendar_screen.dart';
+import '../../export/presentation/export_centre_screen.dart';
+import '../../finance/presentation/finance_management_sheets.dart';
+import '../../habits/presentation/habits_screen.dart';
+import '../../lifestyle/presentation/clothing_sheets.dart';
+import '../../lifestyle/presentation/food_sheets.dart';
+import '../../more/presentation/settings_screen.dart';
+import '../../people/presentation/people_screen.dart';
+
+class ManageScreen extends ConsumerWidget {
+  const ManageScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Manage & Libraries')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        children: [
+          _SectionLabel('Finance', tt, cs),
+          Card(
+            child: Column(
+              children: [
+                _ManageTile(
+                  icon: Icons.account_balance_wallet_outlined,
+                  title: 'Accounts',
+                  subtitle: 'Create, edit, archive & check balances',
+                  onTap: () => _openSheet(context, const AccountsManagerSheet()),
+                ),
+                const Divider(height: 1),
+                _ManageTile(
+                  icon: Icons.category_outlined,
+                  title: 'Categories & Subcategories',
+                  subtitle: 'Income & expense icons, colors, hide & reorder',
+                  onTap: () =>
+                      _openSheet(context, const CategoriesManagerSheet()),
+                ),
+                const Divider(height: 1),
+                _ManageTile(
+                  icon: Icons.pie_chart_outline_rounded,
+                  title: 'Budgets',
+                  subtitle: 'Monthly & category spending limits',
+                  onTap: () => _openSheet(context, const BudgetsManagerSheet()),
+                ),
+                const Divider(height: 1),
+                _ManageTile(
+                  icon: Icons.savings_outlined,
+                  title: 'Savings Goals',
+                  subtitle: 'Track target amounts & contributions',
+                  onTap: () => _openSheet(context, const GoalsManagerSheet()),
+                ),
