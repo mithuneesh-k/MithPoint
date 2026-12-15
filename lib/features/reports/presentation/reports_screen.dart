@@ -41,3 +41,47 @@ class ReportsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           StreamBuilder(
+            stream: habitsRepo.watchHabitsWithStats(todayKey),
+            builder: (context, snap) {
+              final stats = snap.data ?? const [];
+              final totalCompletions =
+                  stats.fold<int>(0, (sum, h) => sum + h.totalCompletions);
+              final bestStreak = stats.fold<int>(
+                  0, (m, h) => h.longestStreak > m ? h.longestStreak : m);
+              return _ReportCard(
+                icon: Icons.repeat_rounded,
+                title: 'Habits Overview',
+                metrics: [
+                  ('Active Habits', '${stats.length}'),
+                  ('Completions', '$totalCompletions'),
+                  ('Best Streak', '${bestStreak}d'),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+          StreamBuilder<List<FocusSession>>(
+            stream: focusRepo.watchSessions(),
+            builder: (context, snap) {
+              final sessions = snap.data ?? const [];
+              final totalMins = sessions.fold<int>(
+                      0, (s, e) => s + e.actualDurationSeconds) ~/
+                  60;
+              return _ReportCard(
+                icon: Icons.timer_rounded,
+                title: 'Focus & Time',
+                metrics: [
+                  ('Sessions', '${sessions.length}'),
+                  ('Total Time', '${totalMins}m'),
+                  (
+                    'Avg Session',
+                    sessions.isEmpty
+                        ? '0m'
+                        : '${(totalMins / sessions.length).round()}m'
+                  ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+          StreamBuilder<List<JournalEntry>>(
