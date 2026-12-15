@@ -186,3 +186,97 @@ class HomeScreen extends ConsumerWidget {
                         final mins = sessions.fold<int>(
                                 0, (s, e) => s + e.actualDurationSeconds) ~/
                             60;
+                        return _OverviewCard(
+                          icon: Icons.timer_rounded,
+                          title: 'Focus Today',
+                          value: '${mins}m',
+                          subtitle: '${sessions.length} sessions',
+                          onTap: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                                builder: (_) => const FocusScreen()),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 14),
+          ],
+
+          // Quick Habit Completion
+          if (homeSections.contains('habits')) ...[
+            StreamBuilder<List<HabitStats>>(
+              stream: habitsRepo.watchHabitsWithStats(dateKey),
+              builder: (context, snap) {
+                final habits = snap.data ?? const [];
+                final doneCount =
+                    habits.where((h) => h.completedToday).length;
+                return Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                'Habits ($doneCount/${habits.length})',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w700, fontSize: 15),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () => onNavigateTab(2),
+                              child: const Text('View all'),
+                            ),
+                          ],
+                        ),
+                        if (habits.isEmpty)
+                          Text(
+                            'No habits configured yet.',
+                            style: TextStyle(color: cs.onSurfaceVariant),
+                          )
+                        else
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 6,
+                            children: habits.take(6).map((h) {
+                              return FilterChip(
+                                label: Text(h.habit.name),
+                                selected: h.completedToday,
+                                onSelected: (_) =>
+                                    habitsRepo.toggleHabitCompletion(
+                                  habitId: h.habit.id,
+                                  dateKey: dateKey,
+                                ),
+                              );
+                            }).toList(),
+                          ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 14),
+          ],
+
+          // Upcoming Calendar Events
+          if (homeSections.contains('calendar')) ...[
+            StreamBuilder<List<CalendarEvent>>(
+              stream: calRepo.watchEventsForDate(dateKey),
+              builder: (context, snap) {
+                final events = snap.data ?? const [];
+                if (events.isEmpty) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 14),
+                  child: Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
