@@ -92,3 +92,97 @@ class HomeScreen extends ConsumerWidget {
                   MaterialPageRoute(builder: (_) => const FocusScreen()),
                 ),
                 leading: Icon(Icons.timer_rounded, color: cs.onPrimaryContainer),
+                title: Text(
+                  '${timerState.label} • ${_formatClock(timerState.isStopwatch ? timerState.elapsedSeconds : timerState.remainingSeconds)}',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: cs.onPrimaryContainer,
+                  ),
+                ),
+                subtitle: Text(
+                  timerState.isRunning ? 'Focus timer active' : 'Paused',
+                  style: TextStyle(color: cs.onPrimaryContainer),
+                ),
+                trailing: const Icon(Icons.chevron_right_rounded),
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
+
+          // Quick Actions
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                FilledButton.icon(
+                  onPressed: () => showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    builder: (_) => const TransactionFormSheet(),
+                  ),
+                  icon: const Icon(Icons.add_rounded, size: 18),
+                  label: const Text('Expense / Income'),
+                ),
+                const SizedBox(width: 8),
+                FilledButton.tonalIcon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const CalendarScreen()),
+                  ),
+                  icon: const Icon(Icons.calendar_month_rounded, size: 18),
+                  label: const Text('Calendar'),
+                ),
+                const SizedBox(width: 8),
+                FilledButton.tonalIcon(
+                  onPressed: () => onNavigateTab(3),
+                  icon: const Icon(Icons.edit_note_rounded, size: 18),
+                  label: const Text('Journal'),
+                ),
+                const SizedBox(width: 8),
+                FilledButton.tonalIcon(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const FocusScreen()),
+                  ),
+                  icon: const Icon(Icons.timer_outlined, size: 18),
+                  label: const Text('Focus'),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Glanceable Summary Grid (Spending + Focus)
+          if (homeSections.contains('spending') ||
+              homeSections.contains('focus')) ...[
+            Row(
+              children: [
+                if (homeSections.contains('spending'))
+                  Expanded(
+                    child: StreamBuilder<List<Transaction>>(
+                      stream: financeRepo.watchTransactions(dateKey: dateKey),
+                      builder: (context, snap) {
+                        final sum =
+                            financeRepo.summarize(snap.data ?? const []);
+                        return _OverviewCard(
+                          icon: Icons.account_balance_wallet_rounded,
+                          title: 'Today\'s Spend',
+                          value: '₹${(sum.expenseMinor / 100).toStringAsFixed(0)}',
+                          subtitle: sum.incomeMinor > 0
+                              ? '+₹${(sum.incomeMinor / 100).toStringAsFixed(0)} income'
+                              : 'Tap to open Finance',
+                          onTap: () => onNavigateTab(1),
+                        );
+                      },
+                    ),
+                  ),
+                if (homeSections.contains('spending') &&
+                    homeSections.contains('focus'))
+                  const SizedBox(width: 10),
+                if (homeSections.contains('focus'))
+                  Expanded(
+                    child: StreamBuilder<List<FocusSession>>(
+                      stream: focusRepo.watchSessions(dateKey: dateKey),
+                      builder: (context, snap) {
+                        final sessions = snap.data ?? const [];
+                        final mins = sessions.fold<int>(
+                                0, (s, e) => s + e.actualDurationSeconds) ~/
+                            60;
