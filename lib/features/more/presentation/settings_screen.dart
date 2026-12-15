@@ -217,3 +217,76 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     prefs.lastBackupStatus != null
                         ? '${prefs.lastBackupStatus} (${prefs.lastBackupAt?.split('T').first ?? ''})'
                         : 'No backup created yet',
+                  ),
+                  trailing: _busyBackup
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.chevron_right_rounded),
+                  onTap: _busyBackup ? null : () => _createBackup(context),
+                ),
+                ListTile(
+                  leading: const Icon(Icons.restore_rounded),
+                  title: const Text('Restore from Backup'),
+                  subtitle: const Text('Validates archive before restoring'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: _busyBackup ? null : () => _restoreBackup(context),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<bool> _promptSetPin(BuildContext context) async {
+    final pinCtrl = TextEditingController();
+    final sec = ref.read(securityServiceProvider);
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Set App PIN'),
+        content: TextField(
+          controller: pinCtrl,
+          keyboardType: TextInputType.number,
+          obscureText: true,
+          maxLength: 6,
+          decoration: const InputDecoration(labelText: '4–6 digit PIN'),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () async {
+              if (pinCtrl.text.trim().length < 4) return;
+              await sec.setPin(pinCtrl.text.trim());
+              if (ctx.mounted) Navigator.pop(ctx, true);
+            },
+            child: const Text('Save PIN'),
+          ),
+        ],
+      ),
+    );
+    return result ?? false;
+  }
+
+  Future<void> _createBackup(BuildContext context) async {
+    setState(() => _busyBackup = true);
+    try {
+      final res = await ref.read(backupServiceProvider).createBackupZip();
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+              content: Text(
+                  'Backup created (${(res.sizeBytes / 1024).toStringAsFixed(1)} KB)')),
+        );
+      }
+      await Share.shareXFiles([XFile(res.filePath)],
+          text: 'MithPoint Backup Archive');
+    } finally {
+      if (mounted) setState(() => _busyBackup = false);
+    }
