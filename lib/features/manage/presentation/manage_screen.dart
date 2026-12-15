@@ -119,3 +119,63 @@ class ManageScreen extends ConsumerWidget {
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const PeopleScreen()),
                   ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          _SectionLabel('General', tt, cs),
+          Card(
+            child: Column(
+              children: [
+                _ManageTile(
+                  icon: Icons.tune_rounded,
+                  title: 'Appearance, Timezone & Backups',
+                  subtitle: 'Theme, journal auto-activity, app lock & JSON backup',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const SettingsScreen()),
+                  ),
+                ),
+                const Divider(height: 1),
+                _ManageTile(
+                  icon: Icons.ios_share_rounded,
+                  title: 'Export Centre',
+                  subtitle: 'Markdown, plain text & CSV exports by date range',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) => const ExportCentreScreen()),
+                  ),
+                ),
+                const Divider(height: 1),
+                _ManageTile(
+                  icon: Icons.event_outlined,
+                  title: 'Google Calendar Integration',
+                  subtitle: 'OAuth connection & agenda sync',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const CalendarScreen()),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openSheet(BuildContext context, Widget sheet) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => sheet,
+    );
+  }
+
+  void _openPage(BuildContext context, String title, Widget child) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => Scaffold(
+          appBar: AppBar(title: Text(title)),
+          body: child,
+        ),
