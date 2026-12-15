@@ -31,3 +31,36 @@ class MoreScreen extends StatelessWidget {
       ),
       (
         icon: Icons.bookmarks_rounded,
+        title: 'Learning Library',
+        subtitle: 'Saved YouTube, article & web learning links',
+        page: const LearningLibraryScreen(),
+      ),
+      (
+        icon: Icons.timer_rounded,
+        title: 'Focus Timer',
+        subtitle: 'Pomodoro, custom countdown, stopwatch & reports',
+        page: const FocusScreen(),
+      ),
+      (
+        icon: Icons.event_rounded,
+        title: 'Google Calendar',
+        subtitle: 'Agenda, week & month views, optional OAuth sync',
+        page: const CalendarScreen(),
+      ),
+      (
+        icon: Icons.ios_share_rounded,
+        title: 'Export Centre',
+        subtitle: 'Export selected modules & date ranges (MD, TXT, CSV)',
+        page: const ExportCentreScreen(),
+      ),
+      (
+        icon: Icons.insights_rounded,
+        title: 'Reports',
+        subtitle: 'Cross-module finance, habits, focus & mood analytics',
+        page: const ReportsScreen(),
+      ),
+      (
+        icon: Icons.search_rounded,
+        title: 'Global Search',
+        subtitle: 'Search across transactions, habits, journal & focus',
+        page: const GlobalSearchScreen(),
