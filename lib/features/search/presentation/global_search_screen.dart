@@ -23,3 +23,28 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
       _loading = true;
     });
     final results = await ref.read(activityRepositoryProvider).globalSearch(q);
+    if (mounted) {
+      setState(() {
+        _hits = results;
+        _loading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(
+        title: TextField(
+          autofocus: true,
+          decoration: const InputDecoration(
+            hintText: 'Search Finance, Habits, Tasks, Journal, Focus...',
+            filled: false,
+          ),
+          onChanged: _runSearch,
+        ),
+      ),
+      body: _loading
+          ? const Center(child: CircularProgressIndicator())
+          : _query.trim().isEmpty
