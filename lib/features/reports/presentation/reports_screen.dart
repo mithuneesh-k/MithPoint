@@ -85,3 +85,46 @@ class ReportsScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 12),
           StreamBuilder<List<JournalEntry>>(
+            stream: journalRepo.watchAllEntries(),
+            builder: (context, snap) {
+              final entries = snap.data ?? const [];
+              final moods = entries
+                  .where((e) => e.mood != null)
+                  .map((e) => e.mood!)
+                  .toList();
+              final avgMood = moods.isEmpty
+                  ? '-'
+                  : (moods.reduce((a, b) => a + b) / moods.length)
+                      .toStringAsFixed(1);
+              return _ReportCard(
+                icon: Icons.menu_book_rounded,
+                title: 'Journal & Wellbeing',
+                metrics: [
+                  ('Entries', '${entries.length}'),
+                  ('Avg Mood', '$avgMood / 10'),
+                  (
+                    'Reflections',
+                    '${entries.where((e) => e.isDailyReflection).length}'
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReportCard extends StatelessWidget {
+  const _ReportCard({
+    required this.icon,
+    required this.title,
+    required this.metrics,
+  });
+
+  final IconData icon;
+  final String title;
+  final List<(String, String)> metrics;
+
+  @override
