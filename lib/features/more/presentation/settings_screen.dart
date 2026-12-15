@@ -144,3 +144,76 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     onChanged: (enabled) async {
                       await prefs.setJournalModuleEnabled(item.$1, enabled);
                       ref.read(disabledJournalModulesProvider.notifier).state =
+                          prefs.disabledJournalModules;
+                    },
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          _SectionTitle('Home Screen Sections'),
+          Card(
+            child: Column(
+              children: [
+                for (final sec in PreferencesService.defaultHomeSections)
+                  SwitchListTile(
+                    title: Text(sec[0].toUpperCase() + sec.substring(1)),
+                    value: homeSections.contains(sec),
+                    onChanged: (v) async {
+                      final next = List<String>.from(homeSections);
+                      if (v && !next.contains(sec)) {
+                        next.add(sec);
+                      } else if (!v) {
+                        next.remove(sec);
+                      }
+                      await prefs.setHomeSections(next);
+                      ref.read(homeSectionsProvider.notifier).state = next;
+                    },
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          _SectionTitle('Privacy & Security'),
+          Card(
+            child: Column(
+              children: [
+                SwitchListTile(
+                  secondary: const Icon(Icons.lock_outline_rounded),
+                  title: const Text('App Lock'),
+                  subtitle: const Text('Require PIN or biometric on launch'),
+                  value: prefs.appLockEnabled,
+                  onChanged: (v) async {
+                    if (v) {
+                      final pinSet = await _promptSetPin(context);
+                      if (!pinSet) return;
+                    }
+                    await prefs.setAppLockEnabled(v);
+                    setState(() {});
+                  },
+                ),
+                if (prefs.appLockEnabled)
+                  SwitchListTile(
+                    secondary: const Icon(Icons.fingerprint_rounded),
+                    title: const Text('Biometric Unlock'),
+                    value: prefs.biometricEnabled,
+                    onChanged: (v) async {
+                      await prefs.setBiometricEnabled(v);
+                      setState(() {});
+                    },
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          _SectionTitle('Backup & Restore (Offline ZIP)'),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.backup_rounded),
+                  title: const Text('Create Backup'),
+                  subtitle: Text(
+                    prefs.lastBackupStatus != null
+                        ? '${prefs.lastBackupStatus} (${prefs.lastBackupAt?.split('T').first ?? ''})'
+                        : 'No backup created yet',
