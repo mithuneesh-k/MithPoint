@@ -280,3 +280,97 @@ class HomeScreen extends ConsumerWidget {
                         children: [
                           Row(
                             children: [
+                              const Expanded(
+                                child: Text(
+                                  'Today\'s Calendar',
+                                  style: TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                      fontSize: 15),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                      builder: (_) => const CalendarScreen()),
+                                ),
+                                child: const Text('Agenda'),
+                              ),
+                            ],
+                          ),
+                          for (final e in events.take(3))
+                            Padding(
+                              padding: const EdgeInsets.only(top: 6),
+                              child: Row(
+                                children: [
+                                  Icon(Icons.event_rounded,
+                                      size: 16, color: cs.primary),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      e.title,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                  Text(
+                                    e.isAllDay
+                                        ? 'All day'
+                                        : DateFormat('h:mm a').format(
+                                            tz.toLocal(e.startTime)),
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: cs.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+
+          // Quick Journal Access
+          if (homeSections.contains('journal')) ...[
+            Card(
+              child: ListTile(
+                onTap: () => onNavigateTab(3),
+                leading: CircleAvatar(
+                  backgroundColor: cs.secondaryContainer,
+                  child: Icon(Icons.menu_book_rounded,
+                      color: cs.onSecondaryContainer),
+                ),
+                title: const Text('Daily Journal',
+                    style: TextStyle(fontWeight: FontWeight.w700)),
+                subtitle: const Text(
+                    'Review your personal writing & auto-collected activity'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+              ),
+            ),
+            const SizedBox(height: 18),
+          ],
+
+          // Unified Daily Activity Timeline
+          if (homeSections.contains('timeline')) ...[
+            SectionHeader(
+              title: 'Daily Activity Timeline',
+              subtitle: 'Connected across all modules',
+            ),
+            StreamBuilder<List<HydratedActivityEvent>>(
+              stream: activityRepo.watchDailyTimeline(dateKey),
+              builder: (context, snap) {
+                final events = snap.data ?? const [];
+                if (events.isEmpty) {
+                  return Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: Text(
+                        'Your day is a blank canvas. Record a transaction, complete a habit, finish a focus session, or write a journal entry.',
+                        style: TextStyle(color: cs.onSurfaceVariant),
+                      ),
+                    ),
+                  );
