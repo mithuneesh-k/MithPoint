@@ -58,3 +58,64 @@ void main() {
       if (h != null) emitted.add(h.completedToday);
     });
 
+    await Future.delayed(const Duration(milliseconds: 50));
+    await habitsRepo.toggleHabitCompletion(habitId: habitId, dateKey: dk);
+    await Future.delayed(const Duration(milliseconds: 50));
+    await habitsRepo.toggleHabitCompletion(habitId: habitId, dateKey: dk);
+    await Future.delayed(const Duration(milliseconds: 50));
+
+    await sub.cancel();
+    expect(emitted, containsAllInOrder([false, true, false]));
+  });
+
+  test('Finance account editing persists and delete preserves transaction history', () async {
+    final accId = await financeRepo.createAccount(
+      name: 'HDFC',
+      accountType: 'bank',
+      initialBalanceMinor: 500000,
+    );
+
+    await financeRepo.updateAccount(
+      id: accId,
+      name: 'HDFC Salary',
+      accountType: 'savings',
+      currencyCode: 'INR',
+      currencySymbol: '₹',
+      initialBalanceMinor: 750000,
+      colorHex: '#0E6FE0',
+      iconName: 'savings',
+    );
+
+    final accounts = await financeRepo.watchAccounts().first;
+    final updated = accounts.firstWhere((a) => a.id == accId);
+    expect(updated.name, 'HDFC Salary');
+    expect(updated.accountType, 'savings');
+    expect(updated.initialBalanceMinor, 750000);
+
+    await financeRepo.addTransaction(
+      accountId: accId,
+      amountMinor: 10000,
+      type: 'expense',
+      title: 'Coffee',
+      occurredAt: DateTime(2026, 12, 14, 10, 0),
+    );
+
+    final deleted = await financeRepo.deleteAccountSafely(accId);
+    expect(deleted, isFalse); // Archived instead of deleted!
+    final txs = await financeRepo.watchTransactions(accountId: accId).first;
+    expect(txs.length, 1);
+  });
+
+  test('Pomodoro timer uses time-based calculation and supports pause/resume/custom', () async {
+    final prefs = await SharedPreferences.getInstance();
+    final ctrl = FocusTimerController(repo: focusRepo, prefs: prefs);
+
+    ctrl.configure(mode: FocusModeType.pomodoro, durationMinutes: 20);
+    expect(ctrl.state.plannedSeconds, 1200);
+    expect(ctrl.state.remainingSeconds, 1200);
+
+    await ctrl.start();
+    expect(ctrl.state.isRunning, isTrue);
+    expect(ctrl.state.targetEndAtUtc, isNotNull);
+
+    await ctrl.pause();
