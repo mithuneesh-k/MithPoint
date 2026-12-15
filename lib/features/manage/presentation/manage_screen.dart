@@ -58,3 +58,64 @@ class ManageScreen extends ConsumerWidget {
                   subtitle: 'Track target amounts & contributions',
                   onTap: () => _openSheet(context, const GoalsManagerSheet()),
                 ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          _SectionLabel('Habits', tt, cs),
+          Card(
+            child: Column(
+              children: [
+                _ManageTile(
+                  icon: Icons.check_circle_outline_rounded,
+                  title: 'Habits, Schedules & Reminders',
+                  subtitle: 'Add, edit, archive binary & measurable habits',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const HabitsScreen()),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          _SectionLabel('Daily Essentials', tt, cs),
+          Card(
+            child: Column(
+              children: [
+                _ManageTile(
+                  icon: Icons.restaurant_outlined,
+                  title: 'Food Preset Library',
+                  subtitle: 'Breakfast, lunch, dinner & snack presets',
+                  onTap: () => _openPage(
+                      context, 'Food Preset Library', const FoodLibrarySheet()),
+                ),
+                const Divider(height: 1),
+                _ManageTile(
+                  icon: Icons.checkroom_outlined,
+                  title: 'Clothing Collections',
+                  subtitle: 'Manage Tops & Bottoms wardrobe items',
+                  onTap: () => _openPage(context, 'Clothing Collections',
+                      const ClothingLibrarySheet()),
+                ),
+                const Divider(height: 1),
+                _ManageTile(
+                  icon: Icons.water_drop_outlined,
+                  title: 'Water Target & Serving Sizes',
+                  subtitle: 'Configure daily ml goal & quick-add buttons',
+                  onTap: () => _configureWater(context, ref),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          _SectionLabel('People', tt, cs),
+          Card(
+            child: Column(
+              children: [
+                _ManageTile(
+                  icon: Icons.people_outline_rounded,
+                  title: 'Contacts, Tags & Relationships',
+                  subtitle: 'Personal CRM, VCF import & Google Contacts sync',
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const PeopleScreen()),
+                  ),
