@@ -48,3 +48,28 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : _query.trim().isEmpty
+              ? const EmptyState(
+                  icon: Icons.search_rounded,
+                  title: 'Search across MithPoint',
+                  subtitle:
+                      'Find transactions, habits, tasks, journal entries, focus sessions, and calendar events.',
+                )
+              : _hits.isEmpty
+                  ? const EmptyState(
+                      icon: Icons.search_off_rounded,
+                      title: 'No results found',
+                    )
+                  : ListView.separated(
+                      padding: const EdgeInsets.all(16),
+                      itemCount: _hits.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      itemBuilder: (context, i) {
+                        final h = _hits[i];
+                        return Card(
+                          child: ListTile(
+                            leading: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 8, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: cs.primaryContainer,
+                                borderRadius: BorderRadius.circular(8),
