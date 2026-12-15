@@ -179,3 +179,64 @@ class ManageScreen extends ConsumerWidget {
           appBar: AppBar(title: Text(title)),
           body: child,
         ),
+      ),
+    );
+  }
+
+  Future<void> _configureWater(BuildContext context, WidgetRef ref) async {
+    final prefs = ref.read(preferencesServiceProvider);
+    final habitsRepo = ref.read(habitsRepositoryProvider);
+    final waterStatus = await habitsRepo
+        .getWaterStatus(TimezoneService.instance.todayKey());
+    if (!context.mounted) return;
+
+    final targetCtrl =
+        TextEditingController(text: '${waterStatus.targetMl}');
+    final servingsCtrl = TextEditingController(
+      text: prefs.waterServingSizes.join(', '),
+    );
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Water Target & Servings'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: targetCtrl,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Daily Target (ml)',
+                hintText: 'e.g. 3000',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: servingsCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Quick-Add Serving Sizes (ml)',
+                hintText: 'e.g. 250, 500, 750',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              final target = int.tryParse(targetCtrl.text.trim());
+              if (target != null && target >= 250) {
+                await habitsRepo.setWaterTarget(target);
+              }
+              final servings = servingsCtrl.text
+                  .split(',')
+                  .map((s) => int.tryParse(s.trim()))
+                  .whereType<int>()
+                  .where((v) => v > 0)
+                  .toList();
+              if (servings.isNotEmpty) {
+                await prefs.setWaterServingSizes(servings);
