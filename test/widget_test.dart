@@ -240,3 +240,64 @@ END:VCARD
     expect(water.isTargetReached, isTrue);
 
     await journalRepo.saveDailyEntry(
+      dateKey: dk,
+      todayParagraph: 'Productive day.',
+      mood: 9,
+      energy: 8,
+    );
+
+    final exportSvc = ExportCentreService(
+      db: db,
+      journalRepo: journalRepo,
+      habitsRepo: habitsRepo,
+      lifestyleRepo: lifestyleRepo,
+    );
+    final dt = TimezoneService.instance.parseDateKey(dk);
+    final md = await exportSvc.generateExport(
+      startDate: dt,
+      endDate: dt,
+      sections: {ExportSection.today, ExportSection.water, ExportSection.mood},
+      format: ExportFormat.markdown,
+    );
+    expect(md, contains('Productive day.'));
+    expect(md, contains('3000 / 3000 ml'));
+    expect(md, contains('9/10'));
+  });
+
+  test('CategoryIcons, PreferencesService water servings, and Pomodoro autoTransition work', () async {
+    expect(CategoryIcons.forName('restaurant'), Icons.restaurant_rounded);
+    expect(CategoryIcons.parseHex('#1565C0', Colors.black).toARGB32(), 0xFF1565C0);
+
+    final sp = await SharedPreferences.getInstance();
+    final prefsSvc = PreferencesService(sp);
+    expect(prefsSvc.waterServingSizes, [250, 500, 750]);
+    await prefsSvc.setWaterServingSizes([200, 350, 700]);
+    expect(prefsSvc.waterServingSizes, [200, 350, 700]);
+
+    final ctrl = FocusTimerController(repo: focusRepo, prefs: sp);
+    expect(ctrl.autoTransition, isTrue);
+    await ctrl.setAutoTransition(false);
+    expect(ctrl.autoTransition, isFalse);
+    ctrl.dispose();
+  });
+
+  test('Learning notes update reflects in shared record for the same date', () async {
+    const dk = '2026-12-15';
+    final id = await learningRepo.saveResource(
+      url: 'https://www.youtube.com/watch?v=abc123',
+      title: 'Binary Search',
+      notes: 'Initial note',
+      dateKey: dk,
+    );
+    await learningRepo.saveResource(
+      id: id,
+      url: 'https://www.youtube.com/watch?v=abc123',
+      title: 'Binary Search',
+      notes: 'Updated takeaway: check mid overflow',
+      dateKey: dk,
+    );
+    final items = await learningRepo.watchForDate(dk).first;
+    expect(items.length, 1);
+    expect(items.first.notes, 'Updated takeaway: check mid overflow');
+  });
+}
