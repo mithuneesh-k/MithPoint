@@ -1,0 +1,165 @@
+import 'dart:convert';
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'timezone_service.dart';
+
+class PreferencesService {
+  PreferencesService(this._prefs);
+
+  final SharedPreferences _prefs;
+
+  static const _keyThemeMode = 'theme_mode'; // light, dark, system
+  static const _keyDynamicColor = 'dynamic_color';
+  static const _keySeedColor = 'seed_color';
+  static const _keyTimezone = 'timezone';
+  static const _keyDisabledJournalModules = 'disabled_journal_modules';
+  static const _keyHomeSections = 'home_sections';
+  static const _keyLastBackupAt = 'last_backup_at';
+  static const _keyLastBackupStatus = 'last_backup_status';
+  static const _keyAppLockEnabled = 'app_lock_enabled';
+  static const _keyBiometricEnabled = 'biometric_enabled';
+  static const _keyWaterServings = 'water_serving_sizes';
+
+  static const List<int> defaultWaterServings = [250, 500, 750];
+
+  List<int> get waterServingSizes {
+    final raw = _prefs.getStringList(_keyWaterServings);
+    if (raw == null || raw.isEmpty) return defaultWaterServings;
+    final parsed = raw.map(int.tryParse).whereType<int>().where((v) => v > 0).toList();
+    return parsed.isEmpty ? defaultWaterServings : parsed;
+  }
+
+  Future<void> setWaterServingSizes(List<int> sizes) async {
+    final clean = sizes.where((v) => v > 0).toSet().toList()..sort();
+    await _prefs.setStringList(
+      _keyWaterServings,
+      (clean.isEmpty ? defaultWaterServings : clean)
+          .map((e) => e.toString())
+          .toList(),
+    );
+  }
+
+  ThemeMode get themeMode {
+    final val = _prefs.getString(_keyThemeMode) ?? 'light';
+    return switch (val) {
+      'dark' => ThemeMode.dark,
+      'system' => ThemeMode.system,
+      _ => ThemeMode.light,
+    };
+  }
+
+  Future<void> setThemeMode(ThemeMode mode) async {
+    final val = switch (mode) {
+      ThemeMode.dark => 'dark',
+      ThemeMode.system => 'system',
+      ThemeMode.light => 'light',
+    };
+    await _prefs.setString(_keyThemeMode, val);
+  }
+
+  bool get useDynamicColor => _prefs.getBool(_keyDynamicColor) ?? true;
+  Future<void> setUseDynamicColor(bool value) =>
+      _prefs.setBool(_keyDynamicColor, value);
+
+  int get seedColorValue => _prefs.getInt(_keySeedColor) ?? 0xFF1565C0;
+  Future<void> setSeedColorValue(int value) =>
+      _prefs.setInt(_keySeedColor, value);
+
+  String get timezone =>
+      _prefs.getString(_keyTimezone) ?? TimezoneService.defaultTimezone;
+  Future<void> setTimezone(String tzName) async {
+    await _prefs.setString(_keyTimezone, tzName);
+    TimezoneService.instance.setTimezone(tzName);
+  }
+
+  /// Source modules disabled from automatic journal activity collection.
+  /// Valid module keys: 'finance', 'habits', 'tasks', 'focus', 'calendar'
+  Set<String> get disabledJournalModules {
+    final list = _prefs.getStringList(_keyDisabledJournalModules) ?? const [];
+    return list.toSet();
+  }
+
+  Future<void> setJournalModuleEnabled(String module, bool enabled) async {
+    final current = disabledJournalModules;
+    if (enabled) {
+      current.remove(module);
+    } else {
+      current.add(module);
+    }
+    await _prefs.setStringList(_keyDisabledJournalModules, current.toList());
+  }
+
+  static const List<String> defaultHomeSections = [
+    'spending',
+    'habits',
+    'focus',
+    'calendar',
+    'journal',
+    'timeline',
+  ];
+
+  List<String> get homeSections {
+    return _prefs.getStringList(_keyHomeSections) ?? defaultHomeSections;
+  }
+
+  Future<void> setHomeSections(List<String> sections) =>
+      _prefs.setStringList(_keyHomeSections, sections);
+
+  String? get lastBackupAt => _prefs.getString(_keyLastBackupAt);
+  String? get lastBackupStatus => _prefs.getString(_keyLastBackupStatus);
+
+  Future<void> recordBackupStatus(String status) async {
+    await _prefs.setString(
+      _keyLastBackupAt,
+      DateTime.now().toUtc().toIso8601String(),
+    );
+    await _prefs.setString(_keyLastBackupStatus, status);
+  }
+
+  bool get appLockEnabled => _prefs.getBool(_keyAppLockEnabled) ?? false;
+  Future<void> setAppLockEnabled(bool v) =>
+      _prefs.setBool(_keyAppLockEnabled, v);
+
+  bool get biometricEnabled => _prefs.getBool(_keyBiometricEnabled) ?? false;
+  Future<void> setBiometricEnabled(bool v) =>
+      _prefs.setBool(_keyBiometricEnabled, v);
+
+  Map<String, dynamic> exportForBackup() {
+    return {
+      _keyThemeMode: _prefs.getString(_keyThemeMode) ?? 'light',
+      _keyDynamicColor: useDynamicColor,
+      _keySeedColor: seedColorValue,
+      _keyTimezone: timezone,
+      _keyDisabledJournalModules: disabledJournalModules.toList(),
+      _keyHomeSections: homeSections,
+    };
+  }
+
+  Future<void> importFromBackup(String jsonStr) async {
+    final map = jsonDecode(jsonStr) as Map<String, dynamic>;
+    if (map[_keyThemeMode] is String) {
+      await _prefs.setString(_keyThemeMode, map[_keyThemeMode] as String);
+    }
+    if (map[_keyDynamicColor] is bool) {
+      await _prefs.setBool(_keyDynamicColor, map[_keyDynamicColor] as bool);
+    }
+    if (map[_keySeedColor] is int) {
+      await _prefs.setInt(_keySeedColor, map[_keySeedColor] as int);
+    }
+    if (map[_keyTimezone] is String) {
+      await setTimezone(map[_keyTimezone] as String);
+    }
+    if (map[_keyDisabledJournalModules] is List) {
+      await _prefs.setStringList(
+        _keyDisabledJournalModules,
+        (map[_keyDisabledJournalModules] as List).cast<String>(),
+      );
+    }
+    if (map[_keyHomeSections] is List) {
+      await _prefs.setStringList(
+        _keyHomeSections,
+        (map[_keyHomeSections] as List).cast<String>(),
+      );
+    }
+  }
+}
