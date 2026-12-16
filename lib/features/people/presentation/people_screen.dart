@@ -1,0 +1,408 @@
+import 'dart:io';
+
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/database/app_database.dart';
+import '../../../core/providers/module_providers.dart';
+import '../../../core/widgets/empty_state.dart';
+import '../data/people_repository.dart';
+import '../data/vcf_parser.dart';
+import 'contact_form_sheet.dart';
+import 'contact_profile_screen.dart';
+
+class PeopleScreen extends ConsumerStatefulWidget {
+  const PeopleScreen({super.key});
+
+  @override
+  ConsumerState<PeopleScreen> createState() => _PeopleScreenState();
+}
+
+class _PeopleScreenState extends ConsumerState<PeopleScreen> {
+  String _search = '';
+  String? _selectedTagId;
+  bool _syncingGoogle = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final repo = ref.watch(peopleRepositoryProvider);
+    final cs = Theme.of(context).colorScheme;
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('People'),
+        actions: [
+          if (_syncingGoogle)
+            const Padding(
+              padding: EdgeInsets.all(14),
+              child: SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            )
+          else
+            PopupMenuButton<String>(
+              onSelected: (v) async {
+                if (v == 'vcf') {
+                  await _importVcf(context, repo);
+                } else if (v == 'google_sync') {
+                  setState(() => _syncingGoogle = true);
+                  final msg = await repo.syncGoogleContacts();
+                  if (mounted) {
+                    setState(() => _syncingGoogle = false);
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(SnackBar(content: Text(msg)));
+                  }
+                } else if (v == 'google_disconnect') {
+                  await repo.disconnectGoogleContacts();
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                            'Disconnected Google Contacts. Local records preserved.'),
+                      ),
+                    );
+                  }
+                } else if (v == 'tags') {
+                  _manageTagsSheet(context, repo);
+                }
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(
+                    value: 'vcf', child: Text('Import VCF / vCard')),
+                PopupMenuItem(
+                    value: 'google_sync', child: Text('Sync Google Contacts')),
+                PopupMenuItem(
+                    value: 'google_disconnect',
+                    child: Text('Disconnect Google Contacts')),
+                PopupMenuItem(value: 'tags', child: Text('Manage Tags')),
+              ],
+            ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          builder: (_) => const ContactFormSheet(),
+        ),
+        icon: const Icon(Icons.person_add_rounded),
+        label: const Text('Add Person'),
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: TextField(
+              decoration: const InputDecoration(
+                hintText: 'Search people, phones, emails, tags...',
+                prefixIcon: Icon(Icons.search_rounded),
+              ),
+              onChanged: (v) => setState(() => _search = v),
+            ),
+          ),
+          StreamBuilder<List<ContactTag>>(
+            stream: repo.watchAllTags(),
+            builder: (context, tagSnap) {
+              final tags = tagSnap.data ?? const [];
+              if (tags.isEmpty) return const SizedBox.shrink();
+              return SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: FilterChip(
+                        label: const Text('All'),
+                        selected: _selectedTagId == null,
+                        onSelected: (_) =>
+                            setState(() => _selectedTagId = null),
+                      ),
+                    ),
+                    for (final t in tags)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 6),
+                        child: FilterChip(
+                          label: Text('#${t.name}'),
+                          selected: _selectedTagId == t.id,
+                          onSelected: (_) => setState(() =>
+                              _selectedTagId =
+                                  _selectedTagId == t.id ? null : t.id),
+                        ),
+                      ),
+                  ],
+                ),
+              );
+            },
+          ),
+          Expanded(
+            child: StreamBuilder<List<Contact>>(
+              stream: repo.watchContacts(
+                  search: _search, tagId: _selectedTagId),
+              builder: (context, snap) {
+                final contacts = snap.data ?? const [];
+                if (contacts.isEmpty) {
+                  return EmptyState(
+                    icon: Icons.people_outline_rounded,
+                    title: 'No contacts yet',
+                    subtitle:
+                        'Add people manually, import a .vcf file, or sync Google Contacts.',
+                  );
+                }
+
+                return ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+                  itemCount: contacts.length,
+                  separatorBuilder: (_, __) => const SizedBox(height: 8),
+                  itemBuilder: (context, i) {
+                    final c = contacts[i];
+                    final phones =
+                        PeopleRepository.decodeStringList(c.phonesJson);
+                    final emails =
+                        PeopleRepository.decodeStringList(c.emailsJson);
+                    final sub = [
+                      if (c.relationshipCategory.isNotEmpty)
+                        c.relationshipCategory,
+                      if (c.organisation.isNotEmpty) c.organisation,
+                      if (phones.isNotEmpty) phones.first,
+                      if (phones.isEmpty && emails.isNotEmpty) emails.first,
+                    ].join(' • ');
+
+                    return Card(
+                      child: ListTile(
+                        onTap: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                ContactProfileScreen(contactId: c.id),
+                          ),
+                        ),
+                        leading: CircleAvatar(
+                          backgroundImage: c.photoPath != null &&
+                                  File(c.photoPath!).existsSync()
+                              ? FileImage(File(c.photoPath!))
+                              : null,
+                          child: c.photoPath == null
+                              ? Text(c.fullName[0].toUpperCase())
+                              : null,
+                        ),
+                        title: Text(c.fullName,
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w600)),
+                        subtitle: Text(
+                          sub.isEmpty ? c.source : sub,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        trailing: Text(
+                          c.source,
+                          style: TextStyle(
+                              fontSize: 11, color: cs.onSurfaceVariant),
+                        ),
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _importVcf(BuildContext context, PeopleRepository repo) async {
+    final picked = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['vcf', 'vcard'],
+    );
+    if (picked == null || picked.files.single.path == null) return;
+    final raw = await File(picked.files.single.path!).readAsString();
+    final parsed = VcfParser.parse(raw);
+    if (parsed.isEmpty) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No valid contacts found in VCF file.')),
+        );
+      }
+      return;
+    }
+
+    final preview = await repo.buildVcfPreview(parsed);
+    if (!context.mounted) return;
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => SizedBox(
+          height: MediaQuery.of(ctx).size.height * 0.78,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  'VCF Import Preview (${preview.length} contacts)',
+                  style: Theme.of(ctx)
+                      .textTheme
+                      .titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 10),
+                Expanded(
+                  child: ListView.separated(
+                    itemCount: preview.length,
+                    separatorBuilder: (_, __) => const SizedBox(height: 6),
+                    itemBuilder: (ctx, i) {
+                      final item = preview[i];
+                      final dup = item.existingDuplicate;
+                      return Card(
+                        child: ListTile(
+                          title: Text(item.parsed.fullName,
+                              style:
+                                  const TextStyle(fontWeight: FontWeight.w600)),
+                          subtitle: Text(
+                            dup != null
+                                ? 'Possible duplicate of ${dup.fullName}'
+                                : [
+                                    ...item.parsed.phones,
+                                    ...item.parsed.emails,
+                                    ...item.parsed.tags.map((t) => '#$t'),
+                                  ].join(' • '),
+                          ),
+                          trailing: dup != null
+                              ? DropdownButton<DuplicateResolution>(
+                                  value: item.resolution,
+                                  underline: const SizedBox.shrink(),
+                                  items: const [
+                                    DropdownMenuItem(
+                                        value: DuplicateResolution.skip,
+                                        child: Text('Skip')),
+                                    DropdownMenuItem(
+                                        value: DuplicateResolution.merge,
+                                        child: Text('Merge')),
+                                    DropdownMenuItem(
+                                        value: DuplicateResolution.importAsNew,
+                                        child: Text('Import New')),
+                                  ],
+                                  onChanged: (v) {
+                                    if (v != null) {
+                                      setState(() => item.resolution = v);
+                                    }
+                                  },
+                                )
+                              : const Icon(Icons.check_circle_outline),
+                        ),
+                      );
+                    },
+                  ),
+                ),
+                const SizedBox(height: 10),
+                FilledButton(
+                  onPressed: () async {
+                    final count = await repo.applyVcfImport(preview);
+                    if (ctx.mounted) {
+                      Navigator.pop(ctx);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text('Imported/merged $count contacts')),
+                      );
+                    }
+                  },
+                  child: const Text('Confirm Import'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _manageTagsSheet(BuildContext context, PeopleRepository repo) {
+    showModalBottomSheet(
+      context: context,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(20),
+        child: StreamBuilder<List<ContactTag>>(
+          stream: repo.watchAllTags(),
+          builder: (ctx, snap) {
+            final tags = snap.data ?? const [];
+            return Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Contact Tags',
+                    style: Theme.of(ctx)
+                        .textTheme
+                        .titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w700)),
+                const SizedBox(height: 10),
+                if (tags.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                    child: Text('No tags yet.'),
+                  )
+                else
+                  Flexible(
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: tags.length,
+                      itemBuilder: (ctx, i) {
+                        final t = tags[i];
+                        return ListTile(
+                          title: Text('#${t.name}'),
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon:
+                                    const Icon(Icons.edit_outlined, size: 18),
+                                onPressed: () async {
+                                  final c =
+                                      TextEditingController(text: t.name);
+                                  await showDialog(
+                                    context: ctx,
+                                    builder: (d) => AlertDialog(
+                                      title: const Text('Rename Tag'),
+                                      content: TextField(controller: c),
+                                      actions: [
+                                        TextButton(
+                                            onPressed: () => Navigator.pop(d),
+                                            child: const Text('Cancel')),
+                                        FilledButton(
+                                          onPressed: () async {
+                                            if (c.text.trim().isNotEmpty) {
+                                              await repo.renameTag(
+                                                  t.id, c.text);
+                                            }
+                                            if (d.mounted) Navigator.pop(d);
+                                          },
+                                          child: const Text('Save'),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                              ),
+                              IconButton(
+                                icon:
+                                    const Icon(Icons.delete_outline, size: 18),
+                                onPressed: () => repo.deleteTag(t.id),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
