@@ -1,0 +1,174 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/database/app_database.dart';
+import '../../../core/providers/core_providers.dart';
+import '../../../core/providers/module_providers.dart';
+import '../../../core/services/timezone_service.dart';
+
+class ReportsScreen extends ConsumerWidget {
+  const ReportsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final financeRepo = ref.watch(financeRepositoryProvider);
+    final habitsRepo = ref.watch(habitsRepositoryProvider);
+    final focusRepo = ref.watch(focusRepositoryProvider);
+    final journalRepo = ref.watch(journalRepositoryProvider);
+    final todayKey = ref.watch(selectedDateKeyProvider);
+    final now = TimezoneService.instance.now();
+    final monthStart = DateTime(now.year, now.month, 1);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Cross-Module Reports')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          StreamBuilder<List<Transaction>>(
+            stream: financeRepo.watchTransactions(start: monthStart),
+            builder: (context, snap) {
+              final s = financeRepo.summarize(snap.data ?? const []);
+              return _ReportCard(
+                icon: Icons.account_balance_wallet_rounded,
+                title: 'This Month\'s Finance',
+                metrics: [
+                  ('Income', '₹${(s.incomeMinor / 100).toStringAsFixed(0)}'),
+                  ('Expense', '₹${(s.expenseMinor / 100).toStringAsFixed(0)}'),
+                  ('Net', '₹${(s.netMinor / 100).toStringAsFixed(0)}'),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+          StreamBuilder(
+            stream: habitsRepo.watchHabitsWithStats(todayKey),
+            builder: (context, snap) {
+              final stats = snap.data ?? const [];
+              final totalCompletions =
+                  stats.fold<int>(0, (sum, h) => sum + h.totalCompletions);
+              final bestStreak = stats.fold<int>(
+                  0, (m, h) => h.longestStreak > m ? h.longestStreak : m);
+              return _ReportCard(
+                icon: Icons.repeat_rounded,
+                title: 'Habits Overview',
+                metrics: [
+                  ('Active Habits', '${stats.length}'),
+                  ('Completions', '$totalCompletions'),
+                  ('Best Streak', '${bestStreak}d'),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+          StreamBuilder<List<FocusSession>>(
+            stream: focusRepo.watchSessions(),
+            builder: (context, snap) {
+              final sessions = snap.data ?? const [];
+              final totalMins = sessions.fold<int>(
+                      0, (s, e) => s + e.actualDurationSeconds) ~/
+                  60;
+              return _ReportCard(
+                icon: Icons.timer_rounded,
+                title: 'Focus & Time',
+                metrics: [
+                  ('Sessions', '${sessions.length}'),
+                  ('Total Time', '${totalMins}m'),
+                  (
+                    'Avg Session',
+                    sessions.isEmpty
+                        ? '0m'
+                        : '${(totalMins / sessions.length).round()}m'
+                  ),
+                ],
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+          StreamBuilder<List<JournalEntry>>(
+            stream: journalRepo.watchAllEntries(),
+            builder: (context, snap) {
+              final entries = snap.data ?? const [];
+              final moods = entries
+                  .where((e) => e.mood != null)
+                  .map((e) => e.mood!)
+                  .toList();
+              final avgMood = moods.isEmpty
+                  ? '-'
+                  : (moods.reduce((a, b) => a + b) / moods.length)
+                      .toStringAsFixed(1);
+              return _ReportCard(
+                icon: Icons.menu_book_rounded,
+                title: 'Journal & Wellbeing',
+                metrics: [
+                  ('Entries', '${entries.length}'),
+                  ('Avg Mood', '$avgMood / 10'),
+                  (
+                    'Reflections',
+                    '${entries.where((e) => e.isDailyReflection).length}'
+                  ),
+                ],
+              );
+            },
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReportCard extends StatelessWidget {
+  const _ReportCard({
+    required this.icon,
+    required this.title,
+    required this.metrics,
+  });
+
+  final IconData icon;
+  final String title;
+  final List<(String, String)> metrics;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(icon, color: cs.primary, size: 20),
+                const SizedBox(width: 8),
+                Text(title,
+                    style: const TextStyle(
+                        fontWeight: FontWeight.w700, fontSize: 16)),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: metrics
+                  .map(
+                    (m) => Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(m.$1,
+                              style: TextStyle(
+                                  fontSize: 12, color: cs.onSurfaceVariant)),
+                          const SizedBox(height: 2),
+                          Text(m.$2,
+                              style: const TextStyle(
+                                  fontSize: 18, fontWeight: FontWeight.w800)),
+                        ],
+                      ),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

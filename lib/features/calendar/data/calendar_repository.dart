@@ -1,0 +1,238 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:googleapis/calendar/v3.dart' as gcal;
+import 'package:http/http.dart' as http;
+import 'package:uuid/uuid.dart';
+
+import '../../../core/database/app_database.dart';
+import '../../../core/events/activity_event_model.dart';
+import '../../../core/events/activity_repository.dart';
+import '../../../core/services/timezone_service.dart';
+
+class CalendarSyncStatus {
+  const CalendarSyncStatus({
+    required this.isSignedIn,
+    this.accountEmail,
+    this.lastSyncAt,
+    this.lastMessage,
+    this.isError = false,
+  });
+
+  final bool isSignedIn;
+  final String? accountEmail;
+  final DateTime? lastSyncAt;
+  final String? lastMessage;
+  final bool isError;
+}
+
+class _GoogleAuthClient extends http.BaseClient {
+  _GoogleAuthClient(this._headers);
+  final Map<String, String> _headers;
+  final http.Client _inner = http.Client();
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) {
+    return _inner.send(request..headers.addAll(_headers));
+  }
+}
+
+class CalendarRepository {
+  CalendarRepository({
+    required this.db,
+    required this.activityRepo,
+  });
+
+  final AppDatabase db;
+  final ActivityRepository activityRepo;
+  static const _uuid = Uuid();
+
+  final GoogleSignIn _googleSignIn = GoogleSignIn(
+    scopes: const [gcal.CalendarApi.calendarReadonlyScope],
+  );
+
+  GoogleSignInAccount? get currentUser => _googleSignIn.currentUser;
+
+  Future<GoogleSignInAccount?> trySilentSignIn() async {
+    try {
+      return await _googleSignIn.signInSilently();
+    } catch (_) {
+      return null;
+    }
+  }
+
+  Future<CalendarSyncStatus> signInAndSync() async {
+    try {
+      final account = await _googleSignIn.signIn();
+      if (account == null) {
+        return const CalendarSyncStatus(
+          isSignedIn: false,
+          lastMessage: 'Google sign-in was cancelled.',
+        );
+      }
+      return await syncEvents(account: account);
+    } catch (e) {
+      return CalendarSyncStatus(
+        isSignedIn: false,
+        lastMessage:
+            'Google Sign-In failed. Ensure Google Cloud OAuth 2.0 Android client ID (package com.mithpoint.mithpoint + SHA-1) is configured: $e',
+        isError: true,
+      );
+    }
+  }
+
+  Future<void> signOut() async {
+    try {
+      await _googleSignIn.signOut();
+    } catch (_) {}
+  }
+
+  Future<CalendarSyncStatus> syncEvents({GoogleSignInAccount? account}) async {
+    final user = account ?? _googleSignIn.currentUser ?? await trySilentSignIn();
+    if (user == null) {
+      return const CalendarSyncStatus(
+        isSignedIn: false,
+        lastMessage: 'Not signed in to Google Calendar.',
+      );
+    }
+
+    try {
+      final authHeaders = await user.authHeaders;
+      final client = _GoogleAuthClient(authHeaders);
+      final api = gcal.CalendarApi(client);
+
+      final now = DateTime.now().toUtc();
+      final timeMin = now.subtract(const Duration(days: 14));
+      final timeMax = now.add(const Duration(days: 45));
+
+      final eventsResp = await api.events.list(
+        'primary',
+        timeMin: timeMin,
+        timeMax: timeMax,
+        singleEvents: true,
+        orderBy: 'startTime',
+        maxResults: 250,
+      );
+
+      final items = eventsResp.items ?? const [];
+      var syncedCount = 0;
+
+      for (final item in items) {
+        final gId = item.id;
+        if (gId == null) continue;
+
+        final isAllDay = item.start?.date != null && item.start?.dateTime == null;
+        final startDt = (item.start?.dateTime ?? item.start?.date)?.toUtc();
+        final endDt = (item.end?.dateTime ?? item.end?.date)?.toUtc() ?? startDt;
+        if (startDt == null || endDt == null) continue;
+
+        final dateKey = TimezoneService.instance.dateKeyFor(startDt);
+        final title = (item.summary ?? '(No title)').trim();
+        final desc = item.description ?? '';
+        final loc = item.location ?? '';
+        final reminders = item.reminders?.overrides;
+        final hasReminder = reminders != null && reminders.isNotEmpty;
+        final reminderMin = hasReminder ? reminders.first.minutes : null;
+        final attendees = (item.attendees ?? const [])
+            .map((a) => {
+                  'email': a.email ?? '',
+                  'displayName': a.displayName ?? '',
+                })
+            .where((m) => (m['email'] as String).isNotEmpty)
+            .toList();
+        final attendeesJson = jsonEncode(attendees);
+
+        final existing = await (db.select(db.calendarEvents)
+              ..where((c) => c.googleEventId.equals(gId)))
+            .getSingleOrNull();
+
+        final localId = existing?.id ?? _uuid.v4();
+
+        await db.transaction(() async {
+          await db.into(db.calendarEvents).insert(
+                CalendarEventsCompanion.insert(
+                  id: localId,
+                  googleEventId: gId,
+                  calendarId: const Value('primary'),
+                  title: title,
+                  description: Value(desc),
+                  location: Value(loc),
+                  startTime: startDt,
+                  endTime: endDt,
+                  isAllDay: Value(isAllDay),
+                  dateKey: dateKey,
+                  hasReminder: Value(hasReminder),
+                  reminderMinutes: Value(reminderMin),
+                  htmlLink: Value(item.htmlLink),
+                  attendeesJson: Value(attendeesJson),
+                  syncedAt: now,
+                ),
+                onConflict: DoUpdate(
+                  (old) => CalendarEventsCompanion(
+                    title: Value(title),
+                    description: Value(desc),
+                    location: Value(loc),
+                    startTime: Value(startDt),
+                    endTime: Value(endDt),
+                    isAllDay: Value(isAllDay),
+                    dateKey: Value(dateKey),
+                    hasReminder: Value(hasReminder),
+                    reminderMinutes: Value(reminderMin),
+                    htmlLink: Value(item.htmlLink),
+                    attendeesJson: Value(attendeesJson),
+                    syncedAt: Value(now),
+                  ),
+                  target: [db.calendarEvents.googleEventId],
+                ),
+              );
+
+          await activityRepo.recordEvent(
+            type: ActivityEventType.calendarEvent,
+            occurredAt: startDt,
+            dateKey: dateKey,
+            referenceId: localId,
+            metadata: {'googleEventId': gId, 'title': title},
+          );
+        });
+        syncedCount++;
+      }
+
+      return CalendarSyncStatus(
+        isSignedIn: true,
+        accountEmail: user.email,
+        lastSyncAt: DateTime.now(),
+        lastMessage: 'Synced $syncedCount events from ${user.email}',
+      );
+    } catch (e) {
+      return CalendarSyncStatus(
+        isSignedIn: true,
+        accountEmail: user.email,
+        lastMessage: 'Calendar sync failed: $e',
+        isError: true,
+      );
+    }
+  }
+
+  Stream<List<CalendarEvent>> watchEventsForDate(String dateKey) {
+    return (db.select(db.calendarEvents)
+          ..where((c) => c.dateKey.equals(dateKey))
+          ..orderBy([(c) => OrderingTerm.asc(c.startTime)]))
+        .watch();
+  }
+
+  Stream<List<CalendarEvent>> watchUpcomingEvents() {
+    final cutoff = DateTime.now().toUtc().subtract(const Duration(hours: 2));
+    return (db.select(db.calendarEvents)
+          ..where((c) => c.endTime.isBiggerOrEqualValue(cutoff))
+          ..orderBy([(c) => OrderingTerm.asc(c.startTime)])
+          ..limit(50))
+        .watch();
+  }
+
+  Stream<List<CalendarEvent>> watchAllEvents() {
+    return (db.select(db.calendarEvents)
+          ..orderBy([(c) => OrderingTerm.asc(c.startTime)]))
+        .watch();
+  }
+}

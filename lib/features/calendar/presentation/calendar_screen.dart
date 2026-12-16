@@ -1,0 +1,1455 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+
+import '../../../core/database/app_database.dart';
+import '../../../core/providers/core_providers.dart';
+import '../../../core/providers/module_providers.dart';
+import '../../../core/services/timezone_service.dart';
+import '../../../core/utils/category_icons.dart';
+import '../../../core/widgets/empty_state.dart';
+import '../../finance/presentation/transaction_form_sheet.dart';
+import '../data/calendar_repository.dart';
+
+enum CalendarViewMode {
+  day('Day'),
+  threeDay('3 Days'),
+  week('Week'),
+  month('Month');
+
+  const CalendarViewMode(this.label);
+  final String label;
+}
+
+enum CalendarFilter {
+  all('All'),
+  finance('Finance'),
+  habits('Habits'),
+  focus('Focus'),
+  mood('Mood'),
+  calendar('Calendar');
+
+  const CalendarFilter(this.label);
+  final String label;
+}
+
+class CalendarScreen extends ConsumerStatefulWidget {
+  const CalendarScreen({
+    super.key,
+    this.initialView = CalendarViewMode.threeDay,
+    this.initialFilter = CalendarFilter.all,
+  });
+
+  final CalendarViewMode initialView;
+  final CalendarFilter initialFilter;
+
+  @override
+  ConsumerState<CalendarScreen> createState() => _CalendarScreenState();
+}
+
+class _CalendarScreenState extends ConsumerState<CalendarScreen> {
+  late CalendarViewMode _view;
+  late CalendarFilter _filter;
+  bool _syncing = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _view = widget.initialView;
+    _filter = widget.initialFilter;
+  }
+
+  void _stepDate(int direction) {
+    final tz = TimezoneService.instance;
+    final cur = tz.parseDateKey(ref.read(selectedDateKeyProvider));
+    final next = switch (_view) {
+      CalendarViewMode.day => cur.add(Duration(days: direction)),
+      CalendarViewMode.threeDay => cur.add(Duration(days: 3 * direction)),
+      CalendarViewMode.week => cur.add(Duration(days: 7 * direction)),
+      CalendarViewMode.month => DateTime(cur.year, cur.month + direction, 1),
+    };
+    ref.read(selectedDateKeyProvider.notifier).state = tz.dateKeyFor(next);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final db = ref.watch(appDatabaseProvider);
+    final financeRepo = ref.watch(financeRepositoryProvider);
+    final habitsRepo = ref.watch(habitsRepositoryProvider);
+    final focusRepo = ref.watch(focusRepositoryProvider);
+    final journalRepo = ref.watch(journalRepositoryProvider);
+    final calRepo = ref.watch(calendarRepositoryProvider);
+    final syncStatus = ref.watch(calendarSyncStatusProvider);
+    final selectedDateKey = ref.watch(selectedDateKeyProvider);
+    final tz = TimezoneService.instance;
+    final cs = Theme.of(context).colorScheme;
+    final selectedDay = tz.parseDateKey(selectedDateKey);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: Text(DateFormat('MMMM yyyy').format(selectedDay)),
+        actions: [
+          IconButton(
+            tooltip: 'Previous',
+            icon: const Icon(Icons.chevron_left_rounded),
+            onPressed: () => _stepDate(-1),
+          ),
+          TextButton(
+            onPressed: () =>
+                ref.read(selectedDateKeyProvider.notifier).state = tz.todayKey(),
+            child: const Text('Today'),
+          ),
+          IconButton(
+            tooltip: 'Next',
+            icon: const Icon(Icons.chevron_right_rounded),
+            onPressed: () => _stepDate(1),
+          ),
+          PopupMenuButton<CalendarViewMode>(
+            tooltip: 'Calendar View',
+            icon: const Icon(Icons.view_week_outlined),
+            initialValue: _view,
+            onSelected: (v) => setState(() => _view = v),
+            itemBuilder: (_) => CalendarViewMode.values
+                .map(
+                  (m) => PopupMenuItem(
+                    value: m,
+                    child: Row(
+                      children: [
+                        if (m == _view)
+                          Icon(Icons.check_rounded, size: 18, color: cs.primary)
+                        else
+                          const SizedBox(width: 18),
+                        const SizedBox(width: 8),
+                        Text(m.label),
+                      ],
+                    ),
+                  ),
+                )
+                .toList(),
+          ),
+          IconButton(
+            tooltip: 'Google Calendar Sync',
+            icon: _syncing
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Icon(
+                    syncStatus.isSignedIn
+                        ? Icons.cloud_done_outlined
+                        : Icons.sync_rounded,
+                    color: syncStatus.isSignedIn ? cs.primary : null,
+                  ),
+            onPressed: () => _openSyncSheet(context),
+          ),
+        ],
+      ),
+      body: Column(
+        children: [
+          // View switcher & Filter chips
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 2, 16, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SegmentedButton<CalendarViewMode>(
+                  showSelectedIcon: false,
+                  segments: CalendarViewMode.values
+                      .map((m) => ButtonSegment(
+                            value: m,
+                            label: Text(
+                              m.label,
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                          ))
+                      .toList(),
+                  selected: {_view},
+                  onSelectionChanged: (s) => setState(() => _view = s.first),
+                ),
+                const SizedBox(height: 10),
+                SizedBox(
+                  height: 36,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: CalendarFilter.values.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 6),
+                    itemBuilder: (_, i) {
+                      final f = CalendarFilter.values[i];
+                      final selected = _filter == f;
+                      return FilterChip(
+                        selected: selected,
+                        showCheckmark: false,
+                        avatar: Icon(
+                          _filterIcon(f),
+                          size: 15,
+                          color: selected ? Colors.white : cs.primary,
+                        ),
+                        label: Text(f.label),
+                        selectedColor: cs.primary,
+                        labelStyle: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: selected ? Colors.white : cs.onSurface,
+                        ),
+                        onSelected: (_) => setState(() => _filter = f),
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Expanded(
+            child: StreamBuilder<List<Transaction>>(
+              stream: financeRepo.watchTransactions(),
+              builder: (context, txSnap) {
+                return StreamBuilder<List<FinanceCategory>>(
+                  stream: financeRepo.watchCategories(),
+                  builder: (context, catSnap) {
+                    return StreamBuilder<List<Habit>>(
+                      stream: habitsRepo.watchHabits(includeInactive: true),
+                      builder: (context, habitSnap) {
+                        return StreamBuilder<List<HabitCompletion>>(
+                          stream: db.select(db.habitCompletions).watch(),
+                          builder: (context, compSnap) {
+                            return StreamBuilder<List<FocusSession>>(
+                              stream: focusRepo.watchSessions(),
+                              builder: (context, focusSnap) {
+                                return StreamBuilder<List<JournalEntry>>(
+                                  stream: journalRepo.watchAllEntries(),
+                                  builder: (context, journalSnap) {
+                                    return StreamBuilder<List<CalendarEvent>>(
+                                      stream: calRepo.watchAllEvents(),
+                                      builder: (context, calSnap) {
+                                        final data = _CalendarDataIndex.build(
+                                          transactions:
+                                              txSnap.data ?? const [],
+                                          categories:
+                                              catSnap.data ?? const [],
+                                          habits: habitSnap.data ?? const [],
+                                          completions:
+                                              compSnap.data ?? const [],
+                                          focusSessions:
+                                              focusSnap.data ?? const [],
+                                          journals:
+                                              journalSnap.data ?? const [],
+                                          calendarEvents:
+                                              calSnap.data ?? const [],
+                                        );
+
+                                        return switch (_view) {
+                                          CalendarViewMode.day => _DayView(
+                                              day: selectedDay,
+                                              dateKey: selectedDateKey,
+                                              data: data,
+                                              filter: _filter,
+                                            ),
+                                          CalendarViewMode.threeDay =>
+                                            _ThreeDayView(
+                                              startDay: selectedDay,
+                                              data: data,
+                                              filter: _filter,
+                                              onSelectDay: (dk) => ref
+                                                  .read(selectedDateKeyProvider
+                                                      .notifier)
+                                                  .state = dk,
+                                            ),
+                                          CalendarViewMode.week => _WeekView(
+                                              selectedDay: selectedDay,
+                                              selectedDateKey: selectedDateKey,
+                                              data: data,
+                                              filter: _filter,
+                                              onSelectDay: (dk) => ref
+                                                  .read(selectedDateKeyProvider
+                                                      .notifier)
+                                                  .state = dk,
+                                            ),
+                                          CalendarViewMode.month => _MonthView(
+                                              selectedDay: selectedDay,
+                                              selectedDateKey: selectedDateKey,
+                                              data: data,
+                                              filter: _filter,
+                                              onSelectDay: (dk) => ref
+                                                  .read(selectedDateKeyProvider
+                                                      .notifier)
+                                                  .state = dk,
+                                            ),
+                                        };
+                                      },
+                                    );
+                                  },
+                                );
+                              },
+                            );
+                          },
+                        );
+                      },
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  IconData _filterIcon(CalendarFilter f) => switch (f) {
+        CalendarFilter.all => Icons.apps_rounded,
+        CalendarFilter.finance => Icons.account_balance_wallet_outlined,
+        CalendarFilter.habits => Icons.check_circle_outline_rounded,
+        CalendarFilter.focus => Icons.timer_outlined,
+        CalendarFilter.mood => Icons.sentiment_satisfied_rounded,
+        CalendarFilter.calendar => Icons.event_outlined,
+      };
+
+  Future<void> _openSyncSheet(BuildContext context) async {
+    final calRepo = ref.read(calendarRepositoryProvider);
+    await showModalBottomSheet(
+      context: context,
+      builder: (ctx) => Consumer(
+        builder: (ctx, ref, _) {
+          final syncStatus = ref.watch(calendarSyncStatusProvider);
+          final cs = Theme.of(ctx).colorScheme;
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Google Calendar Sync',
+                  style: Theme.of(ctx)
+                      .textTheme
+                      .titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Icon(
+                      syncStatus.isSignedIn
+                          ? Icons.cloud_done_rounded
+                          : Icons.cloud_off_rounded,
+                      color: syncStatus.isError
+                          ? cs.error
+                          : syncStatus.isSignedIn
+                              ? cs.primary
+                              : cs.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        syncStatus.isSignedIn
+                            ? 'Connected: ${syncStatus.accountEmail}'
+                            : (syncStatus.lastMessage ??
+                                'Optional: connect Google Calendar to show external events alongside your MithPoint life log.'),
+                        style: TextStyle(
+                          color: syncStatus.isError
+                              ? cs.error
+                              : cs.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    FilledButton.icon(
+                      onPressed: _syncing
+                          ? null
+                          : () async {
+                              Navigator.pop(ctx);
+                              await _handleSync();
+                            },
+                      icon: Icon(syncStatus.isSignedIn
+                          ? Icons.refresh_rounded
+                          : Icons.login_rounded),
+                      label: Text(syncStatus.isSignedIn
+                          ? 'Refresh Events'
+                          : 'Connect Google'),
+                    ),
+                    if (syncStatus.isSignedIn) ...[
+                      const SizedBox(width: 10),
+                      OutlinedButton(
+                        onPressed: () async {
+                          await calRepo.signOut();
+                          ref.read(calendarSyncStatusProvider.notifier).state =
+                              const CalendarSyncStatus(
+                            isSignedIn: false,
+                            lastMessage: 'Disconnected Google Calendar.',
+                          );
+                          if (ctx.mounted) Navigator.pop(ctx);
+                        },
+                        child: const Text('Disconnect'),
+                      ),
+                    ],
+                  ],
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _handleSync() async {
+    setState(() => _syncing = true);
+    final repo = ref.read(calendarRepositoryProvider);
+    final result = repo.currentUser == null
+        ? await repo.signInAndSync()
+        : await repo.syncEvents();
+    ref.read(calendarSyncStatusProvider.notifier).state = result;
+    if (mounted) setState(() => _syncing = false);
+  }
+}
+
+class _DayBundle {
+  _DayBundle({
+    required this.transactions,
+    required this.categories,
+    required this.habitCompletions,
+    required this.habitsById,
+    required this.focusSessions,
+    required this.calendarEvents,
+    this.journal,
+  });
+
+  final List<Transaction> transactions;
+  final Map<String, FinanceCategory> categories;
+  final List<HabitCompletion> habitCompletions;
+  final Map<String, Habit> habitsById;
+  final List<FocusSession> focusSessions;
+  final List<CalendarEvent> calendarEvents;
+  final JournalEntry? journal;
+
+  int get incomeMinor => transactions
+      .where((t) => t.type == 'income')
+      .fold(0, (s, t) => s + t.amountMinor);
+
+  int get expenseMinor => transactions
+      .where((t) => t.type == 'expense')
+      .fold(0, (s, t) => s + t.amountMinor);
+
+  int get netMinor => incomeMinor - expenseMinor;
+
+  int get focusMinutes =>
+      focusSessions.fold(0, (s, f) => s + f.actualDurationSeconds) ~/ 60;
+
+  int get completedHabitCount => habitCompletions.where((c) {
+        final h = habitsById[c.habitId];
+        if (h == null) return false;
+        return c.progressValue >= h.targetValue;
+      }).length;
+}
+
+class _CalendarDataIndex {
+  _CalendarDataIndex({
+    required this.txByDate,
+    required this.categories,
+    required this.compByDate,
+    required this.habitsById,
+    required this.focusByDate,
+    required this.journalByDate,
+    required this.calByDate,
+  });
+
+  final Map<String, List<Transaction>> txByDate;
+  final Map<String, FinanceCategory> categories;
+  final Map<String, List<HabitCompletion>> compByDate;
+  final Map<String, Habit> habitsById;
+  final Map<String, List<FocusSession>> focusByDate;
+  final Map<String, JournalEntry> journalByDate;
+  final Map<String, List<CalendarEvent>> calByDate;
+
+  factory _CalendarDataIndex.build({
+    required List<Transaction> transactions,
+    required List<FinanceCategory> categories,
+    required List<Habit> habits,
+    required List<HabitCompletion> completions,
+    required List<FocusSession> focusSessions,
+    required List<JournalEntry> journals,
+    required List<CalendarEvent> calendarEvents,
+  }) {
+    final txByDate = <String, List<Transaction>>{};
+    for (final t in transactions) {
+      txByDate.putIfAbsent(t.dateKey, () => []).add(t);
+    }
+    final compByDate = <String, List<HabitCompletion>>{};
+    for (final c in completions) {
+      compByDate.putIfAbsent(c.dateKey, () => []).add(c);
+    }
+    final focusByDate = <String, List<FocusSession>>{};
+    for (final f in focusSessions) {
+      focusByDate.putIfAbsent(f.dateKey, () => []).add(f);
+    }
+    final journalByDate = <String, JournalEntry>{
+      for (final j in journals) j.dateKey: j,
+    };
+    final calByDate = <String, List<CalendarEvent>>{};
+    for (final e in calendarEvents) {
+      calByDate.putIfAbsent(e.dateKey, () => []).add(e);
+    }
+    return _CalendarDataIndex(
+      txByDate: txByDate,
+      categories: {for (final c in categories) c.id: c},
+      compByDate: compByDate,
+      habitsById: {for (final h in habits) h.id: h},
+      focusByDate: focusByDate,
+      journalByDate: journalByDate,
+      calByDate: calByDate,
+    );
+  }
+
+  _DayBundle bundleFor(String dateKey) {
+    return _DayBundle(
+      transactions: txByDate[dateKey] ?? const [],
+      categories: categories,
+      habitCompletions: compByDate[dateKey] ?? const [],
+      habitsById: habitsById,
+      focusSessions: focusByDate[dateKey] ?? const [],
+      calendarEvents: calByDate[dateKey] ?? const [],
+      journal: journalByDate[dateKey],
+    );
+  }
+}
+
+bool _showModule(CalendarFilter filter, CalendarFilter target) =>
+    filter == CalendarFilter.all || filter == target;
+
+class _DayView extends StatelessWidget {
+  const _DayView({
+    required this.day,
+    required this.dateKey,
+    required this.data,
+    required this.filter,
+  });
+
+  final DateTime day;
+  final String dateKey;
+  final _CalendarDataIndex data;
+  final CalendarFilter filter;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = data.bundleFor(dateKey);
+    final cs = Theme.of(context).colorScheme;
+    final items = _buildTimelineItems(context, b, filter);
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+      children: [
+        _DaySummaryBanner(day: day, bundle: b, filter: filter),
+        const SizedBox(height: 12),
+        if (items.isEmpty)
+          Card(
+            child: EmptyState(
+              icon: Icons.event_available_rounded,
+              title: 'Nothing recorded for ${DateFormat('d MMM').format(day)}',
+              subtitle: filter == CalendarFilter.all
+                  ? 'Transactions, habits, focus sessions, mood & calendar events appear here.'
+                  : 'No ${filter.label.toLowerCase()} records on this day.',
+            ),
+          )
+        else
+          for (final item in items) ...[
+            item,
+            const SizedBox(height: 8),
+          ],
+      ],
+    );
+  }
+}
+
+class _ThreeDayView extends StatelessWidget {
+  const _ThreeDayView({
+    required this.startDay,
+    required this.data,
+    required this.filter,
+    required this.onSelectDay,
+  });
+
+  final DateTime startDay;
+  final _CalendarDataIndex data;
+  final CalendarFilter filter;
+  final ValueChanged<String> onSelectDay;
+
+  @override
+  Widget build(BuildContext context) {
+    final tz = TimezoneService.instance;
+    final cs = Theme.of(context).colorScheme;
+    final todayKey = tz.todayKey();
+    final days = [
+      startDay,
+      startDay.add(const Duration(days: 1)),
+      startDay.add(const Duration(days: 2)),
+    ];
+
+    return Column(
+      children: [
+        // 3-Column Header
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Row(
+            children: days.map((d) {
+              final dk = tz.dateKeyFor(d);
+              final isToday = dk == todayKey;
+              final b = data.bundleFor(dk);
+              return Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: () => onSelectDay(dk),
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: isToday
+                          ? cs.primaryContainer.withValues(alpha: 0.7)
+                          : Colors.white,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: isToday
+                            ? cs.primary
+                            : const Color(0xFFE3ECF8),
+                      ),
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          DateFormat('EEE').format(d),
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: isToday ? cs.primary : cs.onSurfaceVariant,
+                          ),
+                        ),
+                        Text(
+                          '${d.day}',
+                          style: TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: isToday ? cs.primary : cs.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Wrap(
+                          spacing: 4,
+                          runSpacing: 2,
+                          alignment: WrapAlignment.center,
+                          children: [
+                            if (_showModule(filter, CalendarFilter.mood) &&
+                                b.journal?.mood != null)
+                              _MiniPill(
+                                text: 'M${b.journal!.mood}',
+                                color: const Color(0xFFF59E0B),
+                              ),
+                            if (_showModule(filter, CalendarFilter.finance) &&
+                                b.transactions.isNotEmpty)
+                              _MiniPill(
+                                text: b.netMinor >= 0
+                                    ? '+₹${(b.netMinor / 100).toStringAsFixed(0)}'
+                                    : '-₹${(b.netMinor.abs() / 100).toStringAsFixed(0)}',
+                                color: b.netMinor >= 0
+                                    ? const Color(0xFF2E7D32)
+                                    : cs.error,
+                              ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+        const SizedBox(height: 8),
+        // 3-Column Event Blocks
+        Expanded(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: days.map((d) {
+                final dk = tz.dateKeyFor(d);
+                final b = data.bundleFor(dk);
+                final blocks = _buildCompactBlocks(context, b, filter);
+                return Expanded(
+                  child: Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 3),
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(color: const Color(0xFFE3ECF8)),
+                    ),
+                    child: blocks.isEmpty
+                        ? Center(
+                            child: Text(
+                              '—',
+                              style: TextStyle(
+                                color: cs.onSurfaceVariant.withValues(alpha: 0.4),
+                              ),
+                            ),
+                          )
+                        : ListView.separated(
+                            itemCount: blocks.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(height: 6),
+                            itemBuilder: (_, i) => blocks[i],
+                          ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _WeekView extends StatelessWidget {
+  const _WeekView({
+    required this.selectedDay,
+    required this.selectedDateKey,
+    required this.data,
+    required this.filter,
+    required this.onSelectDay,
+  });
+
+  final DateTime selectedDay;
+  final String selectedDateKey;
+  final _CalendarDataIndex data;
+  final CalendarFilter filter;
+  final ValueChanged<String> onSelectDay;
+
+  @override
+  Widget build(BuildContext context) {
+    final tz = TimezoneService.instance;
+    final cs = Theme.of(context).colorScheme;
+    final weekStart =
+        selectedDay.subtract(Duration(days: selectedDay.weekday - 1));
+    final days = [for (var i = 0; i < 7; i++) weekStart.add(Duration(days: i))];
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+            child: Row(
+              children: days.map((d) {
+                final dk = tz.dateKeyFor(d);
+                final selected = dk == selectedDateKey;
+                final b = data.bundleFor(dk);
+                return Expanded(
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => onSelectDay(dk),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      decoration: BoxDecoration(
+                        color: selected ? cs.primary : Colors.transparent,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Column(
+                        children: [
+                          Text(
+                            DateFormat('E').format(d).substring(0, 1),
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: selected
+                                  ? Colors.white70
+                                  : cs.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${d.day}',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w800,
+                              color: selected ? Colors.white : cs.onSurface,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          _DotStrip(bundle: b, filter: filter),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        for (final d in days) ...[
+          _WeekDayAgendaSection(
+            day: d,
+            dateKey: tz.dateKeyFor(d),
+            bundle: data.bundleFor(tz.dateKeyFor(d)),
+            filter: filter,
+          ),
+          const SizedBox(height: 10),
+        ],
+      ],
+    );
+  }
+}
+
+class _MonthView extends StatelessWidget {
+  const _MonthView({
+    required this.selectedDay,
+    required this.selectedDateKey,
+    required this.data,
+    required this.filter,
+    required this.onSelectDay,
+  });
+
+  final DateTime selectedDay;
+  final String selectedDateKey;
+  final _CalendarDataIndex data;
+  final CalendarFilter filter;
+  final ValueChanged<String> onSelectDay;
+
+  @override
+  Widget build(BuildContext context) {
+    final tz = TimezoneService.instance;
+    final cs = Theme.of(context).colorScheme;
+    final firstOfMonth = DateTime(selectedDay.year, selectedDay.month, 1);
+    final daysInMonth =
+        DateTime(selectedDay.year, selectedDay.month + 1, 0).day;
+    final leadingBlanks = firstOfMonth.weekday - 1;
+    final totalCells = leadingBlanks + daysInMonth;
+    final rows = (totalCells / 7).ceil();
+    final todayKey = tz.todayKey();
+    final selectedBundle = data.bundleFor(selectedDateKey);
+    final items = _buildTimelineItems(context, selectedBundle, filter);
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              children: [
+                Row(
+                  children: const ['M', 'T', 'W', 'T', 'F', 'S', 'S']
+                      .map((l) => Expanded(
+                            child: Center(
+                              child: Text(
+                                l,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF64748B),
+                                ),
+                              ),
+                            ),
+                          ))
+                      .toList(),
+                ),
+                const SizedBox(height: 8),
+                for (var r = 0; r < rows; r++)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Row(
+                      children: [
+                        for (var c = 0; c < 7; c++)
+                          Expanded(
+                            child: Builder(
+                              builder: (context) {
+                                final idx = r * 7 + c - leadingBlanks + 1;
+                                if (idx < 1 || idx > daysInMonth) {
+                                  return const SizedBox(height: 52);
+                                }
+                                final d = DateTime(
+                                    selectedDay.year, selectedDay.month, idx);
+                                final dk = tz.dateKeyFor(d);
+                                final isSelected = dk == selectedDateKey;
+                                final isToday = dk == todayKey;
+                                final b = data.bundleFor(dk);
+                                return InkWell(
+                                  borderRadius: BorderRadius.circular(12),
+                                  onTap: () => onSelectDay(dk),
+                                  child: Container(
+                                    height: 54,
+                                    margin: const EdgeInsets.all(1.5),
+                                    padding: const EdgeInsets.symmetric(
+                                        vertical: 4, horizontal: 2),
+                                    decoration: BoxDecoration(
+                                      color: isSelected
+                                          ? cs.primary
+                                          : isToday
+                                              ? cs.primaryContainer
+                                                  .withValues(alpha: 0.65)
+                                              : Colors.transparent,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.spaceBetween,
+                                      children: [
+                                        Text(
+                                          '$idx',
+                                          style: TextStyle(
+                                            fontSize: 13,
+                                            fontWeight: FontWeight.w700,
+                                            color: isSelected
+                                                ? Colors.white
+                                                : cs.onSurface,
+                                          ),
+                                        ),
+                                        if (_showModule(
+                                                filter, CalendarFilter.finance) &&
+                                            b.transactions.isNotEmpty)
+                                          Text(
+                                            b.netMinor >= 0
+                                                ? '+${(b.netMinor / 100).toStringAsFixed(0)}'
+                                                : '-${(b.netMinor.abs() / 100).toStringAsFixed(0)}',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: TextStyle(
+                                              fontSize: 9.5,
+                                              fontWeight: FontWeight.w700,
+                                              color: isSelected
+                                                  ? Colors.white
+                                                  : (b.netMinor >= 0
+                                                      ? const Color(0xFF2E7D32)
+                                                      : cs.error),
+                                            ),
+                                          )
+                                        else
+                                          _DotStrip(bundle: b, filter: filter),
+                                      ],
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        _DaySummaryBanner(
+            day: selectedDay, bundle: selectedBundle, filter: filter),
+        const SizedBox(height: 10),
+        if (items.isEmpty)
+          Card(
+            child: EmptyState(
+              icon: Icons.event_available_rounded,
+              title: 'No ${filter == CalendarFilter.all ? 'activity' : filter.label.toLowerCase()} on ${DateFormat('d MMM').format(selectedDay)}',
+              subtitle: 'Select another day or change the filter above.',
+            ),
+          )
+        else
+          for (final item in items) ...[
+            item,
+            const SizedBox(height: 8),
+          ],
+      ],
+    );
+  }
+}
+
+class _DaySummaryBanner extends StatelessWidget {
+  const _DaySummaryBanner({
+    required this.day,
+    required this.bundle,
+    required this.filter,
+  });
+
+  final DateTime day;
+  final _DayBundle bundle;
+  final CalendarFilter filter;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              DateFormat('EEEE, d MMMM').format(day),
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [
+                if (_showModule(filter, CalendarFilter.mood) &&
+                    bundle.journal?.mood != null)
+                  _SummaryChip(
+                    icon: Icons.sentiment_satisfied_rounded,
+                    label: 'Mood ${bundle.journal!.mood}/10',
+                    color: const Color(0xFFF59E0B),
+                  ),
+                if (_showModule(filter, CalendarFilter.mood) &&
+                    bundle.journal?.energy != null)
+                  _SummaryChip(
+                    icon: Icons.bolt_rounded,
+                    label: 'Energy ${bundle.journal!.energy}/10',
+                    color: const Color(0xFF0284C7),
+                  ),
+                if (_showModule(filter, CalendarFilter.finance))
+                  _SummaryChip(
+                    icon: Icons.account_balance_wallet_outlined,
+                    label:
+                        'Spent ₹${(bundle.expenseMinor / 100).toStringAsFixed(0)} • In ₹${(bundle.incomeMinor / 100).toStringAsFixed(0)}',
+                    color: cs.primary,
+                  ),
+                if (_showModule(filter, CalendarFilter.habits))
+                  _SummaryChip(
+                    icon: Icons.check_circle_outline_rounded,
+                    label: '${bundle.completedHabitCount} habits',
+                    color: const Color(0xFF2E7D32),
+                  ),
+                if (_showModule(filter, CalendarFilter.focus))
+                  _SummaryChip(
+                    icon: Icons.timer_outlined,
+                    label: '${bundle.focusMinutes}m focus',
+                    color: const Color(0xFF6A1B9A),
+                  ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _WeekDayAgendaSection extends StatelessWidget {
+  const _WeekDayAgendaSection({
+    required this.day,
+    required this.dateKey,
+    required this.bundle,
+    required this.filter,
+  });
+
+  final DateTime day;
+  final String dateKey;
+  final _DayBundle bundle;
+  final CalendarFilter filter;
+
+  @override
+  Widget build(BuildContext context) {
+    final items = _buildTimelineItems(context, bundle, filter);
+    if (items.isEmpty) return const SizedBox.shrink();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 6),
+          child: Text(
+            DateFormat('EEE, d MMM').format(day),
+            style: TextStyle(
+              fontWeight: FontWeight.w700,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+          ),
+        ),
+        for (final item in items) ...[
+          item,
+          const SizedBox(height: 6),
+        ],
+      ],
+    );
+  }
+}
+
+class _DotStrip extends StatelessWidget {
+  const _DotStrip({required this.bundle, required this.filter});
+  final _DayBundle bundle;
+  final CalendarFilter filter;
+
+  @override
+  Widget build(BuildContext context) {
+    final dots = <Color>[];
+    if (_showModule(filter, CalendarFilter.finance) &&
+        bundle.transactions.isNotEmpty) {
+      dots.add(bundle.netMinor >= 0
+          ? const Color(0xFF2E7D32)
+          : Theme.of(context).colorScheme.error);
+    }
+    if (_showModule(filter, CalendarFilter.habits) &&
+        bundle.completedHabitCount > 0) {
+      dots.add(const Color(0xFF1565C0));
+    }
+    if (_showModule(filter, CalendarFilter.focus) &&
+        bundle.focusSessions.isNotEmpty) {
+      dots.add(const Color(0xFF6A1B9A));
+    }
+    if (_showModule(filter, CalendarFilter.calendar) &&
+        bundle.calendarEvents.isNotEmpty) {
+      dots.add(const Color(0xFF00897B));
+    }
+    if (_showModule(filter, CalendarFilter.mood) &&
+        bundle.journal?.mood != null) {
+      dots.add(const Color(0xFFF59E0B));
+    }
+    if (dots.isEmpty) return const SizedBox(height: 6);
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: dots
+          .take(4)
+          .map((c) => Container(
+                width: 5,
+                height: 5,
+                margin: const EdgeInsets.symmetric(horizontal: 1),
+                decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+              ))
+          .toList(),
+    );
+  }
+}
+
+class _MiniPill extends StatelessWidget {
+  const _MiniPill({required this.text, required this.color});
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 9.5,
+          fontWeight: FontWeight.w700,
+          color: color,
+        ),
+      ),
+    );
+  }
+}
+
+class _SummaryChip extends StatelessWidget {
+  const _SummaryChip({
+    required this.icon,
+    required this.label,
+    required this.color,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: color),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: color,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+List<Widget> _buildCompactBlocks(
+  BuildContext context,
+  _DayBundle b,
+  CalendarFilter filter,
+) {
+  final blocks = <Widget>[];
+  final cs = Theme.of(context).colorScheme;
+
+  if (_showModule(filter, CalendarFilter.calendar)) {
+    for (final e in b.calendarEvents) {
+      blocks.add(_CompactEventBlock(
+        title: e.title,
+        subtitle: e.isAllDay
+            ? 'All day'
+            : DateFormat('h:mm a').format(TimezoneService.instance.toLocal(e.startTime)),
+        color: const Color(0xFF00897B),
+      ));
+    }
+  }
+  if (_showModule(filter, CalendarFilter.finance)) {
+    for (final tx in b.transactions) {
+      final isInc = tx.type == 'income';
+      final color = isInc ? const Color(0xFF2E7D32) : cs.error;
+      blocks.add(_CompactEventBlock(
+        title: tx.title,
+        subtitle:
+            '${isInc ? '+' : '-'}₹${(tx.amountMinor / 100).toStringAsFixed(0)}',
+        color: color,
+      ));
+    }
+  }
+  if (_showModule(filter, CalendarFilter.habits)) {
+    for (final c in b.habitCompletions) {
+      final h = b.habitsById[c.habitId];
+      if (h == null || c.progressValue < h.targetValue) continue;
+      blocks.add(_CompactEventBlock(
+        title: h.name,
+        subtitle: 'Habit done',
+        color: cs.primary,
+      ));
+    }
+  }
+  if (_showModule(filter, CalendarFilter.focus)) {
+    for (final f in b.focusSessions) {
+      blocks.add(_CompactEventBlock(
+        title: f.label,
+        subtitle: '${f.actualDurationSeconds ~/ 60}m focus',
+        color: const Color(0xFF6A1B9A),
+      ));
+    }
+  }
+  return blocks;
+}
+
+class _CompactEventBlock extends StatelessWidget {
+  const _CompactEventBlock({
+    required this.title,
+    required this.subtitle,
+    required this.color,
+  });
+
+  final String title;
+  final String subtitle;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(8),
+        border: Border(left: BorderSide(color: color, width: 3)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+          ),
+          Text(
+            subtitle,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(fontSize: 10, color: color, fontWeight: FontWeight.w600),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+List<Widget> _buildTimelineItems(
+  BuildContext context,
+  _DayBundle b,
+  CalendarFilter filter,
+) {
+  final tz = TimezoneService.instance;
+  final cs = Theme.of(context).colorScheme;
+  final items = <Widget>[];
+
+  if (_showModule(filter, CalendarFilter.mood) &&
+      (b.journal?.mood != null || b.journal?.energy != null)) {
+    items.add(_CalendarEventCard(
+      accentColor: const Color(0xFFF59E0B),
+      icon: Icons.sentiment_satisfied_rounded,
+      title: 'Mood & Energy',
+      subtitle: [
+        if (b.journal?.mood != null) 'Mood ${b.journal!.mood}/10',
+        if (b.journal?.energy != null) 'Energy ${b.journal!.energy}/10',
+      ].join(' • '),
+      trailingText: 'Journal',
+    ));
+  }
+
+  if (_showModule(filter, CalendarFilter.calendar)) {
+    for (final e in b.calendarEvents) {
+      items.add(_CalendarEventCard(
+        accentColor: const Color(0xFF00897B),
+        icon: Icons.event_rounded,
+        title: e.title,
+        subtitle: e.location.isNotEmpty ? e.location : 'Google Calendar',
+        trailingText: e.isAllDay
+            ? 'All day'
+            : DateFormat('h:mm a').format(tz.toLocal(e.startTime)),
+      ));
+    }
+  }
+
+  if (_showModule(filter, CalendarFilter.finance)) {
+    for (final tx in b.transactions) {
+      final cat = b.categories[tx.categoryId];
+      final isInc = tx.type == 'income';
+      final isExp = tx.type == 'expense';
+      final color = isInc
+          ? const Color(0xFF2E7D32)
+          : isExp
+              ? cs.error
+              : cs.primary;
+      items.add(_CalendarEventCard(
+        accentColor: color,
+        icon: cat != null
+            ? CategoryIcons.forName(cat.iconName)
+            : Icons.account_balance_wallet_outlined,
+        title: tx.title,
+        subtitle:
+            '${cat?.name ?? tx.type} • ${DateFormat('h:mm a').format(tz.toLocal(tx.occurredAt))}',
+        trailingText:
+            '${isInc ? '+' : isExp ? '-' : ''}₹${(tx.amountMinor / 100).toStringAsFixed(0)}',
+        onTap: () => showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          builder: (_) => TransactionFormSheet(existing: tx),
+        ),
+      ));
+    }
+  }
+
+  if (_showModule(filter, CalendarFilter.habits)) {
+    for (final c in b.habitCompletions) {
+      final h = b.habitsById[c.habitId];
+      if (h == null || c.progressValue < h.targetValue) continue;
+      items.add(_CalendarEventCard(
+        accentColor: cs.primary,
+        icon: Icons.check_circle_rounded,
+        title: h.name,
+        subtitle: h.habitType == 'measurable'
+            ? '${c.progressValue}/${h.targetValue} ${h.unit}'
+            : 'Completed',
+        trailingText: DateFormat('h:mm a').format(tz.toLocal(c.completedAt)),
+      ));
+    }
+  }
+
+  if (_showModule(filter, CalendarFilter.focus)) {
+    for (final f in b.focusSessions) {
+      items.add(_CalendarEventCard(
+        accentColor: const Color(0xFF6A1B9A),
+        icon: Icons.timer_rounded,
+        title: f.label,
+        subtitle: '${f.actualDurationSeconds ~/ 60} min ${f.sessionType}',
+        trailingText: DateFormat('h:mm a').format(tz.toLocal(f.endedAt)),
+      ));
+    }
+  }
+
+  return items;
+}
+
+class _CalendarEventCard extends StatelessWidget {
+  const _CalendarEventCard({
+    required this.accentColor,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.trailingText,
+    this.onTap,
+  });
+
+  final Color accentColor;
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String trailingText;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+          decoration: BoxDecoration(
+            border: Border(left: BorderSide(color: accentColor, width: 4)),
+            borderRadius: BorderRadius.circular(22),
+          ),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 18,
+                backgroundColor: accentColor.withValues(alpha: 0.14),
+                child: Icon(icon, size: 18, color: accentColor),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    Text(
+                      subtitle,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Text(
+                trailingText,
+                style: TextStyle(
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                  color: accentColor,
+                  fontFeatures: const [FontFeature.tabularFigures()],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

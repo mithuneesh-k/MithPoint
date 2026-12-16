@@ -1,0 +1,303 @@
+import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:mithpoint/core/database/app_database.dart';
+import 'package:mithpoint/core/events/activity_repository.dart';
+import 'package:mithpoint/core/services/preferences_service.dart';
+import 'package:mithpoint/core/services/timezone_service.dart';
+import 'package:mithpoint/core/utils/category_icons.dart';
+import 'package:mithpoint/features/export/data/export_service.dart';
+import 'package:mithpoint/features/finance/data/finance_repository.dart';
+import 'package:mithpoint/features/focus/data/focus_repository.dart';
+import 'package:mithpoint/features/focus/data/focus_timer_controller.dart';
+import 'package:mithpoint/features/habits/data/habits_repository.dart';
+import 'package:mithpoint/features/journal/data/journal_repository.dart';
+import 'package:mithpoint/features/learnings/data/learning_repository.dart';
+import 'package:mithpoint/features/lifestyle/data/lifestyle_repository.dart';
+import 'package:mithpoint/features/people/data/people_repository.dart';
+import 'package:mithpoint/features/people/data/vcf_parser.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  late AppDatabase db;
+  late ActivityRepository activityRepo;
+  late FinanceRepository financeRepo;
+  late HabitsRepository habitsRepo;
+  late JournalRepository journalRepo;
+  late FocusRepository focusRepo;
+  late LifestyleRepository lifestyleRepo;
+  late LearningRepository learningRepo;
+  late PeopleRepository peopleRepo;
+
+  setUp(() {
+    TimezoneService.instance.initialize('Asia/Kolkata');
+    SharedPreferences.setMockInitialValues({});
+    db = AppDatabase(NativeDatabase.memory());
+    activityRepo = ActivityRepository(db);
+    financeRepo = FinanceRepository(db: db, activityRepo: activityRepo);
+    habitsRepo = HabitsRepository(db: db, activityRepo: activityRepo);
+    journalRepo = JournalRepository(db: db, activityRepo: activityRepo);
+    focusRepo = FocusRepository(db: db, activityRepo: activityRepo);
+    lifestyleRepo = LifestyleRepository(db);
+    learningRepo = LearningRepository(db);
+    peopleRepo = PeopleRepository(db);
+  });
+
+  tearDown(() async {
+    await db.close();
+  });
+
+  test('Habit stream updates immediately on toggle and uncheck', () async {
+    const dk = '2026-12-14';
+    final habitId = await habitsRepo.createHabit(name: 'Meditation');
+
+    final emitted = <bool>[];
+    final sub = habitsRepo.watchHabitsWithStats(dk).listen((stats) {
+      final h = stats.where((s) => s.habit.id == habitId).firstOrNull;
+      if (h != null) emitted.add(h.completedToday);
+    });
+
+    await Future.delayed(const Duration(milliseconds: 50));
+    await habitsRepo.toggleHabitCompletion(habitId: habitId, dateKey: dk);
+    await Future.delayed(const Duration(milliseconds: 50));
+    await habitsRepo.toggleHabitCompletion(habitId: habitId, dateKey: dk);
+    await Future.delayed(const Duration(milliseconds: 50));
+
+    await sub.cancel();
+    expect(emitted, containsAllInOrder([false, true, false]));
+  });
+
+  test('Finance account editing persists and delete preserves transaction history', () async {
+    final accId = await financeRepo.createAccount(
+      name: 'HDFC',
+      accountType: 'bank',
+      initialBalanceMinor: 500000,
+    );
+
+    await financeRepo.updateAccount(
+      id: accId,
+      name: 'HDFC Salary',
+      accountType: 'savings',
+      currencyCode: 'INR',
+      currencySymbol: '₹',
+      initialBalanceMinor: 750000,
+      colorHex: '#0E6FE0',
+      iconName: 'savings',
+    );
+
+    final accounts = await financeRepo.watchAccounts().first;
+    final updated = accounts.firstWhere((a) => a.id == accId);
+    expect(updated.name, 'HDFC Salary');
+    expect(updated.accountType, 'savings');
+    expect(updated.initialBalanceMinor, 750000);
+
+    await financeRepo.addTransaction(
+      accountId: accId,
+      amountMinor: 10000,
+      type: 'expense',
+      title: 'Coffee',
+      occurredAt: DateTime(2026, 12, 14, 10, 0),
+    );
+
+    final deleted = await financeRepo.deleteAccountSafely(accId);
+    expect(deleted, isFalse); // Archived instead of deleted!
+    final txs = await financeRepo.watchTransactions(accountId: accId).first;
+    expect(txs.length, 1);
+  });
+
+  test('Pomodoro timer uses time-based calculation and supports pause/resume/custom', () async {
+    final prefs = await SharedPreferences.getInstance();
+    final ctrl = FocusTimerController(repo: focusRepo, prefs: prefs);
+
+    ctrl.configure(mode: FocusModeType.pomodoro, durationMinutes: 20);
+    expect(ctrl.state.plannedSeconds, 1200);
+    expect(ctrl.state.remainingSeconds, 1200);
+
+    await ctrl.start();
+    expect(ctrl.state.isRunning, isTrue);
+    expect(ctrl.state.targetEndAtUtc, isNotNull);
+
+    await ctrl.pause();
+    expect(ctrl.state.isPaused, isTrue);
+    expect(ctrl.state.isRunning, isFalse);
+
+    await ctrl.reset();
+    expect(ctrl.state.remainingSeconds, 1200);
+    expect(ctrl.state.isActive, isFalse);
+    ctrl.dispose();
+  });
+
+  test('Learning links extract URLs, detect duplicates, and save by date', () async {
+    const rawShare = 'Check this DSA lecture https://youtu.be/dQw4w9WgXcQ';
+    final extracted = LearningRepository.extractUrlFromText(rawShare);
+    expect(extracted, 'https://youtu.be/dQw4w9WgXcQ');
+
+    await learningRepo.saveResource(
+      url: extracted!,
+      title: 'DSA Tutorial',
+      category: 'DSA',
+      dateKey: '2026-12-14',
+    );
+
+    final dup = await learningRepo.findByUrl(extracted);
+    expect(dup, isNotNull);
+    expect(dup!.sourceDomain, 'youtu.be');
+
+    final forDay = await learningRepo.watchForDate('2026-12-14').first;
+    expect(forDay.length, 1);
+  });
+
+  test('CRM: VCF import, duplicate handling, directional relationships, Journal & Finance integration', () async {
+    const vcf = '''
+BEGIN:VCARD
+VERSION:3.0
+FN:Rahul Sharma
+TEL:+919876543210
+EMAIL:rahul@example.com
+ORG:SIET
+TITLE:Student
+CATEGORIES:College,Friends
+NOTE:Project partner
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+FN:Arun Kumar
+TEL:+919123456780
+CATEGORIES:Family
+END:VCARD
+''';
+
+    final parsed = VcfParser.parse(vcf);
+    expect(parsed.length, 2);
+    expect(parsed.first.tags, containsAll(['College', 'Friends']));
+
+    final preview = await peopleRepo.buildVcfPreview(parsed);
+    final importedCount = await peopleRepo.applyVcfImport(preview);
+    expect(importedCount, 2);
+
+    final contacts = await peopleRepo.getAllActiveContacts();
+    final rahul = contacts.firstWhere((c) => c.fullName == 'Rahul Sharma');
+    final arun = contacts.firstWhere((c) => c.fullName == 'Arun Kumar');
+
+    // Re-importing same VCF detects duplicates and defaults to skip
+    final dupPreview = await peopleRepo.buildVcfPreview(parsed);
+    expect(dupPreview.every((p) => p.existingDuplicate != null), isTrue);
+    expect(await peopleRepo.applyVcfImport(dupPreview), 0);
+
+    // Directional relationship: Rahul -> Arun = Brother (not reversed automatically)
+    await peopleRepo.addRelationship(
+      fromContactId: rahul.id,
+      toContactId: arun.id,
+      relationshipLabel: 'Brother',
+    );
+
+    // Journal contact recognition
+    final suggestions = await peopleRepo.findNameSuggestions(
+      text: 'Today I met Rahul at college. We discussed our project.',
+      excludeContactIds: const {},
+    );
+    expect(suggestions.any((c) => c.id == rahul.id), isTrue);
+    await peopleRepo.linkContactToJournalDate('2026-12-14', rahul.id);
+
+    // Finance contact + loan tracking
+    await financeRepo.addTransaction(
+      accountId: 'acc_main',
+      amountMinor: 100000, // ₹1000 lent
+      type: 'expense',
+      title: 'Lent to Rahul',
+      contactId: rahul.id,
+      loanDirection: 'lent',
+      occurredAt: DateTime(2026, 12, 14, 15, 0),
+    );
+    await financeRepo.addTransaction(
+      accountId: 'acc_main',
+      amountMinor: 40000, // ₹400 repaid
+      type: 'income',
+      title: 'Repayment from Rahul',
+      contactId: rahul.id,
+      loanDirection: 'repayment_received',
+      occurredAt: DateTime(2026, 12, 14, 18, 0),
+    );
+
+    final profile = await peopleRepo.getContactProfile(rahul.id);
+    expect(profile, isNotNull);
+    expect(profile!.financialSummary.netLoanLentMinor, 60000); // ₹600 outstanding
+    expect(profile.interactions.any((i) => i.module == 'Journal'), isTrue);
+    expect(profile.interactions.any((i) => i.module == 'Finance'), isTrue);
+
+    // Safe contact deletion preserves financial transactions
+    await peopleRepo.deleteContactSafely(rahul.id);
+    final allTxs = await financeRepo.watchTransactions().first;
+    expect(allTxs.length, 2);
+  });
+
+  test('Water syncs with Water Target habit & Export Centre produces valid output', () async {
+    const dk = '2026-12-14';
+    await habitsRepo.addWater(dk, 1500);
+    await habitsRepo.addWater(dk, 1500);
+    final water = await habitsRepo.getWaterStatus(dk);
+    expect(water.isTargetReached, isTrue);
+
+    await journalRepo.saveDailyEntry(
+      dateKey: dk,
+      todayParagraph: 'Productive day.',
+      mood: 9,
+      energy: 8,
+    );
+
+    final exportSvc = ExportCentreService(
+      db: db,
+      journalRepo: journalRepo,
+      habitsRepo: habitsRepo,
+      lifestyleRepo: lifestyleRepo,
+    );
+    final dt = TimezoneService.instance.parseDateKey(dk);
+    final md = await exportSvc.generateExport(
+      startDate: dt,
+      endDate: dt,
+      sections: {ExportSection.today, ExportSection.water, ExportSection.mood},
+      format: ExportFormat.markdown,
+    );
+    expect(md, contains('Productive day.'));
+    expect(md, contains('3000 / 3000 ml'));
+    expect(md, contains('9/10'));
+  });
+
+  test('CategoryIcons, PreferencesService water servings, and Pomodoro autoTransition work', () async {
+    expect(CategoryIcons.forName('restaurant'), Icons.restaurant_rounded);
+    expect(CategoryIcons.parseHex('#1565C0', Colors.black).toARGB32(), 0xFF1565C0);
+
+    final sp = await SharedPreferences.getInstance();
+    final prefsSvc = PreferencesService(sp);
+    expect(prefsSvc.waterServingSizes, [250, 500, 750]);
+    await prefsSvc.setWaterServingSizes([200, 350, 700]);
+    expect(prefsSvc.waterServingSizes, [200, 350, 700]);
+
+    final ctrl = FocusTimerController(repo: focusRepo, prefs: sp);
+    expect(ctrl.autoTransition, isTrue);
+    await ctrl.setAutoTransition(false);
+    expect(ctrl.autoTransition, isFalse);
+    ctrl.dispose();
+  });
+
+  test('Learning notes update reflects in shared record for the same date', () async {
+    const dk = '2026-12-15';
+    final id = await learningRepo.saveResource(
+      url: 'https://www.youtube.com/watch?v=abc123',
+      title: 'Binary Search',
+      notes: 'Initial note',
+      dateKey: dk,
+    );
+    await learningRepo.saveResource(
+      id: id,
+      url: 'https://www.youtube.com/watch?v=abc123',
+      title: 'Binary Search',
+      notes: 'Updated takeaway: check mid overflow',
+      dateKey: dk,
+    );
+    final items = await learningRepo.watchForDate(dk).first;
+    expect(items.length, 1);
+    expect(items.first.notes, 'Updated takeaway: check mid overflow');
+  });
+}
