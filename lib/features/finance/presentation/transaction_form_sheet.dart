@@ -1,0 +1,774 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+
+import '../../../core/database/app_database.dart';
+import '../../../core/providers/module_providers.dart';
+import '../../../core/services/timezone_service.dart';
+import '../../../core/utils/category_icons.dart';
+import '../../people/presentation/contact_form_sheet.dart';
+import 'category_picker_sheet.dart';
+
+class TransactionFormSheet extends ConsumerStatefulWidget {
+  const TransactionFormSheet({super.key, this.existing});
+
+  final Transaction? existing;
+
+  @override
+  ConsumerState<TransactionFormSheet> createState() =>
+      _TransactionFormSheetState();
+}
+
+class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
+  final _formKey = GlobalKey<FormState>();
+  late String _type;
+  late TextEditingController _titleCtrl;
+  late TextEditingController _amountCtrl;
+  late TextEditingController _noteCtrl;
+  String? _accountId;
+  String? _transferToId;
+  String? _categoryId;
+  String? _goalId;
+  String? _contactId;
+  late String _loanDirection;
+  late DateTime _occurredAt;
+  late String _recurrence;
+  late bool _isSubscription;
+  late String _paymentMethod;
+  bool _saving = false;
+  late bool _detailsExpanded;
+
+  @override
+  void initState() {
+    super.initState();
+    final e = widget.existing;
+    _type = e?.type ?? 'expense';
+    _titleCtrl = TextEditingController(text: e?.title ?? '');
+    _amountCtrl = TextEditingController(
+      text: e != null
+          ? (e.amountMinor % 100 == 0
+              ? (e.amountMinor ~/ 100).toString()
+              : (e.amountMinor / 100).toStringAsFixed(2))
+          : '',
+    );
+    _noteCtrl = TextEditingController(text: e?.note ?? '');
+    _accountId = e?.accountId;
+    _transferToId = e?.transferToAccountId;
+    _categoryId = e?.categoryId;
+    _goalId = e?.goalId;
+    _contactId = e?.contactId;
+    _loanDirection = e?.loanDirection ?? 'none';
+    _occurredAt = e != null
+        ? TimezoneService.instance.toLocal(e.occurredAt)
+        : TimezoneService.instance.now();
+    _recurrence = e?.recurrenceRule ?? 'none';
+    _isSubscription = e?.isSubscription ?? false;
+    _paymentMethod = e?.paymentMethod ?? 'UPI';
+    _detailsExpanded = e != null &&
+        ((e.note.isNotEmpty) ||
+            e.contactId != null ||
+            e.recurrenceRule != 'none' ||
+            e.goalId != null);
+  }
+
+  @override
+  void dispose() {
+    _titleCtrl.dispose();
+    _amountCtrl.dispose();
+    _noteCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final repo = ref.watch(financeRepositoryProvider);
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 20,
+        right: 20,
+        top: 4,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+      ),
+      child: StreamBuilder<List<FinancialAccount>>(
+        stream: repo.watchAccounts(),
+        builder: (context, accSnap) {
+          final accounts = accSnap.data ?? const [];
+          if (_accountId == null && accounts.isNotEmpty) {
+            _accountId = accounts.first.id;
+          }
+          return StreamBuilder<List<FinanceCategory>>(
+            stream: repo.watchCategories(),
+            builder: (context, catSnap) {
+              final allCats = catSnap.data ?? const [];
+              final cats = allCats
+                  .where((c) => _type == 'income' ? c.isIncome : !c.isIncome)
+                  .toList();
+              final selectedCategory = cats.cast<FinanceCategory?>().firstWhere(
+                    (c) => c?.id == _categoryId,
+                    orElse: () => null,
+                  );
+              final quickCats = cats
+                  .where((c) => c.parentCategoryId == null)
+                  .take(6)
+                  .toList();
+
+              return StreamBuilder<List<SavingsGoal>>(
+                stream: repo.watchSavingsGoals(),
+                builder: (context, goalSnap) {
+                  final goals = goalSnap.data ?? const [];
+
+                  return Form(
+                    key: _formKey,
+                    child: SingleChildScrollView(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  widget.existing == null
+                                      ? 'Record Transaction'
+                                      : 'Edit Transaction',
+                                  style: tt.titleLarge?.copyWith(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              IconButton(
+                                tooltip: 'Close',
+                                icon: const Icon(Icons.close_rounded),
+                                onPressed: () => Navigator.of(context).pop(),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          SegmentedButton<String>(
+                            segments: const [
+                              ButtonSegment(
+                                value: 'expense',
+                                label: Text('Expense'),
+                                icon: Icon(Icons.arrow_upward_rounded, size: 17),
+                              ),
+                              ButtonSegment(
+                                value: 'income',
+                                label: Text('Income'),
+                                icon:
+                                    Icon(Icons.arrow_downward_rounded, size: 17),
+                              ),
+                              ButtonSegment(
+                                value: 'transfer',
+                                label: Text('Transfer'),
+                                icon: Icon(Icons.swap_horiz_rounded, size: 17),
+                              ),
+                            ],
+                            selected: {_type},
+                            onSelectionChanged: (s) {
+                              setState(() {
+                                _type = s.first;
+                                _categoryId = null;
+                              });
+                            },
+                          ),
+                          const SizedBox(height: 14),
+                          // Cashew-style Hero Amount Input
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 16, vertical: 10),
+                            decoration: BoxDecoration(
+                              color: cs.primaryContainer.withValues(alpha: 0.28),
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(
+                                color: cs.primary.withValues(alpha: 0.25),
+                              ),
+                            ),
+                            child: TextFormField(
+                              controller: _amountCtrl,
+                              autofocus: widget.existing == null,
+                              textAlign: TextAlign.center,
+                              style: tt.headlineMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                                color: cs.primary,
+                              ),
+                              keyboardType:
+                                  const TextInputType.numberWithOptions(
+                                      decimal: true),
+                              decoration: InputDecoration(
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                                fillColor: Colors.transparent,
+                                prefixText: '₹ ',
+                                prefixStyle: tt.headlineMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: cs.primary.withValues(alpha: 0.7),
+                                ),
+                                hintText: '0',
+                                hintStyle: tt.headlineMedium?.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                  color: cs.onSurfaceVariant
+                                      .withValues(alpha: 0.4),
+                                ),
+                              ),
+                              validator: (v) {
+                                final parsed =
+                                    double.tryParse((v ?? '').trim());
+                                if (parsed == null || parsed <= 0) {
+                                  return 'Enter an amount greater than 0';
+                                }
+                                return null;
+                              },
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          // Visual Category Picker Pill + Quick Chips
+                          if (_type != 'transfer') ...[
+                            InkWell(
+                              borderRadius: BorderRadius.circular(14),
+                              onTap: () => _pickCategory(context),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 14, vertical: 12),
+                                decoration: BoxDecoration(
+                                  color: cs.surface,
+                                  borderRadius: BorderRadius.circular(14),
+                                  border: Border.all(
+                                    color: selectedCategory != null
+                                        ? CategoryIcons.parseHex(
+                                            selectedCategory.colorHex,
+                                            cs.primary,
+                                          ).withValues(alpha: 0.6)
+                                        : cs.outlineVariant,
+                                  ),
+                                ),
+                                child: Row(
+                                  children: [
+                                    Container(
+                                      width: 38,
+                                      height: 38,
+                                      decoration: BoxDecoration(
+                                        color: (selectedCategory != null
+                                                ? CategoryIcons.parseHex(
+                                                    selectedCategory.colorHex,
+                                                    cs.primary,
+                                                  )
+                                                : cs.primary)
+                                            .withValues(alpha: 0.14),
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
+                                      child: Icon(
+                                        selectedCategory != null
+                                            ? CategoryIcons.forName(
+                                                selectedCategory.iconName)
+                                            : Icons.grid_view_rounded,
+                                        size: 20,
+                                        color: selectedCategory != null
+                                            ? CategoryIcons.parseHex(
+                                                selectedCategory.colorHex,
+                                                cs.primary,
+                                              )
+                                            : cs.primary,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Text(
+                                            selectedCategory?.name ??
+                                                'Select Category',
+                                            style: tt.titleSmall?.copyWith(
+                                              fontWeight: FontWeight.w700,
+                                              color: selectedCategory == null
+                                                  ? cs.onSurfaceVariant
+                                                  : cs.onSurface,
+                                            ),
+                                          ),
+                                          Text(
+                                            selectedCategory == null
+                                                ? 'Tap to browse icons & subcategories'
+                                                : 'Tap to change category',
+                                            style: tt.bodySmall?.copyWith(
+                                              color: cs.onSurfaceVariant,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                    Icon(
+                                      Icons.chevron_right_rounded,
+                                      color: cs.onSurfaceVariant,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            if (quickCats.isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              SizedBox(
+                                height: 38,
+                                child: ListView.separated(
+                                  scrollDirection: Axis.horizontal,
+                                  itemCount: quickCats.length,
+                                  separatorBuilder: (_, __) =>
+                                      const SizedBox(width: 8),
+                                  itemBuilder: (_, i) {
+                                    final c = quickCats[i];
+                                    final color = CategoryIcons.parseHex(
+                                        c.colorHex, cs.primary);
+                                    final selected = _categoryId == c.id;
+                                    return FilterChip(
+                                      selected: selected,
+                                      showCheckmark: false,
+                                      avatar: Icon(
+                                        CategoryIcons.forName(c.iconName),
+                                        size: 16,
+                                        color: selected ? Colors.white : color,
+                                      ),
+                                      label: Text(c.name),
+                                      selectedColor: color,
+                                      labelStyle: TextStyle(
+                                        color: selected
+                                            ? Colors.white
+                                            : cs.onSurface,
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 12,
+                                      ),
+                                      onSelected: (_) {
+                                        setState(() {
+                                          _categoryId = c.id;
+                                        });
+                                      },
+                                    );
+                                  },
+                                ),
+                              ),
+                            ],
+                            const SizedBox(height: 12),
+                          ],
+                          TextFormField(
+                            controller: _titleCtrl,
+                            decoration: InputDecoration(
+                              labelText: 'Title (Optional)',
+                              hintText: selectedCategory != null
+                                  ? 'Defaults to "${selectedCategory.name}"'
+                                  : 'e.g. Lunch, Salary, Metro',
+                              prefixIcon: const Icon(Icons.edit_note_rounded),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          // Compact Account + Date + Time row
+                          if (accounts.isNotEmpty)
+                            DropdownButtonFormField<String>(
+                              value: accounts.any((a) => a.id == _accountId)
+                                  ? _accountId
+                                  : accounts.first.id,
+                              decoration: InputDecoration(
+                                labelText: _type == 'transfer'
+                                    ? 'From Account'
+                                    : 'Account',
+                                prefixIcon: const Icon(
+                                    Icons.account_balance_wallet_outlined),
+                              ),
+                              items: accounts
+                                  .map((a) => DropdownMenuItem(
+                                        value: a.id,
+                                        child: Text(a.name),
+                                      ))
+                                  .toList(),
+                              onChanged: (v) => setState(() => _accountId = v),
+                            ),
+                          if (_type == 'transfer' && accounts.length > 1) ...[
+                            const SizedBox(height: 12),
+                            DropdownButtonFormField<String>(
+                              value: accounts.any((a) => a.id == _transferToId)
+                                  ? _transferToId
+                                  : accounts
+                                      .firstWhere((a) => a.id != _accountId,
+                                          orElse: () => accounts.first)
+                                      .id,
+                              decoration: const InputDecoration(
+                                labelText: 'To Account',
+                                prefixIcon: Icon(Icons.swap_horiz_rounded),
+                              ),
+                              items: accounts
+                                  .where((a) => a.id != _accountId)
+                                  .map((a) => DropdownMenuItem(
+                                        value: a.id,
+                                        child: Text(a.name),
+                                      ))
+                                  .toList(),
+                              onChanged: (v) =>
+                                  setState(() => _transferToId = v),
+                            ),
+                          ],
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: () async {
+                                    final picked = await showDatePicker(
+                                      context: context,
+                                      initialDate: _occurredAt,
+                                      firstDate: DateTime(2015),
+                                      lastDate: DateTime(2035),
+                                    );
+                                    if (picked != null) {
+                                      setState(() {
+                                        _occurredAt = DateTime(
+                                          picked.year,
+                                          picked.month,
+                                          picked.day,
+                                          _occurredAt.hour,
+                                          _occurredAt.minute,
+                                        );
+                                      });
+                                    }
+                                  },
+                                  icon: const Icon(Icons.calendar_today_rounded,
+                                      size: 16),
+                                  label: Text(DateFormat('d MMM yyyy')
+                                      .format(_occurredAt)),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: () async {
+                                    final t = await showTimePicker(
+                                      context: context,
+                                      initialTime:
+                                          TimeOfDay.fromDateTime(_occurredAt),
+                                    );
+                                    if (t != null) {
+                                      setState(() {
+                                        _occurredAt = DateTime(
+                                          _occurredAt.year,
+                                          _occurredAt.month,
+                                          _occurredAt.day,
+                                          t.hour,
+                                          t.minute,
+                                        );
+                                      });
+                                    }
+                                  },
+                                  icon: const Icon(Icons.access_time_rounded,
+                                      size: 16),
+                                  label: Text(
+                                      DateFormat('h:mm a').format(_occurredAt)),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Theme(
+                            data: Theme.of(context)
+                                .copyWith(dividerColor: Colors.transparent),
+                            child: ExpansionTile(
+                              initiallyExpanded: _detailsExpanded,
+                              tilePadding: EdgeInsets.zero,
+                              onExpansionChanged: (v) =>
+                                  setState(() => _detailsExpanded = v),
+                              title: Text(
+                                'More Details',
+                                style: tt.titleSmall?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: cs.primary,
+                                ),
+                              ),
+                              subtitle: Text(
+                                'Payment method, person, recurrence, notes',
+                                style: tt.bodySmall?.copyWith(
+                                  color: cs.onSurfaceVariant,
+                                ),
+                              ),
+                              children: [
+                                const SizedBox(height: 8),
+                                DropdownButtonFormField<String>(
+                                  value: _paymentMethod,
+                                  decoration: const InputDecoration(
+                                      labelText: 'Payment Method'),
+                                  items: const [
+                                    DropdownMenuItem(
+                                        value: 'UPI', child: Text('UPI')),
+                                    DropdownMenuItem(
+                                        value: 'Cash', child: Text('Cash')),
+                                    DropdownMenuItem(
+                                        value: 'Card', child: Text('Card')),
+                                    DropdownMenuItem(
+                                        value: 'Bank Transfer',
+                                        child: Text('Bank Transfer')),
+                                    DropdownMenuItem(
+                                        value: 'Other', child: Text('Other')),
+                                  ],
+                                  onChanged: (v) => setState(
+                                      () => _paymentMethod = v ?? 'UPI'),
+                                ),
+                                const SizedBox(height: 12),
+                                DropdownButtonFormField<String>(
+                                  value: _recurrence,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Recurrence',
+                                  ),
+                                  items: const [
+                                    DropdownMenuItem(
+                                        value: 'none',
+                                        child: Text('One-time')),
+                                    DropdownMenuItem(
+                                        value: 'daily', child: Text('Daily')),
+                                    DropdownMenuItem(
+                                        value: 'weekly', child: Text('Weekly')),
+                                    DropdownMenuItem(
+                                        value: 'monthly',
+                                        child: Text('Monthly')),
+                                    DropdownMenuItem(
+                                        value: 'yearly', child: Text('Yearly')),
+                                  ],
+                                  onChanged: (v) => setState(
+                                      () => _recurrence = v ?? 'none'),
+                                ),
+                                if (_recurrence != 'none')
+                                  SwitchListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    title:
+                                        const Text('Track as Subscription'),
+                                    value: _isSubscription,
+                                    onChanged: (v) =>
+                                        setState(() => _isSubscription = v),
+                                  ),
+                                if (goals.isNotEmpty && _type != 'expense') ...[
+                                  const SizedBox(height: 12),
+                                  DropdownButtonFormField<String?>(
+                                    value: _goalId,
+                                    decoration: const InputDecoration(
+                                      labelText:
+                                          'Link to Savings Goal (Optional)',
+                                    ),
+                                    items: [
+                                      const DropdownMenuItem<String?>(
+                                          value: null, child: Text('None')),
+                                      ...goals
+                                          .map((g) => DropdownMenuItem<String?>(
+                                                value: g.id,
+                                                child: Text(g.name),
+                                              )),
+                                    ],
+                                    onChanged: (v) =>
+                                        setState(() => _goalId = v),
+                                  ),
+                                ],
+                                const SizedBox(height: 12),
+                                StreamBuilder<List<Contact>>(
+                                  stream: ref
+                                      .read(peopleRepositoryProvider)
+                                      .watchContacts(),
+                                  builder: (context, cSnap) {
+                                    final contacts = cSnap.data ?? const [];
+                                    return Row(
+                                      children: [
+                                        Expanded(
+                                          child:
+                                              DropdownButtonFormField<String?>(
+                                            value: contacts.any(
+                                                    (c) => c.id == _contactId)
+                                                ? _contactId
+                                                : null,
+                                            decoration: const InputDecoration(
+                                              labelText: 'Person (Optional)',
+                                            ),
+                                            items: [
+                                              const DropdownMenuItem<String?>(
+                                                  value: null,
+                                                  child: Text('None')),
+                                              ...contacts.map((c) =>
+                                                  DropdownMenuItem<String?>(
+                                                    value: c.id,
+                                                    child: Text(c.fullName),
+                                                  )),
+                                            ],
+                                            onChanged: (v) =>
+                                                setState(() => _contactId = v),
+                                          ),
+                                        ),
+                                        IconButton(
+                                          tooltip: 'New Contact',
+                                          icon: const Icon(
+                                              Icons.person_add_outlined),
+                                          onPressed: () async {
+                                            final newId =
+                                                await showModalBottomSheet<
+                                                    String>(
+                                              context: context,
+                                              isScrollControlled: true,
+                                              builder: (_) =>
+                                                  const ContactFormSheet(),
+                                            );
+                                            if (newId != null && mounted) {
+                                              setState(
+                                                  () => _contactId = newId);
+                                            }
+                                          },
+                                        ),
+                                      ],
+                                    );
+                                  },
+                                ),
+                                if (_contactId != null) ...[
+                                  const SizedBox(height: 12),
+                                  DropdownButtonFormField<String>(
+                                    value: _loanDirection,
+                                    decoration: const InputDecoration(
+                                      labelText:
+                                          'Loan / Repayment (Optional)',
+                                    ),
+                                    items: const [
+                                      DropdownMenuItem(
+                                          value: 'none',
+                                          child:
+                                              Text('Standard Payment / Receipt')),
+                                      DropdownMenuItem(
+                                          value: 'lent',
+                                          child: Text('Lent Money')),
+                                      DropdownMenuItem(
+                                          value: 'borrowed',
+                                          child: Text('Borrowed Money')),
+                                      DropdownMenuItem(
+                                          value: 'repayment_received',
+                                          child: Text('Repayment Received')),
+                                      DropdownMenuItem(
+                                          value: 'repayment_paid',
+                                          child: Text('Repayment Paid')),
+                                    ],
+                                    onChanged: (v) => setState(
+                                        () => _loanDirection = v ?? 'none'),
+                                  ),
+                                ],
+                                const SizedBox(height: 12),
+                                TextFormField(
+                                  controller: _noteCtrl,
+                                  maxLines: 2,
+                                  decoration: const InputDecoration(
+                                    labelText: 'Notes (Optional)',
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          FilledButton(
+                            onPressed: _saving || _accountId == null
+                                ? null
+                                : () => _submit(accounts, cats),
+                            child: Text(_saving
+                                ? 'Saving...'
+                                : (widget.existing == null
+                                    ? 'Save Transaction'
+                                    : 'Update Transaction')),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _pickCategory(BuildContext context) async {
+    final picked = await showModalBottomSheet<FinanceCategory>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (_) => CategoryPickerSheet(
+        isIncome: _type == 'income',
+        selectedCategoryId: _categoryId,
+      ),
+    );
+    if (picked != null && mounted) {
+      setState(() => _categoryId = picked.id);
+    }
+  }
+
+  Future<void> _submit(
+    List<FinancialAccount> accounts,
+    List<FinanceCategory> cats,
+  ) async {
+    if (!_formKey.currentState!.validate()) return;
+    setState(() => _saving = true);
+
+    final repo = ref.read(financeRepositoryProvider);
+    final amountMinor =
+        (double.parse(_amountCtrl.text.trim()) * 100).round().abs();
+    final transferTo = _type == 'transfer'
+        ? (_transferToId ??
+            accounts
+                .firstWhere((a) => a.id != _accountId,
+                    orElse: () => accounts.first)
+                .id)
+        : null;
+
+    var resolvedTitle = _titleCtrl.text.trim();
+    if (resolvedTitle.isEmpty) {
+      if (_type == 'transfer') {
+        resolvedTitle = 'Transfer';
+      } else {
+        final cat = cats.cast<FinanceCategory?>().firstWhere(
+              (c) => c?.id == _categoryId,
+              orElse: () => null,
+            );
+        resolvedTitle = cat?.name ??
+            (_type == 'income' ? 'Income' : 'Expense');
+      }
+    }
+
+    if (widget.existing == null) {
+      await repo.addTransaction(
+        accountId: _accountId!,
+        categoryId: _type == 'transfer' ? null : _categoryId,
+        amountMinor: amountMinor,
+        type: _type,
+        transferToAccountId: transferTo,
+        title: resolvedTitle,
+        note: _noteCtrl.text,
+        paymentMethod: _paymentMethod,
+        occurredAt: _occurredAt,
+        recurrenceRule: _recurrence,
+        isSubscription: _isSubscription,
+        goalId: _goalId,
+        contactId: _contactId,
+        loanDirection: _contactId == null ? 'none' : _loanDirection,
+      );
+    } else {
+      await repo.updateTransaction(
+        id: widget.existing!.id,
+        accountId: _accountId!,
+        categoryId: _type == 'transfer' ? null : _categoryId,
+        amountMinor: amountMinor,
+        type: _type,
+        transferToAccountId: transferTo,
+        title: resolvedTitle,
+        note: _noteCtrl.text,
+        paymentMethod: _paymentMethod,
+        occurredAt: _occurredAt,
+        recurrenceRule: _recurrence,
+        isSubscription: _isSubscription,
+        contactId: _contactId,
+        loanDirection: _contactId == null ? 'none' : _loanDirection,
+      );
+    }
+
+    if (mounted) Navigator.of(context).pop();
+  }
+}
