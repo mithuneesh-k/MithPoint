@@ -19,6 +19,11 @@ class PreferencesService {
   static const _keyAppLockEnabled = 'app_lock_enabled';
   static const _keyBiometricEnabled = 'biometric_enabled';
   static const _keyWaterServings = 'water_serving_sizes';
+  static const _keyAmoledDark = 'amoled_dark';
+  static const _keyCardRadius = 'card_radius';
+  static const _keyCompactDensity = 'compact_density';
+  static const _keyCurrencySymbol = 'currency_symbol';
+  static const _keyWeekStartDay = 'week_start_day';
 
   static const List<int> defaultWaterServings = [250, 500, 750];
 
@@ -40,11 +45,11 @@ class PreferencesService {
   }
 
   ThemeMode get themeMode {
-    final val = _prefs.getString(_keyThemeMode) ?? 'light';
+    final val = _prefs.getString(_keyThemeMode) ?? 'system';
     return switch (val) {
       'dark' => ThemeMode.dark,
-      'system' => ThemeMode.system,
-      _ => ThemeMode.light,
+      'light' => ThemeMode.light,
+      _ => ThemeMode.system,
     };
   }
 
@@ -123,6 +128,23 @@ class PreferencesService {
   bool get biometricEnabled => _prefs.getBool(_keyBiometricEnabled) ?? false;
   Future<void> setBiometricEnabled(bool v) =>
       _prefs.setBool(_keyBiometricEnabled, v);
+
+  bool get amoledDark => _prefs.getBool(_keyAmoledDark) ?? false;
+  Future<void> setAmoledDark(bool v) => _prefs.setBool(_keyAmoledDark, v);
+
+  double get cardRadius => _prefs.getDouble(_keyCardRadius) ?? 22.0;
+  Future<void> setCardRadius(double v) => _prefs.setDouble(_keyCardRadius, v);
+
+  bool get compactDensity => _prefs.getBool(_keyCompactDensity) ?? false;
+  Future<void> setCompactDensity(bool v) =>
+      _prefs.setBool(_keyCompactDensity, v);
+
+  String get currencySymbol => _prefs.getString(_keyCurrencySymbol) ?? '₹';
+  Future<void> setCurrencySymbol(String s) =>
+      _prefs.setString(_keyCurrencySymbol, s);
+
+  int get weekStartDay => _prefs.getInt(_keyWeekStartDay) ?? 1;
+  Future<void> setWeekStartDay(int day) => _prefs.setInt(_keyWeekStartDay, day);
 
   Map<String, dynamic> exportForBackup() {
     return {

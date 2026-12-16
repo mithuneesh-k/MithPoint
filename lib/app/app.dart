@@ -62,6 +62,9 @@ class _MithPointAppState extends ConsumerState<MithPointApp> {
     final themeMode = ref.watch(themeModeProvider);
     final useDynamic = ref.watch(useDynamicColorProvider);
     final seedValue = ref.watch(seedColorProvider);
+    final amoledDark = ref.watch(amoledDarkProvider);
+    final cardRadius = ref.watch(cardRadiusProvider);
+    final compactDensity = ref.watch(compactDensityProvider);
 
     return DynamicColorBuilder(
       builder: (ColorScheme? lightDynamic, ColorScheme? darkDynamic) {
@@ -83,8 +86,17 @@ class _MithPointAppState extends ConsumerState<MithPointApp> {
           title: 'MithPoint',
           debugShowCheckedModeBanner: false,
           themeMode: themeMode,
-          theme: MithPointTheme.buildTheme(colorScheme: lightScheme),
-          darkTheme: MithPointTheme.buildTheme(colorScheme: darkScheme),
+          theme: MithPointTheme.buildTheme(
+            colorScheme: lightScheme,
+            cardRadius: cardRadius,
+            compactDensity: compactDensity,
+          ),
+          darkTheme: MithPointTheme.buildTheme(
+            colorScheme: darkScheme,
+            amoledDark: amoledDark,
+            cardRadius: cardRadius,
+            compactDensity: compactDensity,
+          ),
           home: _locked
               ? _LockScreen(onUnlocked: () => setState(() => _locked = false))
               : const AppShell(),

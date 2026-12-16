@@ -334,4 +334,29 @@ END:VCALENDAR''';
     final parsedJson = dm.parseInput(content: jsonOut, format: ImportFormat.autoJson);
     expect(parsedJson.counts[DataModuleKey.calendar], greaterThanOrEqualTo(1));
   });
+
+  test('PreferencesService supports system theme, AMOLED dark, radius, density, currency & week start', () async {
+    SharedPreferences.setMockInitialValues({});
+    final sp = await SharedPreferences.getInstance();
+    final prefsSvc = PreferencesService(sp);
+
+    expect(prefsSvc.themeMode, ThemeMode.system);
+    await prefsSvc.setThemeMode(ThemeMode.dark);
+    expect(prefsSvc.themeMode, ThemeMode.dark);
+
+    await prefsSvc.setAmoledDark(true);
+    expect(prefsSvc.amoledDark, isTrue);
+
+    await prefsSvc.setCardRadius(28.0);
+    expect(prefsSvc.cardRadius, 28.0);
+
+    await prefsSvc.setCompactDensity(true);
+    expect(prefsSvc.compactDensity, isTrue);
+
+    await prefsSvc.setCurrencySymbol('\$');
+    expect(prefsSvc.currencySymbol, '\$');
+
+    await prefsSvc.setWeekStartDay(7);
+    expect(prefsSvc.weekStartDay, 7);
+  });
 }

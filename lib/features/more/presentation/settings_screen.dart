@@ -5,8 +5,10 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../app/theme/mithpoint_theme.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/services/app_icon_service.dart';
 import '../../../core/services/preferences_service.dart';
 import '../../../core/services/timezone_service.dart';
+import '../../data_management/presentation/data_management_screen.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -17,6 +19,15 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _busyBackup = false;
+  MithPointAppIcon _currentIcon = MithPointAppIcon.blue;
+
+  @override
+  void initState() {
+    super.initState();
+    AppIconService.instance.getCurrentIcon().then((icon) {
+      if (mounted) setState(() => _currentIcon = icon);
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -24,45 +35,153 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final themeMode = ref.watch(themeModeProvider);
     final dynamicColor = ref.watch(useDynamicColorProvider);
     final seedColor = ref.watch(seedColorProvider);
+    final amoledDark = ref.watch(amoledDarkProvider);
+    final cardRadius = ref.watch(cardRadiusProvider);
+    final compactDensity = ref.watch(compactDensityProvider);
+    final currencySymbol = ref.watch(currencySymbolProvider);
+    final weekStartDay = ref.watch(weekStartDayProvider);
     final tzName = ref.watch(timezoneProvider);
     final disabledModules = ref.watch(disabledJournalModulesProvider);
     final homeSections = ref.watch(homeSectionsProvider);
     final cs = Theme.of(context).colorScheme;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: const Text('Settings & Customization')),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 36),
         children: [
-          _SectionTitle('Appearance (Material You)'),
+          _SectionTitle('App Launcher Icon'),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: MithPointAppIcon.values.map((iconOpt) {
+                  final selected = _currentIcon == iconOpt;
+                  return Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () async {
+                          await AppIconService.instance.setIcon(iconOpt);
+                          if (mounted) {
+                            setState(() => _currentIcon = iconOpt);
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  'App icon switched to ${iconOpt.label}. Your launcher may take a moment to refresh.',
+                                ),
+                              ),
+                            );
+                          }
+                        },
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              vertical: 12, horizontal: 8),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(16),
+                            color: selected
+                                ? cs.primaryContainer.withValues(alpha: 0.45)
+                                : Colors.transparent,
+                            border: Border.all(
+                              color: selected
+                                  ? cs.primary
+                                  : cs.outlineVariant.withValues(alpha: 0.4),
+                              width: selected ? 2 : 1,
+                            ),
+                          ),
+                          child: Column(
+                            children: [
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(14),
+                                child: Image.asset(
+                                  iconOpt.assetPath,
+                                  width: 56,
+                                  height: 56,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                iconOpt.label,
+                                style: TextStyle(
+                                  fontSize: 12.5,
+                                  fontWeight: selected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                  color: selected ? cs.primary : cs.onSurface,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          _SectionTitle('Appearance & Theme'),
           Card(
             child: Column(
               children: [
-                ListTile(
-                  leading: const Icon(Icons.brightness_6_rounded),
-                  title: const Text('Theme'),
-                  trailing: DropdownButton<ThemeMode>(
-                    value: themeMode,
-                    underline: const SizedBox.shrink(),
-                    items: const [
-                      DropdownMenuItem(
-                          value: ThemeMode.light, child: Text('Light')),
-                      DropdownMenuItem(
-                          value: ThemeMode.dark, child: Text('Dark')),
-                      DropdownMenuItem(
-                          value: ThemeMode.system, child: Text('System')),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'Theme Mode',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        child: SegmentedButton<ThemeMode>(
+                          showSelectedIcon: false,
+                          segments: const [
+                            ButtonSegment(
+                              value: ThemeMode.system,
+                              label: Text('System'),
+                              icon: Icon(Icons.brightness_auto_rounded, size: 16),
+                            ),
+                            ButtonSegment(
+                              value: ThemeMode.light,
+                              label: Text('Light'),
+                              icon: Icon(Icons.light_mode_rounded, size: 16),
+                            ),
+                            ButtonSegment(
+                              value: ThemeMode.dark,
+                              label: Text('Dark'),
+                              icon: Icon(Icons.dark_mode_rounded, size: 16),
+                            ),
+                          ],
+                          selected: {themeMode},
+                          onSelectionChanged: (s) async {
+                            final m = s.first;
+                            await prefs.setThemeMode(m);
+                            ref.read(themeModeProvider.notifier).state = m;
+                          },
+                        ),
+                      ),
                     ],
-                    onChanged: (m) async {
-                      if (m == null) return;
-                      await prefs.setThemeMode(m);
-                      ref.read(themeModeProvider.notifier).state = m;
-                    },
                   ),
+                ),
+                SwitchListTile(
+                  secondary: const Icon(Icons.contrast_rounded),
+                  title: const Text('AMOLED Pure Black'),
+                  subtitle: const Text('True black surfaces in Dark mode'),
+                  value: amoledDark,
+                  onChanged: (v) async {
+                    await prefs.setAmoledDark(v);
+                    ref.read(amoledDarkProvider.notifier).state = v;
+                  },
                 ),
                 SwitchListTile(
                   secondary: const Icon(Icons.wallpaper_rounded),
                   title: const Text('Dynamic Wallpaper Color'),
-                  subtitle: const Text('Use Android system wallpaper colors'),
+                  subtitle: const Text('Adapt colors to Android wallpaper'),
                   value: dynamicColor,
                   onChanged: (v) async {
                     await prefs.setUseDynamicColor(v);
@@ -70,60 +189,155 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   },
                 ),
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 14),
-                  child: Row(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Fallback Seed Color',
-                          style: TextStyle(fontSize: 13)),
-                      const Spacer(),
-                      for (final hex in MithPointTheme.seedPalette)
-                        GestureDetector(
-                          onTap: () async {
-                            await prefs.setSeedColorValue(hex);
-                            ref.read(seedColorProvider.notifier).state = hex;
-                          },
-                          child: Container(
-                            width: 26,
-                            height: 26,
-                            margin: const EdgeInsets.only(left: 6),
-                            decoration: BoxDecoration(
-                              color: Color(hex),
-                              shape: BoxShape.circle,
-                              border: seedColor == hex
-                                  ? Border.all(color: cs.onSurface, width: 2.5)
-                                  : null,
+                      const Text('Accent Color',
+                          style: TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          for (final hex in MithPointTheme.seedPalette)
+                            GestureDetector(
+                              onTap: () async {
+                                await prefs.setSeedColorValue(hex);
+                                ref.read(seedColorProvider.notifier).state = hex;
+                              },
+                              child: Container(
+                                width: 30,
+                                height: 30,
+                                decoration: BoxDecoration(
+                                  color: Color(hex),
+                                  shape: BoxShape.circle,
+                                  border: seedColor == hex
+                                      ? Border.all(
+                                          color: cs.onSurface, width: 2.5)
+                                      : null,
+                                ),
+                                child: seedColor == hex
+                                    ? const Icon(Icons.check,
+                                        size: 16, color: Colors.white)
+                                    : null,
+                              ),
                             ),
-                          ),
-                        ),
+                        ],
+                      ),
                     ],
                   ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Card Corner Style',
+                          style: TextStyle(
+                              fontSize: 13, fontWeight: FontWeight.w600)),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        width: double.infinity,
+                        child: SegmentedButton<double>(
+                          showSelectedIcon: false,
+                          segments: const [
+                            ButtonSegment(value: 14.0, label: Text('Sharp')),
+                            ButtonSegment(value: 22.0, label: Text('Balanced')),
+                            ButtonSegment(value: 28.0, label: Text('Rounded')),
+                          ],
+                          selected: {cardRadius},
+                          onSelectionChanged: (s) async {
+                            final r = s.first;
+                            await prefs.setCardRadius(r);
+                            ref.read(cardRadiusProvider.notifier).state = r;
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SwitchListTile(
+                  secondary: const Icon(Icons.density_small_rounded),
+                  title: const Text('Compact Interface Density'),
+                  subtitle: const Text('Fit more rows on screen'),
+                  value: compactDensity,
+                  onChanged: (v) async {
+                    await prefs.setCompactDensity(v);
+                    ref.read(compactDensityProvider.notifier).state = v;
+                  },
                 ),
               ],
             ),
           ),
           const SizedBox(height: 16),
-          _SectionTitle('Time & Region'),
+          _SectionTitle('Time, Region & Units'),
           Card(
-            child: ListTile(
-              leading: const Icon(Icons.public_rounded),
-              title: const Text('Timezone'),
-              subtitle: Text(tzName),
-              trailing: DropdownButton<String>(
-                value: TimezoneService.commonTimezones.contains(tzName)
-                    ? tzName
-                    : TimezoneService.defaultTimezone,
-                underline: const SizedBox.shrink(),
-                items: TimezoneService.commonTimezones
-                    .map((t) => DropdownMenuItem(value: t, child: Text(t)))
-                    .toList(),
-                onChanged: (v) async {
-                  if (v == null) return;
-                  await prefs.setTimezone(v);
-                  ref.read(timezoneProvider.notifier).state = v;
-                  ref.read(selectedDateKeyProvider.notifier).state =
-                      TimezoneService.instance.todayKey();
-                },
-              ),
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.public_rounded),
+                  title: const Text('Timezone'),
+                  subtitle: Text(tzName),
+                  trailing: DropdownButton<String>(
+                    value: TimezoneService.commonTimezones.contains(tzName)
+                        ? tzName
+                        : TimezoneService.defaultTimezone,
+                    underline: const SizedBox.shrink(),
+                    items: TimezoneService.commonTimezones
+                        .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+                        .toList(),
+                    onChanged: (v) async {
+                      if (v == null) return;
+                      await prefs.setTimezone(v);
+                      ref.read(timezoneProvider.notifier).state = v;
+                      ref.read(selectedDateKeyProvider.notifier).state =
+                          TimezoneService.instance.todayKey();
+                    },
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.currency_rupee_rounded),
+                  title: const Text('Display Currency'),
+                  trailing: DropdownButton<String>(
+                    value: currencySymbol,
+                    underline: const SizedBox.shrink(),
+                    items: const [
+                      DropdownMenuItem(value: '₹', child: Text('₹ (INR)')),
+                      DropdownMenuItem(value: '\$', child: Text('\$ (USD)')),
+                      DropdownMenuItem(value: '€', child: Text('€ (EUR)')),
+                      DropdownMenuItem(value: '£', child: Text('£ (GBP)')),
+                      DropdownMenuItem(value: '¥', child: Text('¥ (JPY)')),
+                    ],
+                    onChanged: (v) async {
+                      if (v == null) return;
+                      await prefs.setCurrencySymbol(v);
+                      ref.read(currencySymbolProvider.notifier).state = v;
+                    },
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.calendar_view_week_rounded),
+                  title: const Text('Week Starts On'),
+                  trailing: DropdownButton<int>(
+                    value: weekStartDay,
+                    underline: const SizedBox.shrink(),
+                    items: const [
+                      DropdownMenuItem(value: 1, child: Text('Monday')),
+                      DropdownMenuItem(value: 7, child: Text('Sunday')),
+                      DropdownMenuItem(value: 6, child: Text('Saturday')),
+                    ],
+                    onChanged: (v) async {
+                      if (v == null) return;
+                      await prefs.setWeekStartDay(v);
+                      ref.read(weekStartDayProvider.notifier).state = v;
+                    },
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 16),
@@ -206,17 +420,28 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          _SectionTitle('Backup & Restore (Offline ZIP)'),
+          _SectionTitle('Data Management & Backups'),
           Card(
             child: Column(
               children: [
                 ListTile(
+                  leading: const Icon(Icons.import_export_rounded),
+                  title: const Text('Data Management (Import & Export A–Z)'),
+                  subtitle: const Text('JSON, CSV, ICS, VCF, Markdown & Text'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                        builder: (_) => const DataManagementScreen()),
+                  ),
+                ),
+                const Divider(height: 1),
+                ListTile(
                   leading: const Icon(Icons.backup_rounded),
-                  title: const Text('Create Backup'),
+                  title: const Text('Create Offline ZIP Backup'),
                   subtitle: Text(
                     prefs.lastBackupStatus != null
                         ? '${prefs.lastBackupStatus} (${prefs.lastBackupAt?.split('T').first ?? ''})'
-                        : 'No backup created yet',
+                        : 'Full SQLite + attachments archive',
                   ),
                   trailing: _busyBackup
                       ? const SizedBox(
@@ -227,9 +452,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       : const Icon(Icons.chevron_right_rounded),
                   onTap: _busyBackup ? null : () => _createBackup(context),
                 ),
+                const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.restore_rounded),
-                  title: const Text('Restore from Backup'),
+                  title: const Text('Restore from ZIP Backup'),
                   subtitle: const Text('Validates archive before restoring'),
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: _busyBackup ? null : () => _restoreBackup(context),

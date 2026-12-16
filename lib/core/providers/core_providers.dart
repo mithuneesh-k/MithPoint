@@ -65,3 +65,23 @@ final disabledJournalModulesProvider = StateProvider<Set<String>>((ref) {
 final homeSectionsProvider = StateProvider<List<String>>((ref) {
   return ref.watch(preferencesServiceProvider).homeSections;
 });
+
+final amoledDarkProvider = StateProvider<bool>((ref) {
+  return ref.watch(preferencesServiceProvider).amoledDark;
+});
+
+final cardRadiusProvider = StateProvider<double>((ref) {
+  return ref.watch(preferencesServiceProvider).cardRadius;
+});
+
+final compactDensityProvider = StateProvider<bool>((ref) {
+  return ref.watch(preferencesServiceProvider).compactDensity;
+});
+
+final currencySymbolProvider = StateProvider<String>((ref) {
+  return ref.watch(preferencesServiceProvider).currencySymbol;
+});
+
+final weekStartDayProvider = StateProvider<int>((ref) {
+  return ref.watch(preferencesServiceProvider).weekStartDay;
+});
