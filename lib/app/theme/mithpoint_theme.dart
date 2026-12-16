@@ -3,15 +3,23 @@ import 'package:flutter/material.dart';
 class MithPointTheme {
   static ThemeData buildTheme({
     required ColorScheme colorScheme,
+    bool amoledDark = false,
+    double cardRadius = 22.0,
+    bool compactDensity = false,
   }) {
     final isDark = colorScheme.brightness == Brightness.dark;
     final scaffoldBg = isDark
-        ? colorScheme.surface
+        ? (amoledDark ? Colors.black : colorScheme.surface)
         : const Color(0xFFF5F8FD);
+    final cardColor = isDark
+        ? (amoledDark ? const Color(0xFF0B0F17) : colorScheme.surfaceContainerLow)
+        : Colors.white;
 
     return ThemeData(
       useMaterial3: true,
       colorScheme: colorScheme,
+      visualDensity:
+          compactDensity ? VisualDensity.compact : VisualDensity.standard,
       scaffoldBackgroundColor: scaffoldBg,
       appBarTheme: AppBarTheme(
         centerTitle: false,
@@ -28,12 +36,12 @@ class MithPointTheme {
       ),
       cardTheme: CardThemeData(
         elevation: 0,
-        color: isDark ? colorScheme.surfaceContainerLow : Colors.white,
+        color: cardColor,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(cardRadius),
           side: BorderSide(
             color: isDark
-                ? colorScheme.outlineVariant.withValues(alpha: 0.2)
+                ? colorScheme.outlineVariant.withValues(alpha: amoledDark ? 0.3 : 0.2)
                 : const Color(0xFFE3ECF8),
             width: 1,
           ),
@@ -82,11 +90,13 @@ class MithPointTheme {
   }
 
   static const List<int> seedPalette = [
-    0xFF1565C0, // MithPoint Blue (Default)
-    0xFF1E6586, // Ocean Slate
+    0xFF0866FF, // MithPoint Dodger Blue (Default)
+    0xFF1565C0, // Royal Blue
     0xFF0277BD, // Sky Blue
+    0xFF00897B, // Ocean Teal
     0xFF283593, // Indigo
-    0xFF2E6B5E, // Sage Teal
-    0xFF5B4B9A, // Plum
+    0xFF2E7D32, // Forest
+    0xFF6A1B9A, // Plum
+    0xFFE65100, // Warm Amber
   ];
 }

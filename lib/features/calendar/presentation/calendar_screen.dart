@@ -610,12 +610,12 @@ class _ThreeDayView extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: isToday
                           ? cs.primaryContainer.withValues(alpha: 0.7)
-                          : Colors.white,
+                          : (Theme.of(context).cardTheme.color ?? cs.surface),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
                         color: isToday
                             ? cs.primary
-                            : const Color(0xFFE3ECF8),
+                            : cs.outlineVariant.withValues(alpha: 0.35),
                       ),
                     ),
                     child: Column(
@@ -684,9 +684,10 @@ class _ThreeDayView extends StatelessWidget {
                     margin: const EdgeInsets.symmetric(horizontal: 3),
                     padding: const EdgeInsets.all(6),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: Theme.of(context).cardTheme.color ?? cs.surface,
                       borderRadius: BorderRadius.circular(16),
-                      border: Border.all(color: const Color(0xFFE3ECF8)),
+                      border: Border.all(
+                          color: cs.outlineVariant.withValues(alpha: 0.35)),
                     ),
                     child: blocks.isEmpty
                         ? Center(
