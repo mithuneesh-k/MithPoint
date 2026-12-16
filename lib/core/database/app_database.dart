@@ -1,0 +1,319 @@
+import 'dart:io';
+
+import 'package:drift/drift.dart';
+import 'package:drift/native.dart';
+import 'package:path/path.dart' as p;
+import 'package:path_provider/path_provider.dart';
+
+import 'tables/activity_tables.dart';
+import 'tables/calendar_tables.dart';
+import 'tables/crm_tables.dart';
+import 'tables/finance_tables.dart';
+import 'tables/focus_tables.dart';
+import 'tables/habits_tables.dart';
+import 'tables/journal_tables.dart';
+import 'tables/learning_tables.dart';
+import 'tables/lifestyle_tables.dart';
+
+part 'app_database.g.dart';
+
+@DriftDatabase(
+  tables: [
+    FinancialAccounts,
+    FinanceCategories,
+    SavingsGoals,
+    Transactions,
+    Budgets,
+    Habits,
+    HabitCompletions,
+    Tasks,
+    JournalEntries,
+    JournalAttachments,
+    JournalTemplates,
+    FocusSessions,
+    CalendarEvents,
+    ActivityEvents,
+    FoodPresets,
+    DailyFoodLogs,
+    ClothingItems,
+    DailyClothingLogs,
+    Contacts,
+    ContactTags,
+    ContactTagLinks,
+    ContactRelationships,
+    JournalContactLinks,
+    LearningResources,
+  ],
+)
+class AppDatabase extends _$AppDatabase {
+  AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
+
+  @override
+  int get schemaVersion => 3;
+
+  @override
+  MigrationStrategy get migration {
+    return MigrationStrategy(
+      onCreate: (Migrator m) async {
+        await m.createAll();
+        await _seedDefaults();
+      },
+      onUpgrade: (Migrator m, int from, int to) async {
+        if (from < 2) {
+          await m.addColumn(financeCategories, financeCategories.isHidden);
+          await m.addColumn(financeCategories, financeCategories.isBuiltIn);
+          await m.addColumn(transactions, transactions.paymentMethod);
+
+          await m.addColumn(habits, habits.habitType);
+          await m.addColumn(habits, habits.targetValue);
+          await m.addColumn(habits, habits.unit);
+          await m.addColumn(habits, habits.isSystemWater);
+          await m.addColumn(habitCompletions, habitCompletions.progressValue);
+
+          await m.addColumn(journalEntries, journalEntries.highlightsJson);
+          await m.addColumn(journalEntries, journalEntries.learningsJson);
+          await m.addColumn(journalEntries, journalEntries.wakeUpTimeMinutes);
+          await m.addColumn(journalEntries, journalEntries.sleepTimeMinutes);
+
+          await m.createTable(foodPresets);
+          await m.createTable(dailyFoodLogs);
+          await m.createTable(clothingItems);
+          await m.createTable(dailyClothingLogs);
+
+          await _seedV2Defaults();
+        }
+        if (from < 3) {
+          await m.createTable(contacts);
+          await m.createTable(contactTags);
+          await m.createTable(contactTagLinks);
+          await m.createTable(contactRelationships);
+          await m.createTable(journalContactLinks);
+          await m.createTable(learningResources);
+
+          await m.addColumn(financialAccounts, financialAccounts.isArchived);
+          await m.addColumn(transactions, transactions.contactId);
+          await m.addColumn(transactions, transactions.loanDirection);
+          await m.addColumn(calendarEvents, calendarEvents.attendeesJson);
+        }
+      },
+      beforeOpen: (details) async {
+        await customStatement('PRAGMA foreign_keys = ON;');
+      },
+    );
+  }
+
+  Future<void> _seedDefaults() async {
+    final now = DateTime.now().toUtc();
+
+    await into(financialAccounts).insert(
+      FinancialAccountsCompanion.insert(
+        id: 'acc_main',
+        name: 'Bank Account',
+        accountType: const Value('bank'),
+        currencyCode: const Value('INR'),
+        currencySymbol: const Value('₹'),
+        initialBalanceMinor: const Value(0),
+        colorHex: const Value('#1565C0'),
+        iconName: const Value('account_balance'),
+        isDefault: const Value(true),
+        createdAt: now,
+        updatedAt: now,
+      ),
+      mode: InsertMode.insertOrIgnore,
+    );
+
+    await into(financialAccounts).insert(
+      FinancialAccountsCompanion.insert(
+        id: 'acc_cash',
+        name: 'Cash Wallet',
+        accountType: const Value('cash'),
+        currencyCode: const Value('INR'),
+        currencySymbol: const Value('₹'),
+        initialBalanceMinor: const Value(0),
+        colorHex: const Value('#0288D1'),
+        iconName: const Value('payments'),
+        isDefault: const Value(false),
+        createdAt: now,
+        updatedAt: now,
+      ),
+      mode: InsertMode.insertOrIgnore,
+    );
+
+    await seedDefaultFinanceCategories();
+    await _seedV2Defaults();
+
+    final templates = <JournalTemplatesCompanion>[
+      JournalTemplatesCompanion.insert(
+        id: 'tpl_daily_reflection',
+        name: 'Daily Reflection',
+        description: const Value(
+            'Balanced evening review of highlights, lessons, and tomorrow.'),
+        titleTemplate: const Value('Reflection - {{date}}'),
+        bodyTemplate: const Value(
+          '## Highlights\n- \n\n## What I Learned\n- ',
+        ),
+        defaultMood: const Value(7),
+        defaultTagsJson: const Value('["reflection"]'),
+        isBuiltIn: const Value(true),
+        createdAt: now,
+      ),
+    ];
+
+    for (final tpl in templates) {
+      await into(journalTemplates).insert(tpl, mode: InsertMode.insertOrIgnore);
+    }
+  }
+
+  Future<void> seedDefaultFinanceCategories() async {
+    final now = DateTime.now().toUtc();
+    final categories = <FinanceCategoriesCompanion>[
+      _cat('cat_food', 'Food', false, 'restaurant', '#E65100', 1, now),
+      _cat('cat_groceries', 'Groceries', false, 'shopping_basket', '#EF6C00', 2, now,
+          parentId: 'cat_food'),
+      _cat('cat_dining', 'Dining', false, 'local_dining', '#F57C00', 3, now,
+          parentId: 'cat_food'),
+      _cat('cat_transport', 'Transportation', false, 'directions_car', '#1565C0', 4, now),
+      _cat('cat_education', 'Education', false, 'school', '#283593', 5, now),
+      _cat('cat_entertainment', 'Entertainment', false, 'movie', '#AD1457', 6, now),
+      _cat('cat_shopping', 'Shopping', false, 'shopping_bag', '#6A1B9A', 7, now),
+      _cat('cat_health', 'Healthcare', false, 'favorite', '#C62828', 8, now),
+      _cat('cat_personal', 'Personal care', false, 'spa', '#00838F', 9, now),
+      _cat('cat_bills', 'Bills', false, 'receipt_long', '#455A64', 10, now),
+      _cat('cat_subscriptions', 'Subscriptions', false, 'autorenew', '#5E35B1', 11, now),
+      _cat('cat_housing', 'Housing', false, 'home', '#4E342E', 12, now),
+      _cat('cat_travel', 'Travel', false, 'flight', '#0277BD', 13, now),
+      _cat('cat_gifts', 'Gifts', false, 'card_giftcard', '#D81B60', 14, now),
+      _cat('cat_other_exp', 'Other', false, 'category', '#546E7A', 15, now),
+      _cat('cat_salary', 'Salary', true, 'work', '#2E7D32', 16, now),
+      _cat('cat_freelance', 'Freelance income', true, 'laptop_mac', '#00796B', 17, now),
+      _cat('cat_business', 'Business income', true, 'storefront', '#1B5E20', 18, now),
+      _cat('cat_gifts_inc', 'Gifts received', true, 'redeem', '#388E3C', 19, now),
+      _cat('cat_other_inc', 'Other income', true, 'attach_money', '#43A047', 20, now),
+    ];
+
+    for (final cat in categories) {
+      await into(financeCategories).insert(cat, mode: InsertMode.insertOrIgnore);
+    }
+  }
+
+  FinanceCategoriesCompanion _cat(
+    String id,
+    String name,
+    bool isIncome,
+    String icon,
+    String color,
+    int order,
+    DateTime now, {
+    String? parentId,
+  }) {
+    return FinanceCategoriesCompanion.insert(
+      id: id,
+      name: name,
+      parentCategoryId: Value(parentId),
+      isIncome: Value(isIncome),
+      iconName: Value(icon),
+      colorHex: Value(color),
+      sortOrder: Value(order),
+      isHidden: const Value(false),
+      isBuiltIn: const Value(true),
+      createdAt: now,
+    );
+  }
+
+  Future<void> _seedV2Defaults() async {
+    final now = DateTime.now().toUtc();
+
+    await seedDefaultFinanceCategories();
+
+    // Built-in measurable Water Target habit (single source of truth for water)
+    await into(habits).insert(
+      HabitsCompanion.insert(
+        id: 'habit_water_target',
+        name: 'Water Target',
+        description: const Value('Daily hydration synced with Journal Water tracker'),
+        categoryName: const Value('Health'),
+        scheduleType: const Value('daily'),
+        scheduleDaysMask: const Value(127),
+        habitType: const Value('measurable'),
+        targetValue: const Value(3000),
+        unit: const Value('ml'),
+        isSystemWater: const Value(true),
+        colorHex: const Value('#1565C0'),
+        iconName: const Value('water_drop'),
+        createdAt: now,
+        updatedAt: now,
+      ),
+      mode: InsertMode.insertOrIgnore,
+    );
+
+    // South Indian Food Presets
+    final foodItems = <(String id, String name, String meal, String portion, int order)>[
+      ('food_idli', 'Idli', 'breakfast', '3 pcs', 1),
+      ('food_dosa', 'Dosa', 'breakfast', '2 pcs', 2),
+      ('food_pongal', 'Pongal', 'breakfast', '1 bowl', 3),
+      ('food_upma', 'Upma', 'breakfast', '1 bowl', 4),
+      ('food_bread', 'Bread', 'breakfast', '2 slices', 5),
+      ('food_eggs', 'Eggs', 'breakfast', '2 eggs', 6),
+      ('food_rice', 'Rice', 'lunch', '1 plate', 7),
+      ('food_sambar', 'Sambar', 'lunch', '1 cup', 8),
+      ('food_rasam', 'Rasam', 'lunch', '1 cup', 9),
+      ('food_curd', 'Curd', 'lunch', '1 cup', 10),
+      ('food_poriyal', 'Poriyal', 'lunch', '1 serving', 11),
+      ('food_chicken', 'Chicken', 'lunch', '1 serving', 12),
+      ('food_chapati', 'Chapati', 'dinner', '2 pcs', 13),
+      ('food_dosa_din', 'Dosa', 'dinner', '2 pcs', 14),
+      ('food_rice_din', 'Rice', 'dinner', '1 plate', 15),
+      ('food_banana', 'Banana', 'snacks', '1 pc', 16),
+      ('food_eggs_snk', 'Eggs', 'snacks', '1 boiled', 17),
+    ];
+
+    for (final f in foodItems) {
+      await into(foodPresets).insert(
+        FoodPresetsCompanion.insert(
+          id: f.$1,
+          name: f.$2,
+          mealCategory: Value(f.$3),
+          defaultPortion: Value(f.$4),
+          sortOrder: Value(f.$5),
+          createdAt: now,
+        ),
+        mode: InsertMode.insertOrIgnore,
+      );
+    }
+
+    // Starter Clothing Library
+    final clothes = <(String id, String name, String col, String sub, String color)>[
+      ('cloth_shirt_blue', 'Blue Oxford Shirt', 'tops', 'Shirts', 'Blue'),
+      ('cloth_tshirt_white', 'White Cotton Tee', 'tops', 'T-shirts', 'White'),
+      ('cloth_jeans_dark', 'Dark Indigo Jeans', 'bottoms', 'Jeans', 'Indigo'),
+      ('cloth_trousers_navy', 'Navy Chinos', 'bottoms', 'Trousers', 'Navy'),
+      ('cloth_shorts_grey', 'Grey Shorts', 'bottoms', 'Shorts', 'Grey'),
+    ];
+
+    for (final c in clothes) {
+      await into(clothingItems).insert(
+        ClothingItemsCompanion.insert(
+          id: c.$1,
+          name: c.$2,
+          collection: c.$3,
+          subCategory: Value(c.$4),
+          colorName: Value(c.$5),
+          createdAt: now,
+        ),
+        mode: InsertMode.insertOrIgnore,
+      );
+    }
+  }
+
+  static Future<File> databaseFile() async {
+    final dir = await getApplicationDocumentsDirectory();
+    return File(p.join(dir.path, 'mithpoint.sqlite'));
+  }
+
+  static QueryExecutor _openConnection() {
+    return LazyDatabase(() async {
+      final file = await databaseFile();
+      return NativeDatabase.createInBackground(file);
+    });
+  }
+}
