@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/snapshot_widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:gravity="center_vertical"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <TextView
+        android:id="@+id/snapshot_widget_date"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="MithPoint Today"
+        android:textColor="#1565C0"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/snapshot_widget_metrics"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:ellipsize="end"
+        android:maxLines="2"
+        android:text="Habits 0/0 • Spend ₹0 • Focus 0m • Mood —"
+        android:textColor="#1E293B"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+</LinearLayout>

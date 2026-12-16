@@ -5,7 +5,7 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/module_providers.dart';
 import '../../../core/services/timezone_service.dart';
 import '../../calendar/presentation/calendar_screen.dart';
-import '../../export/presentation/export_centre_screen.dart';
+import '../../data_management/presentation/data_management_screen.dart';
 import '../../finance/presentation/finance_management_sheets.dart';
 import '../../habits/presentation/habits_screen.dart';
 import '../../lifestyle/presentation/clothing_sheets.dart';
@@ -138,12 +138,12 @@ class ManageScreen extends ConsumerWidget {
                 ),
                 const Divider(height: 1),
                 _ManageTile(
-                  icon: Icons.ios_share_rounded,
-                  title: 'Export Centre',
-                  subtitle: 'Markdown, plain text & CSV exports by date range',
+                  icon: Icons.import_export_rounded,
+                  title: 'Data Management (Import & Export)',
+                  subtitle: 'Import & export A–Z data in JSON, CSV, ICS, VCF, MD & TXT',
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
-                        builder: (_) => const ExportCentreScreen()),
+                        builder: (_) => const DataManagementScreen()),
                   ),
                 ),
                 const Divider(height: 1),

@@ -45,6 +45,9 @@ class MainActivity : FlutterFragmentActivity() {
             if (call.method == "refreshStreakWidget") {
                 MithPointStreakWidgetProvider.refreshAll(this)
                 MithPointJournalWidgetProvider.refreshAll(this)
+                MithPointFinanceWidgetProvider.refreshAll(this)
+                MithPointWaterWidgetProvider.refreshAll(this)
+                MithPointDailySnapshotWidgetProvider.refreshAll(this)
                 result.success(null)
             } else {
                 result.notImplemented()

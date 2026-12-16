@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../calendar/presentation/calendar_screen.dart';
-import '../../export/presentation/export_centre_screen.dart';
+import '../../data_management/presentation/data_management_screen.dart';
 import '../../focus/presentation/focus_screen.dart';
 import '../../learnings/presentation/learning_library_screen.dart';
 import '../../manage/presentation/manage_screen.dart';
@@ -48,10 +48,10 @@ class MoreScreen extends StatelessWidget {
         page: const CalendarScreen(),
       ),
       (
-        icon: Icons.ios_share_rounded,
-        title: 'Export Centre',
-        subtitle: 'Export selected modules & date ranges (MD, TXT, CSV)',
-        page: const ExportCentreScreen(),
+        icon: Icons.import_export_rounded,
+        title: 'Data Management',
+        subtitle: 'Import & export A–Z records (JSON, CSV, ICS, VCF, MD, TXT)',
+        page: const DataManagementScreen(),
       ),
       (
         icon: Icons.insights_rounded,
