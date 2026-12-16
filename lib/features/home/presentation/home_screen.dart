@@ -71,13 +71,6 @@ class HomeScreen extends ConsumerWidget {
               );
             },
           ),
-          IconButton(
-            tooltip: 'Jump to Today',
-            icon: const Icon(Icons.today_rounded),
-            onPressed: () {
-              ref.read(selectedDateKeyProvider.notifier).state = tz.todayKey();
-            },
-          ),
         ],
       ),
       body: ListView(
@@ -109,44 +102,39 @@ class HomeScreen extends ConsumerWidget {
             const SizedBox(height: 12),
           ],
 
-          // Quick Actions
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                FilledButton.icon(
+          // Quick Actions (no horizontal scrolling, 3 clean actions)
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
                   onPressed: () => showModalBottomSheet(
                     context: context,
                     isScrollControlled: true,
                     builder: (_) => const TransactionFormSheet(),
                   ),
-                  icon: const Icon(Icons.add_rounded, size: 18),
-                  label: const Text('Expense / Income'),
+                  icon: const Icon(Icons.add_rounded, size: 17),
+                  label: const Text('Expense', maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
-                const SizedBox(width: 8),
-                FilledButton.tonalIcon(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const CalendarScreen()),
-                  ),
-                  icon: const Icon(Icons.calendar_month_rounded, size: 18),
-                  label: const Text('Calendar'),
-                ),
-                const SizedBox(width: 8),
-                FilledButton.tonalIcon(
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton.tonalIcon(
                   onPressed: () => onNavigateTab(3),
-                  icon: const Icon(Icons.edit_note_rounded, size: 18),
-                  label: const Text('Journal'),
+                  icon: const Icon(Icons.edit_note_rounded, size: 17),
+                  label: const Text('Journal', maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
-                const SizedBox(width: 8),
-                FilledButton.tonalIcon(
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: FilledButton.tonalIcon(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const FocusScreen()),
                   ),
-                  icon: const Icon(Icons.timer_outlined, size: 18),
-                  label: const Text('Focus'),
+                  icon: const Icon(Icons.timer_outlined, size: 17),
+                  label: const Text('Focus', maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
           const SizedBox(height: 16),
 

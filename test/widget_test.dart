@@ -6,6 +6,7 @@ import 'package:mithpoint/core/events/activity_repository.dart';
 import 'package:mithpoint/core/services/preferences_service.dart';
 import 'package:mithpoint/core/services/timezone_service.dart';
 import 'package:mithpoint/core/utils/category_icons.dart';
+import 'package:mithpoint/features/data_management/data/data_management_service.dart';
 import 'package:mithpoint/features/export/data/export_service.dart';
 import 'package:mithpoint/features/finance/data/finance_repository.dart';
 import 'package:mithpoint/features/focus/data/focus_repository.dart';
@@ -299,5 +300,38 @@ END:VCARD
     final items = await learningRepo.watchForDate(dk).first;
     expect(items.length, 1);
     expect(items.first.notes, 'Updated takeaway: check mid overflow');
+  });
+
+  test('DataManagementService exports A-to-Z JSON and imports ICS & JSON', () async {
+    final sp = await SharedPreferences.getInstance();
+    final prefsSvc = PreferencesService(sp);
+    final dm = DataManagementService(
+      db: db,
+      prefs: prefsSvc,
+      activityRepo: activityRepo,
+      peopleRepo: peopleRepo,
+    );
+
+    const ics = '''BEGIN:VCALENDAR
+BEGIN:VEVENT
+UID:test-event-1
+SUMMARY:Project Demo
+DTSTART:20261216T100000Z
+DTEND:20261216T110000Z
+END:VEVENT
+END:VCALENDAR''';
+
+    final parsedIcs = dm.parseInput(content: ics, format: ImportFormat.ics);
+    expect(parsedIcs.counts[DataModuleKey.calendar], 1);
+    final outcome = await dm.executeImport(
+      bundle: parsedIcs,
+      selectedModules: {DataModuleKey.calendar},
+      overwriteExisting: true,
+    );
+    expect(outcome.importedCount, 1);
+
+    final jsonOut = await dm.exportJson(modules: Set.of(DataModuleKey.values));
+    final parsedJson = dm.parseInput(content: jsonOut, format: ImportFormat.autoJson);
+    expect(parsedJson.counts[DataModuleKey.calendar], greaterThanOrEqualTo(1));
   });
 }

@@ -90,6 +90,49 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/journal_widget_info" />
         </receiver>
+        <receiver
+            android:name=".MithPointFinanceWidgetProvider"
+            android:label="MithPoint Finance"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="com.mithpoint.mithpoint.REFRESH_FINANCE_WIDGET" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/finance_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".MithPointWaterWidgetProvider"
+            android:label="MithPoint Water"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="com.mithpoint.mithpoint.REFRESH_WATER_WIDGET" />
+                <action android:name="com.mithpoint.mithpoint.ACTION_ADD_WATER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/water_widget_info" />
+        </receiver>
+        <receiver
+            android:name=".MithPointDailySnapshotWidgetProvider"
+            android:label="MithPoint Daily Snapshot"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="com.mithpoint.mithpoint.REFRESH_SNAPSHOT_WIDGET" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/daily_snapshot_widget_info" />
+        </receiver>
     </application>
     <!-- Required to query activities that can process text, see:
          https://developer.android.com/training/package-visibility and
