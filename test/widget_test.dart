@@ -119,3 +119,63 @@ void main() {
     expect(ctrl.state.targetEndAtUtc, isNotNull);
 
     await ctrl.pause();
+    expect(ctrl.state.isPaused, isTrue);
+    expect(ctrl.state.isRunning, isFalse);
+
+    await ctrl.reset();
+    expect(ctrl.state.remainingSeconds, 1200);
+    expect(ctrl.state.isActive, isFalse);
+    ctrl.dispose();
+  });
+
+  test('Learning links extract URLs, detect duplicates, and save by date', () async {
+    const rawShare = 'Check this DSA lecture https://youtu.be/dQw4w9WgXcQ';
+    final extracted = LearningRepository.extractUrlFromText(rawShare);
+    expect(extracted, 'https://youtu.be/dQw4w9WgXcQ');
+
+    await learningRepo.saveResource(
+      url: extracted!,
+      title: 'DSA Tutorial',
+      category: 'DSA',
+      dateKey: '2026-12-14',
+    );
+
+    final dup = await learningRepo.findByUrl(extracted);
+    expect(dup, isNotNull);
+    expect(dup!.sourceDomain, 'youtu.be');
+
+    final forDay = await learningRepo.watchForDate('2026-12-14').first;
+    expect(forDay.length, 1);
+  });
+
+  test('CRM: VCF import, duplicate handling, directional relationships, Journal & Finance integration', () async {
+    const vcf = '''
+BEGIN:VCARD
+VERSION:3.0
+FN:Rahul Sharma
+TEL:+919876543210
+EMAIL:rahul@example.com
+ORG:SIET
+TITLE:Student
+CATEGORIES:College,Friends
+NOTE:Project partner
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+FN:Arun Kumar
+TEL:+919123456780
+CATEGORIES:Family
+END:VCARD
+''';
+
+    final parsed = VcfParser.parse(vcf);
+    expect(parsed.length, 2);
+    expect(parsed.first.tags, containsAll(['College', 'Friends']));
+
+    final preview = await peopleRepo.buildVcfPreview(parsed);
+    final importedCount = await peopleRepo.applyVcfImport(preview);
+    expect(importedCount, 2);
+
+    final contacts = await peopleRepo.getAllActiveContacts();
+    final rahul = contacts.firstWhere((c) => c.fullName == 'Rahul Sharma');
+    final arun = contacts.firstWhere((c) => c.fullName == 'Arun Kumar');
