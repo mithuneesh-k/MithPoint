@@ -179,3 +179,64 @@ END:VCARD
     final contacts = await peopleRepo.getAllActiveContacts();
     final rahul = contacts.firstWhere((c) => c.fullName == 'Rahul Sharma');
     final arun = contacts.firstWhere((c) => c.fullName == 'Arun Kumar');
+
+    // Re-importing same VCF detects duplicates and defaults to skip
+    final dupPreview = await peopleRepo.buildVcfPreview(parsed);
+    expect(dupPreview.every((p) => p.existingDuplicate != null), isTrue);
+    expect(await peopleRepo.applyVcfImport(dupPreview), 0);
+
+    // Directional relationship: Rahul -> Arun = Brother (not reversed automatically)
+    await peopleRepo.addRelationship(
+      fromContactId: rahul.id,
+      toContactId: arun.id,
+      relationshipLabel: 'Brother',
+    );
+
+    // Journal contact recognition
+    final suggestions = await peopleRepo.findNameSuggestions(
+      text: 'Today I met Rahul at college. We discussed our project.',
+      excludeContactIds: const {},
+    );
+    expect(suggestions.any((c) => c.id == rahul.id), isTrue);
+    await peopleRepo.linkContactToJournalDate('2026-12-14', rahul.id);
+
+    // Finance contact + loan tracking
+    await financeRepo.addTransaction(
+      accountId: 'acc_main',
+      amountMinor: 100000, // ₹1000 lent
+      type: 'expense',
+      title: 'Lent to Rahul',
+      contactId: rahul.id,
+      loanDirection: 'lent',
+      occurredAt: DateTime(2026, 12, 14, 15, 0),
+    );
+    await financeRepo.addTransaction(
+      accountId: 'acc_main',
+      amountMinor: 40000, // ₹400 repaid
+      type: 'income',
+      title: 'Repayment from Rahul',
+      contactId: rahul.id,
+      loanDirection: 'repayment_received',
+      occurredAt: DateTime(2026, 12, 14, 18, 0),
+    );
+
+    final profile = await peopleRepo.getContactProfile(rahul.id);
+    expect(profile, isNotNull);
+    expect(profile!.financialSummary.netLoanLentMinor, 60000); // ₹600 outstanding
+    expect(profile.interactions.any((i) => i.module == 'Journal'), isTrue);
+    expect(profile.interactions.any((i) => i.module == 'Finance'), isTrue);
+
+    // Safe contact deletion preserves financial transactions
+    await peopleRepo.deleteContactSafely(rahul.id);
+    final allTxs = await financeRepo.watchTransactions().first;
+    expect(allTxs.length, 2);
+  });
+
+  test('Water syncs with Water Target habit & Export Centre produces valid output', () async {
+    const dk = '2026-12-14';
+    await habitsRepo.addWater(dk, 1500);
+    await habitsRepo.addWater(dk, 1500);
+    final water = await habitsRepo.getWaterStatus(dk);
+    expect(water.isTargetReached, isTrue);
+
+    await journalRepo.saveDailyEntry(
