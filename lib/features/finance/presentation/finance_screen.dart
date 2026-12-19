@@ -97,124 +97,210 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
             builder: (context, txSnap) {
               final txs = txSnap.data ?? const [];
               final summary = repo.summarize(txs);
+              final todayKey = TimezoneService.instance.todayKey();
+              final todayTxs =
+                  txs.where((t) => t.dateKey == todayKey).toList();
+              final todaySummary = repo.summarize(todayTxs);
 
               return ListView(
                 padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
                 children: [
-                  Container(
-                    padding: const EdgeInsets.all(20),
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          cs.primary,
-                          Color.lerp(cs.primary, const Color(0xFF0D47A1), 0.35)!,
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(24),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Net Balance',
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: 0.82),
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '₹${(summary.netMinor / 100).toStringAsFixed(0)}',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 30,
-                            fontWeight: FontWeight.w800,
-                            fontFeatures: [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 12, vertical: 10),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.14),
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Income',
-                                      style: TextStyle(
-                                        color:
-                                            Colors.white.withValues(alpha: 0.8),
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w600,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      '+₹${(summary.incomeMinor / 100).toStringAsFixed(0)}',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w800,
-                                        fontFeatures: [
-                                          FontFeature.tabularFigures()
+                  // Cashew-style 2-Half Hero Box: 1st Half = All Account Balances, 2nd Half = Today
+                  StreamBuilder<List<FinancialAccount>>(
+                    stream: repo.watchAccounts(),
+                    builder: (context, accSnap) {
+                      final accounts = accSnap.data ?? const [];
+                      return StreamBuilder<Map<String, int>>(
+                        stream: repo.watchAccountBalances(),
+                        builder: (context, balSnap) {
+                          final balances = balSnap.data ?? const {};
+                          final totalBalMinor = accounts.fold<int>(
+                            0,
+                            (s, a) =>
+                                s + (balances[a.id] ?? a.initialBalanceMinor),
+                          );
+                          return Container(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  cs.primary,
+                                  Color.lerp(cs.primary,
+                                      const Color(0xFF0D47A1), 0.35)!,
+                                ],
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                              ),
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                // 1st Half: Remaining Balances in All Accounts
+                                Padding(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(18, 18, 18, 14),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Row(
+                                        children: [
+                                          Text(
+                                            'All Accounts Balance',
+                                            style: TextStyle(
+                                              color: Colors.white
+                                                  .withValues(alpha: 0.85),
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                          const Spacer(),
+                                          InkWell(
+                                            onTap: () => _openSheet(context,
+                                                const AccountsManagerSheet()),
+                                            child: Text(
+                                              'Manage',
+                                              style: TextStyle(
+                                                color: Colors.white
+                                                    .withValues(alpha: 0.9),
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
                                         ],
                                       ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 12, vertical: 10),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.14),
-                                  borderRadius: BorderRadius.circular(14),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Expense',
-                                      style: TextStyle(
-                                        color:
-                                            Colors.white.withValues(alpha: 0.8),
-                                        fontSize: 11.5,
-                                        fontWeight: FontWeight.w600,
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        '₹${(totalBalMinor / 100).toStringAsFixed(0)}',
+                                        style: const TextStyle(
+                                          color: Colors.white,
+                                          fontSize: 28,
+                                          fontWeight: FontWeight.w800,
+                                          fontFeatures: [
+                                            FontFeature.tabularFigures()
+                                          ],
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      '-₹${(summary.expenseMinor / 100).toStringAsFixed(0)}',
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w800,
-                                        fontFeatures: [
-                                          FontFeature.tabularFigures()
+                                      if (accounts.isNotEmpty) ...[
+                                        const SizedBox(height: 10),
+                                        SizedBox(
+                                          height: 36,
+                                          child: ListView.separated(
+                                            scrollDirection: Axis.horizontal,
+                                            itemCount: accounts.length,
+                                            separatorBuilder: (_, __) =>
+                                                const SizedBox(width: 8),
+                                            itemBuilder: (_, i) {
+                                              final acc = accounts[i];
+                                              final b = balances[acc.id] ??
+                                                  acc.initialBalanceMinor;
+                                              return Container(
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 10,
+                                                        vertical: 6),
+                                                decoration: BoxDecoration(
+                                                  color: Colors.white
+                                                      .withValues(alpha: 0.16),
+                                                  borderRadius:
+                                                      BorderRadius.circular(10),
+                                                ),
+                                                child: Row(
+                                                  mainAxisSize:
+                                                      MainAxisSize.min,
+                                                  children: [
+                                                    Text(
+                                                      acc.name,
+                                                      style: TextStyle(
+                                                        color: Colors.white
+                                                            .withValues(
+                                                                alpha: 0.88),
+                                                        fontSize: 12,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                      ),
+                                                    ),
+                                                    const SizedBox(width: 6),
+                                                    Text(
+                                                      '${acc.currencySymbol}${(b / 100).toStringAsFixed(0)}',
+                                                      style: const TextStyle(
+                                                        color: Colors.white,
+                                                        fontSize: 12.5,
+                                                        fontWeight:
+                                                            FontWeight.w800,
+                                                        fontFeatures: [
+                                                          FontFeature
+                                                              .tabularFigures()
+                                                        ],
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              );
+                                            },
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                                Divider(
+                                  height: 1,
+                                  color: Colors.white.withValues(alpha: 0.22),
+                                ),
+                                // 2nd Half: Today (Total Spending, Income, Expense)
+                                Padding(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(18, 12, 18, 16),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Today',
+                                        style: TextStyle(
+                                          color: Colors.white
+                                              .withValues(alpha: 0.85),
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Row(
+                                        children: [
+                                          Expanded(
+                                            child: _HeroTodayStat(
+                                              label: 'Total Spend',
+                                              value:
+                                                  '₹${(todaySummary.expenseMinor / 100).toStringAsFixed(0)}',
+                                            ),
+                                          ),
+                                          Expanded(
+                                            child: _HeroTodayStat(
+                                              label: 'Income',
+                                              value:
+                                                  '+₹${(todaySummary.incomeMinor / 100).toStringAsFixed(0)}',
+                                            ),
+                                          ),
+                                          Expanded(
+                                            child: _HeroTodayStat(
+                                              label: 'Expense',
+                                              value:
+                                                  '-₹${(todaySummary.expenseMinor / 100).toStringAsFixed(0)}',
+                                            ),
+                                          ),
                                         ],
                                       ),
-                                    ),
-                                  ],
+                                    ],
+                                  ),
                                 ),
-                              ),
+                              ],
                             ),
-                          ],
-                        ),
-                      ],
-                    ),
+                          );
+                        },
+                      );
+                    },
                   ),
                   if (summary.categoryTotalsMinor.isNotEmpty) ...[
                     const SizedBox(height: 12),
@@ -497,7 +583,7 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                                 style: const TextStyle(
                                     fontWeight: FontWeight.w600)),
                             subtitle: Text(
-                              '${cat?.name ?? tx.type} • ${DateFormat('d MMM, h:mm a').format(TimezoneService.instance.toLocal(tx.occurredAt))}',
+                              '${cat?.name ?? tx.type} • ${DateFormat('d MMM, h:mm a').format(TimezoneService.instance.toLocal(tx.occurredAt))}${tx.locationName.isNotEmpty ? ' • ${tx.locationName}' : ''}',
                             ),
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -583,4 +669,37 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
     Color(0xFFC62828),
     Color(0xFF00897B),
   ];
+}
+
+class _HeroTodayStat extends StatelessWidget {
+  const _HeroTodayStat({required this.label, required this.value});
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            color: Colors.white.withValues(alpha: 0.78),
+            fontSize: 11,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          value,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 15.5,
+            fontWeight: FontWeight.w800,
+            fontFeatures: [FontFeature.tabularFigures()],
+          ),
+        ),
+      ],
+    );
+  }
 }

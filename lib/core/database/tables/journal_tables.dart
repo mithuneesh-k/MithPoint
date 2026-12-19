@@ -15,6 +15,10 @@ class JournalEntries extends Table {
   TextColumn get tagsJson => text().withDefault(const Constant('[]'))();
   TextColumn get templateId => text().nullable()();
   BoolColumn get isDailyReflection => boolean().withDefault(const Constant(false))();
+  TextColumn get locationName => text().withDefault(const Constant(''))();
+  TextColumn get weatherSummary => text().withDefault(const Constant(''))();
+  RealColumn get latitude => real().nullable()();
+  RealColumn get longitude => real().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 

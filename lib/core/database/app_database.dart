@@ -49,7 +49,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration {
@@ -94,6 +94,15 @@ class AppDatabase extends _$AppDatabase {
           await m.addColumn(transactions, transactions.contactId);
           await m.addColumn(transactions, transactions.loanDirection);
           await m.addColumn(calendarEvents, calendarEvents.attendeesJson);
+        }
+        if (from < 4) {
+          await m.addColumn(journalEntries, journalEntries.locationName);
+          await m.addColumn(journalEntries, journalEntries.weatherSummary);
+          await m.addColumn(journalEntries, journalEntries.latitude);
+          await m.addColumn(journalEntries, journalEntries.longitude);
+          await m.addColumn(transactions, transactions.locationName);
+          await m.addColumn(transactions, transactions.latitude);
+          await m.addColumn(transactions, transactions.longitude);
         }
       },
       beforeOpen: (details) async {

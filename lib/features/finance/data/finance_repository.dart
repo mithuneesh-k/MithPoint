@@ -155,6 +155,9 @@ class FinanceRepository {
     String? goalId,
     String? contactId,
     String loanDirection = 'none',
+    String locationName = '',
+    double? latitude,
+    double? longitude,
   }) async {
     final id = _uuid.v4();
     final now = DateTime.now().toUtc();
@@ -182,6 +185,9 @@ class FinanceRepository {
               goalId: Value(goalId),
               contactId: Value(contactId),
               loanDirection: Value(loanDirection),
+              locationName: Value(locationName.trim()),
+              latitude: Value(latitude),
+              longitude: Value(longitude),
               createdAt: now,
               updatedAt: now,
             ),
@@ -232,6 +238,9 @@ class FinanceRepository {
     bool isSubscription = false,
     String? contactId,
     String loanDirection = 'none',
+    String locationName = '',
+    double? latitude,
+    double? longitude,
   }) async {
     final now = DateTime.now().toUtc();
     final dateKey = TimezoneService.instance.dateKeyFor(occurredAt);
@@ -253,6 +262,9 @@ class FinanceRepository {
           isSubscription: Value(isSubscription),
           contactId: Value(contactId),
           loanDirection: Value(loanDirection),
+          locationName: Value(locationName.trim()),
+          latitude: Value(latitude),
+          longitude: Value(longitude),
           updatedAt: Value(now),
         ),
       );

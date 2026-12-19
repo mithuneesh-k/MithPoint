@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/providers/module_providers.dart';
+import '../../../core/utils/category_icons.dart';
 
 class HabitFormSheet extends ConsumerStatefulWidget {
   const HabitFormSheet({super.key, this.existing});
@@ -37,14 +38,6 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
     '#6A1B9A',
     '#E65100',
     '#C62828',
-  ];
-  static const _icons = [
-    ('check_circle', Icons.check_circle_rounded),
-    ('water_drop', Icons.water_drop_rounded),
-    ('fitness_center', Icons.fitness_center_rounded),
-    ('self_improvement', Icons.self_improvement_rounded),
-    ('menu_book', Icons.menu_book_rounded),
-    ('code', Icons.code_rounded),
   ];
 
   @override
@@ -173,16 +166,22 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
                 decoration: const InputDecoration(labelText: 'Category'),
               ),
               const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                children: _icons.map((item) {
-                  final selected = _iconName == item.$1;
-                  return ChoiceChip(
-                    label: Icon(item.$2, size: 18),
-                    selected: selected,
-                    onSelected: (_) => setState(() => _iconName = item.$1),
-                  );
-                }).toList(),
+              SizedBox(
+                height: 112,
+                child: SingleChildScrollView(
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    children: CategoryIcons.selectableIconNames.map((name) {
+                      final selected = _iconName == name;
+                      return ChoiceChip(
+                        label: Icon(CategoryIcons.forName(name), size: 18),
+                        selected: selected,
+                        onSelected: (_) => setState(() => _iconName = name),
+                      );
+                    }).toList(),
+                  ),
+                ),
               ),
               const SizedBox(height: 10),
               Row(

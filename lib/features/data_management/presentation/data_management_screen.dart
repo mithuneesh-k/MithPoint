@@ -1,5 +1,7 @@
+import 'dart:convert';
 import 'dart:io';
 
+import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -145,12 +147,24 @@ class _DataManagementScreenState extends ConsumerState<DataManagementScreen>
                   ),
                 ],
                 const SizedBox(height: 14),
-                FilledButton.icon(
-                  onPressed: _pickImportFile,
-                  icon: const Icon(Icons.folder_open_rounded),
-                  label: Text(_pickedFileName == null
-                      ? 'Select File to Import'
-                      : 'Selected: $_pickedFileName'),
+                Row(
+                  children: [
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: _pickImportFile,
+                        icon: const Icon(Icons.folder_open_rounded),
+                        label: Text(_pickedFileName == null
+                            ? 'Select File'
+                            : _pickedFileName!),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton.tonalIcon(
+                      onPressed: _downloadTemplate,
+                      icon: const Icon(Icons.file_download_outlined),
+                      label: const Text('Template'),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -406,7 +420,18 @@ class _DataManagementScreenState extends ConsumerState<DataManagementScreen>
     if (res == null || res.files.single.path == null) return;
     final path = res.files.single.path!;
     try {
-      final raw = await File(path).readAsString();
+      String raw;
+      if (path.toLowerCase().endsWith('.zip')) {
+        final bytes = await File(path).readAsBytes();
+        final archive = ZipDecoder().decodeBytes(bytes);
+        final jsonEntry = archive.files.firstWhere(
+          (f) => f.isFile && f.name.toLowerCase().endsWith('.json'),
+          orElse: () => throw const FormatException('No .json file found inside ZIP archive.'),
+        );
+        raw = utf8.decode(jsonEntry.content as List<int>);
+      } else {
+        raw = await File(path).readAsString();
+      }
       final svc = ref.read(dataManagementServiceProvider);
       final parsed = svc.parseInput(
         content: raw,
@@ -427,6 +452,21 @@ class _DataManagementScreenState extends ConsumerState<DataManagementScreen>
         );
       }
     }
+  }
+
+  Future<void> _downloadTemplate() async {
+    final svc = ref.read(dataManagementServiceProvider);
+    final content = svc.generateTemplate(_importFormat, csvTarget: _csvTarget);
+    final dir = await getTemporaryDirectory();
+    final name = _importFormat == ImportFormat.csv
+        ? 'mithpoint_template_${_csvTarget.name}.csv'
+        : 'mithpoint_template_${_importFormat.name}.${_importFormat.ext}';
+    final file = File(p.join(dir.path, name));
+    await file.writeAsString(content);
+    await Share.shareXFiles(
+      [XFile(file.path)],
+      text: 'MithPoint Import Template ($name)',
+    );
   }
 
   Future<void> _runImport() async {

@@ -11,6 +11,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/module_providers.dart';
+import '../../../core/services/location_weather_service.dart';
 import '../../../core/services/timezone_service.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../export/data/export_service.dart';
@@ -40,6 +41,8 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
   String _search = '';
   final Set<String> _dismissedContactIds = {};
   List<Contact> _nameSuggestions = const [];
+  bool _fetchingLocWeather = false;
+  String? _autoLocAttemptedDateKey;
 
   static const List<IconData> _moodIcons = [
     Icons.sentiment_very_dissatisfied_rounded,
@@ -79,10 +82,10 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
             onPressed: () => _showTrendsSheet(context, journalRepo),
           ),
           IconButton(
-            tooltip: _historyMode ? 'Daily View' : 'Browse History',
+            tooltip: _historyMode ? 'Daily View' : 'DayOne List View',
             icon: Icon(_historyMode
                 ? Icons.today_rounded
-                : Icons.history_edu_rounded),
+                : Icons.view_agenda_outlined),
             onPressed: () => setState(() => _historyMode = !_historyMode),
           ),
           IconButton(
@@ -116,6 +119,15 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                 final learnings = entry != null
                     ? JournalRepository.decodeStringList(entry.learningsJson)
                     : const <String>[];
+                if (dateKey == tz.todayKey() &&
+                    _autoLocAttemptedDateKey != dateKey &&
+                    (entry == null ||
+                        (entry.locationName.isEmpty &&
+                            entry.weatherSummary.isEmpty))) {
+                  _autoLocAttemptedDateKey = dateKey;
+                  Future.microtask(
+                      () => _captureLocationWeather(journalRepo, dateKey));
+                }
 
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
@@ -126,7 +138,35 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                           ref.read(selectedDateKeyProvider.notifier).state =
                               next,
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: ActionChip(
+                            avatar: _fetchingLocWeather
+                                ? const SizedBox(
+                                    width: 14,
+                                    height: 14,
+                                    child: CircularProgressIndicator(
+                                        strokeWidth: 2),
+                                  )
+                                : const Icon(Icons.location_on_outlined,
+                                    size: 16),
+                            label: Text(
+                              _formatLocWeatherLabel(entry),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12),
+                            ),
+                            onPressed: _fetchingLocWeather
+                                ? null
+                                : () => _captureLocationWeather(
+                                    journalRepo, dateKey),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
 
                     // Gentle incomplete indicators (never blocking)
                     _IncompleteStrip(
@@ -561,6 +601,45 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                                   ),
                                 ),
                               ],
+                            ),
+                            // Auto-calculated sleep duration from yesterday's sleep time + today's wake-up time
+                            Builder(
+                              builder: (context) {
+                                final yKey = tz.dateKeyFor(tz
+                                    .parseDateKey(dateKey)
+                                    .subtract(const Duration(days: 1)));
+                                return StreamBuilder<JournalEntry?>(
+                                  stream: journalRepo.watchDailyEntry(yKey),
+                                  builder: (context, ySnap) {
+                                    final ySleep =
+                                        ySnap.data?.sleepTimeMinutes;
+                                    final tWake = entry?.wakeUpTimeMinutes;
+                                    final durLabel =
+                                        _formatSleepDuration(ySleep, tWake);
+                                    if (durLabel == null) {
+                                      return const SizedBox.shrink();
+                                    }
+                                    return Padding(
+                                      padding: const EdgeInsets.only(top: 8),
+                                      child: Row(
+                                        children: [
+                                          Icon(Icons.nights_stay_outlined,
+                                              size: 15, color: cs.primary),
+                                          const SizedBox(width: 6),
+                                          Text(
+                                            durLabel,
+                                            style: TextStyle(
+                                              fontSize: 12.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: cs.primary,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  },
+                                );
+                              },
                             ),
                             const Divider(height: 24),
 
@@ -1112,6 +1191,58 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
               },
             ),
     );
+  }
+
+  Future<void> _captureLocationWeather(
+    JournalRepository journalRepo,
+    String dateKey,
+  ) async {
+    if (_fetchingLocWeather) return;
+    setState(() => _fetchingLocWeather = true);
+    try {
+      final snap = await LocationWeatherService.instance
+          .fetchCurrentLocationAndWeather(includeWeather: true);
+      if (snap != null) {
+        await journalRepo.saveDailyEntry(
+          dateKey: dateKey,
+          locationName: snap.locationName,
+          weatherSummary: snap.weatherSummary,
+          latitude: snap.latitude,
+          longitude: snap.longitude,
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _fetchingLocWeather = false);
+    }
+  }
+
+  String _formatLocWeatherLabel(JournalEntry? entry) {
+    if (entry == null ||
+        (entry.locationName.isEmpty && entry.weatherSummary.isEmpty)) {
+      return 'Tap to log location & weather';
+    }
+    return [
+      if (entry.locationName.isNotEmpty) entry.locationName,
+      if (entry.weatherSummary.isNotEmpty) entry.weatherSummary,
+    ].join(' • ');
+  }
+
+  String? _formatSleepDuration(int? yesterdaySleepMin, int? todayWakeMin) {
+    if (yesterdaySleepMin == null || todayWakeMin == null) return null;
+    // If yesterday's sleep time was in the evening/night (>= 12:00 PM), compute across midnight;
+    // otherwise (e.g. slept at 1:00 AM), compute wake - sleep directly.
+    int totalMins;
+    if (yesterdaySleepMin >= 12 * 60) {
+      totalMins = (24 * 60 - yesterdaySleepMin) + todayWakeMin;
+    } else {
+      totalMins = todayWakeMin >= yesterdaySleepMin
+          ? todayWakeMin - yesterdaySleepMin
+          : (24 * 60 - yesterdaySleepMin) + todayWakeMin;
+    }
+    if (totalMins <= 0 || totalMins > 24 * 60) return null;
+    final h = totalMins ~/ 60;
+    final m = totalMins % 60;
+    return 'Slept ${h}h ${m}m (from yesterday\'s sleep)';
   }
 
   Future<void> _pickContactForJournal(
@@ -1675,13 +1806,15 @@ class _HistoryView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tz = TimezoneService.instance;
+    final cs = Theme.of(context).colorScheme;
     return Column(
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
           child: TextField(
             decoration: const InputDecoration(
-              hintText: 'Search daily logs, highlights, learnings...',
+              hintText: 'Search DayOne timeline, notes, locations...',
               prefixIcon: Icon(Icons.search_rounded),
             ),
             onChanged: onSearchChanged,
@@ -1698,27 +1831,144 @@ class _HistoryView extends StatelessWidget {
                   title: 'No matching daily entries',
                 );
               }
-              return ListView.separated(
+              return ListView.builder(
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 32),
                 itemCount: entries.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 8),
                 itemBuilder: (context, i) {
                   final e = entries[i];
-                  return Card(
-                    child: ListTile(
-                      onTap: () => onSelectDate(e.dateKey),
-                      title: Text(
-                        TimezoneService.instance.formatDisplayDate(e.dateKey),
-                        style: const TextStyle(fontWeight: FontWeight.w700),
+                  final dt = tz.parseDateKey(e.dateKey);
+                  final monthLabel = DateFormat('MMMM yyyy').format(dt);
+                  final prevMonthLabel = i > 0
+                      ? DateFormat('MMMM yyyy')
+                          .format(tz.parseDateKey(entries[i - 1].dateKey))
+                      : null;
+                  final showMonthHeader = monthLabel != prevMonthLabel;
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (showMonthHeader)
+                        Padding(
+                          padding: EdgeInsets.only(
+                              top: i == 0 ? 4 : 16, bottom: 8, left: 4),
+                          child: Text(
+                            monthLabel,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14,
+                              color: cs.primary,
+                            ),
+                          ),
+                        ),
+                      Card(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(22),
+                          onTap: () => onSelectDate(e.dateKey),
+                          child: Padding(
+                            padding: const EdgeInsets.all(14),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                // DayOne-style left date column
+                                SizedBox(
+                                  width: 48,
+                                  child: Column(
+                                    children: [
+                                      Text(
+                                        DateFormat('EEE')
+                                            .format(dt)
+                                            .toUpperCase(),
+                                        style: TextStyle(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: cs.primary,
+                                        ),
+                                      ),
+                                      Text(
+                                        '${dt.day}',
+                                        style: const TextStyle(
+                                          fontSize: 22,
+                                          fontWeight: FontWeight.w800,
+                                          fontFeatures: [
+                                            FontFeature.tabularFigures()
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      if (e.contentMarkdown.trim().isNotEmpty)
+                                        Text(
+                                          e.contentMarkdown.trim(),
+                                          maxLines: 3,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontSize: 14,
+                                            height: 1.35,
+                                          ),
+                                        )
+                                      else
+                                        Text(
+                                          'Daily log recorded',
+                                          style: TextStyle(
+                                            fontStyle: FontStyle.italic,
+                                            color: cs.onSurfaceVariant,
+                                          ),
+                                        ),
+                                      const SizedBox(height: 8),
+                                      Wrap(
+                                        spacing: 8,
+                                        runSpacing: 4,
+                                        children: [
+                                          if (e.mood != null)
+                                            Text(
+                                              'Mood ${e.mood}/10',
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w600,
+                                                color: cs.primary,
+                                              ),
+                                            ),
+                                          if (e.energy != null)
+                                            Text(
+                                              'Energy ${e.energy}/10',
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                color: cs.onSurfaceVariant,
+                                              ),
+                                            ),
+                                          if (e.locationName.isNotEmpty ||
+                                              e.weatherSummary.isNotEmpty)
+                                            Text(
+                                              [
+                                                if (e.locationName.isNotEmpty)
+                                                  e.locationName,
+                                                if (e.weatherSummary.isNotEmpty)
+                                                  e.weatherSummary,
+                                              ].join(' • '),
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                color: cs.onSurfaceVariant,
+                                              ),
+                                            ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
                       ),
-                      subtitle: Text(
-                        e.contentMarkdown.isNotEmpty
-                            ? e.contentMarkdown.replaceAll('\n', ' ')
-                            : 'Mood: ${e.mood ?? '-'} • Energy: ${e.energy ?? '-'}',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
+                    ],
                   );
                 },
               );

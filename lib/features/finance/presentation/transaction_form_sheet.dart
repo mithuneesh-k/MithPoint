@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/providers/module_providers.dart';
+import '../../../core/services/location_weather_service.dart';
 import '../../../core/services/timezone_service.dart';
 import '../../../core/utils/category_icons.dart';
 import '../../people/presentation/contact_form_sheet.dart';
@@ -25,6 +26,9 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
   late TextEditingController _titleCtrl;
   late TextEditingController _amountCtrl;
   late TextEditingController _noteCtrl;
+  late TextEditingController _locationCtrl;
+  double? _latitude;
+  double? _longitude;
   String? _accountId;
   String? _transferToId;
   String? _categoryId;
@@ -52,6 +56,9 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
           : '',
     );
     _noteCtrl = TextEditingController(text: e?.note ?? '');
+    _locationCtrl = TextEditingController(text: e?.locationName ?? '');
+    _latitude = e?.latitude;
+    _longitude = e?.longitude;
     _accountId = e?.accountId;
     _transferToId = e?.transferToAccountId;
     _categoryId = e?.categoryId;
@@ -68,7 +75,23 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
         ((e.note.isNotEmpty) ||
             e.contactId != null ||
             e.recurrenceRule != 'none' ||
-            e.goalId != null);
+            e.goalId != null ||
+            e.locationName.isNotEmpty);
+    if (e == null) {
+      Future.microtask(_captureLocation);
+    }
+  }
+
+  Future<void> _captureLocation() async {
+    final snap = await LocationWeatherService.instance
+        .fetchCurrentLocationAndWeather(includeWeather: false);
+    if (snap != null && mounted && _locationCtrl.text.trim().isEmpty) {
+      setState(() {
+        _locationCtrl.text = snap.locationName;
+        _latitude = snap.latitude;
+        _longitude = snap.longitude;
+      });
+    }
   }
 
   @override
@@ -76,6 +99,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
     _titleCtrl.dispose();
     _amountCtrl.dispose();
     _noteCtrl.dispose();
+    _locationCtrl.dispose();
     super.dispose();
   }
 
@@ -658,6 +682,35 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                                     labelText: 'Notes (Optional)',
                                   ),
                                 ),
+                                const SizedBox(height: 12),
+                                TextFormField(
+                                  controller: _locationCtrl,
+                                  decoration: InputDecoration(
+                                    labelText: 'Location (Optional)',
+                                    prefixIcon: const Icon(
+                                        Icons.location_on_outlined),
+                                    suffixIcon: IconButton(
+                                      tooltip: 'Detect Current Location',
+                                      icon: const Icon(
+                                          Icons.my_location_rounded),
+                                      onPressed: () async {
+                                        final snap =
+                                            await LocationWeatherService
+                                                .instance
+                                                .fetchCurrentLocationAndWeather(
+                                                    includeWeather: false);
+                                        if (snap != null && mounted) {
+                                          setState(() {
+                                            _locationCtrl.text =
+                                                snap.locationName;
+                                            _latitude = snap.latitude;
+                                            _longitude = snap.longitude;
+                                          });
+                                        }
+                                      },
+                                    ),
+                                  ),
+                                ),
                                 const SizedBox(height: 8),
                               ],
                             ),
@@ -749,6 +802,9 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
         goalId: _goalId,
         contactId: _contactId,
         loanDirection: _contactId == null ? 'none' : _loanDirection,
+        locationName: _locationCtrl.text,
+        latitude: _latitude,
+        longitude: _longitude,
       );
     } else {
       await repo.updateTransaction(
@@ -766,6 +822,9 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
         isSubscription: _isSubscription,
         contactId: _contactId,
         loanDirection: _contactId == null ? 'none' : _loanDirection,
+        locationName: _locationCtrl.text,
+        latitude: _latitude,
+        longitude: _longitude,
       );
     }
 

@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/module_providers.dart';
 import '../../../core/services/timezone_service.dart';
+import '../../../core/utils/category_icons.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../data/habits_repository.dart';
 import 'habit_form_sheet.dart';
@@ -417,16 +418,7 @@ class _HabitCard extends StatelessWidget {
     }
   }
 
-  IconData _iconFor(String name) {
-    return switch (name) {
-      'water_drop' => Icons.water_drop_rounded,
-      'fitness_center' => Icons.fitness_center_rounded,
-      'self_improvement' => Icons.self_improvement_rounded,
-      'menu_book' => Icons.menu_book_rounded,
-      'code' => Icons.code_rounded,
-      _ => Icons.circle_outlined,
-    };
-  }
+  IconData _iconFor(String name) => CategoryIcons.forName(name);
 }
 
 class _HabitsStatsView extends ConsumerWidget {

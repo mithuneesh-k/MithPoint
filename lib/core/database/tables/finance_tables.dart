@@ -71,6 +71,9 @@ class Transactions extends Table {
   TextColumn get goalId => text().nullable().references(SavingsGoals, #id, onDelete: KeyAction.setNull)();
   TextColumn get contactId => text().nullable().references(Contacts, #id, onDelete: KeyAction.setNull)();
   TextColumn get loanDirection => text().withDefault(const Constant('none'))(); // none, lent, borrowed, repayment_received, repayment_paid
+  TextColumn get locationName => text().withDefault(const Constant(''))();
+  RealColumn get latitude => real().nullable()();
+  RealColumn get longitude => real().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 

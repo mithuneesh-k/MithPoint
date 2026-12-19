@@ -79,6 +79,10 @@ class JournalRepository {
     bool clearSleep = false,
     int? mood,
     int? energy,
+    String? locationName,
+    String? weatherSummary,
+    double? latitude,
+    double? longitude,
   }) async {
     final existing = await getDailyEntry(dateKey);
     final now = DateTime.now().toUtc();
@@ -98,6 +102,10 @@ class JournalRepository {
                 sleepTimeMinutes: Value(sleepTimeMinutes),
                 mood: Value(mood),
                 energy: Value(energy),
+                locationName: Value(locationName ?? ''),
+                weatherSummary: Value(weatherSummary ?? ''),
+                latitude: Value(latitude),
+                longitude: Value(longitude),
                 createdAt: now,
                 updatedAt: now,
               ),
@@ -128,6 +136,16 @@ class JournalRepository {
                     : const Value.absent()),
             mood: mood != null ? Value(mood) : const Value.absent(),
             energy: energy != null ? Value(energy) : const Value.absent(),
+            locationName: locationName != null
+                ? Value(locationName)
+                : const Value.absent(),
+            weatherSummary: weatherSummary != null
+                ? Value(weatherSummary)
+                : const Value.absent(),
+            latitude:
+                latitude != null ? Value(latitude) : const Value.absent(),
+            longitude:
+                longitude != null ? Value(longitude) : const Value.absent(),
             updatedAt: Value(now),
           ),
         );

@@ -24,6 +24,21 @@ class PreferencesService {
   static const _keyCompactDensity = 'compact_density';
   static const _keyCurrencySymbol = 'currency_symbol';
   static const _keyWeekStartDay = 'week_start_day';
+  static const _keyWaterReminderHours = 'water_reminder_hours';
+
+  List<int> get waterReminderHours {
+    final raw = _prefs.getStringList(_keyWaterReminderHours);
+    if (raw == null) return const [];
+    return raw.map(int.tryParse).whereType<int>().toList()..sort();
+  }
+
+  Future<void> setWaterReminderHours(List<int> hours) async {
+    final clean = hours.where((h) => h >= 0 && h <= 23).toSet().toList()..sort();
+    await _prefs.setStringList(
+      _keyWaterReminderHours,
+      clean.map((e) => e.toString()).toList(),
+    );
+  }
 
   static const List<int> defaultWaterServings = [250, 500, 750];
 

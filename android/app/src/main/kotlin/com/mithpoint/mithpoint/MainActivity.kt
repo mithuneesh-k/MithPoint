@@ -1,20 +1,31 @@
 package com.mithpoint.mithpoint
 
+import android.Manifest
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.location.Geocoder
+import android.location.Location
+import android.location.LocationManager
 import android.os.Bundle
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import java.util.Locale
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterFragmentActivity() {
     private var pendingSharedText: String? = null
+    private var pendingOpenRoute: String? = null
     private var shareChannel: MethodChannel? = null
+    private var navChannel: MethodChannel? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         extractShareIntent(intent)
+        pendingOpenRoute = intent?.getStringExtra("open_route")
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -23,6 +34,11 @@ class MainActivity : FlutterFragmentActivity() {
         val shared = extractShareIntent(intent)
         if (shared != null) {
             shareChannel?.invokeMethod("onSharedText", shared)
+        }
+        val route = intent.getStringExtra("open_route")
+        if (!route.isNullOrBlank()) {
+            pendingOpenRoute = route
+            navChannel?.invokeMethod("onOpenRoute", route)
         }
     }
 
@@ -100,6 +116,74 @@ class MainActivity : FlutterFragmentActivity() {
                     result.success(key)
                 }
                 else -> result.notImplemented()
+            }
+        }
+
+        navChannel = MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.mithpoint.mithpoint/navigation"
+        )
+        navChannel?.setMethodCallHandler { call, result ->
+            if (call.method == "getInitialOpenRoute") {
+                val r = pendingOpenRoute
+                pendingOpenRoute = null
+                result.success(r)
+            } else {
+                result.notImplemented()
+            }
+        }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.mithpoint.mithpoint/location"
+        ).setMethodCallHandler { call, result ->
+            if (call.method == "getCurrentLocation") {
+                val fine = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                val coarse = ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                if (!fine && !coarse) {
+                    ActivityCompat.requestPermissions(
+                        this,
+                        arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION),
+                        101
+                    )
+                    result.success(null)
+                    return@setMethodCallHandler
+                }
+                val lm = getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+                var best: Location? = null
+                if (lm != null) {
+                    for (provider in lm.getProviders(true)) {
+                        val loc = try { lm.getLastKnownLocation(provider) } catch (_: SecurityException) { null }
+                        if (loc != null && (best == null || loc.accuracy < best.accuracy)) {
+                            best = loc
+                        }
+                    }
+                }
+                if (best == null) {
+                    result.success(null)
+                    return@setMethodCallHandler
+                }
+                var label = ""
+                try {
+                    @Suppress("DEPRECATION")
+                    val list = Geocoder(this, Locale.getDefault()).getFromLocation(best.latitude, best.longitude, 1)
+                    if (!list.isNullOrEmpty()) {
+                        val addr = list[0]
+                        label = listOfNotNull(addr.subLocality, addr.locality, addr.adminArea)
+                            .distinct()
+                            .take(2)
+                            .joinToString(", ")
+                    }
+                } catch (_: Exception) {}
+                result.success(
+                    mapOf(
+                        "latitude" to best.latitude,
+                        "longitude" to best.longitude,
+                        "locationName" to label
+                    )
+                )
+            } else {
+                result.notImplemented()
             }
         }
     }
