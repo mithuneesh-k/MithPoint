@@ -12,6 +12,24 @@ import '../../../core/events/activity_repository.dart';
 import '../../../core/services/backup_service.dart';
 import '../../../core/services/widget_sync_service.dart';
 
+class PlaylistTrack {
+  const PlaylistTrack({
+    required this.id,
+    required this.dateKey,
+    required this.title,
+    required this.artist,
+    required this.url,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String dateKey;
+  final String title;
+  final String artist;
+  final String url;
+  final DateTime createdAt;
+}
+
 class JournalRepository {
   JournalRepository({
     required this.db,
@@ -21,6 +39,67 @@ class JournalRepository {
   final AppDatabase db;
   final ActivityRepository activityRepo;
   static const _uuid = Uuid();
+  final StreamController<String> _playlistChanges =
+      StreamController<String>.broadcast();
+
+  Future<List<PlaylistTrack>> getPlaylist(String dateKey) async {
+    final rows = await db.customSelect(
+      'SELECT id, date_key, title, artist, url, created_at FROM journal_playlist WHERE date_key = ? ORDER BY created_at ASC',
+      variables: [Variable.withString(dateKey)],
+    ).get();
+    return rows
+        .map((r) => PlaylistTrack(
+              id: r.read<String>('id'),
+              dateKey: r.read<String>('date_key'),
+              title: r.read<String>('title'),
+              artist: r.read<String>('artist'),
+              url: r.read<String>('url'),
+              createdAt: DateTime.fromMillisecondsSinceEpoch(
+                r.read<int>('created_at'),
+                isUtc: true,
+              ),
+            ))
+        .toList();
+  }
+
+  Stream<List<PlaylistTrack>> watchPlaylist(String dateKey) async* {
+    yield await getPlaylist(dateKey);
+    await for (final changedKey in _playlistChanges.stream) {
+      if (changedKey == dateKey) {
+        yield await getPlaylist(dateKey);
+      }
+    }
+  }
+
+  Future<void> addPlaylistTrack({
+    required String dateKey,
+    required String title,
+    String artist = '',
+    String url = '',
+  }) async {
+    final id = _uuid.v4();
+    final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
+    await db.customInsert(
+      'INSERT INTO journal_playlist (id, date_key, title, artist, url, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+      variables: [
+        Variable.withString(id),
+        Variable.withString(dateKey),
+        Variable.withString(title.trim()),
+        Variable.withString(artist.trim()),
+        Variable.withString(url.trim()),
+        Variable.withInt(nowMs),
+      ],
+    );
+    _playlistChanges.add(dateKey);
+  }
+
+  Future<void> deletePlaylistTrack(String id, String dateKey) async {
+    await db.customUpdate(
+      'DELETE FROM journal_playlist WHERE id = ?',
+      variables: [Variable.withString(id)],
+    );
+    _playlistChanges.add(dateKey);
+  }
 
   Stream<JournalEntry?> watchDailyEntry(String dateKey) {
     return (db.select(db.journalEntries)

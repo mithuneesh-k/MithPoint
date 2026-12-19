@@ -50,6 +50,7 @@ class CalendarScreen extends ConsumerStatefulWidget {
 class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   late CalendarViewMode _view;
   late CalendarFilter _filter;
+  String _search = '';
   bool _syncing = false;
 
   @override
@@ -197,6 +198,15 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                     },
                   ),
                 ),
+                const SizedBox(height: 8),
+                TextField(
+                  decoration: const InputDecoration(
+                    hintText: 'Search calendar events, finance, habits, focus...',
+                    prefixIcon: Icon(Icons.search_rounded, size: 18),
+                    isDense: true,
+                  ),
+                  onChanged: (v) => setState(() => _search = v),
+                ),
               ],
             ),
           ),
@@ -222,20 +232,55 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                                     return StreamBuilder<List<CalendarEvent>>(
                                       stream: calRepo.watchAllEvents(),
                                       builder: (context, calSnap) {
+                                        final q = _search.trim().toLowerCase();
+                                        final txs = (txSnap.data ?? const []);
+                                        final habs = (habitSnap.data ?? const []);
+                                        final habMap = {for (final h in habs) h.id: h};
+                                        final foc = (focusSnap.data ?? const []);
+                                        final cals = (calSnap.data ?? const []);
                                         final data = _CalendarDataIndex.build(
-                                          transactions:
-                                              txSnap.data ?? const [],
+                                          transactions: q.isEmpty
+                                              ? txs
+                                              : txs
+                                                  .where((t) =>
+                                                      t.title
+                                                          .toLowerCase()
+                                                          .contains(q) ||
+                                                      t.note
+                                                          .toLowerCase()
+                                                          .contains(q) ||
+                                                      t.locationName
+                                                          .toLowerCase()
+                                                          .contains(q))
+                                                  .toList(),
                                           categories:
                                               catSnap.data ?? const [],
-                                          habits: habitSnap.data ?? const [],
-                                          completions:
-                                              compSnap.data ?? const [],
-                                          focusSessions:
-                                              focusSnap.data ?? const [],
+                                          habits: habs,
+                                          completions: q.isEmpty
+                                              ? (compSnap.data ?? const [])
+                                              : (compSnap.data ?? const [])
+                                                  .where((c) => (habMap[c.habitId]
+                                                              ?.name ??
+                                                          '')
+                                                      .toLowerCase()
+                                                      .contains(q))
+                                                  .toList(),
+                                          focusSessions: q.isEmpty
+                                              ? foc
+                                              : foc
+                                                  .where((f) => f.label
+                                                      .toLowerCase()
+                                                      .contains(q))
+                                                  .toList(),
                                           journals:
                                               journalSnap.data ?? const [],
-                                          calendarEvents:
-                                              calSnap.data ?? const [],
+                                          calendarEvents: q.isEmpty
+                                              ? cals
+                                              : cals
+                                                  .where((e) => e.title
+                                                      .toLowerCase()
+                                                      .contains(q))
+                                                  .toList(),
                                         );
 
                                         return switch (_view) {

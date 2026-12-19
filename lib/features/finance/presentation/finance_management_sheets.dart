@@ -7,8 +7,16 @@ import '../../../core/providers/module_providers.dart';
 import '../../../core/utils/category_icons.dart';
 import '../data/finance_repository.dart';
 
-class AccountsManagerSheet extends ConsumerWidget {
+class AccountsManagerSheet extends ConsumerStatefulWidget {
   const AccountsManagerSheet({super.key});
+
+  @override
+  ConsumerState<AccountsManagerSheet> createState() =>
+      _AccountsManagerSheetState();
+}
+
+class _AccountsManagerSheetState extends ConsumerState<AccountsManagerSheet> {
+  String _search = '';
 
   static const _accountColors = [
     '#1565C0',
@@ -20,7 +28,7 @@ class AccountsManagerSheet extends ConsumerWidget {
   ];
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final repo = ref.watch(financeRepositoryProvider);
     final cs = Theme.of(context).colorScheme;
     return Padding(
@@ -28,7 +36,15 @@ class AccountsManagerSheet extends ConsumerWidget {
       child: StreamBuilder<List<FinancialAccount>>(
         stream: repo.watchAccounts(includeArchived: true),
         builder: (context, accSnap) {
-          final accounts = accSnap.data ?? const [];
+          final allAccounts = accSnap.data ?? const [];
+          final q = _search.trim().toLowerCase();
+          final accounts = q.isEmpty
+              ? allAccounts
+              : allAccounts
+                  .where((a) =>
+                      a.name.toLowerCase().contains(q) ||
+                      a.accountType.toLowerCase().contains(q))
+                  .toList();
           return StreamBuilder<Map<String, int>>(
             stream: repo.watchAccountBalances(),
             builder: (context, balSnap) {
@@ -55,7 +71,16 @@ class AccountsManagerSheet extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 10),
+                  TextField(
+                    decoration: const InputDecoration(
+                      hintText: 'Search accounts...',
+                      prefixIcon: Icon(Icons.search_rounded, size: 18),
+                      isDense: true,
+                    ),
+                    onChanged: (v) => setState(() => _search = v),
+                  ),
+                  const SizedBox(height: 10),
                   Flexible(
                     child: ListView.separated(
                       shrinkWrap: true,
@@ -338,11 +363,19 @@ class AccountsManagerSheet extends ConsumerWidget {
   }
 }
 
-class BudgetsManagerSheet extends ConsumerWidget {
+class BudgetsManagerSheet extends ConsumerStatefulWidget {
   const BudgetsManagerSheet({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<BudgetsManagerSheet> createState() =>
+      _BudgetsManagerSheetState();
+}
+
+class _BudgetsManagerSheetState extends ConsumerState<BudgetsManagerSheet> {
+  String _search = '';
+
+  @override
+  Widget build(BuildContext context) {
     final repo = ref.watch(financeRepositoryProvider);
     final cs = Theme.of(context).colorScheme;
     return Padding(
@@ -350,7 +383,13 @@ class BudgetsManagerSheet extends ConsumerWidget {
       child: StreamBuilder<List<BudgetProgress>>(
         stream: repo.watchBudgetsWithProgress(),
         builder: (context, snap) {
-          final budgets = snap.data ?? const [];
+          final allBudgets = snap.data ?? const [];
+          final q = _search.trim().toLowerCase();
+          final budgets = q.isEmpty
+              ? allBudgets
+              : allBudgets
+                  .where((b) => b.budget.name.toLowerCase().contains(q))
+                  .toList();
           return Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -373,7 +412,16 @@ class BudgetsManagerSheet extends ConsumerWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
+              TextField(
+                decoration: const InputDecoration(
+                  hintText: 'Search budgets...',
+                  prefixIcon: Icon(Icons.search_rounded, size: 18),
+                  isDense: true,
+                ),
+                onChanged: (v) => setState(() => _search = v),
+              ),
+              const SizedBox(height: 10),
               if (budgets.isEmpty)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 24),
@@ -567,18 +615,31 @@ class BudgetsManagerSheet extends ConsumerWidget {
   }
 }
 
-class GoalsManagerSheet extends ConsumerWidget {
+class GoalsManagerSheet extends ConsumerStatefulWidget {
   const GoalsManagerSheet({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<GoalsManagerSheet> createState() => _GoalsManagerSheetState();
+}
+
+class _GoalsManagerSheetState extends ConsumerState<GoalsManagerSheet> {
+  String _search = '';
+
+  @override
+  Widget build(BuildContext context) {
     final repo = ref.watch(financeRepositoryProvider);
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
       child: StreamBuilder<List<SavingsGoal>>(
         stream: repo.watchSavingsGoals(),
         builder: (context, snap) {
-          final goals = snap.data ?? const [];
+          final allGoals = snap.data ?? const [];
+          final q = _search.trim().toLowerCase();
+          final goals = q.isEmpty
+              ? allGoals
+              : allGoals
+                  .where((g) => g.name.toLowerCase().contains(q))
+                  .toList();
           return Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -601,7 +662,16 @@ class GoalsManagerSheet extends ConsumerWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
+              TextField(
+                decoration: const InputDecoration(
+                  hintText: 'Search savings goals...',
+                  prefixIcon: Icon(Icons.search_rounded, size: 18),
+                  isDense: true,
+                ),
+                onChanged: (v) => setState(() => _search = v),
+              ),
+              const SizedBox(height: 10),
               if (goals.isEmpty)
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 24),
@@ -713,18 +783,32 @@ class GoalsManagerSheet extends ConsumerWidget {
   }
 }
 
-class CategoriesManagerSheet extends ConsumerWidget {
+class CategoriesManagerSheet extends ConsumerStatefulWidget {
   const CategoriesManagerSheet({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<CategoriesManagerSheet> createState() =>
+      _CategoriesManagerSheetState();
+}
+
+class _CategoriesManagerSheetState extends ConsumerState<CategoriesManagerSheet> {
+  String _search = '';
+
+  @override
+  Widget build(BuildContext context) {
     final repo = ref.watch(financeRepositoryProvider);
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
       child: StreamBuilder<List<FinanceCategory>>(
         stream: repo.watchCategories(includeHidden: true),
         builder: (context, snap) {
-          final cats = snap.data ?? const [];
+          final allCats = snap.data ?? const [];
+          final q = _search.trim().toLowerCase();
+          final cats = q.isEmpty
+              ? allCats
+              : allCats
+                  .where((c) => c.name.toLowerCase().contains(q))
+                  .toList();
           return Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -759,7 +843,16 @@ class CategoriesManagerSheet extends ConsumerWidget {
                   ),
                 ],
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
+              TextField(
+                decoration: const InputDecoration(
+                  hintText: 'Search categories...',
+                  prefixIcon: Icon(Icons.search_rounded, size: 18),
+                  isDense: true,
+                ),
+                onChanged: (v) => setState(() => _search = v),
+              ),
+              const SizedBox(height: 10),
               Flexible(
                 child: ReorderableListView.builder(
                   shrinkWrap: true,

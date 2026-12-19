@@ -394,4 +394,30 @@ END:VCALENDAR''';
     final parsedJotsy = dm.parseInput(content: jotsyTpl, format: ImportFormat.jotsy);
     expect(parsedJotsy.counts[DataModuleKey.journal], 1);
   });
+
+  test('Journal supports Today Playlist tracks and location/weather persistence', () async {
+    const dk = '2026-12-20';
+    await journalRepo.saveDailyEntry(
+      dateKey: dk,
+      todayParagraph: 'Great evening coding.',
+      locationName: 'Bengaluru',
+      weatherSummary: '22°C • Clear',
+    );
+    final entry = await journalRepo.getDailyEntry(dk);
+    expect(entry?.locationName, 'Bengaluru');
+    expect(entry?.weatherSummary, '22°C • Clear');
+
+    await journalRepo.addPlaylistTrack(
+      dateKey: dk,
+      title: 'Blinding Lights',
+      artist: 'The Weeknd',
+      url: 'https://open.spotify.com/track/0VjIjW4GlUZAMYd2vXMi3b',
+    );
+    final tracks = await journalRepo.getPlaylist(dk);
+    expect(tracks.length, 1);
+    expect(tracks.first.title, 'Blinding Lights');
+
+    await journalRepo.deletePlaylistTrack(tracks.first.id, dk);
+    expect((await journalRepo.getPlaylist(dk)), isEmpty);
+  });
 }

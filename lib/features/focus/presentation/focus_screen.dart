@@ -18,6 +18,7 @@ class FocusScreen extends ConsumerStatefulWidget {
 
 class _FocusScreenState extends ConsumerState<FocusScreen> {
   final _labelCtrl = TextEditingController();
+  String _historySearch = '';
 
   @override
   void initState() {
@@ -274,6 +275,17 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                     title: 'Session History',
                     subtitle: '${all.length} completed',
                   ),
+                  if (all.isNotEmpty) ...[
+                    TextField(
+                      decoration: const InputDecoration(
+                        hintText: 'Search focus sessions...',
+                        prefixIcon: Icon(Icons.search_rounded, size: 18),
+                        isDense: true,
+                      ),
+                      onChanged: (v) => setState(() => _historySearch = v),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                   if (all.isEmpty)
                     const Card(
                       child: EmptyState(
@@ -284,17 +296,26 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                       ),
                     )
                   else
-                    Card(
-                      child: ListView.separated(
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        itemCount: all.length.clamp(0, 30),
-                        separatorBuilder: (_, __) => Divider(
-                          height: 1,
-                          color: cs.outlineVariant.withValues(alpha: 0.3),
-                        ),
-                        itemBuilder: (context, i) {
-                          final s = all[i];
+                    Builder(builder: (context) {
+                      final q = _historySearch.trim().toLowerCase();
+                      final filtered = q.isEmpty
+                          ? all
+                          : all
+                              .where((s) =>
+                                  s.label.toLowerCase().contains(q) ||
+                                  s.sessionType.toLowerCase().contains(q))
+                              .toList();
+                      return Card(
+                        child: ListView.separated(
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          itemCount: filtered.length.clamp(0, 30),
+                          separatorBuilder: (_, __) => Divider(
+                            height: 1,
+                            color: cs.outlineVariant.withValues(alpha: 0.3),
+                          ),
+                          itemBuilder: (context, i) {
+                            final s = filtered[i];
                           final mins = (s.actualDurationSeconds / 60).round();
                           return ListTile(
                             leading: CircleAvatar(
@@ -319,7 +340,8 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                           );
                         },
                       ),
-                    ),
+                    );
+                    }),
                 ],
               );
             },

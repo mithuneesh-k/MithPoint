@@ -233,31 +233,50 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
     final preview = await repo.buildVcfPreview(parsed);
     if (!context.mounted) return;
 
+    var vcfQuery = '';
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => SizedBox(
-          height: MediaQuery.of(ctx).size.height * 0.78,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'VCF Import Preview (${preview.length} contacts)',
-                  style: Theme.of(ctx)
-                      .textTheme
-                      .titleLarge
-                      ?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 10),
-                Expanded(
-                  child: ListView.separated(
-                    itemCount: preview.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 6),
-                    itemBuilder: (ctx, i) {
-                      final item = preview[i];
+        builder: (ctx, setState) {
+          final q = vcfQuery.trim().toLowerCase();
+          final filteredPreview = q.isEmpty
+              ? preview
+              : preview
+                  .where((item) =>
+                      item.parsed.fullName.toLowerCase().contains(q) ||
+                      item.parsed.tags.any((t) => t.toLowerCase().contains(q)))
+                  .toList();
+          return SizedBox(
+            height: MediaQuery.of(ctx).size.height * 0.78,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'VCF Import Preview (${preview.length} contacts)',
+                    style: Theme.of(ctx)
+                        .textTheme
+                        .titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    decoration: const InputDecoration(
+                      hintText: 'Search contacts in VCF...',
+                      prefixIcon: Icon(Icons.search_rounded, size: 18),
+                      isDense: true,
+                    ),
+                    onChanged: (v) => setState(() => vcfQuery = v),
+                  ),
+                  const SizedBox(height: 10),
+                  Expanded(
+                    child: ListView.separated(
+                      itemCount: filteredPreview.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 6),
+                      itemBuilder: (ctx, i) {
+                        final item = filteredPreview[i];
                       final dup = item.existingDuplicate;
                       return Card(
                         child: ListTile(
@@ -316,42 +335,61 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
               ],
             ),
           ),
-        ),
+        );
+        },
       ),
     );
   }
 
   void _manageTagsSheet(BuildContext context, PeopleRepository repo) {
+    var tagQuery = '';
     showModalBottomSheet(
       context: context,
-      builder: (ctx) => Padding(
-        padding: const EdgeInsets.all(20),
-        child: StreamBuilder<List<ContactTag>>(
-          stream: repo.watchAllTags(),
-          builder: (ctx, snap) {
-            final tags = snap.data ?? const [];
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('Contact Tags',
-                    style: Theme.of(ctx)
-                        .textTheme
-                        .titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w700)),
-                const SizedBox(height: 10),
-                if (tags.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 16),
-                    child: Text('No tags yet.'),
-                  )
-                else
-                  Flexible(
-                    child: ListView.builder(
-                      shrinkWrap: true,
-                      itemCount: tags.length,
-                      itemBuilder: (ctx, i) {
-                        final t = tags[i];
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => Padding(
+          padding: const EdgeInsets.all(20),
+          child: StreamBuilder<List<ContactTag>>(
+            stream: repo.watchAllTags(),
+            builder: (ctx, snap) {
+              final rawTags = snap.data ?? const [];
+              final q = tagQuery.trim().toLowerCase();
+              final tags = q.isEmpty
+                  ? rawTags
+                  : rawTags
+                      .where((t) => t.name.toLowerCase().contains(q))
+                      .toList();
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('Contact Tags',
+                      style: Theme.of(ctx)
+                          .textTheme
+                          .titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 8),
+                  TextField(
+                    decoration: const InputDecoration(
+                      hintText: 'Search tags...',
+                      prefixIcon: Icon(Icons.search_rounded, size: 18),
+                      isDense: true,
+                    ),
+                    onChanged: (v) => setState(() => tagQuery = v),
+                  ),
+                  const SizedBox(height: 10),
+                  if (tags.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 16),
+                      child: Text('No tags found.'),
+                    )
+                  else
+                    Flexible(
+                      child: ListView.builder(
+                        shrinkWrap: true,
+                        itemCount: tags.length,
+                        itemBuilder: (ctx, i) {
+                          final t = tags[i];
                         return ListTile(
                           title: Text('#${t.name}'),
                           trailing: Row(
@@ -402,6 +440,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
             );
           },
         ),
+      ),
       ),
     );
   }

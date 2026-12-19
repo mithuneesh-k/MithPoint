@@ -8,6 +8,7 @@ import '../../../core/providers/module_providers.dart';
 import '../../../core/services/timezone_service.dart';
 import '../../../core/utils/category_icons.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../focus/presentation/focus_screen.dart';
 import '../data/habits_repository.dart';
 import 'habit_form_sheet.dart';
 
@@ -78,7 +79,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
   }
 }
 
-class _HabitsList extends StatelessWidget {
+class _HabitsList extends StatefulWidget {
   const _HabitsList({
     required this.repo,
     required this.activeDateKey,
@@ -90,7 +91,17 @@ class _HabitsList extends StatelessWidget {
   final ColorScheme cs;
 
   @override
+  State<_HabitsList> createState() => _HabitsListState();
+}
+
+class _HabitsListState extends State<_HabitsList> {
+  String _search = '';
+
+  @override
   Widget build(BuildContext context) {
+    final repo = widget.repo;
+    final activeDateKey = widget.activeDateKey;
+    final cs = widget.cs;
     final tz = TimezoneService.instance;
     final anchor = tz.parseDateKey(activeDateKey);
     final last7 = List.generate(
@@ -101,8 +112,8 @@ class _HabitsList extends StatelessWidget {
     return StreamBuilder<List<HabitStats>>(
       stream: repo.watchHabitsWithStats(activeDateKey),
       builder: (context, snap) {
-        final stats = snap.data ?? const [];
-        if (stats.isEmpty) {
+        final allStats = snap.data ?? const [];
+        if (allStats.isEmpty) {
           return const EmptyState(
             icon: Icons.repeat_rounded,
             title: 'No habits yet',
@@ -110,12 +121,30 @@ class _HabitsList extends StatelessWidget {
           );
         }
 
-        final doneCount = stats.where((s) => s.completedToday).length;
-        final pct = ((doneCount / stats.length) * 100).round();
+        final q = _search.trim().toLowerCase();
+        final stats = q.isEmpty
+            ? allStats
+            : allStats
+                .where((s) =>
+                    s.habit.name.toLowerCase().contains(q) ||
+                    s.habit.categoryName.toLowerCase().contains(q))
+                .toList();
+
+        final doneCount = allStats.where((s) => s.completedToday).length;
+        final pct = ((doneCount / allStats.length) * 100).round();
 
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
           children: [
+            TextField(
+              decoration: const InputDecoration(
+                hintText: 'Search habits...',
+                prefixIcon: Icon(Icons.search_rounded, size: 18),
+                isDense: true,
+              ),
+              onChanged: (v) => setState(() => _search = v),
+            ),
+            const SizedBox(height: 10),
             Card(
               child: Padding(
                 padding: const EdgeInsets.all(14),
@@ -259,24 +288,37 @@ class _HabitCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                PopupMenuButton<String>(
-                  onSelected: (v) {
-                    if (v == 'edit') {
-                      showModalBottomSheet(
-                        context: context,
-                        isScrollControlled: true,
-                        builder: (_) => HabitFormSheet(existing: h),
-                      );
-                    } else if (v == 'delete') {
-                      repo.deleteHabit(h.id);
-                    }
-                  },
-                  itemBuilder: (_) => [
-                    const PopupMenuItem(value: 'edit', child: Text('Edit')),
-                    if (!h.isSystemWater)
+                Consumer(
+                  builder: (context, ref, _) => PopupMenuButton<String>(
+                    onSelected: (v) {
+                      if (v == 'focus') {
+                        ref
+                            .read(focusTimerProvider.notifier)
+                            .configure(label: h.name);
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                              builder: (_) => const FocusScreen()),
+                        );
+                      } else if (v == 'edit') {
+                        showModalBottomSheet(
+                          context: context,
+                          isScrollControlled: true,
+                          builder: (_) => HabitFormSheet(existing: h),
+                        );
+                      } else if (v == 'delete') {
+                        repo.deleteHabit(h.id);
+                      }
+                    },
+                    itemBuilder: (_) => [
                       const PopupMenuItem(
-                          value: 'delete', child: Text('Delete')),
-                  ],
+                          value: 'focus',
+                          child: Text('Start Focus Session')),
+                      const PopupMenuItem(value: 'edit', child: Text('Edit')),
+                      if (!h.isSystemWater)
+                        const PopupMenuItem(
+                            value: 'delete', child: Text('Delete')),
+                    ],
+                  ),
                 ),
               ],
             ),
