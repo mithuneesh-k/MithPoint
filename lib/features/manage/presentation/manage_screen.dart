@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/module_providers.dart';
+import '../../../core/services/notification_service.dart';
 import '../../../core/services/timezone_service.dart';
 import '../../calendar/presentation/calendar_screen.dart';
 import '../../data_management/presentation/data_management_screen.dart';
@@ -195,57 +196,99 @@ class ManageScreen extends ConsumerWidget {
     final servingsCtrl = TextEditingController(
       text: prefs.waterServingSizes.join(', '),
     );
+    final selectedHours = Set<int>.from(prefs.waterReminderHours);
 
     await showDialog(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Water Target & Servings'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: targetCtrl,
-              keyboardType: TextInputType.number,
-              decoration: const InputDecoration(
-                labelText: 'Daily Target (ml)',
-                hintText: 'e.g. 3000',
-              ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: const Text('Water Target & Notifications'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextField(
+                  controller: targetCtrl,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(
+                    labelText: 'Daily Target (ml)',
+                    hintText: 'e.g. 3000',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: servingsCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Quick-Add Serving Sizes (ml)',
+                    hintText: 'e.g. 250, 500, 750',
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Text(
+                  'Custom Water Reminder Times',
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                ),
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 4,
+                  children: [8, 10, 12, 14, 16, 18, 20, 22].map((h) {
+                    final label = h > 12
+                        ? '${h - 12} PM'
+                        : h == 12
+                            ? '12 PM'
+                            : '$h AM';
+                    return FilterChip(
+                      label: Text(label, style: const TextStyle(fontSize: 11.5)),
+                      selected: selectedHours.contains(h),
+                      onSelected: (v) => setState(() {
+                        if (v) {
+                          selectedHours.add(h);
+                        } else {
+                          selectedHours.remove(h);
+                        }
+                      }),
+                    );
+                  }).toList(),
+                ),
+              ],
             ),
-            const SizedBox(height: 12),
-            TextField(
-              controller: servingsCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Quick-Add Serving Sizes (ml)',
-                hintText: 'e.g. 250, 500, 750',
-              ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () async {
+                final target = int.tryParse(targetCtrl.text.trim());
+                if (target != null && target >= 250) {
+                  await habitsRepo.setWaterTarget(target);
+                }
+                final servings = servingsCtrl.text
+                    .split(',')
+                    .map((s) => int.tryParse(s.trim()))
+                    .whereType<int>()
+                    .where((v) => v > 0)
+                    .toList();
+                if (servings.isNotEmpty) {
+                  await prefs.setWaterServingSizes(servings);
+                }
+                final hoursList = selectedHours.toList()..sort();
+                await prefs.setWaterReminderHours(hoursList);
+                if (hoursList.isEmpty) {
+                  await NotificationService.instance.cancelWaterReminders();
+                } else {
+                  await NotificationService.instance
+                      .scheduleWaterReminders(hours: hoursList);
+                }
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+              child: const Text('Save'),
             ),
           ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () async {
-              final target = int.tryParse(targetCtrl.text.trim());
-              if (target != null && target >= 250) {
-                await habitsRepo.setWaterTarget(target);
-              }
-              final servings = servingsCtrl.text
-                  .split(',')
-                  .map((s) => int.tryParse(s.trim()))
-                  .whereType<int>()
-                  .where((v) => v > 0)
-                  .toList();
-              if (servings.isNotEmpty) {
-                await prefs.setWaterServingSizes(servings);
-              }
-              if (ctx.mounted) Navigator.pop(ctx);
-            },
-            child: const Text('Save'),
-          ),
-        ],
       ),
     );
   }

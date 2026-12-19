@@ -102,7 +102,7 @@ class HomeScreen extends ConsumerWidget {
             const SizedBox(height: 12),
           ],
 
-          // Quick Actions (no horizontal scrolling, 3 clean actions)
+          // Quick Actions (keep only Expense and Journal)
           Row(
             children: [
               Expanded(
@@ -113,25 +113,17 @@ class HomeScreen extends ConsumerWidget {
                     builder: (_) => const TransactionFormSheet(),
                   ),
                   icon: const Icon(Icons.add_rounded, size: 17),
-                  label: const Text('Expense', maxLines: 1, overflow: TextOverflow.ellipsis),
+                  label: const Text('Expense',
+                      maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Expanded(
                 child: FilledButton.tonalIcon(
                   onPressed: () => onNavigateTab(3),
                   icon: const Icon(Icons.edit_note_rounded, size: 17),
-                  label: const Text('Journal', maxLines: 1, overflow: TextOverflow.ellipsis),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: FilledButton.tonalIcon(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const FocusScreen()),
-                  ),
-                  icon: const Icon(Icons.timer_outlined, size: 17),
-                  label: const Text('Focus', maxLines: 1, overflow: TextOverflow.ellipsis),
+                  label: const Text('Journal',
+                      maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
               ),
             ],

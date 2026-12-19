@@ -25,6 +25,7 @@ class ClothingLibrarySheet extends ConsumerStatefulWidget {
 
 class _ClothingLibrarySheetState extends ConsumerState<ClothingLibrarySheet> {
   late String _collection;
+  String _search = '';
 
   @override
   void initState() {
@@ -80,11 +81,29 @@ class _ClothingLibrarySheetState extends ConsumerState<ClothingLibrarySheet> {
             onSelectionChanged: (s) => setState(() => _collection = s.first),
           ),
           const SizedBox(height: 10),
+          TextField(
+            decoration: const InputDecoration(
+              hintText: 'Search clothes...',
+              prefixIcon: Icon(Icons.search_rounded, size: 18),
+              isDense: true,
+            ),
+            onChanged: (v) => setState(() => _search = v),
+          ),
+          const SizedBox(height: 10),
           Expanded(
             child: StreamBuilder<List<ClothingItem>>(
               stream: repo.watchClothingItems(collection: _collection),
               builder: (context, itemsSnap) {
-                final items = itemsSnap.data ?? const [];
+                final rawItems = itemsSnap.data ?? const [];
+                final q = _search.trim().toLowerCase();
+                final items = q.isEmpty
+                    ? rawItems
+                    : rawItems
+                        .where((c) =>
+                            c.name.toLowerCase().contains(q) ||
+                            c.subCategory.toLowerCase().contains(q) ||
+                            c.colorName.toLowerCase().contains(q))
+                        .toList();
                 if (items.isEmpty) {
                   return Center(
                     child: Text('No $_collection saved yet.'),

@@ -3051,6 +3051,40 @@ class $TransactionsTable extends Transactions
     requiredDuringInsert: false,
     defaultValue: const Constant('none'),
   );
+  static const VerificationMeta _locationNameMeta = const VerificationMeta(
+    'locationName',
+  );
+  @override
+  late final GeneratedColumn<String> locationName = GeneratedColumn<String>(
+    'location_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _latitudeMeta = const VerificationMeta(
+    'latitude',
+  );
+  @override
+  late final GeneratedColumn<double> latitude = GeneratedColumn<double>(
+    'latitude',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _longitudeMeta = const VerificationMeta(
+    'longitude',
+  );
+  @override
+  late final GeneratedColumn<double> longitude = GeneratedColumn<double>(
+    'longitude',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -3092,6 +3126,9 @@ class $TransactionsTable extends Transactions
     goalId,
     contactId,
     loanDirection,
+    locationName,
+    latitude,
+    longitude,
     createdAt,
     updatedAt,
   ];
@@ -3241,6 +3278,27 @@ class $TransactionsTable extends Transactions
         ),
       );
     }
+    if (data.containsKey('location_name')) {
+      context.handle(
+        _locationNameMeta,
+        locationName.isAcceptableOrUnknown(
+          data['location_name']!,
+          _locationNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('latitude')) {
+      context.handle(
+        _latitudeMeta,
+        latitude.isAcceptableOrUnknown(data['latitude']!, _latitudeMeta),
+      );
+    }
+    if (data.containsKey('longitude')) {
+      context.handle(
+        _longitudeMeta,
+        longitude.isAcceptableOrUnknown(data['longitude']!, _longitudeMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -3334,6 +3392,18 @@ class $TransactionsTable extends Transactions
         DriftSqlType.string,
         data['${effectivePrefix}loan_direction'],
       )!,
+      locationName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}location_name'],
+      )!,
+      latitude: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}latitude'],
+      ),
+      longitude: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}longitude'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -3369,6 +3439,9 @@ class Transaction extends DataClass implements Insertable<Transaction> {
   final String? goalId;
   final String? contactId;
   final String loanDirection;
+  final String locationName;
+  final double? latitude;
+  final double? longitude;
   final DateTime createdAt;
   final DateTime updatedAt;
   const Transaction({
@@ -3389,6 +3462,9 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     this.goalId,
     this.contactId,
     required this.loanDirection,
+    required this.locationName,
+    this.latitude,
+    this.longitude,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -3422,6 +3498,13 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       map['contact_id'] = Variable<String>(contactId);
     }
     map['loan_direction'] = Variable<String>(loanDirection);
+    map['location_name'] = Variable<String>(locationName);
+    if (!nullToAbsent || latitude != null) {
+      map['latitude'] = Variable<double>(latitude);
+    }
+    if (!nullToAbsent || longitude != null) {
+      map['longitude'] = Variable<double>(longitude);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -3456,6 +3539,13 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           ? const Value.absent()
           : Value(contactId),
       loanDirection: Value(loanDirection),
+      locationName: Value(locationName),
+      latitude: latitude == null && nullToAbsent
+          ? const Value.absent()
+          : Value(latitude),
+      longitude: longitude == null && nullToAbsent
+          ? const Value.absent()
+          : Value(longitude),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -3488,6 +3578,9 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       goalId: serializer.fromJson<String?>(json['goalId']),
       contactId: serializer.fromJson<String?>(json['contactId']),
       loanDirection: serializer.fromJson<String>(json['loanDirection']),
+      locationName: serializer.fromJson<String>(json['locationName']),
+      latitude: serializer.fromJson<double?>(json['latitude']),
+      longitude: serializer.fromJson<double?>(json['longitude']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -3513,6 +3606,9 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       'goalId': serializer.toJson<String?>(goalId),
       'contactId': serializer.toJson<String?>(contactId),
       'loanDirection': serializer.toJson<String>(loanDirection),
+      'locationName': serializer.toJson<String>(locationName),
+      'latitude': serializer.toJson<double?>(latitude),
+      'longitude': serializer.toJson<double?>(longitude),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -3536,6 +3632,9 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     Value<String?> goalId = const Value.absent(),
     Value<String?> contactId = const Value.absent(),
     String? loanDirection,
+    String? locationName,
+    Value<double?> latitude = const Value.absent(),
+    Value<double?> longitude = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => Transaction(
@@ -3560,6 +3659,9 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     goalId: goalId.present ? goalId.value : this.goalId,
     contactId: contactId.present ? contactId.value : this.contactId,
     loanDirection: loanDirection ?? this.loanDirection,
+    locationName: locationName ?? this.locationName,
+    latitude: latitude.present ? latitude.value : this.latitude,
+    longitude: longitude.present ? longitude.value : this.longitude,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -3600,6 +3702,11 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       loanDirection: data.loanDirection.present
           ? data.loanDirection.value
           : this.loanDirection,
+      locationName: data.locationName.present
+          ? data.locationName.value
+          : this.locationName,
+      latitude: data.latitude.present ? data.latitude.value : this.latitude,
+      longitude: data.longitude.present ? data.longitude.value : this.longitude,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -3625,6 +3732,9 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           ..write('goalId: $goalId, ')
           ..write('contactId: $contactId, ')
           ..write('loanDirection: $loanDirection, ')
+          ..write('locationName: $locationName, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -3632,7 +3742,7 @@ class Transaction extends DataClass implements Insertable<Transaction> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     accountId,
     categoryId,
@@ -3650,9 +3760,12 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     goalId,
     contactId,
     loanDirection,
+    locationName,
+    latitude,
+    longitude,
     createdAt,
     updatedAt,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -3674,6 +3787,9 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           other.goalId == this.goalId &&
           other.contactId == this.contactId &&
           other.loanDirection == this.loanDirection &&
+          other.locationName == this.locationName &&
+          other.latitude == this.latitude &&
+          other.longitude == this.longitude &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -3696,6 +3812,9 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
   final Value<String?> goalId;
   final Value<String?> contactId;
   final Value<String> loanDirection;
+  final Value<String> locationName;
+  final Value<double?> latitude;
+  final Value<double?> longitude;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -3717,6 +3836,9 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     this.goalId = const Value.absent(),
     this.contactId = const Value.absent(),
     this.loanDirection = const Value.absent(),
+    this.locationName = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -3739,6 +3861,9 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     this.goalId = const Value.absent(),
     this.contactId = const Value.absent(),
     this.loanDirection = const Value.absent(),
+    this.locationName = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
@@ -3769,6 +3894,9 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     Expression<String>? goalId,
     Expression<String>? contactId,
     Expression<String>? loanDirection,
+    Expression<String>? locationName,
+    Expression<double>? latitude,
+    Expression<double>? longitude,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -3792,6 +3920,9 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       if (goalId != null) 'goal_id': goalId,
       if (contactId != null) 'contact_id': contactId,
       if (loanDirection != null) 'loan_direction': loanDirection,
+      if (locationName != null) 'location_name': locationName,
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -3816,6 +3947,9 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     Value<String?>? goalId,
     Value<String?>? contactId,
     Value<String>? loanDirection,
+    Value<String>? locationName,
+    Value<double?>? latitude,
+    Value<double?>? longitude,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -3838,6 +3972,9 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       goalId: goalId ?? this.goalId,
       contactId: contactId ?? this.contactId,
       loanDirection: loanDirection ?? this.loanDirection,
+      locationName: locationName ?? this.locationName,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -3900,6 +4037,15 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     if (loanDirection.present) {
       map['loan_direction'] = Variable<String>(loanDirection.value);
     }
+    if (locationName.present) {
+      map['location_name'] = Variable<String>(locationName.value);
+    }
+    if (latitude.present) {
+      map['latitude'] = Variable<double>(latitude.value);
+    }
+    if (longitude.present) {
+      map['longitude'] = Variable<double>(longitude.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -3932,6 +4078,9 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
           ..write('goalId: $goalId, ')
           ..write('contactId: $contactId, ')
           ..write('loanDirection: $loanDirection, ')
+          ..write('locationName: $locationName, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -6843,6 +6992,52 @@ class $JournalEntriesTable extends JournalEntries
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _locationNameMeta = const VerificationMeta(
+    'locationName',
+  );
+  @override
+  late final GeneratedColumn<String> locationName = GeneratedColumn<String>(
+    'location_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _weatherSummaryMeta = const VerificationMeta(
+    'weatherSummary',
+  );
+  @override
+  late final GeneratedColumn<String> weatherSummary = GeneratedColumn<String>(
+    'weather_summary',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _latitudeMeta = const VerificationMeta(
+    'latitude',
+  );
+  @override
+  late final GeneratedColumn<double> latitude = GeneratedColumn<double>(
+    'latitude',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _longitudeMeta = const VerificationMeta(
+    'longitude',
+  );
+  @override
+  late final GeneratedColumn<double> longitude = GeneratedColumn<double>(
+    'longitude',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -6880,6 +7075,10 @@ class $JournalEntriesTable extends JournalEntries
     tagsJson,
     templateId,
     isDailyReflection,
+    locationName,
+    weatherSummary,
+    latitude,
+    longitude,
     createdAt,
     updatedAt,
   ];
@@ -6992,6 +7191,36 @@ class $JournalEntriesTable extends JournalEntries
         ),
       );
     }
+    if (data.containsKey('location_name')) {
+      context.handle(
+        _locationNameMeta,
+        locationName.isAcceptableOrUnknown(
+          data['location_name']!,
+          _locationNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('weather_summary')) {
+      context.handle(
+        _weatherSummaryMeta,
+        weatherSummary.isAcceptableOrUnknown(
+          data['weather_summary']!,
+          _weatherSummaryMeta,
+        ),
+      );
+    }
+    if (data.containsKey('latitude')) {
+      context.handle(
+        _latitudeMeta,
+        latitude.isAcceptableOrUnknown(data['latitude']!, _latitudeMeta),
+      );
+    }
+    if (data.containsKey('longitude')) {
+      context.handle(
+        _longitudeMeta,
+        longitude.isAcceptableOrUnknown(data['longitude']!, _longitudeMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -7069,6 +7298,22 @@ class $JournalEntriesTable extends JournalEntries
         DriftSqlType.bool,
         data['${effectivePrefix}is_daily_reflection'],
       )!,
+      locationName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}location_name'],
+      )!,
+      weatherSummary: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}weather_summary'],
+      )!,
+      latitude: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}latitude'],
+      ),
+      longitude: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}longitude'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -7100,6 +7345,10 @@ class JournalEntry extends DataClass implements Insertable<JournalEntry> {
   final String tagsJson;
   final String? templateId;
   final bool isDailyReflection;
+  final String locationName;
+  final String weatherSummary;
+  final double? latitude;
+  final double? longitude;
   final DateTime createdAt;
   final DateTime updatedAt;
   const JournalEntry({
@@ -7116,6 +7365,10 @@ class JournalEntry extends DataClass implements Insertable<JournalEntry> {
     required this.tagsJson,
     this.templateId,
     required this.isDailyReflection,
+    required this.locationName,
+    required this.weatherSummary,
+    this.latitude,
+    this.longitude,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -7145,6 +7398,14 @@ class JournalEntry extends DataClass implements Insertable<JournalEntry> {
       map['template_id'] = Variable<String>(templateId);
     }
     map['is_daily_reflection'] = Variable<bool>(isDailyReflection);
+    map['location_name'] = Variable<String>(locationName);
+    map['weather_summary'] = Variable<String>(weatherSummary);
+    if (!nullToAbsent || latitude != null) {
+      map['latitude'] = Variable<double>(latitude);
+    }
+    if (!nullToAbsent || longitude != null) {
+      map['longitude'] = Variable<double>(longitude);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -7173,6 +7434,14 @@ class JournalEntry extends DataClass implements Insertable<JournalEntry> {
           ? const Value.absent()
           : Value(templateId),
       isDailyReflection: Value(isDailyReflection),
+      locationName: Value(locationName),
+      weatherSummary: Value(weatherSummary),
+      latitude: latitude == null && nullToAbsent
+          ? const Value.absent()
+          : Value(latitude),
+      longitude: longitude == null && nullToAbsent
+          ? const Value.absent()
+          : Value(longitude),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -7197,6 +7466,10 @@ class JournalEntry extends DataClass implements Insertable<JournalEntry> {
       tagsJson: serializer.fromJson<String>(json['tagsJson']),
       templateId: serializer.fromJson<String?>(json['templateId']),
       isDailyReflection: serializer.fromJson<bool>(json['isDailyReflection']),
+      locationName: serializer.fromJson<String>(json['locationName']),
+      weatherSummary: serializer.fromJson<String>(json['weatherSummary']),
+      latitude: serializer.fromJson<double?>(json['latitude']),
+      longitude: serializer.fromJson<double?>(json['longitude']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -7218,6 +7491,10 @@ class JournalEntry extends DataClass implements Insertable<JournalEntry> {
       'tagsJson': serializer.toJson<String>(tagsJson),
       'templateId': serializer.toJson<String?>(templateId),
       'isDailyReflection': serializer.toJson<bool>(isDailyReflection),
+      'locationName': serializer.toJson<String>(locationName),
+      'weatherSummary': serializer.toJson<String>(weatherSummary),
+      'latitude': serializer.toJson<double?>(latitude),
+      'longitude': serializer.toJson<double?>(longitude),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -7237,6 +7514,10 @@ class JournalEntry extends DataClass implements Insertable<JournalEntry> {
     String? tagsJson,
     Value<String?> templateId = const Value.absent(),
     bool? isDailyReflection,
+    String? locationName,
+    String? weatherSummary,
+    Value<double?> latitude = const Value.absent(),
+    Value<double?> longitude = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => JournalEntry(
@@ -7257,6 +7538,10 @@ class JournalEntry extends DataClass implements Insertable<JournalEntry> {
     tagsJson: tagsJson ?? this.tagsJson,
     templateId: templateId.present ? templateId.value : this.templateId,
     isDailyReflection: isDailyReflection ?? this.isDailyReflection,
+    locationName: locationName ?? this.locationName,
+    weatherSummary: weatherSummary ?? this.weatherSummary,
+    latitude: latitude.present ? latitude.value : this.latitude,
+    longitude: longitude.present ? longitude.value : this.longitude,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -7289,6 +7574,14 @@ class JournalEntry extends DataClass implements Insertable<JournalEntry> {
       isDailyReflection: data.isDailyReflection.present
           ? data.isDailyReflection.value
           : this.isDailyReflection,
+      locationName: data.locationName.present
+          ? data.locationName.value
+          : this.locationName,
+      weatherSummary: data.weatherSummary.present
+          ? data.weatherSummary.value
+          : this.weatherSummary,
+      latitude: data.latitude.present ? data.latitude.value : this.latitude,
+      longitude: data.longitude.present ? data.longitude.value : this.longitude,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -7310,6 +7603,10 @@ class JournalEntry extends DataClass implements Insertable<JournalEntry> {
           ..write('tagsJson: $tagsJson, ')
           ..write('templateId: $templateId, ')
           ..write('isDailyReflection: $isDailyReflection, ')
+          ..write('locationName: $locationName, ')
+          ..write('weatherSummary: $weatherSummary, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -7331,6 +7628,10 @@ class JournalEntry extends DataClass implements Insertable<JournalEntry> {
     tagsJson,
     templateId,
     isDailyReflection,
+    locationName,
+    weatherSummary,
+    latitude,
+    longitude,
     createdAt,
     updatedAt,
   );
@@ -7351,6 +7652,10 @@ class JournalEntry extends DataClass implements Insertable<JournalEntry> {
           other.tagsJson == this.tagsJson &&
           other.templateId == this.templateId &&
           other.isDailyReflection == this.isDailyReflection &&
+          other.locationName == this.locationName &&
+          other.weatherSummary == this.weatherSummary &&
+          other.latitude == this.latitude &&
+          other.longitude == this.longitude &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -7369,6 +7674,10 @@ class JournalEntriesCompanion extends UpdateCompanion<JournalEntry> {
   final Value<String> tagsJson;
   final Value<String?> templateId;
   final Value<bool> isDailyReflection;
+  final Value<String> locationName;
+  final Value<String> weatherSummary;
+  final Value<double?> latitude;
+  final Value<double?> longitude;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -7386,6 +7695,10 @@ class JournalEntriesCompanion extends UpdateCompanion<JournalEntry> {
     this.tagsJson = const Value.absent(),
     this.templateId = const Value.absent(),
     this.isDailyReflection = const Value.absent(),
+    this.locationName = const Value.absent(),
+    this.weatherSummary = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -7404,6 +7717,10 @@ class JournalEntriesCompanion extends UpdateCompanion<JournalEntry> {
     this.tagsJson = const Value.absent(),
     this.templateId = const Value.absent(),
     this.isDailyReflection = const Value.absent(),
+    this.locationName = const Value.absent(),
+    this.weatherSummary = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
@@ -7425,6 +7742,10 @@ class JournalEntriesCompanion extends UpdateCompanion<JournalEntry> {
     Expression<String>? tagsJson,
     Expression<String>? templateId,
     Expression<bool>? isDailyReflection,
+    Expression<String>? locationName,
+    Expression<String>? weatherSummary,
+    Expression<double>? latitude,
+    Expression<double>? longitude,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -7443,6 +7764,10 @@ class JournalEntriesCompanion extends UpdateCompanion<JournalEntry> {
       if (tagsJson != null) 'tags_json': tagsJson,
       if (templateId != null) 'template_id': templateId,
       if (isDailyReflection != null) 'is_daily_reflection': isDailyReflection,
+      if (locationName != null) 'location_name': locationName,
+      if (weatherSummary != null) 'weather_summary': weatherSummary,
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -7463,6 +7788,10 @@ class JournalEntriesCompanion extends UpdateCompanion<JournalEntry> {
     Value<String>? tagsJson,
     Value<String?>? templateId,
     Value<bool>? isDailyReflection,
+    Value<String>? locationName,
+    Value<String>? weatherSummary,
+    Value<double?>? latitude,
+    Value<double?>? longitude,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -7481,6 +7810,10 @@ class JournalEntriesCompanion extends UpdateCompanion<JournalEntry> {
       tagsJson: tagsJson ?? this.tagsJson,
       templateId: templateId ?? this.templateId,
       isDailyReflection: isDailyReflection ?? this.isDailyReflection,
+      locationName: locationName ?? this.locationName,
+      weatherSummary: weatherSummary ?? this.weatherSummary,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -7529,6 +7862,18 @@ class JournalEntriesCompanion extends UpdateCompanion<JournalEntry> {
     if (isDailyReflection.present) {
       map['is_daily_reflection'] = Variable<bool>(isDailyReflection.value);
     }
+    if (locationName.present) {
+      map['location_name'] = Variable<String>(locationName.value);
+    }
+    if (weatherSummary.present) {
+      map['weather_summary'] = Variable<String>(weatherSummary.value);
+    }
+    if (latitude.present) {
+      map['latitude'] = Variable<double>(latitude.value);
+    }
+    if (longitude.present) {
+      map['longitude'] = Variable<double>(longitude.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -7557,6 +7902,10 @@ class JournalEntriesCompanion extends UpdateCompanion<JournalEntry> {
           ..write('tagsJson: $tagsJson, ')
           ..write('templateId: $templateId, ')
           ..write('isDailyReflection: $isDailyReflection, ')
+          ..write('locationName: $locationName, ')
+          ..write('weatherSummary: $weatherSummary, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -16869,6 +17218,9 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       Value<String?> goalId,
       Value<String?> contactId,
       Value<String> loanDirection,
+      Value<String> locationName,
+      Value<double?> latitude,
+      Value<double?> longitude,
       required DateTime createdAt,
       required DateTime updatedAt,
       Value<int> rowid,
@@ -16892,6 +17244,9 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<String?> goalId,
       Value<String?> contactId,
       Value<String> loanDirection,
+      Value<String> locationName,
+      Value<double?> latitude,
+      Value<double?> longitude,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -17057,6 +17412,21 @@ class $$TransactionsTableFilterComposer
 
   ColumnFilters<String> get loanDirection => $composableBuilder(
     column: $table.loanDirection,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get locationName => $composableBuilder(
+    column: $table.locationName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get latitude => $composableBuilder(
+    column: $table.latitude,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get longitude => $composableBuilder(
+    column: $table.longitude,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -17255,6 +17625,21 @@ class $$TransactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get locationName => $composableBuilder(
+    column: $table.locationName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get latitude => $composableBuilder(
+    column: $table.latitude,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get longitude => $composableBuilder(
+    column: $table.longitude,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -17440,6 +17825,17 @@ class $$TransactionsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get locationName => $composableBuilder(
+    column: $table.locationName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get latitude =>
+      $composableBuilder(column: $table.latitude, builder: (column) => column);
+
+  GeneratedColumn<double> get longitude =>
+      $composableBuilder(column: $table.longitude, builder: (column) => column);
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -17616,6 +18012,9 @@ class $$TransactionsTableTableManager
                 Value<String?> goalId = const Value.absent(),
                 Value<String?> contactId = const Value.absent(),
                 Value<String> loanDirection = const Value.absent(),
+                Value<String> locationName = const Value.absent(),
+                Value<double?> latitude = const Value.absent(),
+                Value<double?> longitude = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -17637,6 +18036,9 @@ class $$TransactionsTableTableManager
                 goalId: goalId,
                 contactId: contactId,
                 loanDirection: loanDirection,
+                locationName: locationName,
+                latitude: latitude,
+                longitude: longitude,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -17660,6 +18062,9 @@ class $$TransactionsTableTableManager
                 Value<String?> goalId = const Value.absent(),
                 Value<String?> contactId = const Value.absent(),
                 Value<String> loanDirection = const Value.absent(),
+                Value<String> locationName = const Value.absent(),
+                Value<double?> latitude = const Value.absent(),
+                Value<double?> longitude = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
@@ -17681,6 +18086,9 @@ class $$TransactionsTableTableManager
                 goalId: goalId,
                 contactId: contactId,
                 loanDirection: loanDirection,
+                locationName: locationName,
+                latitude: latitude,
+                longitude: longitude,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -19575,6 +19983,10 @@ typedef $$JournalEntriesTableCreateCompanionBuilder =
       Value<String> tagsJson,
       Value<String?> templateId,
       Value<bool> isDailyReflection,
+      Value<String> locationName,
+      Value<String> weatherSummary,
+      Value<double?> latitude,
+      Value<double?> longitude,
       required DateTime createdAt,
       required DateTime updatedAt,
       Value<int> rowid,
@@ -19594,6 +20006,10 @@ typedef $$JournalEntriesTableUpdateCompanionBuilder =
       Value<String> tagsJson,
       Value<String?> templateId,
       Value<bool> isDailyReflection,
+      Value<String> locationName,
+      Value<String> weatherSummary,
+      Value<double?> latitude,
+      Value<double?> longitude,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -19700,6 +20116,26 @@ class $$JournalEntriesTableFilterComposer
 
   ColumnFilters<bool> get isDailyReflection => $composableBuilder(
     column: $table.isDailyReflection,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get locationName => $composableBuilder(
+    column: $table.locationName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get weatherSummary => $composableBuilder(
+    column: $table.weatherSummary,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get latitude => $composableBuilder(
+    column: $table.latitude,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get longitude => $composableBuilder(
+    column: $table.longitude,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -19813,6 +20249,26 @@ class $$JournalEntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get locationName => $composableBuilder(
+    column: $table.locationName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get weatherSummary => $composableBuilder(
+    column: $table.weatherSummary,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get latitude => $composableBuilder(
+    column: $table.latitude,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get longitude => $composableBuilder(
+    column: $table.longitude,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -19885,6 +20341,22 @@ class $$JournalEntriesTableAnnotationComposer
     column: $table.isDailyReflection,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get locationName => $composableBuilder(
+    column: $table.locationName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get weatherSummary => $composableBuilder(
+    column: $table.weatherSummary,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get latitude =>
+      $composableBuilder(column: $table.latitude, builder: (column) => column);
+
+  GeneratedColumn<double> get longitude =>
+      $composableBuilder(column: $table.longitude, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -19962,6 +20434,10 @@ class $$JournalEntriesTableTableManager
                 Value<String> tagsJson = const Value.absent(),
                 Value<String?> templateId = const Value.absent(),
                 Value<bool> isDailyReflection = const Value.absent(),
+                Value<String> locationName = const Value.absent(),
+                Value<String> weatherSummary = const Value.absent(),
+                Value<double?> latitude = const Value.absent(),
+                Value<double?> longitude = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -19979,6 +20455,10 @@ class $$JournalEntriesTableTableManager
                 tagsJson: tagsJson,
                 templateId: templateId,
                 isDailyReflection: isDailyReflection,
+                locationName: locationName,
+                weatherSummary: weatherSummary,
+                latitude: latitude,
+                longitude: longitude,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -19998,6 +20478,10 @@ class $$JournalEntriesTableTableManager
                 Value<String> tagsJson = const Value.absent(),
                 Value<String?> templateId = const Value.absent(),
                 Value<bool> isDailyReflection = const Value.absent(),
+                Value<String> locationName = const Value.absent(),
+                Value<String> weatherSummary = const Value.absent(),
+                Value<double?> latitude = const Value.absent(),
+                Value<double?> longitude = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
@@ -20015,6 +20499,10 @@ class $$JournalEntriesTableTableManager
                 tagsJson: tagsJson,
                 templateId: templateId,
                 isDailyReflection: isDailyReflection,
+                locationName: locationName,
+                weatherSummary: weatherSummary,
+                latitude: latitude,
+                longitude: longitude,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,

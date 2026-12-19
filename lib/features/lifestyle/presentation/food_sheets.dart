@@ -23,6 +23,7 @@ class FoodMealPickerSheet extends ConsumerStatefulWidget {
 class _FoodMealPickerSheetState extends ConsumerState<FoodMealPickerSheet> {
   final Set<String> _selectedIds = {};
   final Map<String, TextEditingController> _qtyCtrls = {};
+  String _search = '';
 
   @override
   void dispose() {
@@ -45,10 +46,20 @@ class _FoodMealPickerSheetState extends ConsumerState<FoodMealPickerSheet> {
         stream: repo.watchFoodPresets(),
         builder: (context, snap) {
           final all = snap.data ?? const [];
-          final forMeal =
-              all.where((f) => f.mealCategory == widget.mealCategory).toList();
-          final others =
-              all.where((f) => f.mealCategory != widget.mealCategory).toList();
+          final q = _search.trim().toLowerCase();
+          final filtered = q.isEmpty
+              ? all
+              : all
+                  .where((f) =>
+                      f.name.toLowerCase().contains(q) ||
+                      f.mealCategory.toLowerCase().contains(q))
+                  .toList();
+          final forMeal = filtered
+              .where((f) => f.mealCategory == widget.mealCategory)
+              .toList();
+          final others = filtered
+              .where((f) => f.mealCategory != widget.mealCategory)
+              .toList();
           final ordered = [...forMeal, ...others];
 
           return Column(
@@ -71,6 +82,15 @@ class _FoodMealPickerSheetState extends ConsumerState<FoodMealPickerSheet> {
                     label: const Text('Custom'),
                   ),
                 ],
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                decoration: const InputDecoration(
+                  hintText: 'Search food presets...',
+                  prefixIcon: Icon(Icons.search_rounded, size: 18),
+                  isDense: true,
+                ),
+                onChanged: (v) => setState(() => _search = v),
               ),
               const SizedBox(height: 8),
               Expanded(

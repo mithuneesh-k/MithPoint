@@ -31,6 +31,8 @@ enum DataModuleKey {
 
 enum ImportFormat {
   autoJson('JSON (A–Z Full / Selective)', 'json'),
+  dayOne('DayOne (.json / .zip)', 'json'),
+  jotsy('Jotsy (.json / .zip)', 'json'),
   ics('iCalendar (.ics)', 'ics'),
   vcf('vCard Contacts (.vcf)', 'vcf'),
   csv('CSV Table (.csv)', 'csv');
@@ -221,6 +223,110 @@ class DataManagementService {
     return const JsonEncoder.withIndent('  ').convert(payload);
   }
 
+  String generateTemplate(
+    ImportFormat format, {
+    CsvImportTarget csvTarget = CsvImportTarget.finance,
+  }) {
+    final today = TimezoneService.instance.todayKey();
+    if (format == ImportFormat.ics) {
+      return '''BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//MithPoint//Template//EN
+BEGIN:VEVENT
+UID:sample-event-1@mithpoint
+SUMMARY:Team Standup
+LOCATION:Office / Online
+DESCRIPTION:Daily sync
+DTSTART:${today.replaceAll('-', '')}T093000Z
+DTEND:${today.replaceAll('-', '')}T100000Z
+END:VEVENT
+END:VCALENDAR''';
+    }
+    if (format == ImportFormat.vcf) {
+      return '''BEGIN:VCARD
+VERSION:3.0
+FN:Rahul Sharma
+TEL:+919876543210
+EMAIL:rahul@example.com
+ORG:MithPoint
+TITLE:Engineer
+CATEGORIES:Friends,College
+NOTE:Sample contact template
+END:VCARD''';
+    }
+    if (format == ImportFormat.dayOne) {
+      return const JsonEncoder.withIndent('  ').convert({
+        'entries': [
+          {
+            'creationDate': '${today}T20:30:00Z',
+            'text': 'Sample DayOne journal entry.',
+            'tags': ['reflection', 'daily'],
+            'location': {
+              'localityName': 'Bengaluru',
+              'latitude': 12.9716,
+              'longitude': 77.5946,
+            },
+            'weather': {
+              'conditionsDescription': 'Clear',
+              'temperatureCelsius': 24,
+            },
+          }
+        ]
+      });
+    }
+    if (format == ImportFormat.jotsy) {
+      return const JsonEncoder.withIndent('  ').convert({
+        'entries': [
+          {
+            'date': today,
+            'content': 'Sample Jotsy journal entry.',
+            'mood': 8,
+            'energy': 7,
+            'tags': ['daily'],
+          }
+        ]
+      });
+    }
+    if (format == ImportFormat.csv) {
+      return switch (csvTarget) {
+        CsvImportTarget.finance =>
+          'title,amount,type,date\nLunch,150,expense,$today\nSalary,50000,income,$today',
+        CsvImportTarget.habits =>
+          'name,category\nMorning Walk,Health\nRead 20 mins,Learning',
+        CsvImportTarget.tasks =>
+          'title,category\nReview notes,Study\nBuy groceries,Personal',
+        CsvImportTarget.calendar =>
+          'title,date\nProject Review,$today',
+        CsvImportTarget.learnings =>
+          'url,title,notes,date\nhttps://youtu.be/dQw4w9WgXcQ,DSA Tutorial,Key takeaways,$today',
+      };
+    }
+    return const JsonEncoder.withIndent('  ').convert({
+      'app': 'MithPoint',
+      'formatVersion': 1,
+      'financialAccounts': [],
+      'financeCategories': [],
+      'transactions': [],
+      'habits': [],
+      'habitCompletions': [],
+      'tasks': [],
+      'journalEntries': [
+        {
+          'id': 'sample-journal-1',
+          'dateKey': today,
+          'title': 'Daily Log - $today',
+          'contentMarkdown': 'Sample journal paragraph',
+          'mood': 8,
+          'energy': 7,
+        }
+      ],
+      'focusSessions': [],
+      'calendarEvents': [],
+      'learningResources': [],
+      'contacts': [],
+    });
+  }
+
   ParsedImportBundle parseInput({
     required String content,
     required ImportFormat format,
@@ -267,10 +373,28 @@ class DataManagementService {
       );
     }
 
-    // JSON A-to-Z
+    // JSON A-to-Z, DayOne, or Jotsy
     final decoded = jsonDecode(content);
-    if (decoded is! Map<String, dynamic>) {
+    if (decoded is! Map<String, dynamic> && decoded is! List) {
       throw const FormatException('Invalid JSON backup structure.');
+    }
+
+    if (format == ImportFormat.dayOne || format == ImportFormat.jotsy) {
+      final list = decoded is List
+          ? decoded
+          : (decoded['entries'] as List? ??
+              decoded['notes'] as List? ??
+              decoded['journalEntries'] as List? ??
+              const []);
+      return ParsedImportBundle(
+        format: format,
+        rawJson: {'entries': list},
+        counts: {DataModuleKey.journal: list.length},
+      );
+    }
+
+    if (decoded is! Map<String, dynamic>) {
+      throw const FormatException('Invalid MithPoint JSON backup structure.');
     }
     int len(String k) => (decoded[k] is List) ? (decoded[k] as List).length : 0;
 
@@ -395,6 +519,11 @@ class DataManagementService {
 
     if (bundle.format == ImportFormat.csv) {
       return _importCsv(bundle, overwriteExisting);
+    }
+
+    if (bundle.format == ImportFormat.dayOne ||
+        bundle.format == ImportFormat.jotsy) {
+      return _importDayOneOrJotsy(bundle, overwriteExisting);
     }
 
     // JSON A-to-Z import
@@ -727,5 +856,134 @@ class DataManagementService {
       );
     }
     return null;
+  }
+
+  Future<ImportOutcome> _importDayOneOrJotsy(
+    ParsedImportBundle bundle,
+    bool overwriteExisting,
+  ) async {
+    final entries = bundle.rawJson['entries'] as List? ?? const [];
+    final tz = TimezoneService.instance;
+    var imported = 0;
+    var skipped = 0;
+
+    await db.transaction(() async {
+      for (final raw in entries) {
+        if (raw is! Map) {
+          skipped++;
+          continue;
+        }
+        final m = Map<String, dynamic>.from(raw);
+        final text = (m['text'] ?? m['content'] ?? m['contentMarkdown'] ?? '')
+            .toString()
+            .trim();
+        final dateRaw =
+            (m['creationDate'] ?? m['date'] ?? m['dateKey'] ?? m['createdAt'] ?? '')
+                .toString()
+                .trim();
+
+        String dk;
+        if (dateRaw.length >= 10 && RegExp(r'^\d{4}-\d{2}-\d{2}').hasMatch(dateRaw)) {
+          dk = dateRaw.substring(0, 10);
+        } else {
+          final parsedDt = DateTime.tryParse(dateRaw);
+          dk = parsedDt != null
+              ? tz.dateKeyFor(tz.toLocal(parsedDt))
+              : tz.todayKey();
+        }
+
+        final existing = await (db.select(db.journalEntries)
+              ..where((e) => e.dateKey.equals(dk)))
+            .getSingleOrNull();
+        if (existing != null && !overwriteExisting) {
+          skipped++;
+          continue;
+        }
+
+        final tags = (m['tags'] is List)
+            ? (m['tags'] as List).map((e) => e.toString()).toList()
+            : const <String>[];
+        final mood = (m['mood'] is num) ? (m['mood'] as num).toInt() : null;
+        final energy = (m['energy'] is num) ? (m['energy'] as num).toInt() : null;
+
+        var locName = '';
+        double? lat;
+        double? lon;
+        if (m['location'] is Map) {
+          final loc = Map<String, dynamic>.from(m['location'] as Map);
+          locName = (loc['localityName'] ?? loc['placeName'] ?? loc['name'] ?? '')
+              .toString();
+          lat = (loc['latitude'] as num?)?.toDouble();
+          lon = (loc['longitude'] as num?)?.toDouble();
+        }
+
+        var weather = '';
+        if (m['weather'] is Map) {
+          final w = Map<String, dynamic>.from(m['weather'] as Map);
+          final desc = (w['conditionsDescription'] ?? '').toString();
+          final temp = (w['temperatureCelsius'] as num?)?.round();
+          if (temp != null && desc.isNotEmpty) {
+            weather = '$temp°C • $desc';
+          } else if (desc.isNotEmpty) {
+            weather = desc;
+          }
+        }
+
+        final now = DateTime.now().toUtc();
+        final entryId = existing?.id ?? _uuid.v4();
+        if (existing == null) {
+          await db.into(db.journalEntries).insert(
+                JournalEntriesCompanion.insert(
+                  id: entryId,
+                  dateKey: dk,
+                  title: Value('Daily Log - $dk'),
+                  contentMarkdown: Value(text),
+                  tagsJson: Value(jsonEncode(tags)),
+                  mood: Value(mood),
+                  energy: Value(energy),
+                  locationName: Value(locName),
+                  weatherSummary: Value(weather),
+                  latitude: Value(lat),
+                  longitude: Value(lon),
+                  createdAt: now,
+                  updatedAt: now,
+                ),
+              );
+        } else {
+          final mergedText = existing.contentMarkdown.trim().isEmpty
+              ? text
+              : '${existing.contentMarkdown.trim()}\n\n$text';
+          await (db.update(db.journalEntries)
+                ..where((e) => e.id.equals(existing.id)))
+              .write(
+            JournalEntriesCompanion(
+              contentMarkdown: Value(mergedText),
+              mood: mood != null ? Value(mood) : const Value.absent(),
+              energy: energy != null ? Value(energy) : const Value.absent(),
+              locationName:
+                  locName.isNotEmpty ? Value(locName) : const Value.absent(),
+              weatherSummary:
+                  weather.isNotEmpty ? Value(weather) : const Value.absent(),
+              updatedAt: Value(now),
+            ),
+          );
+        }
+        await activityRepo.recordEvent(
+          type: ActivityEventType.journalCreated,
+          occurredAt: now,
+          dateKey: dk,
+          referenceId: entryId,
+          metadata: {'dateKey': dk},
+        );
+        imported++;
+      }
+    });
+
+    final appLabel = bundle.format == ImportFormat.dayOne ? 'DayOne' : 'Jotsy';
+    return ImportOutcome(
+      importedCount: imported,
+      skippedCount: skipped,
+      summary: 'Imported $imported $appLabel entries ($skipped skipped).',
+    );
   }
 }

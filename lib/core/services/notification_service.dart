@@ -125,6 +125,49 @@ class NotificationService {
     } catch (_) {}
   }
 
+  Future<void> scheduleWaterReminders({required List<int> hours}) async {
+    await initialize();
+    if (!_initialized) return;
+    await cancelWaterReminders();
+    const details = NotificationDetails(
+      android: AndroidNotificationDetails(
+        'water_reminders',
+        'Water Reminders',
+        channelDescription: 'Custom hydration reminders',
+        importance: Importance.high,
+        priority: Priority.high,
+      ),
+    );
+    final now = tz.TZDateTime.now(tz.local);
+    for (final h in hours) {
+      var scheduled = tz.TZDateTime(tz.local, now.year, now.month, now.day, h, 0);
+      if (scheduled.isBefore(now)) {
+        scheduled = scheduled.add(const Duration(days: 1));
+      }
+      try {
+        await _plugin.zonedSchedule(
+          id: 9000 + h,
+          title: 'Hydration Check',
+          body: 'Time to log water in MithPoint!',
+          scheduledDate: scheduled,
+          notificationDetails: details,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          matchDateTimeComponents: DateTimeComponents.time,
+        );
+      } catch (_) {}
+    }
+  }
+
+  Future<void> cancelWaterReminders() async {
+    await initialize();
+    if (!_initialized) return;
+    for (var h = 0; h < 24; h++) {
+      try {
+        await _plugin.cancel(id: 9000 + h);
+      } catch (_) {}
+    }
+  }
+
   Future<void> showImmediateNotification({
     required int id,
     required String title,

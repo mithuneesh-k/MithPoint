@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../../core/services/timezone_service.dart';
 import '../../features/calendar/presentation/calendar_screen.dart';
 import '../../features/finance/presentation/finance_screen.dart';
+import '../../features/finance/presentation/transaction_form_sheet.dart';
 import '../../features/focus/presentation/focus_screen.dart';
 import '../../features/habits/presentation/habits_screen.dart';
 import '../../features/home/presentation/home_screen.dart';
@@ -16,7 +19,47 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
-  int _index = 0;
+  late int _index;
+  static const _navChannel = MethodChannel('com.mithpoint.mithpoint/navigation');
+
+  @override
+  void initState() {
+    super.initState();
+    // Auto-open Journal when launched after 9:00 PM
+    _index = TimezoneService.instance.now().hour >= 21 ? 3 : 0;
+    _initNavigationShortcut();
+  }
+
+  void _initNavigationShortcut() {
+    _navChannel.setMethodCallHandler((call) async {
+      if (call.method == 'onOpenRoute' && call.arguments is String) {
+        _handleOpenRoute(call.arguments as String);
+      }
+    });
+    Future.microtask(() async {
+      try {
+        final route =
+            await _navChannel.invokeMethod<String>('getInitialOpenRoute');
+        if (route != null && route.isNotEmpty) {
+          _handleOpenRoute(route);
+        }
+      } catch (_) {}
+    });
+  }
+
+  void _handleOpenRoute(String route) {
+    if (route == 'finance_add' && mounted) {
+      setState(() => _index = 1);
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        showModalBottomSheet(
+          context: context,
+          isScrollControlled: true,
+          builder: (_) => const TransactionFormSheet(),
+        );
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

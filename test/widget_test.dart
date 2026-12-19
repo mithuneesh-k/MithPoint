@@ -358,5 +358,40 @@ END:VCALENDAR''';
 
     await prefsSvc.setWeekStartDay(7);
     expect(prefsSvc.weekStartDay, 7);
+
+    await prefsSvc.setWaterReminderHours([9, 13, 18]);
+    expect(prefsSvc.waterReminderHours, [9, 13, 18]);
+  });
+
+  test('DataManagementService generates templates and imports DayOne & Jotsy', () async {
+    final sp = await SharedPreferences.getInstance();
+    final prefsSvc = PreferencesService(sp);
+    final dm = DataManagementService(
+      db: db,
+      prefs: prefsSvc,
+      activityRepo: activityRepo,
+      peopleRepo: peopleRepo,
+    );
+
+    expect(CategoryIcons.selectableIconNames.length, greaterThanOrEqualTo(45));
+
+    for (final fmt in ImportFormat.values) {
+      final tpl = dm.generateTemplate(fmt);
+      expect(tpl.trim().isNotEmpty, isTrue);
+    }
+
+    final dayOneTpl = dm.generateTemplate(ImportFormat.dayOne);
+    final parsedDayOne = dm.parseInput(content: dayOneTpl, format: ImportFormat.dayOne);
+    expect(parsedDayOne.counts[DataModuleKey.journal], 1);
+    final res1 = await dm.executeImport(
+      bundle: parsedDayOne,
+      selectedModules: {DataModuleKey.journal},
+      overwriteExisting: true,
+    );
+    expect(res1.importedCount, 1);
+
+    final jotsyTpl = dm.generateTemplate(ImportFormat.jotsy);
+    final parsedJotsy = dm.parseInput(content: jotsyTpl, format: ImportFormat.jotsy);
+    expect(parsedJotsy.counts[DataModuleKey.journal], 1);
   });
 }
