@@ -9,13 +9,20 @@ import '../../people/presentation/people_screen.dart';
 import '../../reports/presentation/reports_screen.dart';
 import '../../search/presentation/global_search_screen.dart';
 
-class MoreScreen extends StatelessWidget {
+class MoreScreen extends StatefulWidget {
   const MoreScreen({super.key});
+
+  @override
+  State<MoreScreen> createState() => _MoreScreenState();
+}
+
+class _MoreScreenState extends State<MoreScreen> {
+  String _search = '';
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final items = [
+    final allItems = [
       (
         icon: Icons.tune_rounded,
         title: 'Manage & Libraries',
@@ -67,32 +74,58 @@ class MoreScreen extends StatelessWidget {
       ),
     ];
 
+    final q = _search.trim().toLowerCase();
+    final items = q.isEmpty
+        ? allItems
+        : allItems
+            .where((it) =>
+                it.title.toLowerCase().contains(q) ||
+                it.subtitle.toLowerCase().contains(q))
+            .toList();
+
     return Scaffold(
       appBar: AppBar(title: const Text('More')),
-      body: ListView.separated(
-        padding: const EdgeInsets.all(16),
-        itemCount: items.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 10),
-        itemBuilder: (context, i) {
-          final item = items[i];
-          return Card(
-            child: ListTile(
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              leading: CircleAvatar(
-                backgroundColor: cs.primaryContainer,
-                child: Icon(item.icon, color: cs.onPrimaryContainer),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: TextField(
+              decoration: const InputDecoration(
+                hintText: 'Search modules & tools...',
+                prefixIcon: Icon(Icons.search_rounded, size: 18),
+                isDense: true,
               ),
-              title: Text(item.title,
-                  style: const TextStyle(fontWeight: FontWeight.w700)),
-              subtitle: Text(item.subtitle),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => item.page),
-              ),
+              onChanged: (v) => setState(() => _search = v),
             ),
-          );
-        },
+          ),
+          Expanded(
+            child: ListView.separated(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+              itemCount: items.length,
+              separatorBuilder: (_, __) => const SizedBox(height: 10),
+              itemBuilder: (context, i) {
+                final item = items[i];
+                return Card(
+                  child: ListTile(
+                    contentPadding:
+                        const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                    leading: CircleAvatar(
+                      backgroundColor: cs.primaryContainer,
+                      child: Icon(item.icon, color: cs.onPrimaryContainer),
+                    ),
+                    title: Text(item.title,
+                        style: const TextStyle(fontWeight: FontWeight.w700)),
+                    subtitle: Text(item.subtitle),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => item.page),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }

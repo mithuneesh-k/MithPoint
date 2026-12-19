@@ -107,6 +107,16 @@ class AppDatabase extends _$AppDatabase {
       },
       beforeOpen: (details) async {
         await customStatement('PRAGMA foreign_keys = ON;');
+        await customStatement('''
+          CREATE TABLE IF NOT EXISTS journal_playlist (
+            id TEXT PRIMARY KEY NOT NULL,
+            date_key TEXT NOT NULL,
+            title TEXT NOT NULL,
+            artist TEXT NOT NULL DEFAULT '',
+            url TEXT NOT NULL DEFAULT '',
+            created_at INTEGER NOT NULL
+          )
+        ''');
       },
     );
   }

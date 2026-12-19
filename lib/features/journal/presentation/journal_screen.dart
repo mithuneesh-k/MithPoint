@@ -1,9 +1,12 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 
 import 'package:url_launcher/url_launcher.dart';
@@ -319,6 +322,21 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                           ),
                         );
                       },
+                    ),
+                    const SizedBox(height: 12),
+
+                    // MEDIA & ATTACHMENTS
+                    _MediaAttachmentsCard(
+                      dateKey: dateKey,
+                      entryId: entry?.id,
+                      journalRepo: journalRepo,
+                    ),
+                    const SizedBox(height: 12),
+
+                    // TODAY'S PLAYLIST
+                    _TodaysPlaylistCard(
+                      dateKey: dateKey,
+                      journalRepo: journalRepo,
                     ),
                     const SizedBox(height: 12),
 
@@ -1256,31 +1274,67 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
       );
       return;
     }
+    var query = '';
     await showModalBottomSheet(
       context: context,
-      builder: (ctx) => ListView(
-        shrinkWrap: true,
-        padding: const EdgeInsets.all(16),
-        children: [
-          Text('Link Person to $dateKey',
-              style: Theme.of(ctx)
-                  .textTheme
-                  .titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          for (final c in contacts)
-            ListTile(
-              leading: CircleAvatar(child: Text(c.fullName[0].toUpperCase())),
-              title: Text(c.fullName),
-              subtitle: c.relationshipCategory.isNotEmpty
-                  ? Text(c.relationshipCategory)
-                  : null,
-              onTap: () async {
-                await peopleRepo.linkContactToJournalDate(dateKey, c.id);
-                if (ctx.mounted) Navigator.pop(ctx);
-              },
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) {
+          final q = query.trim().toLowerCase();
+          final filtered = q.isEmpty
+              ? contacts
+              : contacts
+                  .where((c) =>
+                      c.fullName.toLowerCase().contains(q) ||
+                      c.relationshipCategory.toLowerCase().contains(q))
+                  .toList();
+          return SizedBox(
+            height: MediaQuery.of(ctx).size.height * 0.65,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('Link Person to $dateKey',
+                      style: Theme.of(ctx)
+                          .textTheme
+                          .titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 10),
+                  TextField(
+                    decoration: const InputDecoration(
+                      hintText: 'Search contacts...',
+                      prefixIcon: Icon(Icons.search_rounded, size: 18),
+                      isDense: true,
+                    ),
+                    onChanged: (v) => setState(() => query = v),
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: ListView(
+                      children: [
+                        for (final c in filtered)
+                          ListTile(
+                            leading: CircleAvatar(
+                                child: Text(c.fullName[0].toUpperCase())),
+                            title: Text(c.fullName),
+                            subtitle: c.relationshipCategory.isNotEmpty
+                                ? Text(c.relationshipCategory)
+                                : null,
+                            onTap: () async {
+                              await peopleRepo.linkContactToJournalDate(
+                                  dateKey, c.id);
+                              if (ctx.mounted) Navigator.pop(ctx);
+                            },
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
             ),
-        ],
+          );
+        },
       ),
     );
   }
@@ -1999,6 +2053,356 @@ class _FinPill extends StatelessWidget {
               style:
                   const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
         ],
+      ),
+    );
+  }
+}
+
+class _MediaAttachmentsCard extends StatelessWidget {
+  const _MediaAttachmentsCard({
+    required this.dateKey,
+    required this.entryId,
+    required this.journalRepo,
+  });
+
+  final String dateKey;
+  final String? entryId;
+  final JournalRepository journalRepo;
+
+  Future<String> _ensureEntryId() async {
+    if (entryId != null) return entryId!;
+    return journalRepo.saveDailyEntry(dateKey: dateKey);
+  }
+
+  Future<void> _pickImages() async {
+    final picker = ImagePicker();
+    final files = await picker.pickMultiImage();
+    if (files.isEmpty) return;
+    final eid = await _ensureEntryId();
+    for (final f in files) {
+      await journalRepo.addAttachment(
+        entryId: eid,
+        sourceFile: File(f.path),
+        mimeType: 'image/${f.path.split('.').last.toLowerCase()}',
+      );
+    }
+  }
+
+  Future<void> _pickFile() async {
+    final res = await FilePicker.platform.pickFiles(allowMultiple: true);
+    if (res == null || res.files.isEmpty) return;
+    final eid = await _ensureEntryId();
+    for (final f in res.files) {
+      if (f.path == null) continue;
+      final ext = f.extension?.toLowerCase() ?? '';
+      final mime = ['png', 'jpg', 'jpeg', 'webp', 'gif'].contains(ext)
+          ? 'image/$ext'
+          : 'application/octet-stream';
+      await journalRepo.addAttachment(
+        entryId: eid,
+        sourceFile: File(f.path!),
+        mimeType: mime,
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.perm_media_outlined, size: 18),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text('Media & Attachments',
+                      style: TextStyle(
+                          fontWeight: FontWeight.w700, fontSize: 15.5)),
+                ),
+                TextButton.icon(
+                  onPressed: _pickImages,
+                  icon: const Icon(Icons.add_photo_alternate_outlined, size: 16),
+                  label: const Text('Photo'),
+                ),
+                TextButton.icon(
+                  onPressed: _pickFile,
+                  icon: const Icon(Icons.attach_file_rounded, size: 16),
+                  label: const Text('File'),
+                ),
+              ],
+            ),
+            if (entryId == null)
+              Text(
+                'Add photos, screenshots, or files from today.',
+                style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13),
+              )
+            else
+              StreamBuilder<List<JournalAttachment>>(
+                stream: journalRepo.watchAttachments(entryId!),
+                builder: (context, snap) {
+                  final items = snap.data ?? const [];
+                  if (items.isEmpty) {
+                    return Text(
+                      'No media attached yet.',
+                      style:
+                          TextStyle(color: cs.onSurfaceVariant, fontSize: 13),
+                    );
+                  }
+                  final images = items
+                      .where((a) => a.mimeType.startsWith('image/'))
+                      .toList();
+                  final files = items
+                      .where((a) => !a.mimeType.startsWith('image/'))
+                      .toList();
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      if (images.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          height: 88,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: images.length,
+                            separatorBuilder: (_, __) =>
+                                const SizedBox(width: 8),
+                            itemBuilder: (_, i) {
+                              final img = images[i];
+                              return Stack(
+                                children: [
+                                  GestureDetector(
+                                    onTap: () => showDialog(
+                                      context: context,
+                                      builder: (ctx) => Dialog(
+                                        child: Stack(
+                                          children: [
+                                            InteractiveViewer(
+                                              child: Image.file(
+                                                  File(img.filePath)),
+                                            ),
+                                            Positioned(
+                                              top: 8,
+                                              right: 8,
+                                              child: IconButton.filled(
+                                                icon: const Icon(Icons.close),
+                                                onPressed: () =>
+                                                    Navigator.pop(ctx),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(12),
+                                      child: Image.file(
+                                        File(img.filePath),
+                                        width: 88,
+                                        height: 88,
+                                        fit: BoxFit.cover,
+                                      ),
+                                    ),
+                                  ),
+                                  Positioned(
+                                    top: 2,
+                                    right: 2,
+                                    child: InkWell(
+                                      onTap: () =>
+                                          journalRepo.deleteAttachment(img),
+                                      child: CircleAvatar(
+                                        radius: 11,
+                                        backgroundColor:
+                                            Colors.black.withValues(alpha: 0.65),
+                                        child: const Icon(Icons.close,
+                                            size: 13, color: Colors.white),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                      if (files.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: files
+                              .map((f) => InputChip(
+                                    avatar: const Icon(
+                                        Icons.insert_drive_file_outlined,
+                                        size: 16),
+                                    label: Text(f.fileName,
+                                        overflow: TextOverflow.ellipsis),
+                                    onDeleted: () =>
+                                        journalRepo.deleteAttachment(f),
+                                  ))
+                              .toList(),
+                        ),
+                      ],
+                    ],
+                  );
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _TodaysPlaylistCard extends StatelessWidget {
+  const _TodaysPlaylistCard({
+    required this.dateKey,
+    required this.journalRepo,
+  });
+
+  final String dateKey;
+  final JournalRepository journalRepo;
+
+  Future<void> _addTrackDialog(BuildContext context) async {
+    final titleCtrl = TextEditingController();
+    final artistCtrl = TextEditingController();
+    final urlCtrl = TextEditingController();
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text("Add to Today's Playlist"),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: titleCtrl,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: 'Song / Track Title',
+                hintText: 'e.g. Blinding Lights',
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: artistCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Artist (Optional)',
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: urlCtrl,
+              keyboardType: TextInputType.url,
+              decoration: const InputDecoration(
+                labelText: 'Spotify / YouTube Link (Optional)',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () async {
+              if (titleCtrl.text.trim().isEmpty) return;
+              await journalRepo.addPlaylistTrack(
+                dateKey: dateKey,
+                title: titleCtrl.text,
+                artist: artistCtrl.text,
+                url: urlCtrl.text,
+              );
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            child: const Text('Add'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.music_note_rounded, size: 18),
+                const SizedBox(width: 8),
+                const Expanded(
+                  child: Text("Today's Playlist",
+                      style: TextStyle(
+                          fontWeight: FontWeight.w700, fontSize: 15.5)),
+                ),
+                TextButton.icon(
+                  onPressed: () => _addTrackDialog(context),
+                  icon: const Icon(Icons.add_rounded, size: 16),
+                  label: const Text('Add Track'),
+                ),
+              ],
+            ),
+            StreamBuilder<List<PlaylistTrack>>(
+              stream: journalRepo.watchPlaylist(dateKey),
+              builder: (context, snap) {
+                final tracks = snap.data ?? const [];
+                if (tracks.isEmpty) {
+                  return Text(
+                    'Log the songs or podcasts you listened to today.',
+                    style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13),
+                  );
+                }
+                return Column(
+                  children: [
+                    for (final t in tracks)
+                      ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: CircleAvatar(
+                          radius: 16,
+                          backgroundColor: cs.primary.withValues(alpha: 0.12),
+                          child: Icon(
+                            t.url.isNotEmpty
+                                ? Icons.play_arrow_rounded
+                                : Icons.music_note_rounded,
+                            size: 16,
+                            color: cs.primary,
+                          ),
+                        ),
+                        title: Text(t.title,
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w600)),
+                        subtitle:
+                            t.artist.isNotEmpty ? Text(t.artist) : null,
+                        onTap: t.url.isNotEmpty
+                            ? () async {
+                                final uri = Uri.tryParse(t.url);
+                                if (uri != null) {
+                                  await launchUrl(uri,
+                                      mode: LaunchMode.externalApplication);
+                                }
+                              }
+                            : null,
+                        trailing: IconButton(
+                          icon: const Icon(Icons.delete_outline, size: 18),
+                          onPressed: () =>
+                              journalRepo.deletePlaylistTrack(t.id, dateKey),
+                        ),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }

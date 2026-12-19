@@ -217,6 +217,7 @@ class FoodLibrarySheet extends ConsumerStatefulWidget {
 
 class _FoodLibrarySheetState extends ConsumerState<FoodLibrarySheet> {
   String _mealFilter = 'breakfast';
+  String _search = '';
 
   @override
   Widget build(BuildContext context) {
@@ -256,11 +257,26 @@ class _FoodLibrarySheetState extends ConsumerState<FoodLibrarySheet> {
             onSelectionChanged: (s) => setState(() => _mealFilter = s.first),
           ),
           const SizedBox(height: 10),
+          TextField(
+            decoration: const InputDecoration(
+              hintText: 'Search food presets...',
+              prefixIcon: Icon(Icons.search_rounded, size: 18),
+              isDense: true,
+            ),
+            onChanged: (v) => setState(() => _search = v),
+          ),
+          const SizedBox(height: 10),
           Expanded(
             child: StreamBuilder<List<FoodPreset>>(
               stream: repo.watchFoodPresets(mealCategory: _mealFilter),
               builder: (context, snap) {
-                final items = snap.data ?? const [];
+                final raw = snap.data ?? const [];
+                final q = _search.trim().toLowerCase();
+                final items = q.isEmpty
+                    ? raw
+                    : raw
+                        .where((f) => f.name.toLowerCase().contains(q))
+                        .toList();
                 if (items.isEmpty) {
                   return const Center(
                     child: Text('No food presets in this meal category.'),
