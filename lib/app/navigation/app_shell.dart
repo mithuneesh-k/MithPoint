@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/providers/core_providers.dart';
 import '../../core/services/timezone_service.dart';
 import '../../features/calendar/presentation/calendar_screen.dart';
 import '../../features/finance/presentation/finance_screen.dart';
@@ -11,22 +13,23 @@ import '../../features/home/presentation/home_screen.dart';
 import '../../features/journal/presentation/journal_screen.dart';
 import '../../features/more/presentation/more_screen.dart';
 
-class AppShell extends StatefulWidget {
+class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key});
 
   @override
-  State<AppShell> createState() => _AppShellState();
+  ConsumerState<AppShell> createState() => _AppShellState();
 }
 
-class _AppShellState extends State<AppShell> {
-  late int _index;
+class _AppShellState extends ConsumerState<AppShell> {
+  late String _activeTabKey;
   static const _navChannel = MethodChannel('com.mithpoint.mithpoint/navigation');
 
   @override
   void initState() {
     super.initState();
     // Auto-open Journal when launched after 9:00 PM
-    _index = TimezoneService.instance.now().hour >= 21 ? 3 : 0;
+    _activeTabKey =
+        TimezoneService.instance.now().hour >= 21 ? 'journal' : 'home';
     _initNavigationShortcut();
   }
 
@@ -50,7 +53,7 @@ class _AppShellState extends State<AppShell> {
   void _handleOpenRoute(String route) {
     if (!mounted) return;
     if (route == 'finance_add' || route == 'finance_transfer') {
-      setState(() => _index = 1);
+      setState(() => _activeTabKey = 'finance');
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         showModalBottomSheet(
@@ -62,9 +65,9 @@ class _AppShellState extends State<AppShell> {
         );
       });
     } else if (route == 'habits_open') {
-      setState(() => _index = 2);
+      setState(() => _activeTabKey = 'habits');
     } else if (route == 'journal_open') {
-      setState(() => _index = 3);
+      setState(() => _activeTabKey = 'journal');
     } else if (route == 'focus_open') {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
@@ -77,58 +80,118 @@ class _AppShellState extends State<AppShell> {
 
   @override
   Widget build(BuildContext context) {
-    final pages = [
-      HomeScreen(onNavigateTab: (i) => setState(() => _index = i)),
-      const FinanceScreen(),
-      const HabitsScreen(),
-      JournalScreen(
-        onOpenHabits: () => setState(() => _index = 2),
-        onOpenFocus: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const FocusScreen()),
-        ),
-        onOpenCalendar: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const CalendarScreen()),
-        ),
-      ),
-      const MoreScreen(),
-    ];
+    final floating = ref.watch(navBarFloatingProvider);
+    final labelMode = ref.watch(navLabelModeProvider);
+    final tabOrder = ref.watch(navTabOrderProvider);
+    final cs = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      body: IndexedStack(
-        index: _index,
-        children: pages,
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        destinations: const [
-          NavigationDestination(
+    final tabs = tabOrder.isEmpty
+        ? ['home', 'finance', 'habits', 'journal', 'more']
+        : tabOrder;
+    final currentIndex = tabs.indexOf(_activeTabKey).clamp(0, tabs.length - 1);
+
+    final pages = tabs.map((key) {
+      return switch (key) {
+        'home' => HomeScreen(
+            onNavigateTab: (i) {
+              const legacyOrder = ['home', 'finance', 'habits', 'journal', 'more'];
+              final targetKey =
+                  (i >= 0 && i < legacyOrder.length) ? legacyOrder[i] : 'home';
+              setState(() => _activeTabKey = targetKey);
+            },
+          ),
+        'finance' => const FinanceScreen(),
+        'habits' => const HabitsScreen(),
+        'journal' => JournalScreen(
+            onOpenHabits: () => setState(() => _activeTabKey = 'habits'),
+            onOpenFocus: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const FocusScreen()),
+            ),
+            onOpenCalendar: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const CalendarScreen()),
+            ),
+          ),
+        _ => const MoreScreen(),
+      };
+    }).toList();
+
+    final labelBehavior = switch (labelMode) {
+      'selected' => NavigationDestinationLabelBehavior.onlyShowSelected,
+      'hide' => NavigationDestinationLabelBehavior.alwaysHide,
+      _ => NavigationDestinationLabelBehavior.alwaysShow,
+    };
+
+    final destinations = tabs.map((key) {
+      return switch (key) {
+        'home' => const NavigationDestination(
             icon: Icon(Icons.home_outlined),
             selectedIcon: Icon(Icons.home_rounded),
             label: 'Home',
           ),
-          NavigationDestination(
+        'finance' => const NavigationDestination(
             icon: Icon(Icons.account_balance_wallet_outlined),
             selectedIcon: Icon(Icons.account_balance_wallet_rounded),
             label: 'Finance',
           ),
-          NavigationDestination(
+        'habits' => const NavigationDestination(
             icon: Icon(Icons.check_circle_outline_rounded),
             selectedIcon: Icon(Icons.check_circle_rounded),
             label: 'Habits',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.menu_book_outlined),
-            selectedIcon: Icon(Icons.menu_book_rounded),
+        'journal' => const NavigationDestination(
+            icon: Icon(Icons.book_outlined),
+            selectedIcon: Icon(Icons.book_rounded),
             label: 'Journal',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.apps_outlined),
-            selectedIcon: Icon(Icons.apps_rounded),
+        _ => const NavigationDestination(
+            icon: Icon(Icons.grid_view_outlined),
+            selectedIcon: Icon(Icons.grid_view_rounded),
             label: 'More',
           ),
-        ],
+      };
+    }).toList();
+
+    final navBar = NavigationBar(
+      selectedIndex: currentIndex,
+      height: labelMode == 'hide' ? 60 : 70,
+      backgroundColor: floating ? Colors.transparent : null,
+      labelBehavior: labelBehavior,
+      onDestinationSelected: (i) => setState(() => _activeTabKey = tabs[i]),
+      destinations: destinations,
+    );
+
+    return Scaffold(
+      extendBody: floating,
+      body: IndexedStack(
+        index: currentIndex,
+        children: pages,
       ),
+      bottomNavigationBar: floating
+          ? SafeArea(
+              minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              child: Container(
+                decoration: BoxDecoration(
+                  color: Theme.of(context).cardTheme.color ?? cs.surface,
+                  borderRadius: BorderRadius.circular(28),
+                  border: Border.all(
+                    color: cs.outlineVariant.withValues(alpha: 0.35),
+                    width: 0.8,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.08),
+                      blurRadius: 18,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(28),
+                  child: navBar,
+                ),
+              ),
+            )
+          : navBar,
     );
   }
 }

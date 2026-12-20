@@ -431,4 +431,21 @@ END:VCALENDAR''';
     await journalRepo.deletePlaylistPreset(presets.first.id);
     expect((await journalRepo.getPlaylistPresets()), isEmpty);
   });
+
+  test('PreferencesService supports floating nav bar, label modes & tab order', () async {
+    SharedPreferences.setMockInitialValues({});
+    final sp = await SharedPreferences.getInstance();
+    final prefsSvc = PreferencesService(sp);
+
+    expect(prefsSvc.navBarFloating, isTrue);
+    await prefsSvc.setNavBarFloating(false);
+    expect(prefsSvc.navBarFloating, isFalse);
+
+    expect(prefsSvc.navLabelMode, 'always');
+    await prefsSvc.setNavLabelMode('hide');
+    expect(prefsSvc.navLabelMode, 'hide');
+
+    await prefsSvc.setNavTabOrder(['home', 'journal', 'more']);
+    expect(prefsSvc.navTabOrder, ['home', 'journal', 'more']);
+  });
 }

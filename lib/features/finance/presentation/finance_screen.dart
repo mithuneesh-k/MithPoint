@@ -16,6 +16,7 @@ import '../../../core/utils/category_icons.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../calendar/presentation/calendar_screen.dart';
+import '../../ai/presentation/ai_assistant_sheet.dart';
 import 'finance_management_sheets.dart';
 import 'transaction_form_sheet.dart';
 
@@ -48,6 +49,30 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
       appBar: AppBar(
         title: const Text('Finance'),
         actions: [
+          IconButton(
+            tooltip: 'AI Spending Insights',
+            icon: const Icon(Icons.auto_awesome_rounded),
+            onPressed: () async {
+              final txs = await repo.watchTransactions().first;
+              final sum = repo.summarize(txs);
+              if (!context.mounted) return;
+              final ctx =
+                  'Total Income: ₹${(sum.incomeMinor / 100).toStringAsFixed(0)}\n'
+                  'Total Expense: ₹${(sum.expenseMinor / 100).toStringAsFixed(0)}\n'
+                  'Net: ₹${(sum.netMinor / 100).toStringAsFixed(0)}\n'
+                  'Recent items: ${txs.take(15).map((t) => '${t.title} (${t.type} ₹${(t.amountMinor / 100).toStringAsFixed(0)})').join(', ')}';
+              showModalBottomSheet(
+                context: context,
+                isScrollControlled: true,
+                builder: (_) => AiAssistantSheet(
+                  title: 'AI Finance Insights',
+                  contextData: ctx,
+                  defaultPrompt:
+                      'Analyze my spending pattern and give 3 practical savings tips.',
+                ),
+              );
+            },
+          ),
           IconButton(
             tooltip: 'Finance Calendar',
             icon: const Icon(Icons.calendar_month_rounded),
