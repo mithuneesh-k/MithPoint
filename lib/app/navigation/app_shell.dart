@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers/core_providers.dart';
+import '../../core/services/app_update_service.dart';
 import '../../core/services/timezone_service.dart';
 import '../../features/calendar/presentation/calendar_screen.dart';
 import '../../features/finance/presentation/finance_screen.dart';
@@ -31,6 +32,18 @@ class _AppShellState extends ConsumerState<AppShell> {
     _activeTabKey =
         TimezoneService.instance.now().hour >= 21 ? 'journal' : 'home';
     _initNavigationShortcut();
+    _checkForUpdateSilently();
+  }
+
+  Future<void> _checkForUpdateSilently() async {
+    try {
+      final info = await AppUpdateService.instance.checkForUpdate();
+      if (info != null && mounted) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) AppUpdateService.showUpdateDialog(context, info);
+        });
+      }
+    } catch (_) {}
   }
 
   void _initNavigationShortcut() {

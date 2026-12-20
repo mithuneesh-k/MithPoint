@@ -171,7 +171,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                 }
 
                 return ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 40),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 116),
                   children: [
                     _DateNavBar(
                       dateKey: dateKey,
