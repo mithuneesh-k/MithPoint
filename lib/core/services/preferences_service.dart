@@ -28,22 +28,32 @@ class PreferencesService {
   static const _keyNavFloating = 'nav_bar_floating';
   static const _keyNavLabelMode = 'nav_label_mode'; // always, selected, hide
   static const _keyNavTabs = 'nav_tab_order';
+  static const _keyJournalFabVisible = 'journal_fab_visible';
   static const _keyLearningSources = 'learning_sources';
+  static const _keyLearningSubjects = 'learning_subjects';
+  static const _keyLearningBooks = 'learning_books';
 
   static const List<String> defaultLearningSources = [
     'College',
     'YouTube',
     'Book',
-    'General',
     'From Person',
+    'General',
+  ];
+
+  static const List<String> defaultLearningSubjects = [
+    'DSA',
+    'Operating Systems',
+    'DBMS',
+    'Computer Networks',
+    'Mathematics',
+    'Software Engineering',
   ];
 
   static const List<String> defaultNavTabs = [
     'home',
     'finance',
     'habits',
-    'journal',
-    'more',
   ];
 
   bool get navBarFloating => _prefs.getBool(_keyNavFloating) ?? true;
@@ -203,6 +213,10 @@ class PreferencesService {
   int get weekStartDay => _prefs.getInt(_keyWeekStartDay) ?? 1;
   Future<void> setWeekStartDay(int day) => _prefs.setInt(_keyWeekStartDay, day);
 
+  bool get journalFabVisible => _prefs.getBool(_keyJournalFabVisible) ?? true;
+  Future<void> setJournalFabVisible(bool v) =>
+      _prefs.setBool(_keyJournalFabVisible, v);
+
   List<String> get learningSources {
     final raw = _prefs.getStringList(_keyLearningSources);
     if (raw == null || raw.isEmpty) return defaultLearningSources;
@@ -229,6 +243,57 @@ class PreferencesService {
       current.add(trimmed);
       await setLearningSources(current);
     }
+  }
+
+  List<String> get learningSubjects {
+    final raw = _prefs.getStringList(_keyLearningSubjects);
+    if (raw == null || raw.isEmpty) return defaultLearningSubjects;
+    return raw;
+  }
+
+  Future<void> setLearningSubjects(List<String> subjects) async {
+    final clean = subjects
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toSet()
+        .toList();
+    await _prefs.setStringList(
+      _keyLearningSubjects,
+      clean.isEmpty ? defaultLearningSubjects : clean,
+    );
+  }
+
+  Future<void> addLearningSubject(String subject) async {
+    final trimmed = subject.trim();
+    if (trimmed.isEmpty) return;
+    final current = List<String>.from(learningSubjects);
+    if (!current.any((s) => s.toLowerCase() == trimmed.toLowerCase())) {
+      current.add(trimmed);
+      await setLearningSubjects(current);
+    }
+  }
+
+  List<String> get learningBooks {
+    return _prefs.getStringList(_keyLearningBooks) ?? const [];
+  }
+
+  Future<void> addLearningBook(String book) async {
+    final trimmed = book.trim();
+    if (trimmed.isEmpty) return;
+    final current = List<String>.from(learningBooks);
+    if (!current.any((b) => b.toLowerCase() == trimmed.toLowerCase())) {
+      current.insert(0, trimmed);
+      await setLearningBooks(current);
+    }
+  }
+
+  Future<void> setLearningBooks(List<String> books) async {
+    final clean = books
+        .map((b) => b.trim())
+        .where((b) => b.isNotEmpty)
+        .toSet()
+        .toList();
+    await _prefs.setStringList(_keyLearningBooks, clean);
   }
 
   Map<String, dynamic> exportForBackup() {
