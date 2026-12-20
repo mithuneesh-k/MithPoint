@@ -314,6 +314,7 @@ class SettingsNavigationHomePage extends ConsumerWidget {
     final floatingNav = ref.watch(navBarFloatingProvider);
     final labelMode = ref.watch(navLabelModeProvider);
     final tabOrder = ref.watch(navTabOrderProvider);
+    final journalFab = ref.watch(journalFabVisibleProvider);
     final homeSections = ref.watch(homeSectionsProvider);
 
     return Scaffold(
@@ -329,11 +330,22 @@ class SettingsNavigationHomePage extends ConsumerWidget {
                   secondary: const Icon(Icons.dock_rounded),
                   title: const Text('Floating Pill Navigation Bar'),
                   subtitle:
-                      const Text('Jotsy-style floating rounded bottom bar'),
+                      const Text('Jotsy-style glossy floating bottom bar'),
                   value: floatingNav,
                   onChanged: (v) async {
                     await prefs.setNavBarFloating(v);
                     ref.read(navBarFloatingProvider.notifier).state = v;
+                  },
+                ),
+                SwitchListTile(
+                  secondary: const Icon(Icons.edit_note_rounded),
+                  title: const Text('Floating Today\'s Journal Button'),
+                  subtitle: const Text(
+                      'Separate floating button right next to the nav bar'),
+                  value: journalFab,
+                  onChanged: (v) async {
+                    await prefs.setJournalFabVisible(v);
+                    ref.read(journalFabVisibleProvider.notifier).state = v;
                   },
                 ),
                 Padding(

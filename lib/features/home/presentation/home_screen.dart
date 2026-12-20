@@ -14,6 +14,7 @@ import '../../ai/presentation/ai_assistant_sheet.dart';
 import '../../finance/presentation/transaction_form_sheet.dart';
 import '../../focus/presentation/focus_screen.dart';
 import '../../habits/data/habits_repository.dart';
+import '../../more/presentation/more_screen.dart';
 import '../../search/presentation/global_search_screen.dart';
 
 class HomeScreen extends ConsumerWidget {
@@ -85,6 +86,15 @@ class HomeScreen extends ConsumerWidget {
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const GlobalSearchScreen()),
+              );
+            },
+          ),
+          IconButton(
+            tooltip: 'More & Settings',
+            icon: const Icon(Icons.menu_rounded),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const MoreScreen()),
               );
             },
           ),
