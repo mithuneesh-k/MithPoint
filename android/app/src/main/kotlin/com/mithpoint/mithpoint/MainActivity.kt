@@ -11,6 +11,8 @@ import android.location.LocationManager
 import android.os.Bundle
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
+import java.io.File
 import java.util.Locale
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -187,6 +189,47 @@ class MainActivity : FlutterFragmentActivity() {
                 )
             } else {
                 result.notImplemented()
+            }
+        }
+
+        MethodChannel(
+            flutterEngine.dartExecutor.binaryMessenger,
+            "com.mithpoint.mithpoint/updater"
+        ).setMethodCallHandler { call, result ->
+            when (call.method) {
+                "getCacheDir" -> {
+                    val dir = externalCacheDir ?: cacheDir
+                    result.success(dir.absolutePath)
+                }
+                "getVersion" -> {
+                    val info = packageManager.getPackageInfo(packageName, 0)
+                    result.success(info.versionName ?: "1.0.0")
+                }
+                "installApk" -> {
+                    val path = call.argument<String>("filePath")
+                    if (path.isNullOrBlank()) {
+                        result.error("INVALID_PATH", "Missing APK path", null)
+                        return@setMethodCallHandler
+                    }
+                    try {
+                        val file = File(path)
+                        val uri = FileProvider.getUriForFile(
+                            this,
+                            "$packageName.fileprovider",
+                            file
+                        )
+                        val installIntent = Intent(Intent.ACTION_VIEW).apply {
+                            setDataAndType(uri, "application/vnd.android.package-archive")
+                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                        startActivity(installIntent)
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.error("INSTALL_FAILED", e.message, null)
+                    }
+                }
+                else -> result.notImplemented()
             }
         }
     }
