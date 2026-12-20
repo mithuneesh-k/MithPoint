@@ -4,6 +4,7 @@ import '../../features/calendar/data/calendar_repository.dart';
 import '../../features/finance/data/finance_repository.dart';
 import '../../features/focus/data/focus_repository.dart';
 import '../../features/focus/data/focus_timer_controller.dart';
+import '../../features/habits/data/category_repository.dart';
 import '../../features/habits/data/habits_repository.dart';
 import '../../features/journal/data/journal_repository.dart';
 import '../../features/learnings/data/learning_repository.dart';
@@ -23,6 +24,10 @@ final habitsRepositoryProvider = Provider<HabitsRepository>((ref) {
     db: ref.watch(appDatabaseProvider),
     activityRepo: ref.watch(activityRepositoryProvider),
   );
+});
+
+final categoryRepositoryProvider = Provider<CategoryRepository>((ref) {
+  return CategoryRepository(ref.watch(appDatabaseProvider));
 });
 
 final journalRepositoryProvider = Provider<JournalRepository>((ref) {

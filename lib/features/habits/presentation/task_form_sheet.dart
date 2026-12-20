@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/providers/module_providers.dart';
+import 'dynamic_category_picker.dart';
 
 class TaskFormSheet extends ConsumerStatefulWidget {
   const TaskFormSheet({super.key});
@@ -68,9 +69,9 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
                     const InputDecoration(labelText: 'Notes (Optional)'),
               ),
               const SizedBox(height: 12),
-              TextFormField(
-                controller: _catCtrl,
-                decoration: const InputDecoration(labelText: 'Category'),
+              DynamicCategoryPicker(
+                selectedCategory: _catCtrl.text,
+                onSelected: (name) => setState(() => _catCtrl.text = name),
               ),
               const SizedBox(height: 12),
               SegmentedButton<int>(
@@ -122,11 +123,13 @@ class _TaskFormSheetState extends ConsumerState<TaskFormSheet> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
+    final canonicalCat = await ref
+        .read(categoryRepositoryProvider)
+        .ensureCategory(_catCtrl.text.trim().isEmpty ? 'Personal' : _catCtrl.text);
     await ref.read(habitsRepositoryProvider).createTask(
           title: _titleCtrl.text,
           description: _descCtrl.text,
-          categoryName:
-              _catCtrl.text.trim().isEmpty ? 'Personal' : _catCtrl.text,
+          categoryName: canonicalCat,
           dueDate: _dueDate,
           priority: _priority,
         );

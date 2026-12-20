@@ -6,6 +6,7 @@ class FocusSessions extends Table {
   TextColumn get id => text()();
   TextColumn get sessionType => text()(); // pomodoro, countdown, stopwatch, short_break, long_break
   TextColumn get label => text().withDefault(const Constant('Focus Session'))();
+  TextColumn get categoryName => text().withDefault(const Constant(''))();
   TextColumn get taskId => text().nullable().references(Tasks, #id, onDelete: KeyAction.setNull)();
   IntColumn get plannedDurationSeconds => integer().withDefault(const Constant(1500))();
   IntColumn get actualDurationSeconds => integer()();

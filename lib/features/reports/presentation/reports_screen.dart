@@ -5,6 +5,8 @@ import '../../../core/database/app_database.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/module_providers.dart';
 import '../../../core/services/timezone_service.dart';
+import '../../habits/data/category_repository.dart';
+import '../../habits/presentation/category_improvement_zone.dart';
 
 class ReportsScreen extends ConsumerWidget {
   const ReportsScreen({super.key});
@@ -107,6 +109,90 @@ class ReportsScreen extends ConsumerWidget {
                     '${entries.where((e) => e.isDailyReflection).length}'
                   ),
                 ],
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+          StreamBuilder<List<CategoryZoneAnalytics>>(
+            stream: ref
+                .watch(categoryRepositoryProvider)
+                .watchCategoryZoneAnalytics(todayKey),
+            builder: (context, snap) {
+              final zones = (snap.data ?? const [])
+                  .where((z) => z.hasAnyActivity)
+                  .toList();
+              if (zones.isEmpty) return const SizedBox.shrink();
+              final top = zones.first;
+              final avgScore = (zones.fold<int>(0, (s, z) => s + z.zoneScore) /
+                      zones.length)
+                  .round();
+              return Card(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => Scaffold(
+                        appBar: AppBar(title: const Text('Improvement Zones')),
+                        body: CategoryImprovementZone(activeDateKey: todayKey),
+                      ),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.auto_graph_rounded,
+                                color: Theme.of(context).colorScheme.primary,
+                                size: 20),
+                            const SizedBox(width: 8),
+                            const Text(
+                              'Category Improvement Zones',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.w700, fontSize: 16),
+                            ),
+                            const Spacer(),
+                            const Icon(Icons.chevron_right_rounded),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            ('Active Zones', '${zones.length}'),
+                            ('Avg Score', '$avgScore%'),
+                            ('Top Zone', top.category.name),
+                          ]
+                              .map(
+                                (m) => Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(m.$1,
+                                          style: TextStyle(
+                                              fontSize: 12,
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurfaceVariant)),
+                                      const SizedBox(height: 2),
+                                      Text(m.$2,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                              fontSize: 18,
+                                              fontWeight: FontWeight.w800)),
+                                    ],
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               );
             },
           ),

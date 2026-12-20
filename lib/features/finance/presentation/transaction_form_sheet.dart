@@ -11,9 +11,10 @@ import '../../people/presentation/contact_form_sheet.dart';
 import 'category_picker_sheet.dart';
 
 class TransactionFormSheet extends ConsumerStatefulWidget {
-  const TransactionFormSheet({super.key, this.existing});
+  const TransactionFormSheet({super.key, this.existing, this.initialType});
 
   final Transaction? existing;
+  final String? initialType;
 
   @override
   ConsumerState<TransactionFormSheet> createState() =>
@@ -46,7 +47,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
   void initState() {
     super.initState();
     final e = widget.existing;
-    _type = e?.type ?? 'expense';
+    _type = e?.type ?? widget.initialType ?? 'expense';
     _titleCtrl = TextEditingController(text: e?.title ?? '');
     _amountCtrl = TextEditingController(
       text: e != null

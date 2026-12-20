@@ -27,6 +27,7 @@ part 'app_database.g.dart';
     Habits,
     HabitCompletions,
     Tasks,
+    LifeCategories,
     JournalEntries,
     JournalAttachments,
     JournalTemplates,
@@ -49,7 +50,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration {
@@ -104,6 +105,12 @@ class AppDatabase extends _$AppDatabase {
           await m.addColumn(transactions, transactions.latitude);
           await m.addColumn(transactions, transactions.longitude);
         }
+        if (from < 5) {
+          await m.addColumn(habits, habits.sortOrder);
+          await m.addColumn(focusSessions, focusSessions.categoryName);
+          await m.createTable(lifeCategories);
+          await seedDefaultLifeCategories();
+        }
       },
       beforeOpen: (details) async {
         await customStatement('PRAGMA foreign_keys = ON;');
@@ -112,6 +119,15 @@ class AppDatabase extends _$AppDatabase {
             id TEXT PRIMARY KEY NOT NULL,
             date_key TEXT NOT NULL,
             title TEXT NOT NULL,
+            artist TEXT NOT NULL DEFAULT '',
+            url TEXT NOT NULL DEFAULT '',
+            created_at INTEGER NOT NULL
+          )
+        ''');
+        await customStatement('''
+          CREATE TABLE IF NOT EXISTS playlist_presets (
+            id TEXT PRIMARY KEY NOT NULL,
+            name TEXT NOT NULL,
             artist TEXT NOT NULL DEFAULT '',
             url TEXT NOT NULL DEFAULT '',
             created_at INTEGER NOT NULL
@@ -159,6 +175,7 @@ class AppDatabase extends _$AppDatabase {
     );
 
     await seedDefaultFinanceCategories();
+    await seedDefaultLifeCategories();
     await _seedV2Defaults();
 
     final templates = <JournalTemplatesCompanion>[
@@ -212,6 +229,36 @@ class AppDatabase extends _$AppDatabase {
 
     for (final cat in categories) {
       await into(financeCategories).insert(cat, mode: InsertMode.insertOrIgnore);
+    }
+  }
+
+  Future<void> seedDefaultLifeCategories() async {
+    final now = DateTime.now().toUtc();
+    final defaults = <(String id, String name, String icon, String color, int order, String? finId)>[
+      ('lcat_health', 'Health', 'favorite', '#C62828', 1, 'cat_health'),
+      ('lcat_fitness', 'Fitness', 'fitness_center', '#2E7D32', 2, null),
+      ('lcat_learning', 'Learning', 'school', '#283593', 3, 'cat_education'),
+      ('lcat_career', 'Career', 'work', '#1565C0', 4, null),
+      ('lcat_mindfulness', 'Mindfulness', 'self_improvement', '#6A1B9A', 5, 'cat_personal'),
+      ('lcat_finance', 'Finance', 'savings', '#00796B', 6, null),
+      ('lcat_personal', 'Personal', 'spa', '#00838F', 7, 'cat_personal'),
+      ('lcat_general', 'General', 'category', '#546E7A', 8, null),
+    ];
+
+    for (final d in defaults) {
+      await into(lifeCategories).insert(
+        LifeCategoriesCompanion.insert(
+          id: d.$1,
+          name: d.$2,
+          iconName: Value(d.$3),
+          colorHex: Value(d.$4),
+          sortOrder: Value(d.$5),
+          linkedFinanceCategoryId: Value(d.$6),
+          createdAt: now,
+          updatedAt: now,
+        ),
+        mode: InsertMode.insertOrIgnore,
+      );
     }
   }
 

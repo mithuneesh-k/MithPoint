@@ -12,6 +12,22 @@ import '../../../core/events/activity_repository.dart';
 import '../../../core/services/backup_service.dart';
 import '../../../core/services/widget_sync_service.dart';
 
+class PlaylistPreset {
+  const PlaylistPreset({
+    required this.id,
+    required this.name,
+    required this.artist,
+    required this.url,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String name;
+  final String artist;
+  final String url;
+  final DateTime createdAt;
+}
+
 class PlaylistTrack {
   const PlaylistTrack({
     required this.id,
@@ -99,6 +115,62 @@ class JournalRepository {
       variables: [Variable.withString(id)],
     );
     _playlistChanges.add(dateKey);
+  }
+
+  final StreamController<void> _presetChanges =
+      StreamController<void>.broadcast();
+
+  Future<List<PlaylistPreset>> getPlaylistPresets() async {
+    final rows = await db.customSelect(
+      'SELECT id, name, artist, url, created_at FROM playlist_presets ORDER BY name COLLATE NOCASE ASC',
+    ).get();
+    return rows
+        .map((r) => PlaylistPreset(
+              id: r.read<String>('id'),
+              name: r.read<String>('name'),
+              artist: r.read<String>('artist'),
+              url: r.read<String>('url'),
+              createdAt: DateTime.fromMillisecondsSinceEpoch(
+                r.read<int>('created_at'),
+                isUtc: true,
+              ),
+            ))
+        .toList();
+  }
+
+  Stream<List<PlaylistPreset>> watchPlaylistPresets() async* {
+    yield await getPlaylistPresets();
+    await for (final _ in _presetChanges.stream) {
+      yield await getPlaylistPresets();
+    }
+  }
+
+  Future<void> addPlaylistPreset({
+    required String name,
+    String artist = '',
+    String url = '',
+  }) async {
+    final id = _uuid.v4();
+    final nowMs = DateTime.now().toUtc().millisecondsSinceEpoch;
+    await db.customInsert(
+      'INSERT INTO playlist_presets (id, name, artist, url, created_at) VALUES (?, ?, ?, ?, ?)',
+      variables: [
+        Variable.withString(id),
+        Variable.withString(name.trim()),
+        Variable.withString(artist.trim()),
+        Variable.withString(url.trim()),
+        Variable.withInt(nowMs),
+      ],
+    );
+    _presetChanges.add(null);
+  }
+
+  Future<void> deletePlaylistPreset(String id) async {
+    await db.customUpdate(
+      'DELETE FROM playlist_presets WHERE id = ?',
+      variables: [Variable.withString(id)],
+    );
+    _presetChanges.add(null);
   }
 
   Stream<JournalEntry?> watchDailyEntry(String dateKey) {

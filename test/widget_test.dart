@@ -419,5 +419,16 @@ END:VCALENDAR''';
 
     await journalRepo.deletePlaylistTrack(tracks.first.id, dk);
     expect((await journalRepo.getPlaylist(dk)), isEmpty);
+
+    await journalRepo.addPlaylistPreset(
+      name: 'Late Night Coding',
+      artist: 'Spotify',
+      url: 'https://open.spotify.com/playlist/37i9dQZF1DX5trt9iNuBsX',
+    );
+    final presets = await journalRepo.getPlaylistPresets();
+    expect(presets.length, 1);
+    expect(presets.first.name, 'Late Night Coding');
+    await journalRepo.deletePlaylistPreset(presets.first.id);
+    expect((await journalRepo.getPlaylistPresets()), isEmpty);
   });
 }

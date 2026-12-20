@@ -65,7 +65,10 @@ class HabitsRepository {
     if (!includeInactive) {
       q.where((h) => h.isArchived.equals(false));
     }
-    q.orderBy([(h) => OrderingTerm.asc(h.createdAt)]);
+    q.orderBy([
+      (h) => OrderingTerm.asc(h.sortOrder),
+      (h) => OrderingTerm.asc(h.createdAt),
+    ]);
     return q.watch();
   }
 
@@ -82,7 +85,12 @@ class HabitsRepository {
         )
         .watch()
         .asyncMap((_) async {
-          final habits = await db.select(db.habits).get();
+          final habits = await (db.select(db.habits)
+                ..orderBy([
+                  (h) => OrderingTerm.asc(h.sortOrder),
+                  (h) => OrderingTerm.asc(h.createdAt),
+                ]))
+              .get();
           final listHabits = includeInactive
               ? habits
               : habits.where((h) => !h.isArchived).toList();
@@ -135,6 +143,10 @@ class HabitsRepository {
     final id = _uuid.v4();
     final now = DateTime.now().toUtc();
     final effectiveTarget = habitType == 'binary' ? 1 : max(1, targetValue);
+    final existingHabits = await db.select(db.habits).get();
+    final nextOrder = existingHabits.isEmpty
+        ? 0
+        : existingHabits.map((h) => h.sortOrder).reduce(max) + 1;
 
     await db.into(db.habits).insert(
           HabitsCompanion.insert(
@@ -150,6 +162,7 @@ class HabitsRepository {
             reminderTimeMinutes: Value(reminderTimeMinutes),
             colorHex: Value(colorHex),
             iconName: Value(iconName),
+            sortOrder: Value(nextOrder),
             createdAt: now,
             updatedAt: now,
           ),
@@ -218,6 +231,21 @@ class HabitsRepository {
       ),
     );
     await WidgetSyncService.instance.refreshStreakWidget();
+  }
+
+  Future<void> reorderHabits(List<String> orderedIds) async {
+    final now = DateTime.now().toUtc();
+    await db.transaction(() async {
+      for (var i = 0; i < orderedIds.length; i++) {
+        await (db.update(db.habits)..where((h) => h.id.equals(orderedIds[i])))
+            .write(
+          HabitsCompanion(
+            sortOrder: Value(i),
+            updatedAt: Value(now),
+          ),
+        );
+      }
+    });
   }
 
   Future<void> deleteHabit(String id) async {
