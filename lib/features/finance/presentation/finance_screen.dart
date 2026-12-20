@@ -88,13 +88,16 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
           PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert_rounded),
             onSelected: (v) async {
-              if (v == 'export') {
+              if (v == 'adjust') {
+                await showAdjustBalanceDialog(context, repo);
+              } else if (v == 'export') {
                 await _exportCsv(context);
               } else if (v == 'import') {
                 await _importCsv(context);
               }
             },
             itemBuilder: (_) => const [
+              PopupMenuItem(value: 'adjust', child: Text('Adjust Balance')),
               PopupMenuItem(value: 'export', child: Text('Export CSV')),
               PopupMenuItem(value: 'import', child: Text('Import CSV')),
             ],
@@ -181,6 +184,21 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                                           ),
                                           const Spacer(),
                                           InkWell(
+                                            onTap: () =>
+                                                showAdjustBalanceDialog(
+                                                    context, repo),
+                                            child: Text(
+                                              'Adjust',
+                                              style: TextStyle(
+                                                color: Colors.white
+                                                    .withValues(alpha: 0.9),
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 12),
+                                          InkWell(
                                             onTap: () => _openSheet(context,
                                                 const AccountsManagerSheet()),
                                             child: Text(
@@ -220,47 +238,59 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                                               final acc = accounts[i];
                                               final b = balances[acc.id] ??
                                                   acc.initialBalanceMinor;
-                                              return Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                        horizontal: 10,
-                                                        vertical: 6),
-                                                decoration: BoxDecoration(
-                                                  color: Colors.white
-                                                      .withValues(alpha: 0.16),
-                                                  borderRadius:
-                                                      BorderRadius.circular(10),
+                                              return InkWell(
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                                onTap: () =>
+                                                    showAdjustBalanceDialog(
+                                                  context,
+                                                  repo,
+                                                  initialAccount: acc,
                                                 ),
-                                                child: Row(
-                                                  mainAxisSize:
-                                                      MainAxisSize.min,
-                                                  children: [
-                                                    Text(
-                                                      acc.name,
-                                                      style: TextStyle(
-                                                        color: Colors.white
-                                                            .withValues(
-                                                                alpha: 0.88),
-                                                        fontSize: 12,
-                                                        fontWeight:
-                                                            FontWeight.w600,
+                                                child: Container(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                      horizontal: 10,
+                                                      vertical: 6),
+                                                  decoration: BoxDecoration(
+                                                    color: Colors.white
+                                                        .withValues(
+                                                            alpha: 0.16),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            10),
+                                                  ),
+                                                  child: Row(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    children: [
+                                                      Text(
+                                                        acc.name,
+                                                        style: TextStyle(
+                                                          color: Colors.white
+                                                              .withValues(
+                                                                  alpha: 0.88),
+                                                          fontSize: 12,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                        ),
                                                       ),
-                                                    ),
-                                                    const SizedBox(width: 6),
-                                                    Text(
-                                                      '${acc.currencySymbol}${(b / 100).toStringAsFixed(2)}',
-                                                      style: const TextStyle(
-                                                        color: Colors.white,
-                                                        fontSize: 12.5,
-                                                        fontWeight:
-                                                            FontWeight.w800,
-                                                        fontFeatures: [
-                                                          FontFeature
-                                                              .tabularFigures()
-                                                        ],
+                                                      const SizedBox(width: 6),
+                                                      Text(
+                                                        '${acc.currencySymbol}${(b / 100).toStringAsFixed(2)}',
+                                                        style: const TextStyle(
+                                                          color: Colors.white,
+                                                          fontSize: 12.5,
+                                                          fontWeight:
+                                                              FontWeight.w800,
+                                                          fontFeatures: [
+                                                            FontFeature
+                                                                .tabularFigures()
+                                                          ],
+                                                        ),
                                                       ),
-                                                    ),
-                                                  ],
+                                                    ],
+                                                  ),
                                                 ),
                                               );
                                             },

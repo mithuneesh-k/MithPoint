@@ -489,4 +489,38 @@ END:VCALENDAR''';
     expect(AppUpdateService.isNewerVersion('v1.1.0', '1.1.0+2'), isFalse);
     expect(AppUpdateService.isNewerVersion('v1.0.9', '1.1.0'), isFalse);
   });
+
+  test('FinanceRepository.adjustAccountBalance reconciles balance accurately', () async {
+    final accId = await financeRepo.createAccount(
+      name: 'Cash Wallet',
+      accountType: 'cash',
+      initialBalanceMinor: 50000, // ₹500.00
+    );
+
+    // Adjust down to ₹345.50
+    final adjustedDown = await financeRepo.adjustAccountBalance(
+      accountId: accId,
+      targetBalanceMinor: 34550,
+      note: 'Cash count',
+    );
+    expect(adjustedDown, isTrue);
+    var balances = await financeRepo.watchAccountBalances().first;
+    expect(balances[accId], 34550);
+
+    // Adjust up to ₹400.00
+    final adjustedUp = await financeRepo.adjustAccountBalance(
+      accountId: accId,
+      targetBalanceMinor: 40000,
+    );
+    expect(adjustedUp, isTrue);
+    balances = await financeRepo.watchAccountBalances().first;
+    expect(balances[accId], 40000);
+
+    // No-op when already equal
+    final noOp = await financeRepo.adjustAccountBalance(
+      accountId: accId,
+      targetBalanceMinor: 40000,
+    );
+    expect(noOp, isFalse);
+  });
 }
