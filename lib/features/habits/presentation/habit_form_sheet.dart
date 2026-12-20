@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/providers/module_providers.dart';
 import '../../../core/utils/category_icons.dart';
+import 'dynamic_category_picker.dart';
 
 class HabitFormSheet extends ConsumerStatefulWidget {
   const HabitFormSheet({super.key, this.existing});
@@ -161,9 +162,9 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
                 ),
               ),
               const SizedBox(height: 12),
-              TextFormField(
-                controller: _catCtrl,
-                decoration: const InputDecoration(labelText: 'Category'),
+              DynamicCategoryPicker(
+                selectedCategory: _catCtrl.text,
+                onSelected: (name) => setState(() => _catCtrl.text = name),
               ),
               const SizedBox(height: 12),
               SizedBox(
@@ -303,6 +304,12 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
     final repo = ref.read(habitsRepositoryProvider);
+    final catRepo = ref.read(categoryRepositoryProvider);
+    final canonicalCat = await catRepo.ensureCategory(
+      _catCtrl.text.trim().isEmpty ? 'General' : _catCtrl.text.trim(),
+      iconName: _iconName,
+      colorHex: _colorHex,
+    );
     final targetVal = _habitType == 'measurable'
         ? int.parse(_targetCtrl.text.trim())
         : 1;
@@ -311,8 +318,7 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
       await repo.createHabit(
         name: _nameCtrl.text,
         description: _descCtrl.text,
-        categoryName:
-            _catCtrl.text.trim().isEmpty ? 'General' : _catCtrl.text,
+        categoryName: canonicalCat,
         scheduleType: _scheduleType,
         scheduleDaysMask: _daysMask == 0 ? 127 : _daysMask,
         habitType: _habitType,
@@ -327,8 +333,7 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
         id: widget.existing!.id,
         name: _nameCtrl.text,
         description: _descCtrl.text,
-        categoryName:
-            _catCtrl.text.trim().isEmpty ? 'General' : _catCtrl.text,
+        categoryName: canonicalCat,
         scheduleType: _scheduleType,
         scheduleDaysMask: _daysMask == 0 ? 127 : _daysMask,
         habitType: _habitType,

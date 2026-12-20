@@ -26,6 +26,7 @@ class FocusTimerState {
   const FocusTimerState({
     required this.mode,
     required this.label,
+    this.categoryName = '',
     required this.plannedSeconds,
     required this.remainingSeconds,
     required this.elapsedSeconds,
@@ -39,6 +40,7 @@ class FocusTimerState {
 
   final FocusModeType mode;
   final String label;
+  final String categoryName;
   final int plannedSeconds;
   final int remainingSeconds;
   final int elapsedSeconds;
@@ -61,6 +63,7 @@ class FocusTimerState {
   FocusTimerState copyWith({
     FocusModeType? mode,
     String? label,
+    String? categoryName,
     int? plannedSeconds,
     int? remainingSeconds,
     int? elapsedSeconds,
@@ -74,6 +77,7 @@ class FocusTimerState {
     return FocusTimerState(
       mode: mode ?? this.mode,
       label: label ?? this.label,
+      categoryName: categoryName ?? this.categoryName,
       plannedSeconds: plannedSeconds ?? this.plannedSeconds,
       remainingSeconds: remainingSeconds ?? this.remainingSeconds,
       elapsedSeconds: elapsedSeconds ?? this.elapsedSeconds,
@@ -135,6 +139,7 @@ class FocusTimerController extends StateNotifier<FocusTimerState> {
         orElse: () => FocusModeType.pomodoro,
       );
       final label = (map['label'] as String?) ?? 'Focus Session';
+      final categoryName = (map['categoryName'] as String?) ?? '';
       final planned = (map['plannedSeconds'] as int?) ?? mode.defaultSeconds;
       final pausedSec = (map['pausedSeconds'] as int?) ?? 0;
       final isRunning = (map['isRunning'] as bool?) ?? false;
@@ -153,6 +158,7 @@ class FocusTimerController extends StateNotifier<FocusTimerState> {
         state = FocusTimerState(
           mode: mode,
           label: label,
+          categoryName: categoryName,
           plannedSeconds: planned,
           remainingSeconds: planned,
           elapsedSeconds: 0,
@@ -170,6 +176,7 @@ class FocusTimerController extends StateNotifier<FocusTimerState> {
         state = FocusTimerState(
           mode: mode,
           label: label,
+          categoryName: categoryName,
           plannedSeconds: planned,
           remainingSeconds: (map['remainingSeconds'] as int?) ?? planned,
           elapsedSeconds: (map['elapsedSeconds'] as int?) ?? 0,
@@ -222,6 +229,7 @@ class FocusTimerController extends StateNotifier<FocusTimerState> {
       jsonEncode({
         'mode': state.mode.code,
         'label': state.label,
+        'categoryName': state.categoryName,
         'plannedSeconds': state.plannedSeconds,
         'remainingSeconds': state.remainingSeconds,
         'elapsedSeconds': state.elapsedSeconds,
@@ -238,6 +246,7 @@ class FocusTimerController extends StateNotifier<FocusTimerState> {
   void configure({
     FocusModeType? mode,
     String? label,
+    String? categoryName,
     int? durationMinutes,
   }) {
     if (state.isActive) return;
@@ -248,6 +257,7 @@ class FocusTimerController extends StateNotifier<FocusTimerState> {
     state = FocusTimerState(
       mode: nextMode,
       label: label ?? state.label,
+      categoryName: categoryName ?? state.categoryName,
       plannedSeconds: nextPlanned,
       remainingSeconds: nextPlanned,
       elapsedSeconds: 0,
@@ -350,6 +360,7 @@ class FocusTimerController extends StateNotifier<FocusTimerState> {
           : state.plannedSeconds;
       final mode = state.mode;
       final label = state.label;
+      final categoryName = state.categoryName;
       final planned = state.plannedSeconds;
 
       if (mode == FocusModeType.pomodoro) {
@@ -370,6 +381,7 @@ class FocusTimerController extends StateNotifier<FocusTimerState> {
         state = FocusTimerState(
           mode: nextMode,
           label: label,
+          categoryName: categoryName,
           plannedSeconds: nextMode.defaultSeconds,
           remainingSeconds: nextMode.defaultSeconds,
           elapsedSeconds: 0,
@@ -381,6 +393,7 @@ class FocusTimerController extends StateNotifier<FocusTimerState> {
         state = FocusTimerState(
           mode: mode,
           label: label,
+          categoryName: categoryName,
           plannedSeconds: planned,
           remainingSeconds: planned,
           elapsedSeconds: 0,
@@ -395,6 +408,7 @@ class FocusTimerController extends StateNotifier<FocusTimerState> {
         await repo.recordCompletedSession(
           sessionType: mode.code,
           label: label,
+          categoryName: categoryName,
           plannedDurationSeconds: planned,
           actualDurationSeconds: actual,
           startedAt: started,

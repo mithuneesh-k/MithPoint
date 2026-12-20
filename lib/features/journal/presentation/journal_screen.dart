@@ -261,82 +261,98 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                       ),
                     ],
                     const SizedBox(height: 8),
-                    StreamBuilder<List<Contact>>(
-                      stream: peopleRepo.watchContactsForJournalDate(dateKey),
-                      builder: (context, peopleSnap) {
-                        final linked = peopleSnap.data ?? const [];
-                        return Card(
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 10),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
-                                  children: [
-                                    const Icon(Icons.people_outline_rounded,
-                                        size: 18),
-                                    const SizedBox(width: 8),
-                                    const Expanded(
-                                      child: Text('People',
-                                          style: TextStyle(
-                                              fontWeight: FontWeight.w700)),
-                                    ),
-                                    TextButton.icon(
-                                      onPressed: () => _pickContactForJournal(
-                                          context, dateKey),
-                                      icon: const Icon(Icons.add_rounded,
-                                          size: 16),
-                                      label: const Text('Link'),
-                                    ),
-                                  ],
-                                ),
-                                if (linked.isNotEmpty)
-                                  Wrap(
-                                    spacing: 6,
-                                    children: linked
-                                        .map((c) => InputChip(
-                                              avatar: CircleAvatar(
-                                                child: Text(
-                                                    c.fullName[0].toUpperCase(),
-                                                    style: const TextStyle(
-                                                        fontSize: 11)),
+                    // Compact 2-column row for People + Media & Attachments
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: StreamBuilder<List<Contact>>(
+                            stream:
+                                peopleRepo.watchContactsForJournalDate(dateKey),
+                            builder: (context, peopleSnap) {
+                              final linked = peopleSnap.data ?? const [];
+                              return Card(
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(22),
+                                  onTap: () =>
+                                      _pickContactForJournal(context, dateKey),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 12, vertical: 10),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Icon(Icons.people_outline_rounded,
+                                                size: 16, color: cs.primary),
+                                            const SizedBox(width: 6),
+                                            Expanded(
+                                              child: Text(
+                                                linked.isEmpty
+                                                    ? 'People'
+                                                    : 'People (${linked.length})',
+                                                style: const TextStyle(
+                                                    fontWeight: FontWeight.w700,
+                                                    fontSize: 13),
+                                                overflow: TextOverflow.ellipsis,
                                               ),
-                                              label: Text(c.fullName),
-                                              onPressed: () =>
-                                                  Navigator.of(context).push(
-                                                MaterialPageRoute(
-                                                  builder: (_) =>
-                                                      ContactProfileScreen(
-                                                          contactId: c.id),
-                                                ),
-                                              ),
-                                              onDeleted: () => peopleRepo
-                                                  .unlinkContactFromJournalDate(
-                                                      dateKey, c.id),
-                                            ))
-                                        .toList(),
+                                            ),
+                                            Icon(Icons.add_rounded,
+                                                size: 16, color: cs.primary),
+                                          ],
+                                        ),
+                                        if (linked.isNotEmpty) ...[
+                                          const SizedBox(height: 6),
+                                          Wrap(
+                                            spacing: 4,
+                                            runSpacing: 4,
+                                            children: linked
+                                                .map((c) => InputChip(
+                                                      visualDensity:
+                                                          VisualDensity.compact,
+                                                      label: Text(
+                                                        c.fullName
+                                                            .split(' ')
+                                                            .first,
+                                                        style: const TextStyle(
+                                                            fontSize: 11),
+                                                      ),
+                                                      onPressed: () =>
+                                                          Navigator.of(context)
+                                                              .push(
+                                                        MaterialPageRoute(
+                                                          builder: (_) =>
+                                                              ContactProfileScreen(
+                                                                  contactId:
+                                                                      c.id),
+                                                        ),
+                                                      ),
+                                                      onDeleted: () => peopleRepo
+                                                          .unlinkContactFromJournalDate(
+                                                              dateKey, c.id),
+                                                    ))
+                                                .toList(),
+                                          ),
+                                        ],
+                                      ],
+                                    ),
                                   ),
-                              ],
-                            ),
+                                ),
+                              );
+                            },
                           ),
-                        );
-                      },
-                    ),
-                    const SizedBox(height: 12),
-
-                    // MEDIA & ATTACHMENTS
-                    _MediaAttachmentsCard(
-                      dateKey: dateKey,
-                      entryId: entry?.id,
-                      journalRepo: journalRepo,
-                    ),
-                    const SizedBox(height: 12),
-
-                    // TODAY'S PLAYLIST
-                    _TodaysPlaylistCard(
-                      dateKey: dateKey,
-                      journalRepo: journalRepo,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _CompactMediaCard(
+                            dateKey: dateKey,
+                            entryId: entry?.id,
+                            journalRepo: journalRepo,
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 12),
 
@@ -1204,6 +1220,13 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                         learnings: next,
                       ),
                     ),
+                    const SizedBox(height: 12),
+
+                    // K. TODAY'S PLAYLIST (Final Section after Learnings)
+                    _TodaysPlaylistCard(
+                      dateKey: dateKey,
+                      journalRepo: journalRepo,
+                    ),
                   ],
                 );
               },
@@ -2058,8 +2081,8 @@ class _FinPill extends StatelessWidget {
   }
 }
 
-class _MediaAttachmentsCard extends StatelessWidget {
-  const _MediaAttachmentsCard({
+class _CompactMediaCard extends StatelessWidget {
+  const _CompactMediaCard({
     required this.dateKey,
     required this.entryId,
     required this.journalRepo,
@@ -2106,23 +2129,22 @@ class _MediaAttachmentsCard extends StatelessWidget {
     }
   }
 
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
+  void _openMediaSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
               children: [
-                const Icon(Icons.perm_media_outlined, size: 18),
-                const SizedBox(width: 8),
                 const Expanded(
                   child: Text('Media & Attachments',
                       style: TextStyle(
-                          fontWeight: FontWeight.w700, fontSize: 15.5)),
+                          fontWeight: FontWeight.w700, fontSize: 17)),
                 ),
                 TextButton.icon(
                   onPressed: _pickImages,
@@ -2136,124 +2158,170 @@ class _MediaAttachmentsCard extends StatelessWidget {
                 ),
               ],
             ),
-            if (entryId == null)
-              Text(
-                'Add photos, screenshots, or files from today.',
-                style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13),
-              )
-            else
+            const SizedBox(height: 8),
+            if (entryId != null)
               StreamBuilder<List<JournalAttachment>>(
                 stream: journalRepo.watchAttachments(entryId!),
                 builder: (context, snap) {
                   final items = snap.data ?? const [];
                   if (items.isEmpty) {
-                    return Text(
-                      'No media attached yet.',
-                      style:
-                          TextStyle(color: cs.onSurfaceVariant, fontSize: 13),
+                    return const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 16),
+                      child: Text('No media attached yet.'),
                     );
                   }
-                  final images = items
-                      .where((a) => a.mimeType.startsWith('image/'))
-                      .toList();
-                  final files = items
-                      .where((a) => !a.mimeType.startsWith('image/'))
-                      .toList();
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      if (images.isNotEmpty) ...[
-                        const SizedBox(height: 8),
-                        SizedBox(
-                          height: 88,
-                          child: ListView.separated(
-                            scrollDirection: Axis.horizontal,
-                            itemCount: images.length,
-                            separatorBuilder: (_, __) =>
-                                const SizedBox(width: 8),
-                            itemBuilder: (_, i) {
-                              final img = images[i];
-                              return Stack(
-                                children: [
-                                  GestureDetector(
-                                    onTap: () => showDialog(
-                                      context: context,
-                                      builder: (ctx) => Dialog(
-                                        child: Stack(
-                                          children: [
-                                            InteractiveViewer(
-                                              child: Image.file(
-                                                  File(img.filePath)),
-                                            ),
-                                            Positioned(
-                                              top: 8,
-                                              right: 8,
-                                              child: IconButton.filled(
-                                                icon: const Icon(Icons.close),
-                                                onPressed: () =>
-                                                    Navigator.pop(ctx),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
-                                    child: ClipRRect(
-                                      borderRadius: BorderRadius.circular(12),
-                                      child: Image.file(
-                                        File(img.filePath),
-                                        width: 88,
-                                        height: 88,
-                                        fit: BoxFit.cover,
-                                      ),
-                                    ),
-                                  ),
-                                  Positioned(
-                                    top: 2,
-                                    right: 2,
-                                    child: InkWell(
-                                      onTap: () =>
-                                          journalRepo.deleteAttachment(img),
-                                      child: CircleAvatar(
-                                        radius: 11,
-                                        backgroundColor:
-                                            Colors.black.withValues(alpha: 0.65),
-                                        child: const Icon(Icons.close,
-                                            size: 13, color: Colors.white),
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              );
-                            },
-                          ),
-                        ),
-                      ],
-                      if (files.isNotEmpty) ...[
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          children: files
-                              .map((f) => InputChip(
-                                    avatar: const Icon(
-                                        Icons.insert_drive_file_outlined,
-                                        size: 16),
-                                    label: Text(f.fileName,
-                                        overflow: TextOverflow.ellipsis),
-                                    onDeleted: () =>
-                                        journalRepo.deleteAttachment(f),
-                                  ))
-                              .toList(),
-                        ),
-                      ],
-                    ],
+                  return Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: items.map((a) {
+                      if (a.mimeType.startsWith('image/')) {
+                        return Stack(
+                          children: [
+                            GestureDetector(
+                              onTap: () => showDialog(
+                                context: context,
+                                builder: (d) => Dialog(
+                                  child: InteractiveViewer(
+                                      child: Image.file(File(a.filePath))),
+                                ),
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(10),
+                                child: Image.file(File(a.filePath),
+                                    width: 72, height: 72, fit: BoxFit.cover),
+                              ),
+                            ),
+                            Positioned(
+                              top: 2,
+                              right: 2,
+                              child: InkWell(
+                                onTap: () => journalRepo.deleteAttachment(a),
+                                child: CircleAvatar(
+                                  radius: 10,
+                                  backgroundColor:
+                                      Colors.black.withValues(alpha: 0.65),
+                                  child: const Icon(Icons.close,
+                                      size: 12, color: Colors.white),
+                                ),
+                              ),
+                            ),
+                          ],
+                        );
+                      }
+                      return InputChip(
+                        avatar: const Icon(Icons.insert_drive_file_outlined,
+                            size: 16),
+                        label: Text(a.fileName),
+                        onDeleted: () => journalRepo.deleteAttachment(a),
+                      );
+                    }).toList(),
                   );
                 },
               ),
           ],
         ),
       ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    if (entryId == null) {
+      return Card(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: () => _openMediaSheet(context),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            child: Row(
+              children: [
+                Icon(Icons.perm_media_outlined, size: 16, color: cs.primary),
+                const SizedBox(width: 6),
+                const Expanded(
+                  child: Text('Media',
+                      style:
+                          TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                      overflow: TextOverflow.ellipsis),
+                ),
+                Icon(Icons.add_rounded, size: 16, color: cs.primary),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return StreamBuilder<List<JournalAttachment>>(
+      stream: journalRepo.watchAttachments(entryId!),
+      builder: (context, snap) {
+        final items = snap.data ?? const [];
+        return Card(
+          child: InkWell(
+            borderRadius: BorderRadius.circular(22),
+            onTap: () => _openMediaSheet(context),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.perm_media_outlined,
+                          size: 16, color: cs.primary),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          items.isEmpty ? 'Media' : 'Media (${items.length})',
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w700, fontSize: 13),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      Icon(Icons.add_rounded, size: 16, color: cs.primary),
+                    ],
+                  ),
+                  if (items.isNotEmpty) ...[
+                    const SizedBox(height: 6),
+                    SizedBox(
+                      height: 36,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        itemCount: items.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 4),
+                        itemBuilder: (_, i) {
+                          final a = items[i];
+                          if (a.mimeType.startsWith('image/')) {
+                            return ClipRRect(
+                              borderRadius: BorderRadius.circular(6),
+                              child: Image.file(
+                                File(a.filePath),
+                                width: 36,
+                                height: 36,
+                                fit: BoxFit.cover,
+                              ),
+                            );
+                          }
+                          return Container(
+                            width: 36,
+                            height: 36,
+                            decoration: BoxDecoration(
+                              color: cs.primaryContainer.withValues(alpha: 0.5),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Icon(Icons.insert_drive_file_outlined,
+                                size: 16, color: cs.primary),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -2325,6 +2393,171 @@ class _TodaysPlaylistCard extends StatelessWidget {
     );
   }
 
+  Future<void> _openPresetPicker(BuildContext context) async {
+    var query = '';
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => SizedBox(
+          height: MediaQuery.of(ctx).size.height * 0.7,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    const Expanded(
+                      child: Text(
+                        'Spotify Playlist Presets',
+                        style: TextStyle(
+                            fontWeight: FontWeight.w700, fontSize: 18),
+                      ),
+                    ),
+                    FilledButton.tonalIcon(
+                      onPressed: () => _addPresetDialog(ctx),
+                      icon: const Icon(Icons.add_rounded, size: 18),
+                      label: const Text('New Preset'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  decoration: const InputDecoration(
+                    hintText: 'Search your saved playlists...',
+                    prefixIcon: Icon(Icons.search_rounded, size: 18),
+                    isDense: true,
+                  ),
+                  onChanged: (v) => setState(() => query = v),
+                ),
+                const SizedBox(height: 10),
+                Expanded(
+                  child: StreamBuilder<List<PlaylistPreset>>(
+                    stream: journalRepo.watchPlaylistPresets(),
+                    builder: (context, snap) {
+                      final all = snap.data ?? const [];
+                      final q = query.trim().toLowerCase();
+                      final list = q.isEmpty
+                          ? all
+                          : all
+                              .where((p) =>
+                                  p.name.toLowerCase().contains(q) ||
+                                  p.artist.toLowerCase().contains(q))
+                              .toList();
+                      if (list.isEmpty) {
+                        return const Center(
+                          child: Text(
+                              'No playlist presets yet. Tap "+ New Preset" to save your Spotify playlists!'),
+                        );
+                      }
+                      return ListView.separated(
+                        itemCount: list.length,
+                        separatorBuilder: (_, __) => const Divider(height: 1),
+                        itemBuilder: (_, i) {
+                          final p = list[i];
+                          return ListTile(
+                            leading: const Icon(Icons.queue_music_rounded),
+                            title: Text(p.name,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w600)),
+                            subtitle:
+                                p.artist.isNotEmpty ? Text(p.artist) : null,
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  tooltip: 'Delete Preset',
+                                  icon: const Icon(Icons.delete_outline,
+                                      size: 18),
+                                  onPressed: () =>
+                                      journalRepo.deletePlaylistPreset(p.id),
+                                ),
+                                FilledButton.tonal(
+                                  onPressed: () async {
+                                    await journalRepo.addPlaylistTrack(
+                                      dateKey: dateKey,
+                                      title: p.name,
+                                      artist: p.artist,
+                                      url: p.url,
+                                    );
+                                    if (ctx.mounted) Navigator.pop(ctx);
+                                  },
+                                  child: const Text('Select'),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _addPresetDialog(BuildContext context) async {
+    final nameCtrl = TextEditingController();
+    final artistCtrl = TextEditingController();
+    final urlCtrl = TextEditingController();
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Save Spotify Playlist Preset'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: nameCtrl,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: 'Playlist Name',
+                hintText: 'e.g. Late Night Coding',
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: artistCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Mood / Curator (Optional)',
+              ),
+            ),
+            const SizedBox(height: 10),
+            TextField(
+              controller: urlCtrl,
+              keyboardType: TextInputType.url,
+              decoration: const InputDecoration(
+                labelText: 'Spotify URL (Optional)',
+                hintText: 'https://open.spotify.com/playlist/...',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () async {
+              if (nameCtrl.text.trim().isEmpty) return;
+              await journalRepo.addPlaylistPreset(
+                name: nameCtrl.text,
+                artist: artistCtrl.text,
+                url: urlCtrl.text,
+              );
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            child: const Text('Save Preset'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -2344,9 +2577,14 @@ class _TodaysPlaylistCard extends StatelessWidget {
                           fontWeight: FontWeight.w700, fontSize: 15.5)),
                 ),
                 TextButton.icon(
+                  onPressed: () => _openPresetPicker(context),
+                  icon: const Icon(Icons.queue_music_rounded, size: 16),
+                  label: const Text('Presets'),
+                ),
+                TextButton.icon(
                   onPressed: () => _addTrackDialog(context),
                   icon: const Icon(Icons.add_rounded, size: 16),
-                  label: const Text('Add Track'),
+                  label: const Text('Add'),
                 ),
               ],
             ),

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shortcut_add_tx_short">Add Expense</string>
+    <string name="shortcut_add_tx_long">Add Finance Transaction</string>
+    <string name="shortcut_transfer_short">Transfer</string>
+    <string name="shortcut_transfer_long">Account Transfer</string>
+    <string name="shortcut_journal_short">Journal</string>
+    <string name="shortcut_journal_long">Write Daily Journal</string>
+    <string name="shortcut_habit_short">Habits</string>
+    <string name="shortcut_habit_long">Log Daily Habits</string>
+</resources>

@@ -15,6 +15,7 @@ class Habits extends Table {
   BoolColumn get isSystemWater => boolean().withDefault(const Constant(false))();
   TextColumn get colorHex => text().withDefault(const Constant('#1565C0'))();
   TextColumn get iconName => text().withDefault(const Constant('check_circle'))();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
   BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
@@ -50,6 +51,20 @@ class Tasks extends Table {
   DateTimeColumn get dueDate => dateTime().nullable()();
   TextColumn get dueDateKey => text().nullable()();
   IntColumn get priority => integer().withDefault(const Constant(1))(); // 0=low, 1=medium, 2=high
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class LifeCategories extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text().withLength(min: 1, max: 80)();
+  TextColumn get iconName => text().withDefault(const Constant('category'))();
+  TextColumn get colorHex => text().withDefault(const Constant('#1565C0'))();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+  TextColumn get linkedFinanceCategoryId => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 

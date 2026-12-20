@@ -28,6 +28,7 @@ class FocusRepository {
   Future<String> recordCompletedSession({
     required String sessionType,
     required String label,
+    String categoryName = '',
     String? taskId,
     required int plannedDurationSeconds,
     required int actualDurationSeconds,
@@ -45,6 +46,7 @@ class FocusRepository {
               id: id,
               sessionType: sessionType,
               label: Value(label.trim().isEmpty ? 'Focus Session' : label.trim()),
+              categoryName: Value(categoryName.trim()),
               taskId: Value(taskId),
               plannedDurationSeconds: Value(plannedDurationSeconds),
               actualDurationSeconds: actualDurationSeconds,

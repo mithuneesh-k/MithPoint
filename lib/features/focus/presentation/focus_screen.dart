@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/providers/module_providers.dart';
 import '../../../core/services/timezone_service.dart';
+import '../../../core/utils/category_icons.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/section_header.dart';
 import '../data/focus_timer_controller.dart';
@@ -187,6 +188,40 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                       prefixIcon: Icon(Icons.label_outline_rounded),
                     ),
                     onChanged: (v) => timerCtrl.configure(label: v),
+                  ),
+                  const SizedBox(height: 10),
+                  StreamBuilder<List<LifeCategory>>(
+                    stream: ref.watch(categoryRepositoryProvider).watchCategories(),
+                    builder: (context, catSnap) {
+                      final cats = catSnap.data ?? const [];
+                      if (cats.isEmpty) return const SizedBox.shrink();
+                      return SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            for (final cat in cats)
+                              Padding(
+                                padding: const EdgeInsets.only(right: 6),
+                                child: ChoiceChip(
+                                  avatar: Icon(
+                                    CategoryIcons.forName(cat.iconName),
+                                    size: 15,
+                                  ),
+                                  label: Text(cat.name),
+                                  selected: timerState.categoryName
+                                          .toLowerCase() ==
+                                      cat.name.toLowerCase(),
+                                  onSelected: timerState.isActive
+                                      ? null
+                                      : (sel) => timerCtrl.configure(
+                                            categoryName: sel ? cat.name : '',
+                                          ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      );
+                    },
                   ),
                   if (timerState.mode == FocusModeType.pomodoro ||
                       timerState.mode == FocusModeType.shortBreak ||

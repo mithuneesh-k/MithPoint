@@ -66,6 +66,9 @@ class MainActivity : FlutterFragmentActivity() {
                 MithPointFinanceWidgetProvider.refreshAll(this)
                 MithPointWaterWidgetProvider.refreshAll(this)
                 MithPointDailySnapshotWidgetProvider.refreshAll(this)
+                MithPointFocusWidgetProvider.refreshAll(this)
+                MithPointMoodWidgetProvider.refreshAll(this)
+                MithPointHabitsTodayWidgetProvider.refreshAll(this)
                 result.success(null)
             } else {
                 result.notImplemented()

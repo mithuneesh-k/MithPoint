@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="add_transaction"
+        android:enabled="true"
+        android:icon="@drawable/ic_check_circle_done"
+        android:shortcutShortLabel="@string/shortcut_add_tx_short"
+        android:shortcutLongLabel="@string/shortcut_add_tx_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.mithpoint.mithpoint"
+            android:targetClass="com.mithpoint.mithpoint.MainActivity">
+            <extra android:name="open_route" android:value="finance_add" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="add_transfer"
+        android:enabled="true"
+        android:icon="@drawable/ic_check_circle"
+        android:shortcutShortLabel="@string/shortcut_transfer_short"
+        android:shortcutLongLabel="@string/shortcut_transfer_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.mithpoint.mithpoint"
+            android:targetClass="com.mithpoint.mithpoint.MainActivity">
+            <extra android:name="open_route" android:value="finance_transfer" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="write_journal"
+        android:enabled="true"
+        android:icon="@drawable/ic_journal_book"
+        android:shortcutShortLabel="@string/shortcut_journal_short"
+        android:shortcutLongLabel="@string/shortcut_journal_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.mithpoint.mithpoint"
+            android:targetClass="com.mithpoint.mithpoint.MainActivity">
+            <extra android:name="open_route" android:value="journal_open" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="log_habit"
+        android:enabled="true"
+        android:icon="@drawable/ic_streak_flame"
+        android:shortcutShortLabel="@string/shortcut_habit_short"
+        android:shortcutLongLabel="@string/shortcut_habit_long">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.mithpoint.mithpoint"
+            android:targetClass="com.mithpoint.mithpoint.MainActivity">
+            <extra android:name="open_route" android:value="habits_open" />
+        </intent>
+    </shortcut>
+</shortcuts>

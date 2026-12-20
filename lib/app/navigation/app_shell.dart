@@ -48,14 +48,28 @@ class _AppShellState extends State<AppShell> {
   }
 
   void _handleOpenRoute(String route) {
-    if (route == 'finance_add' && mounted) {
+    if (!mounted) return;
+    if (route == 'finance_add' || route == 'finance_transfer') {
       setState(() => _index = 1);
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
         showModalBottomSheet(
           context: context,
           isScrollControlled: true,
-          builder: (_) => const TransactionFormSheet(),
+          builder: (_) => TransactionFormSheet(
+            initialType: route == 'finance_transfer' ? 'transfer' : 'expense',
+          ),
+        );
+      });
+    } else if (route == 'habits_open') {
+      setState(() => _index = 2);
+    } else if (route == 'journal_open') {
+      setState(() => _index = 3);
+    } else if (route == 'focus_open') {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => const FocusScreen()),
         );
       });
     }

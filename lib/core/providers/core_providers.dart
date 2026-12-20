@@ -85,3 +85,7 @@ final currencySymbolProvider = StateProvider<String>((ref) {
 final weekStartDayProvider = StateProvider<int>((ref) {
   return ref.watch(preferencesServiceProvider).weekStartDay;
 });
+
+final habitViewModeProvider = StateProvider<String>((ref) {
+  return ref.watch(preferencesServiceProvider).habitViewMode;
+});

@@ -4829,6 +4829,18 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
     requiredDuringInsert: false,
     defaultValue: const Constant('check_circle'),
   );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _isArchivedMeta = const VerificationMeta(
     'isArchived',
   );
@@ -4882,6 +4894,7 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
     isSystemWater,
     colorHex,
     iconName,
+    sortOrder,
     isArchived,
     createdAt,
     updatedAt,
@@ -5007,6 +5020,12 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
         iconName.isAcceptableOrUnknown(data['icon_name']!, _iconNameMeta),
       );
     }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
     if (data.containsKey('is_archived')) {
       context.handle(
         _isArchivedMeta,
@@ -5094,6 +5113,10 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
         DriftSqlType.string,
         data['${effectivePrefix}icon_name'],
       )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
       isArchived: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_archived'],
@@ -5130,6 +5153,7 @@ class Habit extends DataClass implements Insertable<Habit> {
   final bool isSystemWater;
   final String colorHex;
   final String iconName;
+  final int sortOrder;
   final bool isArchived;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -5148,6 +5172,7 @@ class Habit extends DataClass implements Insertable<Habit> {
     required this.isSystemWater,
     required this.colorHex,
     required this.iconName,
+    required this.sortOrder,
     required this.isArchived,
     required this.createdAt,
     required this.updatedAt,
@@ -5171,6 +5196,7 @@ class Habit extends DataClass implements Insertable<Habit> {
     map['is_system_water'] = Variable<bool>(isSystemWater);
     map['color_hex'] = Variable<String>(colorHex);
     map['icon_name'] = Variable<String>(iconName);
+    map['sort_order'] = Variable<int>(sortOrder);
     map['is_archived'] = Variable<bool>(isArchived);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -5195,6 +5221,7 @@ class Habit extends DataClass implements Insertable<Habit> {
       isSystemWater: Value(isSystemWater),
       colorHex: Value(colorHex),
       iconName: Value(iconName),
+      sortOrder: Value(sortOrder),
       isArchived: Value(isArchived),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -5223,6 +5250,7 @@ class Habit extends DataClass implements Insertable<Habit> {
       isSystemWater: serializer.fromJson<bool>(json['isSystemWater']),
       colorHex: serializer.fromJson<String>(json['colorHex']),
       iconName: serializer.fromJson<String>(json['iconName']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
       isArchived: serializer.fromJson<bool>(json['isArchived']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -5246,6 +5274,7 @@ class Habit extends DataClass implements Insertable<Habit> {
       'isSystemWater': serializer.toJson<bool>(isSystemWater),
       'colorHex': serializer.toJson<String>(colorHex),
       'iconName': serializer.toJson<String>(iconName),
+      'sortOrder': serializer.toJson<int>(sortOrder),
       'isArchived': serializer.toJson<bool>(isArchived),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -5267,6 +5296,7 @@ class Habit extends DataClass implements Insertable<Habit> {
     bool? isSystemWater,
     String? colorHex,
     String? iconName,
+    int? sortOrder,
     bool? isArchived,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -5287,6 +5317,7 @@ class Habit extends DataClass implements Insertable<Habit> {
     isSystemWater: isSystemWater ?? this.isSystemWater,
     colorHex: colorHex ?? this.colorHex,
     iconName: iconName ?? this.iconName,
+    sortOrder: sortOrder ?? this.sortOrder,
     isArchived: isArchived ?? this.isArchived,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -5323,6 +5354,7 @@ class Habit extends DataClass implements Insertable<Habit> {
           : this.isSystemWater,
       colorHex: data.colorHex.present ? data.colorHex.value : this.colorHex,
       iconName: data.iconName.present ? data.iconName.value : this.iconName,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
       isArchived: data.isArchived.present
           ? data.isArchived.value
           : this.isArchived,
@@ -5348,6 +5380,7 @@ class Habit extends DataClass implements Insertable<Habit> {
           ..write('isSystemWater: $isSystemWater, ')
           ..write('colorHex: $colorHex, ')
           ..write('iconName: $iconName, ')
+          ..write('sortOrder: $sortOrder, ')
           ..write('isArchived: $isArchived, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -5371,6 +5404,7 @@ class Habit extends DataClass implements Insertable<Habit> {
     isSystemWater,
     colorHex,
     iconName,
+    sortOrder,
     isArchived,
     createdAt,
     updatedAt,
@@ -5393,6 +5427,7 @@ class Habit extends DataClass implements Insertable<Habit> {
           other.isSystemWater == this.isSystemWater &&
           other.colorHex == this.colorHex &&
           other.iconName == this.iconName &&
+          other.sortOrder == this.sortOrder &&
           other.isArchived == this.isArchived &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
@@ -5413,6 +5448,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
   final Value<bool> isSystemWater;
   final Value<String> colorHex;
   final Value<String> iconName;
+  final Value<int> sortOrder;
   final Value<bool> isArchived;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -5432,6 +5468,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     this.isSystemWater = const Value.absent(),
     this.colorHex = const Value.absent(),
     this.iconName = const Value.absent(),
+    this.sortOrder = const Value.absent(),
     this.isArchived = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -5452,6 +5489,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     this.isSystemWater = const Value.absent(),
     this.colorHex = const Value.absent(),
     this.iconName = const Value.absent(),
+    this.sortOrder = const Value.absent(),
     this.isArchived = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
@@ -5475,6 +5513,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     Expression<bool>? isSystemWater,
     Expression<String>? colorHex,
     Expression<String>? iconName,
+    Expression<int>? sortOrder,
     Expression<bool>? isArchived,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -5496,6 +5535,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
       if (isSystemWater != null) 'is_system_water': isSystemWater,
       if (colorHex != null) 'color_hex': colorHex,
       if (iconName != null) 'icon_name': iconName,
+      if (sortOrder != null) 'sort_order': sortOrder,
       if (isArchived != null) 'is_archived': isArchived,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -5518,6 +5558,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     Value<bool>? isSystemWater,
     Value<String>? colorHex,
     Value<String>? iconName,
+    Value<int>? sortOrder,
     Value<bool>? isArchived,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -5538,6 +5579,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
       isSystemWater: isSystemWater ?? this.isSystemWater,
       colorHex: colorHex ?? this.colorHex,
       iconName: iconName ?? this.iconName,
+      sortOrder: sortOrder ?? this.sortOrder,
       isArchived: isArchived ?? this.isArchived,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -5590,6 +5632,9 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     if (iconName.present) {
       map['icon_name'] = Variable<String>(iconName.value);
     }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
     if (isArchived.present) {
       map['is_archived'] = Variable<bool>(isArchived.value);
     }
@@ -5622,6 +5667,7 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
           ..write('isSystemWater: $isSystemWater, ')
           ..write('colorHex: $colorHex, ')
           ..write('iconName: $iconName, ')
+          ..write('sortOrder: $sortOrder, ')
           ..write('isArchived: $isArchived, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -6830,6 +6876,532 @@ class TasksCompanion extends UpdateCompanion<Task> {
           ..write('dueDate: $dueDate, ')
           ..write('dueDateKey: $dueDateKey, ')
           ..write('priority: $priority, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LifeCategoriesTable extends LifeCategories
+    with TableInfo<$LifeCategoriesTable, LifeCategory> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LifeCategoriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 80,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _iconNameMeta = const VerificationMeta(
+    'iconName',
+  );
+  @override
+  late final GeneratedColumn<String> iconName = GeneratedColumn<String>(
+    'icon_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('category'),
+  );
+  static const VerificationMeta _colorHexMeta = const VerificationMeta(
+    'colorHex',
+  );
+  @override
+  late final GeneratedColumn<String> colorHex = GeneratedColumn<String>(
+    'color_hex',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('#1565C0'),
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _linkedFinanceCategoryIdMeta =
+      const VerificationMeta('linkedFinanceCategoryId');
+  @override
+  late final GeneratedColumn<String> linkedFinanceCategoryId =
+      GeneratedColumn<String>(
+        'linked_finance_category_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    iconName,
+    colorHex,
+    sortOrder,
+    linkedFinanceCategoryId,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'life_categories';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LifeCategory> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('icon_name')) {
+      context.handle(
+        _iconNameMeta,
+        iconName.isAcceptableOrUnknown(data['icon_name']!, _iconNameMeta),
+      );
+    }
+    if (data.containsKey('color_hex')) {
+      context.handle(
+        _colorHexMeta,
+        colorHex.isAcceptableOrUnknown(data['color_hex']!, _colorHexMeta),
+      );
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    if (data.containsKey('linked_finance_category_id')) {
+      context.handle(
+        _linkedFinanceCategoryIdMeta,
+        linkedFinanceCategoryId.isAcceptableOrUnknown(
+          data['linked_finance_category_id']!,
+          _linkedFinanceCategoryIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LifeCategory map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LifeCategory(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      iconName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}icon_name'],
+      )!,
+      colorHex: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}color_hex'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+      linkedFinanceCategoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}linked_finance_category_id'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $LifeCategoriesTable createAlias(String alias) {
+    return $LifeCategoriesTable(attachedDatabase, alias);
+  }
+}
+
+class LifeCategory extends DataClass implements Insertable<LifeCategory> {
+  final String id;
+  final String name;
+  final String iconName;
+  final String colorHex;
+  final int sortOrder;
+  final String? linkedFinanceCategoryId;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const LifeCategory({
+    required this.id,
+    required this.name,
+    required this.iconName,
+    required this.colorHex,
+    required this.sortOrder,
+    this.linkedFinanceCategoryId,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['icon_name'] = Variable<String>(iconName);
+    map['color_hex'] = Variable<String>(colorHex);
+    map['sort_order'] = Variable<int>(sortOrder);
+    if (!nullToAbsent || linkedFinanceCategoryId != null) {
+      map['linked_finance_category_id'] = Variable<String>(
+        linkedFinanceCategoryId,
+      );
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  LifeCategoriesCompanion toCompanion(bool nullToAbsent) {
+    return LifeCategoriesCompanion(
+      id: Value(id),
+      name: Value(name),
+      iconName: Value(iconName),
+      colorHex: Value(colorHex),
+      sortOrder: Value(sortOrder),
+      linkedFinanceCategoryId: linkedFinanceCategoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(linkedFinanceCategoryId),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory LifeCategory.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LifeCategory(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      iconName: serializer.fromJson<String>(json['iconName']),
+      colorHex: serializer.fromJson<String>(json['colorHex']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      linkedFinanceCategoryId: serializer.fromJson<String?>(
+        json['linkedFinanceCategoryId'],
+      ),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'iconName': serializer.toJson<String>(iconName),
+      'colorHex': serializer.toJson<String>(colorHex),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'linkedFinanceCategoryId': serializer.toJson<String?>(
+        linkedFinanceCategoryId,
+      ),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  LifeCategory copyWith({
+    String? id,
+    String? name,
+    String? iconName,
+    String? colorHex,
+    int? sortOrder,
+    Value<String?> linkedFinanceCategoryId = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => LifeCategory(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    iconName: iconName ?? this.iconName,
+    colorHex: colorHex ?? this.colorHex,
+    sortOrder: sortOrder ?? this.sortOrder,
+    linkedFinanceCategoryId: linkedFinanceCategoryId.present
+        ? linkedFinanceCategoryId.value
+        : this.linkedFinanceCategoryId,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  LifeCategory copyWithCompanion(LifeCategoriesCompanion data) {
+    return LifeCategory(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      iconName: data.iconName.present ? data.iconName.value : this.iconName,
+      colorHex: data.colorHex.present ? data.colorHex.value : this.colorHex,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      linkedFinanceCategoryId: data.linkedFinanceCategoryId.present
+          ? data.linkedFinanceCategoryId.value
+          : this.linkedFinanceCategoryId,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LifeCategory(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('iconName: $iconName, ')
+          ..write('colorHex: $colorHex, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('linkedFinanceCategoryId: $linkedFinanceCategoryId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    iconName,
+    colorHex,
+    sortOrder,
+    linkedFinanceCategoryId,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LifeCategory &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.iconName == this.iconName &&
+          other.colorHex == this.colorHex &&
+          other.sortOrder == this.sortOrder &&
+          other.linkedFinanceCategoryId == this.linkedFinanceCategoryId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class LifeCategoriesCompanion extends UpdateCompanion<LifeCategory> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String> iconName;
+  final Value<String> colorHex;
+  final Value<int> sortOrder;
+  final Value<String?> linkedFinanceCategoryId;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const LifeCategoriesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.iconName = const Value.absent(),
+    this.colorHex = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.linkedFinanceCategoryId = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LifeCategoriesCompanion.insert({
+    required String id,
+    required String name,
+    this.iconName = const Value.absent(),
+    this.colorHex = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.linkedFinanceCategoryId = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<LifeCategory> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? iconName,
+    Expression<String>? colorHex,
+    Expression<int>? sortOrder,
+    Expression<String>? linkedFinanceCategoryId,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (iconName != null) 'icon_name': iconName,
+      if (colorHex != null) 'color_hex': colorHex,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (linkedFinanceCategoryId != null)
+        'linked_finance_category_id': linkedFinanceCategoryId,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LifeCategoriesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String>? iconName,
+    Value<String>? colorHex,
+    Value<int>? sortOrder,
+    Value<String?>? linkedFinanceCategoryId,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return LifeCategoriesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      iconName: iconName ?? this.iconName,
+      colorHex: colorHex ?? this.colorHex,
+      sortOrder: sortOrder ?? this.sortOrder,
+      linkedFinanceCategoryId:
+          linkedFinanceCategoryId ?? this.linkedFinanceCategoryId,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (iconName.present) {
+      map['icon_name'] = Variable<String>(iconName.value);
+    }
+    if (colorHex.present) {
+      map['color_hex'] = Variable<String>(colorHex.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (linkedFinanceCategoryId.present) {
+      map['linked_finance_category_id'] = Variable<String>(
+        linkedFinanceCategoryId.value,
+      );
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LifeCategoriesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('iconName: $iconName, ')
+          ..write('colorHex: $colorHex, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('linkedFinanceCategoryId: $linkedFinanceCategoryId, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -9000,6 +9572,18 @@ class $FocusSessionsTable extends FocusSessions
     requiredDuringInsert: false,
     defaultValue: const Constant('Focus Session'),
   );
+  static const VerificationMeta _categoryNameMeta = const VerificationMeta(
+    'categoryName',
+  );
+  @override
+  late final GeneratedColumn<String> categoryName = GeneratedColumn<String>(
+    'category_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _taskIdMeta = const VerificationMeta('taskId');
   @override
   late final GeneratedColumn<String> taskId = GeneratedColumn<String>(
@@ -9096,6 +9680,7 @@ class $FocusSessionsTable extends FocusSessions
     id,
     sessionType,
     label,
+    categoryName,
     taskId,
     plannedDurationSeconds,
     actualDurationSeconds,
@@ -9137,6 +9722,15 @@ class $FocusSessionsTable extends FocusSessions
       context.handle(
         _labelMeta,
         label.isAcceptableOrUnknown(data['label']!, _labelMeta),
+      );
+    }
+    if (data.containsKey('category_name')) {
+      context.handle(
+        _categoryNameMeta,
+        categoryName.isAcceptableOrUnknown(
+          data['category_name']!,
+          _categoryNameMeta,
+        ),
       );
     }
     if (data.containsKey('task_id')) {
@@ -9224,6 +9818,10 @@ class $FocusSessionsTable extends FocusSessions
         DriftSqlType.string,
         data['${effectivePrefix}label'],
       )!,
+      categoryName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_name'],
+      )!,
       taskId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}task_id'],
@@ -9269,6 +9867,7 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
   final String id;
   final String sessionType;
   final String label;
+  final String categoryName;
   final String? taskId;
   final int plannedDurationSeconds;
   final int actualDurationSeconds;
@@ -9281,6 +9880,7 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
     required this.id,
     required this.sessionType,
     required this.label,
+    required this.categoryName,
     this.taskId,
     required this.plannedDurationSeconds,
     required this.actualDurationSeconds,
@@ -9296,6 +9896,7 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
     map['id'] = Variable<String>(id);
     map['session_type'] = Variable<String>(sessionType);
     map['label'] = Variable<String>(label);
+    map['category_name'] = Variable<String>(categoryName);
     if (!nullToAbsent || taskId != null) {
       map['task_id'] = Variable<String>(taskId);
     }
@@ -9314,6 +9915,7 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
       id: Value(id),
       sessionType: Value(sessionType),
       label: Value(label),
+      categoryName: Value(categoryName),
       taskId: taskId == null && nullToAbsent
           ? const Value.absent()
           : Value(taskId),
@@ -9336,6 +9938,7 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
       id: serializer.fromJson<String>(json['id']),
       sessionType: serializer.fromJson<String>(json['sessionType']),
       label: serializer.fromJson<String>(json['label']),
+      categoryName: serializer.fromJson<String>(json['categoryName']),
       taskId: serializer.fromJson<String?>(json['taskId']),
       plannedDurationSeconds: serializer.fromJson<int>(
         json['plannedDurationSeconds'],
@@ -9357,6 +9960,7 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
       'id': serializer.toJson<String>(id),
       'sessionType': serializer.toJson<String>(sessionType),
       'label': serializer.toJson<String>(label),
+      'categoryName': serializer.toJson<String>(categoryName),
       'taskId': serializer.toJson<String?>(taskId),
       'plannedDurationSeconds': serializer.toJson<int>(plannedDurationSeconds),
       'actualDurationSeconds': serializer.toJson<int>(actualDurationSeconds),
@@ -9372,6 +9976,7 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
     String? id,
     String? sessionType,
     String? label,
+    String? categoryName,
     Value<String?> taskId = const Value.absent(),
     int? plannedDurationSeconds,
     int? actualDurationSeconds,
@@ -9384,6 +9989,7 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
     id: id ?? this.id,
     sessionType: sessionType ?? this.sessionType,
     label: label ?? this.label,
+    categoryName: categoryName ?? this.categoryName,
     taskId: taskId.present ? taskId.value : this.taskId,
     plannedDurationSeconds:
         plannedDurationSeconds ?? this.plannedDurationSeconds,
@@ -9401,6 +10007,9 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
           ? data.sessionType.value
           : this.sessionType,
       label: data.label.present ? data.label.value : this.label,
+      categoryName: data.categoryName.present
+          ? data.categoryName.value
+          : this.categoryName,
       taskId: data.taskId.present ? data.taskId.value : this.taskId,
       plannedDurationSeconds: data.plannedDurationSeconds.present
           ? data.plannedDurationSeconds.value
@@ -9422,6 +10031,7 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
           ..write('id: $id, ')
           ..write('sessionType: $sessionType, ')
           ..write('label: $label, ')
+          ..write('categoryName: $categoryName, ')
           ..write('taskId: $taskId, ')
           ..write('plannedDurationSeconds: $plannedDurationSeconds, ')
           ..write('actualDurationSeconds: $actualDurationSeconds, ')
@@ -9439,6 +10049,7 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
     id,
     sessionType,
     label,
+    categoryName,
     taskId,
     plannedDurationSeconds,
     actualDurationSeconds,
@@ -9455,6 +10066,7 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
           other.id == this.id &&
           other.sessionType == this.sessionType &&
           other.label == this.label &&
+          other.categoryName == this.categoryName &&
           other.taskId == this.taskId &&
           other.plannedDurationSeconds == this.plannedDurationSeconds &&
           other.actualDurationSeconds == this.actualDurationSeconds &&
@@ -9469,6 +10081,7 @@ class FocusSessionsCompanion extends UpdateCompanion<FocusSession> {
   final Value<String> id;
   final Value<String> sessionType;
   final Value<String> label;
+  final Value<String> categoryName;
   final Value<String?> taskId;
   final Value<int> plannedDurationSeconds;
   final Value<int> actualDurationSeconds;
@@ -9482,6 +10095,7 @@ class FocusSessionsCompanion extends UpdateCompanion<FocusSession> {
     this.id = const Value.absent(),
     this.sessionType = const Value.absent(),
     this.label = const Value.absent(),
+    this.categoryName = const Value.absent(),
     this.taskId = const Value.absent(),
     this.plannedDurationSeconds = const Value.absent(),
     this.actualDurationSeconds = const Value.absent(),
@@ -9496,6 +10110,7 @@ class FocusSessionsCompanion extends UpdateCompanion<FocusSession> {
     required String id,
     required String sessionType,
     this.label = const Value.absent(),
+    this.categoryName = const Value.absent(),
     this.taskId = const Value.absent(),
     this.plannedDurationSeconds = const Value.absent(),
     required int actualDurationSeconds,
@@ -9516,6 +10131,7 @@ class FocusSessionsCompanion extends UpdateCompanion<FocusSession> {
     Expression<String>? id,
     Expression<String>? sessionType,
     Expression<String>? label,
+    Expression<String>? categoryName,
     Expression<String>? taskId,
     Expression<int>? plannedDurationSeconds,
     Expression<int>? actualDurationSeconds,
@@ -9530,6 +10146,7 @@ class FocusSessionsCompanion extends UpdateCompanion<FocusSession> {
       if (id != null) 'id': id,
       if (sessionType != null) 'session_type': sessionType,
       if (label != null) 'label': label,
+      if (categoryName != null) 'category_name': categoryName,
       if (taskId != null) 'task_id': taskId,
       if (plannedDurationSeconds != null)
         'planned_duration_seconds': plannedDurationSeconds,
@@ -9548,6 +10165,7 @@ class FocusSessionsCompanion extends UpdateCompanion<FocusSession> {
     Value<String>? id,
     Value<String>? sessionType,
     Value<String>? label,
+    Value<String>? categoryName,
     Value<String?>? taskId,
     Value<int>? plannedDurationSeconds,
     Value<int>? actualDurationSeconds,
@@ -9562,6 +10180,7 @@ class FocusSessionsCompanion extends UpdateCompanion<FocusSession> {
       id: id ?? this.id,
       sessionType: sessionType ?? this.sessionType,
       label: label ?? this.label,
+      categoryName: categoryName ?? this.categoryName,
       taskId: taskId ?? this.taskId,
       plannedDurationSeconds:
           plannedDurationSeconds ?? this.plannedDurationSeconds,
@@ -9587,6 +10206,9 @@ class FocusSessionsCompanion extends UpdateCompanion<FocusSession> {
     }
     if (label.present) {
       map['label'] = Variable<String>(label.value);
+    }
+    if (categoryName.present) {
+      map['category_name'] = Variable<String>(categoryName.value);
     }
     if (taskId.present) {
       map['task_id'] = Variable<String>(taskId.value);
@@ -9628,6 +10250,7 @@ class FocusSessionsCompanion extends UpdateCompanion<FocusSession> {
           ..write('id: $id, ')
           ..write('sessionType: $sessionType, ')
           ..write('label: $label, ')
+          ..write('categoryName: $categoryName, ')
           ..write('taskId: $taskId, ')
           ..write('plannedDurationSeconds: $plannedDurationSeconds, ')
           ..write('actualDurationSeconds: $actualDurationSeconds, ')
@@ -14814,6 +15437,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     this,
   );
   late final $TasksTable tasks = $TasksTable(this);
+  late final $LifeCategoriesTable lifeCategories = $LifeCategoriesTable(this);
   late final $JournalEntriesTable journalEntries = $JournalEntriesTable(this);
   late final $JournalAttachmentsTable journalAttachments =
       $JournalAttachmentsTable(this);
@@ -14940,6 +15564,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     habits,
     habitCompletions,
     tasks,
+    lifeCategories,
     journalEntries,
     journalAttachments,
     journalTemplates,
@@ -18625,6 +19250,7 @@ typedef $$HabitsTableCreateCompanionBuilder = HabitsCompanion Function({
   Value<bool> isSystemWater,
   Value<String> colorHex,
   Value<String> iconName,
+  Value<int> sortOrder,
   Value<bool> isArchived,
   required DateTime createdAt,
   required DateTime updatedAt,
@@ -18645,6 +19271,7 @@ typedef $$HabitsTableUpdateCompanionBuilder = HabitsCompanion Function({
   Value<bool> isSystemWater,
   Value<String> colorHex,
   Value<String> iconName,
+  Value<int> sortOrder,
   Value<bool> isArchived,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
@@ -18752,6 +19379,11 @@ class $$HabitsTableFilterComposer
 
   ColumnFilters<String> get iconName => $composableBuilder(
     column: $table.iconName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -18875,6 +19507,11 @@ class $$HabitsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get isArchived => $composableBuilder(
     column: $table.isArchived,
     builder: (column) => ColumnOrderings(column),
@@ -18958,6 +19595,9 @@ class $$HabitsTableAnnotationComposer
   GeneratedColumn<String> get iconName =>
       $composableBuilder(column: $table.iconName, builder: (column) => column);
 
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
   GeneratedColumn<bool> get isArchived => $composableBuilder(
     column: $table.isArchived,
     builder: (column) => column,
@@ -19037,6 +19677,7 @@ class $$HabitsTableTableManager
                 Value<bool> isSystemWater = const Value.absent(),
                 Value<String> colorHex = const Value.absent(),
                 Value<String> iconName = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
                 Value<bool> isArchived = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -19056,6 +19697,7 @@ class $$HabitsTableTableManager
                 isSystemWater: isSystemWater,
                 colorHex: colorHex,
                 iconName: iconName,
+                sortOrder: sortOrder,
                 isArchived: isArchived,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -19077,6 +19719,7 @@ class $$HabitsTableTableManager
                 Value<bool> isSystemWater = const Value.absent(),
                 Value<String> colorHex = const Value.absent(),
                 Value<String> iconName = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
                 Value<bool> isArchived = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
@@ -19096,6 +19739,7 @@ class $$HabitsTableTableManager
                 isSystemWater: isSystemWater,
                 colorHex: colorHex,
                 iconName: iconName,
+                sortOrder: sortOrder,
                 isArchived: isArchived,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -19967,6 +20611,276 @@ typedef $$TasksTableProcessedTableManager =
       (Task, $$TasksTableReferences),
       Task,
       PrefetchHooks Function({bool focusSessionsRefs})
+    >;
+typedef $$LifeCategoriesTableCreateCompanionBuilder =
+    LifeCategoriesCompanion Function({
+      required String id,
+      required String name,
+      Value<String> iconName,
+      Value<String> colorHex,
+      Value<int> sortOrder,
+      Value<String?> linkedFinanceCategoryId,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$LifeCategoriesTableUpdateCompanionBuilder =
+    LifeCategoriesCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String> iconName,
+      Value<String> colorHex,
+      Value<int> sortOrder,
+      Value<String?> linkedFinanceCategoryId,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$LifeCategoriesTableFilterComposer
+    extends Composer<_$AppDatabase, $LifeCategoriesTable> {
+  $$LifeCategoriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get iconName => $composableBuilder(
+    column: $table.iconName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get colorHex => $composableBuilder(
+    column: $table.colorHex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get linkedFinanceCategoryId => $composableBuilder(
+    column: $table.linkedFinanceCategoryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LifeCategoriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $LifeCategoriesTable> {
+  $$LifeCategoriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get iconName => $composableBuilder(
+    column: $table.iconName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get colorHex => $composableBuilder(
+    column: $table.colorHex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get linkedFinanceCategoryId => $composableBuilder(
+    column: $table.linkedFinanceCategoryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LifeCategoriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LifeCategoriesTable> {
+  $$LifeCategoriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get iconName =>
+      $composableBuilder(column: $table.iconName, builder: (column) => column);
+
+  GeneratedColumn<String> get colorHex =>
+      $composableBuilder(column: $table.colorHex, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<String> get linkedFinanceCategoryId => $composableBuilder(
+    column: $table.linkedFinanceCategoryId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$LifeCategoriesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LifeCategoriesTable,
+          LifeCategory,
+          $$LifeCategoriesTableFilterComposer,
+          $$LifeCategoriesTableOrderingComposer,
+          $$LifeCategoriesTableAnnotationComposer,
+          $$LifeCategoriesTableCreateCompanionBuilder,
+          $$LifeCategoriesTableUpdateCompanionBuilder,
+          (
+            LifeCategory,
+            BaseReferences<_$AppDatabase, $LifeCategoriesTable, LifeCategory>,
+          ),
+          LifeCategory,
+          PrefetchHooks Function()
+        > {
+  $$LifeCategoriesTableTableManager(
+    _$AppDatabase db,
+    $LifeCategoriesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LifeCategoriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LifeCategoriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LifeCategoriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> iconName = const Value.absent(),
+                Value<String> colorHex = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<String?> linkedFinanceCategoryId = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LifeCategoriesCompanion(
+                id: id,
+                name: name,
+                iconName: iconName,
+                colorHex: colorHex,
+                sortOrder: sortOrder,
+                linkedFinanceCategoryId: linkedFinanceCategoryId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<String> iconName = const Value.absent(),
+                Value<String> colorHex = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<String?> linkedFinanceCategoryId = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => LifeCategoriesCompanion.insert(
+                id: id,
+                name: name,
+                iconName: iconName,
+                colorHex: colorHex,
+                sortOrder: sortOrder,
+                linkedFinanceCategoryId: linkedFinanceCategoryId,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LifeCategoriesTable, LifeCategory>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $LifeCategoriesTable,
+                    LifeCategory
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LifeCategoriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LifeCategoriesTable,
+      LifeCategory,
+      $$LifeCategoriesTableFilterComposer,
+      $$LifeCategoriesTableOrderingComposer,
+      $$LifeCategoriesTableAnnotationComposer,
+      $$LifeCategoriesTableCreateCompanionBuilder,
+      $$LifeCategoriesTableUpdateCompanionBuilder,
+      (
+        LifeCategory,
+        BaseReferences<_$AppDatabase, $LifeCategoriesTable, LifeCategory>,
+      ),
+      LifeCategory,
+      PrefetchHooks Function()
     >;
 typedef $$JournalEntriesTableCreateCompanionBuilder =
     JournalEntriesCompanion Function({
@@ -21244,6 +22158,7 @@ typedef $$FocusSessionsTableCreateCompanionBuilder =
       required String id,
       required String sessionType,
       Value<String> label,
+      Value<String> categoryName,
       Value<String?> taskId,
       Value<int> plannedDurationSeconds,
       required int actualDurationSeconds,
@@ -21259,6 +22174,7 @@ typedef $$FocusSessionsTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> sessionType,
       Value<String> label,
+      Value<String> categoryName,
       Value<String?> taskId,
       Value<int> plannedDurationSeconds,
       Value<int> actualDurationSeconds,
@@ -21317,6 +22233,11 @@ class $$FocusSessionsTableFilterComposer
 
   ColumnFilters<String> get label => $composableBuilder(
     column: $table.label,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoryName => $composableBuilder(
+    column: $table.categoryName,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -21403,6 +22324,11 @@ class $$FocusSessionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get categoryName => $composableBuilder(
+    column: $table.categoryName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get plannedDurationSeconds => $composableBuilder(
     column: $table.plannedDurationSeconds,
     builder: (column) => ColumnOrderings(column),
@@ -21481,6 +22407,11 @@ class $$FocusSessionsTableAnnotationComposer
 
   GeneratedColumn<String> get label =>
       $composableBuilder(column: $table.label, builder: (column) => column);
+
+  GeneratedColumn<String> get categoryName => $composableBuilder(
+    column: $table.categoryName,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get plannedDurationSeconds => $composableBuilder(
     column: $table.plannedDurationSeconds,
@@ -21562,6 +22493,7 @@ class $$FocusSessionsTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> sessionType = const Value.absent(),
                 Value<String> label = const Value.absent(),
+                Value<String> categoryName = const Value.absent(),
                 Value<String?> taskId = const Value.absent(),
                 Value<int> plannedDurationSeconds = const Value.absent(),
                 Value<int> actualDurationSeconds = const Value.absent(),
@@ -21575,6 +22507,7 @@ class $$FocusSessionsTableTableManager
                 id: id,
                 sessionType: sessionType,
                 label: label,
+                categoryName: categoryName,
                 taskId: taskId,
                 plannedDurationSeconds: plannedDurationSeconds,
                 actualDurationSeconds: actualDurationSeconds,
@@ -21590,6 +22523,7 @@ class $$FocusSessionsTableTableManager
                 required String id,
                 required String sessionType,
                 Value<String> label = const Value.absent(),
+                Value<String> categoryName = const Value.absent(),
                 Value<String?> taskId = const Value.absent(),
                 Value<int> plannedDurationSeconds = const Value.absent(),
                 required int actualDurationSeconds,
@@ -21603,6 +22537,7 @@ class $$FocusSessionsTableTableManager
                 id: id,
                 sessionType: sessionType,
                 label: label,
+                categoryName: categoryName,
                 taskId: taskId,
                 plannedDurationSeconds: plannedDurationSeconds,
                 actualDurationSeconds: actualDurationSeconds,
@@ -25522,6 +26457,8 @@ class $AppDatabaseManager {
       $$HabitCompletionsTableTableManager(_db, _db.habitCompletions);
   $$TasksTableTableManager get tasks =>
       $$TasksTableTableManager(_db, _db.tasks);
+  $$LifeCategoriesTableTableManager get lifeCategories =>
+      $$LifeCategoriesTableTableManager(_db, _db.lifeCategories);
   $$JournalEntriesTableTableManager get journalEntries =>
       $$JournalEntriesTableTableManager(_db, _db.journalEntries);
   $$JournalAttachmentsTableTableManager get journalAttachments =>

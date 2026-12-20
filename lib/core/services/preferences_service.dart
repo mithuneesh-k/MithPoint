@@ -25,6 +25,11 @@ class PreferencesService {
   static const _keyCurrencySymbol = 'currency_symbol';
   static const _keyWeekStartDay = 'week_start_day';
   static const _keyWaterReminderHours = 'water_reminder_hours';
+  static const _keyHabitViewMode = 'habit_view_mode'; // cards, loop, jotsy
+
+  String get habitViewMode => _prefs.getString(_keyHabitViewMode) ?? 'cards';
+  Future<void> setHabitViewMode(String mode) =>
+      _prefs.setString(_keyHabitViewMode, mode);
 
   List<int> get waterReminderHours {
     final raw = _prefs.getStringList(_keyWaterReminderHours);
