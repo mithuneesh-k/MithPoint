@@ -30,8 +30,8 @@ class _LearningLibraryScreenState extends ConsumerState<LearningLibraryScreen> {
         onPressed: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const SaveLearningScreen()),
         ),
-        icon: const Icon(Icons.add_link_rounded),
-        label: const Text('Save Link'),
+        icon: const Icon(Icons.add_rounded),
+        label: const Text('Add Learning'),
       ),
       body: Column(
         children: [

@@ -14,6 +14,9 @@ String detectLearningPlatform(String rawUrl) {
   final trimmed = rawUrl.trim();
   if (trimmed.isEmpty) return '';
   if (trimmed.startsWith('book://')) return 'Book';
+  if (trimmed.startsWith('college://')) return 'College';
+  if (trimmed.startsWith('person://')) return 'From Person';
+  if (trimmed.startsWith('learning://')) return 'Note';
   final uri = Uri.tryParse(trimmed);
   final host = (uri?.host ?? '').toLowerCase();
   if (host.isEmpty) return '';
@@ -63,7 +66,8 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
   late TextEditingController _notesCtrl;
   late TextEditingController _categoryCtrl;
   late TextEditingController _tagsCtrl;
-  final _bookPagesCtrl = TextEditingController();
+  final _fromPageCtrl = TextEditingController();
+  final _toPageCtrl = TextEditingController();
   late String _dateKey;
   String? _thumbnailUrl;
   LearningResource? _duplicateMatch;
@@ -72,27 +76,44 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
   bool _userPickedSource = false;
   String _detectedPlatform = '';
   String? _selectedPersonName;
+  String? _selectedSubject;
+
+  bool _isInternalUri(String? url) {
+    if (url == null) return false;
+    return url.startsWith('book://') ||
+        url.startsWith('college://') ||
+        url.startsWith('person://') ||
+        url.startsWith('learning://');
+  }
 
   @override
   void initState() {
     super.initState();
     final e = widget.existing;
-    _urlCtrl = TextEditingController(
-      text: (e?.url.startsWith('book://') ?? false)
-          ? ''
-          : (e?.url ?? widget.initialUrl ?? ''),
-    );
+    final initialUrl = _isInternalUri(e?.url)
+        ? ''
+        : (e?.url ?? widget.initialUrl ?? '');
+    _urlCtrl = TextEditingController(text: initialUrl);
     _titleCtrl = TextEditingController(text: e?.title ?? '');
     _notesCtrl = TextEditingController(text: e?.notes ?? '');
-    _categoryCtrl = TextEditingController(text: e?.category ?? 'General');
+    _categoryCtrl = TextEditingController(
+      text: e?.category ?? (initialUrl.isNotEmpty ? 'YouTube' : 'General'),
+    );
     final initialTags = e != null ? _decodeTags(e.tagsJson) : <String>[];
     final taughtTag =
         initialTags.where((t) => t.startsWith('taughtBy:')).firstOrNull;
     if (taughtTag != null) {
       _selectedPersonName = taughtTag.substring('taughtBy:'.length);
     }
+    final subjTag =
+        initialTags.where((t) => t.startsWith('subject:')).firstOrNull;
+    if (subjTag != null) {
+      _selectedSubject = subjTag.substring('subject:'.length);
+    }
     _tagsCtrl = TextEditingController(
-      text: initialTags.where((t) => !t.startsWith('taughtBy:')).join(', '),
+      text: initialTags
+          .where((t) => !t.startsWith('taughtBy:') && !t.startsWith('subject:'))
+          .join(', '),
     );
     _dateKey =
         e?.dateKey ?? widget.dateKey ?? ref.read(selectedDateKeyProvider);
@@ -122,7 +143,7 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
         }
       });
     }
-    if (url.isEmpty || url.startsWith('book://')) return;
+    if (url.isEmpty || _isInternalUri(url)) return;
     final repo = ref.read(learningRepositoryProvider);
     final dup = await repo.findByUrl(url);
     if (mounted) setState(() => _duplicateMatch = dup);
@@ -149,23 +170,26 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
     _notesCtrl.dispose();
     _categoryCtrl.dispose();
     _tagsCtrl.dispose();
-    _bookPagesCtrl.dispose();
+    _fromPageCtrl.dispose();
+    _toPageCtrl.dispose();
     super.dispose();
   }
 
-  Future<void> _addCustomSourceDialog() async {
+  Future<void> _addCustomDialog({
+    required String title,
+    required String label,
+    required String hint,
+    required Future<void> Function(String value) onAdded,
+  }) async {
     final ctrl = TextEditingController();
     final added = await showDialog<String>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Add Learning Source'),
+        title: Text(title),
         content: TextField(
           controller: ctrl,
           autofocus: true,
-          decoration: const InputDecoration(
-            labelText: 'Source name',
-            hintText: 'e.g. Podcast, Workshop, Docs',
-          ),
+          decoration: InputDecoration(labelText: label, hintText: hint),
         ),
         actions: [
           TextButton(
@@ -180,13 +204,7 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
       ),
     );
     if (added != null && added.isNotEmpty) {
-      await ref.read(preferencesServiceProvider).addLearningSource(added);
-      if (mounted) {
-        setState(() {
-          _userPickedSource = true;
-          _categoryCtrl.text = added;
-        });
-      }
+      await onAdded(added);
     }
   }
 
@@ -263,15 +281,22 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final tz = TimezoneService.instance;
-    final sources = ref.watch(preferencesServiceProvider).learningSources;
+    final prefs = ref.watch(preferencesServiceProvider);
+    final sources = prefs.learningSources;
+    final subjects = prefs.learningSubjects;
+    final savedBooks = prefs.learningBooks;
+
     final currentSource = _categoryCtrl.text.trim();
-    final isBook = currentSource.toLowerCase() == 'book';
-    final isFromPerson = currentSource.toLowerCase() == 'from person';
+    final lowerSrc = currentSource.toLowerCase();
+    final isBook = lowerSrc == 'book';
+    final isCollege = lowerSrc == 'college';
+    final isYouTube = lowerSrc == 'youtube';
+    final isFromPerson = lowerSrc == 'from person';
 
     return Scaffold(
       appBar: AppBar(
         title:
-            Text(widget.existing == null ? 'Save Learning' : 'Edit Learning'),
+            Text(widget.existing == null ? 'Add Learning' : 'Edit Learning'),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 12),
@@ -318,7 +343,7 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
               const SizedBox(height: 12),
             ],
             Text(
-              'Source / Category',
+              'Learning Source',
               style: Theme.of(context)
                   .textTheme
                   .labelLarge
@@ -332,8 +357,7 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
                 for (final src in sources)
                   ChoiceChip(
                     label: Text(src),
-                    selected:
-                        currentSource.toLowerCase() == src.toLowerCase(),
+                    selected: lowerSrc == src.toLowerCase(),
                     onSelected: (_) {
                       setState(() {
                         _userPickedSource = true;
@@ -344,11 +368,94 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
                 ActionChip(
                   avatar: const Icon(Icons.add_rounded, size: 16),
                   label: const Text('Add Source'),
-                  onPressed: _addCustomSourceDialog,
+                  onPressed: () => _addCustomDialog(
+                    title: 'Add Learning Source',
+                    label: 'Source name',
+                    hint: 'e.g. Podcast, Workshop, Docs',
+                    onAdded: (val) async {
+                      await prefs.addLearningSource(val);
+                      if (mounted) {
+                        setState(() {
+                          _userPickedSource = true;
+                          _categoryCtrl.text = val;
+                        });
+                      }
+                    },
+                  ),
                 ),
               ],
             ),
             const SizedBox(height: 14),
+
+            // COLLEGE MODE: Preset Subjects
+            if (isCollege) ...[
+              Text(
+                'Subject',
+                style: Theme.of(context)
+                    .textTheme
+                    .labelLarge
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  for (final subj in subjects)
+                    ChoiceChip(
+                      label: Text(subj),
+                      selected: (_selectedSubject ?? '').toLowerCase() ==
+                          subj.toLowerCase(),
+                      onSelected: (_) => setState(() => _selectedSubject = subj),
+                    ),
+                  ActionChip(
+                    avatar: const Icon(Icons.add_rounded, size: 16),
+                    label: const Text('Add Subject'),
+                    onPressed: () => _addCustomDialog(
+                      title: 'Add Preset Subject',
+                      label: 'Subject name',
+                      hint: 'e.g. Compiler Design, AI/ML',
+                      onAdded: (val) async {
+                        await prefs.addLearningSubject(val);
+                        if (mounted) setState(() => _selectedSubject = val);
+                      },
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+            ],
+
+            // BOOK MODE: Dynamic Book Chips + Page Numbers
+            if (isBook) ...[
+              if (savedBooks.isNotEmpty) ...[
+                Text(
+                  'Your Books',
+                  style: Theme.of(context)
+                      .textTheme
+                      .labelLarge
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    for (final b in savedBooks)
+                      ChoiceChip(
+                        label: Text(b),
+                        selected: _titleCtrl.text.trim().toLowerCase() ==
+                            b.toLowerCase(),
+                        onSelected: (_) =>
+                            setState(() => _titleCtrl.text = b),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+              ],
+            ],
+
+            // FROM PERSON MODE: Contact Picker
             if (isFromPerson || _selectedPersonName != null) ...[
               Card(
                 child: ListTile(
@@ -375,13 +482,80 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
               ),
               const SizedBox(height: 12),
             ],
+
+            // TITLE / TOPIC / BOOK NAME
+            TextFormField(
+              controller: _titleCtrl,
+              decoration: InputDecoration(
+                labelText: isBook
+                    ? 'Book Title'
+                    : isCollege
+                        ? 'Topic / Lecture Title'
+                        : 'Title / What did you learn?',
+                hintText: isBook
+                    ? 'e.g. Atomic Habits'
+                    : isCollege
+                        ? 'e.g. Dijkstra Shortest Path'
+                        : 'e.g. Dynamic Programming Lecture',
+                prefixIcon: Icon(
+                  isBook
+                      ? Icons.menu_book_rounded
+                      : isCollege
+                          ? Icons.school_rounded
+                          : Icons.lightbulb_outline_rounded,
+                ),
+              ),
+              validator: (v) {
+                if (!isYouTube && (v ?? '').trim().isEmpty) {
+                  return isBook
+                      ? 'Enter the book title'
+                      : 'Enter a title or topic';
+                }
+                return null;
+              },
+            ),
+
+            // BOOK MODE: Page numbers read
+            if (isBook) ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _fromPageCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'From Page (Optional)',
+                        hintText: 'e.g. 42',
+                        prefixIcon: Icon(Icons.auto_stories_rounded),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _toPageCtrl,
+                      keyboardType: TextInputType.number,
+                      decoration: const InputDecoration(
+                        labelText: 'To Page (Optional)',
+                        hintText: 'e.g. 68',
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+
+            const SizedBox(height: 12),
+
+            // URL FIELD (Required only for YouTube; optional everywhere else)
             TextFormField(
               controller: _urlCtrl,
               keyboardType: TextInputType.url,
               decoration: InputDecoration(
-                labelText: isBook
-                    ? 'Book Link / Reference URL (Optional)'
-                    : 'Resource URL',
+                labelText: isYouTube
+                    ? 'YouTube / Video Link'
+                    : 'Reference Link (Optional)',
                 hintText: 'https://...',
                 prefixIcon: const Icon(Icons.link_rounded),
                 suffixIcon: _fetchingMeta
@@ -412,10 +586,12 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
               },
               validator: (v) {
                 final val = (v ?? '').trim();
-                if (isBook && val.isEmpty) return null;
+                if (val.isEmpty) {
+                  return isYouTube ? 'Paste a YouTube / video URL' : null;
+                }
                 final uri = Uri.tryParse(val);
-                if (val.isEmpty || uri == null || !uri.hasScheme) {
-                  return 'Enter a valid http/https URL (or switch to Book)';
+                if (uri == null || !uri.hasScheme) {
+                  return 'Enter a valid http/https URL';
                 }
                 return null;
               },
@@ -431,40 +607,7 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
                 ),
               ),
             ],
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _titleCtrl,
-              decoration: InputDecoration(
-                labelText: isBook ? 'Book Title' : 'Title',
-                hintText: isBook
-                    ? 'e.g. Atomic Habits'
-                    : 'e.g. Dynamic Programming Lecture',
-              ),
-              validator: (v) {
-                if (isBook && (v ?? '').trim().isEmpty) {
-                  return 'Enter the book title';
-                }
-                return null;
-              },
-            ),
-            if (isBook) ...[
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: _bookPagesCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Chapter / Pages Read (Optional)',
-                  hintText: 'e.g. Chapter 3, pp. 42–68',
-                  prefixIcon: Icon(Icons.menu_book_rounded),
-                ),
-              ),
-            ],
-            const SizedBox(height: 12),
-            TextFormField(
-              controller: _tagsCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Tags (comma-separated, optional)',
-              ),
-            ),
+
             const SizedBox(height: 12),
             TextFormField(
               controller: _notesCtrl,
@@ -472,11 +615,18 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
               maxLines: 6,
               decoration: InputDecoration(
                 labelText: isBook
-                    ? 'What did you read / learn today? (Optional)'
-                    : 'What did you learn? (Optional)',
+                    ? 'Notes / Key takeaways from reading (Optional)'
+                    : 'Notes / What did you learn? (Optional)',
                 hintText: isBook
-                    ? 'Key ideas, quotes, or summary from today\'s reading...'
-                    : 'Key takeaways or summary from this resource...',
+                    ? 'Key ideas, quotes, or summary from today\'s pages...'
+                    : 'Write your notes, key formulas, or summary...',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: _tagsCtrl,
+              decoration: const InputDecoration(
+                labelText: 'Tags (comma-separated, optional)',
               ),
             ),
             const SizedBox(height: 12),
@@ -508,6 +658,12 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
 
+    final prefs = ref.read(preferencesServiceProvider);
+    final category = _categoryCtrl.text.trim().isEmpty
+        ? 'General'
+        : _categoryCtrl.text.trim();
+    final lowerCat = category.toLowerCase();
+
     final tags = _tagsCtrl.text
         .split(',')
         .map((e) => e.trim())
@@ -516,38 +672,58 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
     if (_selectedPersonName != null && _selectedPersonName!.isNotEmpty) {
       tags.add('taughtBy:$_selectedPersonName');
     }
+    if (_selectedSubject != null && _selectedSubject!.isNotEmpty) {
+      tags.add('subject:$_selectedSubject');
+    }
     if (_detectedPlatform.isNotEmpty &&
         _detectedPlatform != 'Web Article' &&
         !tags.any((t) => t.toLowerCase() == _detectedPlatform.toLowerCase())) {
       tags.add(_detectedPlatform);
     }
 
+    var finalTitle = _titleCtrl.text.trim();
+    if (lowerCat == 'book' && finalTitle.isNotEmpty) {
+      await prefs.addLearningBook(finalTitle);
+    }
+    if (lowerCat == 'college' &&
+        _selectedSubject != null &&
+        _selectedSubject!.isNotEmpty &&
+        !finalTitle.toLowerCase().contains(_selectedSubject!.toLowerCase())) {
+      finalTitle = '[${_selectedSubject!}] $finalTitle';
+    }
+
     var finalUrl = _urlCtrl.text.trim();
-    if (finalUrl.isEmpty &&
-        _categoryCtrl.text.trim().toLowerCase() == 'book') {
-      final slug = _titleCtrl.text
-          .trim()
+    if (finalUrl.isEmpty) {
+      final slug = (finalTitle.isEmpty ? category : finalTitle)
           .toLowerCase()
           .replaceAll(RegExp(r'[^a-z0-9]+'), '-');
-      finalUrl = 'book://local/$slug-$_dateKey';
+      final scheme = switch (lowerCat) {
+        'book' => 'book',
+        'college' => 'college',
+        'from person' => 'person',
+        _ => 'learning',
+      };
+      finalUrl =
+          '$scheme://local/$slug-$_dateKey-${DateTime.now().millisecondsSinceEpoch}';
     }
 
     var finalNotes = _notesCtrl.text.trim();
-    final pages = _bookPagesCtrl.text.trim();
-    if (pages.isNotEmpty) {
-      finalNotes = finalNotes.isEmpty
-          ? 'Read: $pages'
-          : 'Read: $pages\n$finalNotes';
+    final fromP = _fromPageCtrl.text.trim();
+    final toP = _toPageCtrl.text.trim();
+    if (fromP.isNotEmpty || toP.isNotEmpty) {
+      final pageStr = (fromP.isNotEmpty && toP.isNotEmpty)
+          ? 'Pages $fromP–$toP'
+          : 'Page ${fromP.isNotEmpty ? fromP : toP}';
+      finalNotes =
+          finalNotes.isEmpty ? pageStr : '$pageStr\n$finalNotes';
     }
 
     await ref.read(learningRepositoryProvider).saveResource(
           id: updateExistingId ?? widget.existing?.id,
           url: finalUrl,
-          title: _titleCtrl.text.trim(),
+          title: finalTitle.isEmpty ? category : finalTitle,
           notes: finalNotes,
-          category: _categoryCtrl.text.trim().isEmpty
-              ? 'General'
-              : _categoryCtrl.text.trim(),
+          category: category,
           tags: tags,
           thumbnailUrl: _thumbnailUrl,
           dateKey: _dateKey,

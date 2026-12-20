@@ -98,6 +98,10 @@ final navTabOrderProvider = StateProvider<List<String>>((ref) {
   return ref.watch(preferencesServiceProvider).navTabOrder;
 });
 
+final journalFabVisibleProvider = StateProvider<bool>((ref) {
+  return ref.watch(preferencesServiceProvider).journalFabVisible;
+});
+
 final habitViewModeProvider = StateProvider<String>((ref) {
   return ref.watch(preferencesServiceProvider).habitViewMode;
 });

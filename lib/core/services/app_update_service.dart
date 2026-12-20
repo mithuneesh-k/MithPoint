@@ -27,7 +27,7 @@ class AppUpdateService {
   static const _channel = MethodChannel('com.mithpoint.mithpoint/updater');
   static const _latestReleaseApi =
       'https://api.github.com/repos/mithuneesh-k/MithPoint/releases/latest';
-  static const fallbackCurrentVersion = '1.1.0';
+  static const fallbackCurrentVersion = '1.2.0';
 
   /// Compares two semver strings (e.g. "v1.2.0" vs "1.1.0+2").
   static bool isNewerVersion(String latestRaw, String currentRaw) {

@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -96,18 +98,30 @@ class _AppShellState extends ConsumerState<AppShell> {
     final floating = ref.watch(navBarFloatingProvider);
     final labelMode = ref.watch(navLabelModeProvider);
     final tabOrder = ref.watch(navTabOrderProvider);
+    final journalFabVisible = ref.watch(journalFabVisibleProvider);
     final cs = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final tabs = tabOrder.isEmpty
-        ? ['home', 'finance', 'habits', 'journal', 'more']
-        : tabOrder;
-    final currentIndex = tabs.indexOf(_activeTabKey).clamp(0, tabs.length - 1);
+    var tabs = tabOrder
+        .where((k) => k != 'more' && (!journalFabVisible || k != 'journal'))
+        .toList();
+    if (tabs.isEmpty) {
+      tabs = ['home', 'finance', 'habits'];
+    }
 
-    final pages = tabs.map((key) {
+    final stackKeys = [
+      ...tabs,
+      if (!tabs.contains('journal')) 'journal',
+    ];
+    final stackIndex = stackKeys.indexOf(_activeTabKey).clamp(0, stackKeys.length - 1);
+    final navSelectedIndex = tabs.contains(_activeTabKey) ? tabs.indexOf(_activeTabKey) : 0;
+    final isJournalActive = _activeTabKey == 'journal';
+
+    final pages = stackKeys.map((key) {
       return switch (key) {
         'home' => HomeScreen(
             onNavigateTab: (i) {
-              const legacyOrder = ['home', 'finance', 'habits', 'journal', 'more'];
+              const legacyOrder = ['home', 'finance', 'habits', 'journal'];
               final targetKey =
                   (i >= 0 && i < legacyOrder.length) ? legacyOrder[i] : 'home';
               setState(() => _activeTabKey = targetKey);
@@ -151,57 +165,145 @@ class _AppShellState extends ConsumerState<AppShell> {
             selectedIcon: Icon(Icons.check_circle_rounded),
             label: 'Habits',
           ),
-        'journal' => const NavigationDestination(
-            icon: Icon(Icons.book_outlined),
-            selectedIcon: Icon(Icons.book_rounded),
-            label: 'Journal',
-          ),
         _ => const NavigationDestination(
-            icon: Icon(Icons.grid_view_outlined),
-            selectedIcon: Icon(Icons.grid_view_rounded),
-            label: 'More',
+            icon: Icon(Icons.edit_note_outlined),
+            selectedIcon: Icon(Icons.edit_note_rounded),
+            label: 'Today',
           ),
       };
     }).toList();
 
+    final barHeight = labelMode == 'hide' ? 60.0 : 70.0;
     final navBar = NavigationBar(
-      selectedIndex: currentIndex,
-      height: labelMode == 'hide' ? 60 : 70,
-      backgroundColor: floating ? Colors.transparent : null,
+      selectedIndex: navSelectedIndex,
+      height: barHeight,
+      backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
+      indicatorColor: isJournalActive && journalFabVisible
+          ? Colors.transparent
+          : cs.primaryContainer,
       labelBehavior: labelBehavior,
       onDestinationSelected: (i) => setState(() => _activeTabKey = tabs[i]),
       destinations: destinations,
     );
 
+    final glassColor = isDark
+        ? cs.surfaceContainerHigh.withValues(alpha: 0.78)
+        : Colors.white.withValues(alpha: 0.84);
+    final glassBorder = isDark
+        ? cs.outlineVariant.withValues(alpha: 0.28)
+        : cs.primary.withValues(alpha: 0.16);
+
+    final journalButton = journalFabVisible
+        ? Tooltip(
+            message: "Today's Journal",
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(28),
+                onTap: () => setState(() => _activeTabKey = 'journal'),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  height: barHeight,
+                  padding: EdgeInsets.symmetric(
+                    horizontal: labelMode == 'hide' ? 18 : 20,
+                  ),
+                  decoration: BoxDecoration(
+                    gradient: isJournalActive
+                        ? LinearGradient(
+                            colors: [
+                              cs.primary,
+                              cs.primary.withValues(alpha: 0.85),
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          )
+                        : null,
+                    color: isJournalActive ? null : glassColor,
+                    borderRadius: BorderRadius.circular(28),
+                    border: Border.all(
+                      color: isJournalActive ? cs.primary : glassBorder,
+                      width: 0.9,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: (isJournalActive ? cs.primary : Colors.black)
+                            .withValues(alpha: isJournalActive ? 0.28 : 0.10),
+                        blurRadius: 18,
+                        offset: const Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        isJournalActive
+                            ? Icons.edit_note_rounded
+                            : Icons.edit_note_outlined,
+                        color: isJournalActive ? cs.onPrimary : cs.primary,
+                        size: 24,
+                      ),
+                      if (labelMode != 'hide') ...[
+                        const SizedBox(width: 6),
+                        Text(
+                          'Today',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: isJournalActive
+                                ? cs.onPrimary
+                                : cs.onSurface,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          )
+        : null;
+
     return Scaffold(
       extendBody: floating,
       body: IndexedStack(
-        index: currentIndex,
+        index: stackIndex,
         children: pages,
       ),
       bottomNavigationBar: floating
           ? SafeArea(
               minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Theme.of(context).cardTheme.color ?? cs.surface,
-                  borderRadius: BorderRadius.circular(28),
-                  border: Border.all(
-                    color: cs.outlineVariant.withValues(alpha: 0.35),
-                    width: 0.8,
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.08),
-                      blurRadius: 18,
-                      offset: const Offset(0, 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(28),
+                      child: BackdropFilter(
+                        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: glassColor,
+                            borderRadius: BorderRadius.circular(28),
+                            border: Border.all(color: glassBorder, width: 0.9),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withValues(alpha: 0.08),
+                                blurRadius: 18,
+                                offset: const Offset(0, 6),
+                              ),
+                            ],
+                          ),
+                          child: navBar,
+                        ),
+                      ),
                     ),
+                  ),
+                  if (journalButton != null) ...[
+                    const SizedBox(width: 10),
+                    journalButton,
                   ],
-                ),
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(28),
-                  child: navBar,
-                ),
+                ],
               ),
             )
           : navBar,

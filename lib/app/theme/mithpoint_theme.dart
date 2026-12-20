@@ -9,16 +9,26 @@ class MithPointTheme {
     bool compactDensity = false,
   }) {
     final isDark = colorScheme.brightness == Brightness.dark;
-    // Jotsy Expressive Surfaces: unified tonal canvas + pure elevated card surface
+    // Jotsy Glossy M3 Expressive Surfaces: soft tonal canvas + crisp frosted card surface
     final scaffoldBg = isDark
-        ? (amoledDark ? Colors.black : colorScheme.surface)
-        : colorScheme.surface;
+        ? (amoledDark
+            ? Colors.black
+            : Color.alphaBlend(
+                colorScheme.primary.withValues(alpha: 0.03),
+                colorScheme.surface,
+              ))
+        : Color.alphaBlend(
+            colorScheme.primary.withValues(alpha: 0.025),
+            colorScheme.surface,
+          );
     final cardColor = isDark
-        ? (amoledDark ? const Color(0xFF0B0F17) : colorScheme.surfaceContainerLow)
-        : colorScheme.surfaceContainerLowest;
-    final borderColor = colorScheme.outlineVariant.withValues(
-      alpha: isDark ? (amoledDark ? 0.30 : 0.20) : 0.35,
-    );
+        ? (amoledDark
+            ? const Color(0xFF0C121C)
+            : colorScheme.surfaceContainerLow.withValues(alpha: 0.92))
+        : Colors.white.withValues(alpha: 0.92);
+    final borderColor = isDark
+        ? colorScheme.outlineVariant.withValues(alpha: amoledDark ? 0.32 : 0.24)
+        : colorScheme.primary.withValues(alpha: 0.12);
 
     return ThemeData(
       useMaterial3: true,

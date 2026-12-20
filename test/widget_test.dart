@@ -463,10 +463,23 @@ END:VCALENDAR''';
     await prefsSvc.addLearningSource('Podcast');
     expect(prefsSvc.learningSources, contains('Podcast'));
 
+    expect(prefsSvc.learningSubjects, contains('DSA'));
+    await prefsSvc.addLearningSubject('Compiler Design');
+    expect(prefsSvc.learningSubjects, contains('Compiler Design'));
+
+    await prefsSvc.addLearningBook('Atomic Habits');
+    expect(prefsSvc.learningBooks, contains('Atomic Habits'));
+
+    expect(prefsSvc.journalFabVisible, isTrue);
+    await prefsSvc.setJournalFabVisible(false);
+    expect(prefsSvc.journalFabVisible, isFalse);
+
     expect(detectLearningPlatform('https://youtu.be/dQw4w9WgXcQ'), 'YouTube');
     expect(detectLearningPlatform('https://github.com/mithuneesh-k/MithPoint'), 'GitHub');
     expect(detectLearningPlatform('https://open.spotify.com/episode/123'), 'Spotify');
     expect(detectLearningPlatform('book://local/atomic-habits'), 'Book');
+    expect(detectLearningPlatform('college://local/dsa'), 'College');
+    expect(detectLearningPlatform('person://local/rahul'), 'From Person');
     expect(detectLearningPlatform('https://example.com/article'), 'Web Article');
   });
 
