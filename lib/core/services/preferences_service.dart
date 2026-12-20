@@ -25,6 +25,34 @@ class PreferencesService {
   static const _keyCurrencySymbol = 'currency_symbol';
   static const _keyWeekStartDay = 'week_start_day';
   static const _keyWaterReminderHours = 'water_reminder_hours';
+  static const _keyNavFloating = 'nav_bar_floating';
+  static const _keyNavLabelMode = 'nav_label_mode'; // always, selected, hide
+  static const _keyNavTabs = 'nav_tab_order';
+
+  static const List<String> defaultNavTabs = [
+    'home',
+    'finance',
+    'habits',
+    'journal',
+    'more',
+  ];
+
+  bool get navBarFloating => _prefs.getBool(_keyNavFloating) ?? true;
+  Future<void> setNavBarFloating(bool v) => _prefs.setBool(_keyNavFloating, v);
+
+  String get navLabelMode => _prefs.getString(_keyNavLabelMode) ?? 'always';
+  Future<void> setNavLabelMode(String mode) =>
+      _prefs.setString(_keyNavLabelMode, mode);
+
+  List<String> get navTabOrder {
+    final list = _prefs.getStringList(_keyNavTabs);
+    if (list == null || list.length < 2) return defaultNavTabs;
+    return list;
+  }
+
+  Future<void> setNavTabOrder(List<String> tabs) async {
+    await _prefs.setStringList(_keyNavTabs, tabs);
+  }
   static const _keyHabitViewMode = 'habit_view_mode'; // cards, loop, jotsy
 
   String get habitViewMode => _prefs.getString(_keyHabitViewMode) ?? 'cards';

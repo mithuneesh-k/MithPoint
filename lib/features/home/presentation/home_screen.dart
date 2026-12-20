@@ -10,6 +10,7 @@ import '../../../core/services/timezone_service.dart';
 import '../../../core/widgets/activity_tile.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../calendar/presentation/calendar_screen.dart';
+import '../../ai/presentation/ai_assistant_sheet.dart';
 import '../../finance/presentation/transaction_form_sheet.dart';
 import '../../focus/presentation/focus_screen.dart';
 import '../../habits/data/habits_repository.dart';
@@ -53,6 +54,22 @@ class HomeScreen extends ConsumerWidget {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'MithPoint AI',
+            icon: const Icon(Icons.auto_awesome_rounded),
+            onPressed: () {
+              showModalBottomSheet(
+                context: context,
+                isScrollControlled: true,
+                builder: (_) => AiAssistantSheet(
+                  title: 'MithPoint AI Coach',
+                  contextData: 'Date: $dateKey',
+                  defaultPrompt:
+                      'Give me a quick motivating plan for my day.',
+                ),
+              );
+            },
+          ),
           IconButton(
             tooltip: 'Life Calendar',
             icon: const Icon(Icons.calendar_month_rounded),

@@ -19,6 +19,7 @@ import '../../../core/services/timezone_service.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../export/data/export_service.dart';
 import '../../export/presentation/export_centre_screen.dart';
+import '../../ai/presentation/ai_assistant_sheet.dart';
 import '../../finance/presentation/transaction_form_sheet.dart';
 import '../../habits/data/habits_repository.dart';
 import '../../learnings/presentation/learning_library_screen.dart';
@@ -79,6 +80,43 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
       appBar: AppBar(
         title: Text(_historyMode ? 'Journal History' : 'Daily Journal'),
         actions: [
+          IconButton(
+            tooltip: 'AI Daily Reflection',
+            icon: const Icon(Icons.auto_awesome_rounded),
+            onPressed: () async {
+              final e = await journalRepo.getDailyEntry(dateKey);
+              if (!context.mounted) return;
+              final ctxText = [
+                'Date: $dateKey',
+                if (e?.contentMarkdown.isNotEmpty == true)
+                  'Journal: ${e!.contentMarkdown}',
+                if (e?.mood != null) 'Mood: ${e!.mood}/10',
+                if (e?.energy != null) 'Energy: ${e!.energy}/10',
+                if (e?.locationName.isNotEmpty == true)
+                  'Location: ${e!.locationName}',
+              ].join('\n');
+              showModalBottomSheet(
+                context: context,
+                isScrollControlled: true,
+                builder: (_) => AiAssistantSheet(
+                  title: 'AI Journal Reflection',
+                  contextData: ctxText,
+                  defaultPrompt:
+                      'Summarize my day and suggest 2 thoughtful takeaways or focus points for tomorrow.',
+                  onInsertText: (aiText) async {
+                    final prev = e?.contentMarkdown ?? '';
+                    final merged = prev.trim().isEmpty
+                        ? aiText
+                        : '${prev.trim()}\n\n$aiText';
+                    await journalRepo.saveDailyEntry(
+                      dateKey: dateKey,
+                      todayParagraph: merged,
+                    );
+                  },
+                ),
+              );
+            },
+          ),
           IconButton(
             tooltip: 'Mood & Energy Trends',
             icon: const Icon(Icons.show_chart_rounded),

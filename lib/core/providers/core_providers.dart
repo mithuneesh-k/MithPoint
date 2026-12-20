@@ -86,6 +86,18 @@ final weekStartDayProvider = StateProvider<int>((ref) {
   return ref.watch(preferencesServiceProvider).weekStartDay;
 });
 
+final navBarFloatingProvider = StateProvider<bool>((ref) {
+  return ref.watch(preferencesServiceProvider).navBarFloating;
+});
+
+final navLabelModeProvider = StateProvider<String>((ref) {
+  return ref.watch(preferencesServiceProvider).navLabelMode;
+});
+
+final navTabOrderProvider = StateProvider<List<String>>((ref) {
+  return ref.watch(preferencesServiceProvider).navTabOrder;
+});
+
 final habitViewModeProvider = StateProvider<String>((ref) {
   return ref.watch(preferencesServiceProvider).habitViewMode;
 });

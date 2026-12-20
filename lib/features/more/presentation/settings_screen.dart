@@ -5,9 +5,11 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../../app/theme/mithpoint_theme.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/services/ai_service.dart';
 import '../../../core/services/app_icon_service.dart';
 import '../../../core/services/preferences_service.dart';
 import '../../../core/services/timezone_service.dart';
+import '../../ai/presentation/ai_assistant_sheet.dart';
 import '../../data_management/presentation/data_management_screen.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -20,6 +22,12 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _busyBackup = false;
   MithPointAppIcon _currentIcon = MithPointAppIcon.blue;
+  AiProviderType _aiProvider = AiProviderType.gemini;
+  final _aiKeyCtrl = TextEditingController();
+  final _aiModelCtrl = TextEditingController();
+  final _aiBaseUrlCtrl = TextEditingController();
+  bool _aiHasKey = false;
+  bool _aiTesting = false;
 
   @override
   void initState() {
@@ -27,6 +35,24 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     AppIconService.instance.getCurrentIcon().then((icon) {
       if (mounted) setState(() => _currentIcon = icon);
     });
+    ref.read(aiServiceProvider).loadConfig().then((cfg) {
+      if (mounted) {
+        setState(() {
+          _aiProvider = cfg.provider;
+          _aiModelCtrl.text = cfg.model;
+          _aiBaseUrlCtrl.text = cfg.baseUrl;
+          _aiHasKey = cfg.hasApiKey;
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _aiKeyCtrl.dispose();
+    _aiModelCtrl.dispose();
+    _aiBaseUrlCtrl.dispose();
+    super.dispose();
   }
 
   @override
@@ -362,6 +388,235 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     },
                   ),
               ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          _SectionTitle('Navigation Bar Customization'),
+          Builder(builder: (context) {
+            final floatingNav = ref.watch(navBarFloatingProvider);
+            final labelMode = ref.watch(navLabelModeProvider);
+            final tabOrder = ref.watch(navTabOrderProvider);
+            return Card(
+              child: Column(
+                children: [
+                  SwitchListTile(
+                    secondary: const Icon(Icons.dock_rounded),
+                    title: const Text('Floating Pill Navigation Bar'),
+                    subtitle: const Text(
+                        'Jotsy-style floating rounded bottom bar'),
+                    value: floatingNav,
+                    onChanged: (v) async {
+                      await prefs.setNavBarFloating(v);
+                      ref.read(navBarFloatingProvider.notifier).state = v;
+                    },
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Navigation Labels',
+                            style: TextStyle(
+                                fontSize: 13, fontWeight: FontWeight.w600)),
+                        const SizedBox(height: 8),
+                        SizedBox(
+                          width: double.infinity,
+                          child: SegmentedButton<String>(
+                            showSelectedIcon: false,
+                            segments: const [
+                              ButtonSegment(
+                                  value: 'always', label: Text('Show All')),
+                              ButtonSegment(
+                                  value: 'selected', label: Text('Selected')),
+                              ButtonSegment(
+                                  value: 'hide', label: Text('Hide Labels')),
+                            ],
+                            selected: {labelMode},
+                            onSelectionChanged: (s) async {
+                              final m = s.first;
+                              await prefs.setNavLabelMode(m);
+                              ref.read(navLabelModeProvider.notifier).state = m;
+                            },
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Divider(height: 1),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+                    child: Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Visible Tabs (Home & More always shown)',
+                            style: TextStyle(
+                                fontSize: 12.5, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () async {
+                            await prefs.setNavTabOrder(
+                                PreferencesService.defaultNavTabs);
+                            ref.read(navTabOrderProvider.notifier).state =
+                                PreferencesService.defaultNavTabs;
+                          },
+                          child: const Text('Reset'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  for (final tab in const ['finance', 'habits', 'journal'])
+                    SwitchListTile(
+                      dense: true,
+                      title: Text(tab[0].toUpperCase() + tab.substring(1)),
+                      value: tabOrder.contains(tab),
+                      onChanged: (v) async {
+                        final next = List<String>.from(tabOrder);
+                        if (v && !next.contains(tab)) {
+                          final moreIdx = next.indexOf('more');
+                          if (moreIdx >= 0) {
+                            next.insert(moreIdx, tab);
+                          } else {
+                            next.add(tab);
+                          }
+                        } else if (!v) {
+                          next.remove(tab);
+                        }
+                        await prefs.setNavTabOrder(next);
+                        ref.read(navTabOrderProvider.notifier).state = next;
+                      },
+                    ),
+                ],
+              ),
+            );
+          }),
+          const SizedBox(height: 16),
+          _SectionTitle('AI Assistant (Bring Your Own API Key)'),
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  DropdownButtonFormField<AiProviderType>(
+                    value: _aiProvider,
+                    decoration: const InputDecoration(
+                      labelText: 'AI Provider',
+                      prefixIcon: Icon(Icons.auto_awesome_rounded),
+                    ),
+                    items: AiProviderType.values
+                        .map((p) =>
+                            DropdownMenuItem(value: p, child: Text(p.label)))
+                        .toList(),
+                    onChanged: (p) {
+                      if (p == null) return;
+                      setState(() {
+                        _aiProvider = p;
+                        _aiModelCtrl.text = p.defaultModel;
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _aiKeyCtrl,
+                    obscureText: true,
+                    decoration: InputDecoration(
+                      labelText: _aiHasKey
+                          ? 'API Key (Saved securely — enter to replace)'
+                          : 'Paste Your API Key',
+                      prefixIcon: const Icon(Icons.key_rounded),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  TextField(
+                    controller: _aiModelCtrl,
+                    decoration: const InputDecoration(
+                      labelText: 'Model Name',
+                      prefixIcon: Icon(Icons.memory_rounded),
+                    ),
+                  ),
+                  if (_aiProvider == AiProviderType.openai) ...[
+                    const SizedBox(height: 10),
+                    TextField(
+                      controller: _aiBaseUrlCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Custom Base URL (Optional)',
+                        hintText:
+                            'https://api.openai.com/v1/chat/completions',
+                        prefixIcon: Icon(Icons.link_rounded),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: _aiTesting
+                              ? null
+                              : () async {
+                                  setState(() => _aiTesting = true);
+                                  final svc = ref.read(aiServiceProvider);
+                                  try {
+                                    await svc.saveConfig(
+                                      provider: _aiProvider,
+                                      apiKey: _aiKeyCtrl.text,
+                                      model: _aiModelCtrl.text,
+                                      baseUrl: _aiBaseUrlCtrl.text,
+                                    );
+                                    final cfg = await svc.loadConfig();
+                                    final reply = await svc.testConnection();
+                                    if (mounted) {
+                                      setState(() {
+                                        _aiHasKey = cfg.hasApiKey;
+                                        _aiKeyCtrl.clear();
+                                      });
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(
+                                            content: Text(
+                                                'Connected! AI replied: $reply')),
+                                      );
+                                    }
+                                  } catch (e) {
+                                    if (mounted) {
+                                      ScaffoldMessenger.of(context)
+                                          .showSnackBar(
+                                        SnackBar(content: Text('$e')),
+                                      );
+                                    }
+                                  } finally {
+                                    if (mounted) {
+                                      setState(() => _aiTesting = false);
+                                    }
+                                  }
+                                },
+                          icon: const Icon(Icons.check_circle_outline_rounded,
+                              size: 18),
+                          label: Text(_aiTesting ? 'Testing...' : 'Save & Test'),
+                        ),
+                      ),
+                      if (_aiHasKey) ...[
+                        const SizedBox(width: 8),
+                        OutlinedButton(
+                          onPressed: () async {
+                            await ref.read(aiServiceProvider).clearApiKey();
+                            if (mounted) {
+                              setState(() => _aiHasKey = false);
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                    content: Text('AI API key removed')),
+                              );
+                            }
+                          },
+                          child: const Text('Clear'),
+                        ),
+                      ],
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 16),
