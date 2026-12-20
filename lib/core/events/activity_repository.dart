@@ -228,7 +228,7 @@ class ActivityRepository {
           if (tx == null) continue;
           final acc = accMap[tx.accountId];
           final symbol = acc?.currencySymbol ?? '₹';
-          final amountStr = '$symbol${(tx.amountMinor / 100).toStringAsFixed(tx.amountMinor % 100 == 0 ? 0 : 2)}';
+          final amountStr = '$symbol${(tx.amountMinor / 100).toStringAsFixed(2)}';
           final cat = tx.categoryId != null ? catMap[tx.categoryId] : null;
           final prefix = type == ActivityEventType.financeExpense
               ? '-'

@@ -118,11 +118,6 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
             },
           ),
           IconButton(
-            tooltip: 'Mood & Energy Trends',
-            icon: const Icon(Icons.show_chart_rounded),
-            onPressed: () => _showTrendsSheet(context, journalRepo),
-          ),
-          IconButton(
             tooltip: _historyMode ? 'Daily View' : 'DayOne List View',
             icon: Icon(_historyMode
                 ? Icons.today_rounded
@@ -133,13 +128,6 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
             tooltip: 'Copy Daily Entry',
             icon: const Icon(Icons.copy_rounded),
             onPressed: () => _copyDayToClipboard(context, dateKey),
-          ),
-          IconButton(
-            tooltip: 'Export Centre',
-            icon: const Icon(Icons.ios_share_rounded),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ExportCentreScreen()),
-            ),
           ),
         ],
       ),
@@ -1168,22 +1156,26 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                       ),
                     const SizedBox(height: 12),
 
-                    // J. LEARNINGS (Final Section: Text + Saved Learning Links)
+                    // J. LEARNINGS (Final Section: Full Learning Log & Resources)
                     _StringListCard(
                       title: 'Learnings',
-                      subtitle: 'Things learned & saved resources',
-                      emptyHint: 'No learnings added yet.',
+                      subtitle: 'College, Books, YouTube, People & Notes',
+                      emptyHint: 'Tap + to log what you learned today.',
                       items: learnings,
                       allowReorder: false,
+                      onAddOverride: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => SaveLearningScreen(dateKey: dateKey),
+                        ),
+                      ),
                       extraAction: TextButton.icon(
                         onPressed: () => Navigator.of(context).push(
                           MaterialPageRoute(
-                            builder: (_) =>
-                                SaveLearningScreen(dateKey: dateKey),
+                            builder: (_) => const LearningLibraryScreen(),
                           ),
                         ),
-                        icon: const Icon(Icons.add_link_rounded, size: 16),
-                        label: const Text('Save Link'),
+                        icon: const Icon(Icons.bookmarks_outlined, size: 16),
+                        label: const Text('Library'),
                       ),
                       footer: StreamBuilder<List<LearningResource>>(
                         stream: learningRepo.watchForDate(dateKey),
@@ -1242,11 +1234,24 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                                     ),
                                   ),
                                   onTap: () async {
-                                    final uri = Uri.tryParse(r.url);
-                                    if (uri != null) {
-                                      await launchUrl(uri,
-                                          mode: LaunchMode.externalApplication);
+                                    final isWeb = r.url.startsWith('http://') ||
+                                        r.url.startsWith('https://');
+                                    if (isWeb) {
+                                      final uri = Uri.tryParse(r.url);
+                                      if (uri != null) {
+                                        await launchUrl(uri,
+                                            mode:
+                                                LaunchMode.externalApplication);
+                                        return;
+                                      }
                                     }
+                                    if (!context.mounted) return;
+                                    Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) =>
+                                            SaveLearningScreen(existing: r),
+                                      ),
+                                    );
                                   },
                                 ),
                             ],
@@ -1769,6 +1774,7 @@ class _StringListCard extends StatelessWidget {
     required this.items,
     required this.allowReorder,
     required this.onChanged,
+    this.onAddOverride,
     this.extraAction,
     this.footer,
   });
@@ -1779,6 +1785,7 @@ class _StringListCard extends StatelessWidget {
   final List<String> items;
   final bool allowReorder;
   final ValueChanged<List<String>> onChanged;
+  final VoidCallback? onAddOverride;
   final Widget? extraAction;
   final Widget? footer;
 
@@ -1809,7 +1816,7 @@ class _StringListCard extends StatelessWidget {
                 if (extraAction != null) extraAction!,
                 IconButton.filledTonal(
                   icon: const Icon(Icons.add_rounded, size: 18),
-                  onPressed: () => _editDialog(context),
+                  onPressed: onAddOverride ?? () => _editDialog(context),
                 ),
               ],
             ),

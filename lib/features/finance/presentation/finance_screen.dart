@@ -197,7 +197,7 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        '₹${(totalBalMinor / 100).toStringAsFixed(0)}',
+                                        '₹${(totalBalMinor / 100).toStringAsFixed(2)}',
                                         style: const TextStyle(
                                           color: Colors.white,
                                           fontSize: 28,
@@ -248,7 +248,7 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                                                     ),
                                                     const SizedBox(width: 6),
                                                     Text(
-                                                      '${acc.currencySymbol}${(b / 100).toStringAsFixed(0)}',
+                                                      '${acc.currencySymbol}${(b / 100).toStringAsFixed(2)}',
                                                       style: const TextStyle(
                                                         color: Colors.white,
                                                         fontSize: 12.5,
@@ -298,21 +298,21 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                                             child: _HeroTodayStat(
                                               label: 'Total Spend',
                                               value:
-                                                  '₹${(todaySummary.expenseMinor / 100).toStringAsFixed(0)}',
+                                                  '₹${(todaySummary.expenseMinor / 100).toStringAsFixed(2)}',
                                             ),
                                           ),
                                           Expanded(
                                             child: _HeroTodayStat(
                                               label: 'Income',
                                               value:
-                                                  '+₹${(todaySummary.incomeMinor / 100).toStringAsFixed(0)}',
+                                                  '+₹${(todaySummary.incomeMinor / 100).toStringAsFixed(2)}',
                                             ),
                                           ),
                                           Expanded(
                                             child: _HeroTodayStat(
                                               label: 'Expense',
                                               value:
-                                                  '-₹${(todaySummary.expenseMinor / 100).toStringAsFixed(0)}',
+                                                  '-₹${(todaySummary.expenseMinor / 100).toStringAsFixed(2)}',
                                             ),
                                           ),
                                         ],
@@ -416,7 +416,7 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                                                 ),
                                               ),
                                               Text(
-                                                '₹${(kv.value / 100).toStringAsFixed(0)}',
+                                                '₹${(kv.value / 100).toStringAsFixed(2)}',
                                                 style: const TextStyle(
                                                     fontWeight: FontWeight.w600,
                                                     fontSize: 12),
@@ -614,7 +614,7 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  '$sign₹${(tx.amountMinor / 100).toStringAsFixed(tx.amountMinor % 100 == 0 ? 0 : 2)}',
+                                  '$sign₹${(tx.amountMinor / 100).toStringAsFixed(2)}',
                                   style: TextStyle(
                                     color: color,
                                     fontWeight: FontWeight.w700,
