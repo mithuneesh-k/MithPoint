@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mithpoint/core/database/app_database.dart';
 import 'package:mithpoint/core/events/activity_repository.dart';
+import 'package:mithpoint/core/services/app_update_service.dart';
 import 'package:mithpoint/core/services/preferences_service.dart';
 import 'package:mithpoint/core/services/timezone_service.dart';
 import 'package:mithpoint/core/utils/category_icons.dart';
@@ -14,6 +15,7 @@ import 'package:mithpoint/features/focus/data/focus_timer_controller.dart';
 import 'package:mithpoint/features/habits/data/habits_repository.dart';
 import 'package:mithpoint/features/journal/data/journal_repository.dart';
 import 'package:mithpoint/features/learnings/data/learning_repository.dart';
+import 'package:mithpoint/features/learnings/presentation/save_learning_screen.dart';
 import 'package:mithpoint/features/lifestyle/data/lifestyle_repository.dart';
 import 'package:mithpoint/features/people/data/people_repository.dart';
 import 'package:mithpoint/features/people/data/vcf_parser.dart';
@@ -447,5 +449,31 @@ END:VCALENDAR''';
 
     await prefsSvc.setNavTabOrder(['home', 'journal', 'more']);
     expect(prefsSvc.navTabOrder, ['home', 'journal', 'more']);
+  });
+
+  test('PreferencesService manages custom learning sources & platform detection works', () async {
+    SharedPreferences.setMockInitialValues({});
+    final sp = await SharedPreferences.getInstance();
+    final prefsSvc = PreferencesService(sp);
+
+    expect(
+      prefsSvc.learningSources,
+      containsAll(['College', 'YouTube', 'Book', 'General', 'From Person']),
+    );
+    await prefsSvc.addLearningSource('Podcast');
+    expect(prefsSvc.learningSources, contains('Podcast'));
+
+    expect(detectLearningPlatform('https://youtu.be/dQw4w9WgXcQ'), 'YouTube');
+    expect(detectLearningPlatform('https://github.com/mithuneesh-k/MithPoint'), 'GitHub');
+    expect(detectLearningPlatform('https://open.spotify.com/episode/123'), 'Spotify');
+    expect(detectLearningPlatform('book://local/atomic-habits'), 'Book');
+    expect(detectLearningPlatform('https://example.com/article'), 'Web Article');
+  });
+
+  test('AppUpdateService compares semver versions accurately', () {
+    expect(AppUpdateService.isNewerVersion('v1.2.0', '1.1.0+2'), isTrue);
+    expect(AppUpdateService.isNewerVersion('1.1.1', '1.1.0'), isTrue);
+    expect(AppUpdateService.isNewerVersion('v1.1.0', '1.1.0+2'), isFalse);
+    expect(AppUpdateService.isNewerVersion('v1.0.9', '1.1.0'), isFalse);
   });
 }
