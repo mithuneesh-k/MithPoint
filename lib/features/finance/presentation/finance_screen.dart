@@ -128,7 +128,7 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
               final todaySummary = repo.summarize(todayTxs);
 
               return ListView(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 112),
                 children: [
                   // Cashew-style 2-Half Hero Box: 1st Half = All Account Balances, 2nd Half = Today
                   StreamBuilder<List<FinancialAccount>>(

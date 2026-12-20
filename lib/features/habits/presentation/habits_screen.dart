@@ -302,7 +302,7 @@ class _HabitsListState extends ConsumerState<_HabitsList> {
               ),
               Expanded(
                 child: ReorderableListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 112),
                   itemCount: items.length,
                   onReorder: (oldIndex, newIndex) async {
                     if (newIndex > oldIndex) newIndex -= 1;
@@ -370,7 +370,7 @@ class _HabitsListState extends ConsumerState<_HabitsList> {
             stats.isEmpty ? 0 : ((doneCount / stats.length) * 100).round();
 
         return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 96),
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 112),
           children: [
             // Search + Quick 3-Way View Switcher
             Row(

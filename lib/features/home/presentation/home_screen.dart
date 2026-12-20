@@ -91,7 +91,7 @@ class HomeScreen extends ConsumerWidget {
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 6, 16, 32),
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 112),
         children: [
           // Active focus banner if timer is running
           if (timerState.isActive) ...[

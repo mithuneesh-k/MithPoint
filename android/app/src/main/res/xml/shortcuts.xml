@@ -3,7 +3,7 @@
     <shortcut
         android:shortcutId="add_transaction"
         android:enabled="true"
-        android:icon="@drawable/ic_check_circle_done"
+        android:icon="@drawable/ic_shortcut_rupee"
         android:shortcutShortLabel="@string/shortcut_add_tx_short"
         android:shortcutLongLabel="@string/shortcut_add_tx_long">
         <intent
@@ -11,19 +11,6 @@
             android:targetPackage="com.mithpoint.mithpoint"
             android:targetClass="com.mithpoint.mithpoint.MainActivity">
             <extra android:name="open_route" android:value="finance_add" />
-        </intent>
-    </shortcut>
-    <shortcut
-        android:shortcutId="add_transfer"
-        android:enabled="true"
-        android:icon="@drawable/ic_check_circle"
-        android:shortcutShortLabel="@string/shortcut_transfer_short"
-        android:shortcutLongLabel="@string/shortcut_transfer_long">
-        <intent
-            android:action="android.intent.action.VIEW"
-            android:targetPackage="com.mithpoint.mithpoint"
-            android:targetClass="com.mithpoint.mithpoint.MainActivity">
-            <extra android:name="open_route" android:value="finance_transfer" />
         </intent>
     </shortcut>
     <shortcut
@@ -40,16 +27,16 @@
         </intent>
     </shortcut>
     <shortcut
-        android:shortcutId="log_habit"
+        android:shortcutId="start_focus"
         android:enabled="true"
-        android:icon="@drawable/ic_streak_flame"
-        android:shortcutShortLabel="@string/shortcut_habit_short"
-        android:shortcutLongLabel="@string/shortcut_habit_long">
+        android:icon="@drawable/ic_shortcut_timer"
+        android:shortcutShortLabel="@string/shortcut_focus_short"
+        android:shortcutLongLabel="@string/shortcut_focus_long">
         <intent
             android:action="android.intent.action.VIEW"
             android:targetPackage="com.mithpoint.mithpoint"
             android:targetClass="com.mithpoint.mithpoint.MainActivity">
-            <extra android:name="open_route" android:value="habits_open" />
+            <extra android:name="open_route" android:value="focus_open" />
         </intent>
     </shortcut>
 </shortcuts>

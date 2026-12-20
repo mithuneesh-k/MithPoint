@@ -8,6 +8,7 @@ import '../../manage/presentation/manage_screen.dart';
 import '../../people/presentation/people_screen.dart';
 import '../../reports/presentation/reports_screen.dart';
 import '../../search/presentation/global_search_screen.dart';
+import 'settings_screen.dart';
 
 class MoreScreen extends StatefulWidget {
   const MoreScreen({super.key});
@@ -23,6 +24,13 @@ class _MoreScreenState extends State<MoreScreen> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final allItems = [
+      (
+        icon: Icons.settings_rounded,
+        title: 'Settings',
+        subtitle:
+            'Theme, navigation bar, AI assistant, privacy, backups & updates',
+        page: const SettingsScreen(),
+      ),
       (
         icon: Icons.tune_rounded,
         title: 'Manage & Libraries',
@@ -100,7 +108,7 @@ class _MoreScreenState extends State<MoreScreen> {
           ),
           Expanded(
             child: ListView.separated(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 112),
               itemCount: items.length,
               separatorBuilder: (_, __) => const SizedBox(height: 10),
               itemBuilder: (context, i) {
