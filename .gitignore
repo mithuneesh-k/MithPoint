@@ -50,3 +50,7 @@ app.*.map.json
 # Build outputs & IDE iml
 *.apk
 *.iml
+
+# Local agent instructions & full app context
+INSTRUCTIONS.md
+CONTEXT.md
