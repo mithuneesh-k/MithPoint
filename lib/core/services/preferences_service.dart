@@ -28,6 +28,15 @@ class PreferencesService {
   static const _keyNavFloating = 'nav_bar_floating';
   static const _keyNavLabelMode = 'nav_label_mode'; // always, selected, hide
   static const _keyNavTabs = 'nav_tab_order';
+  static const _keyLearningSources = 'learning_sources';
+
+  static const List<String> defaultLearningSources = [
+    'College',
+    'YouTube',
+    'Book',
+    'General',
+    'From Person',
+  ];
 
   static const List<String> defaultNavTabs = [
     'home',
@@ -193,6 +202,34 @@ class PreferencesService {
 
   int get weekStartDay => _prefs.getInt(_keyWeekStartDay) ?? 1;
   Future<void> setWeekStartDay(int day) => _prefs.setInt(_keyWeekStartDay, day);
+
+  List<String> get learningSources {
+    final raw = _prefs.getStringList(_keyLearningSources);
+    if (raw == null || raw.isEmpty) return defaultLearningSources;
+    return raw;
+  }
+
+  Future<void> setLearningSources(List<String> sources) async {
+    final clean = sources
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty)
+        .toSet()
+        .toList();
+    await _prefs.setStringList(
+      _keyLearningSources,
+      clean.isEmpty ? defaultLearningSources : clean,
+    );
+  }
+
+  Future<void> addLearningSource(String source) async {
+    final trimmed = source.trim();
+    if (trimmed.isEmpty) return;
+    final current = List<String>.from(learningSources);
+    if (!current.any((s) => s.toLowerCase() == trimmed.toLowerCase())) {
+      current.add(trimmed);
+      await setLearningSources(current);
+    }
+  }
 
   Map<String, dynamic> exportForBackup() {
     return {
