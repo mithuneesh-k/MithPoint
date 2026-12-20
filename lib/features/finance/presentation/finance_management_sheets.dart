@@ -123,10 +123,19 @@ class _AccountsManagerSheetState extends ConsumerState<AccountsManagerSheet> {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 Text(
-                                  '${acc.currencySymbol}${(bal / 100).toStringAsFixed(0)}',
+                                  '${acc.currencySymbol}${(bal / 100).toStringAsFixed(2)}',
                                   style: const TextStyle(
                                       fontWeight: FontWeight.w700,
                                       fontSize: 15),
+                                ),
+                                IconButton(
+                                  tooltip: 'Adjust Balance',
+                                  icon: const Icon(Icons.tune_rounded, size: 18),
+                                  onPressed: () => showAdjustBalanceDialog(
+                                    context,
+                                    repo,
+                                    initialAccount: acc,
+                                  ),
                                 ),
                                 IconButton(
                                   tooltip: 'Edit Account',
@@ -140,7 +149,13 @@ class _AccountsManagerSheetState extends ConsumerState<AccountsManagerSheet> {
                                 ),
                                 PopupMenuButton<String>(
                                   onSelected: (v) async {
-                                    if (v == 'archive') {
+                                    if (v == 'adjust') {
+                                      await showAdjustBalanceDialog(
+                                        context,
+                                        repo,
+                                        initialAccount: acc,
+                                      );
+                                    } else if (v == 'archive') {
                                       await repo.archiveAccount(
                                           acc.id, !acc.isArchived);
                                     } else if (v == 'delete') {
@@ -159,6 +174,10 @@ class _AccountsManagerSheetState extends ConsumerState<AccountsManagerSheet> {
                                     }
                                   },
                                   itemBuilder: (_) => [
+                                    const PopupMenuItem(
+                                      value: 'adjust',
+                                      child: Text('Adjust Balance'),
+                                    ),
                                     PopupMenuItem(
                                       value: 'archive',
                                       child: Text(acc.isArchived
@@ -1128,4 +1147,153 @@ class _CategoriesManagerSheetState extends ConsumerState<CategoriesManagerSheet>
       ),
     );
   }
+}
+
+/// Opens a quick dialog to reconcile an account's balance to the exact real amount.
+Future<void> showAdjustBalanceDialog(
+  BuildContext context,
+  FinanceRepository repo, {
+  FinancialAccount? initialAccount,
+}) async {
+  final accounts = await repo.watchAccounts().first;
+  if (accounts.isEmpty || !context.mounted) return;
+  final balances = await repo.watchAccountBalances().first;
+  if (!context.mounted) return;
+
+  var selectedId = initialAccount?.id ?? accounts.first.id;
+  if (!accounts.any((a) => a.id == selectedId)) {
+    selectedId = accounts.first.id;
+  }
+
+  FinancialAccount currentAcc() =>
+      accounts.firstWhere((a) => a.id == selectedId);
+  int currentBalMinor() =>
+      balances[selectedId] ?? currentAcc().initialBalanceMinor;
+
+  final amountCtrl = TextEditingController(
+    text: (currentBalMinor() / 100).toStringAsFixed(2),
+  );
+  final noteCtrl = TextEditingController();
+
+  await showDialog<void>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setDialogState) {
+        final acc = currentAcc();
+        final curMinor = currentBalMinor();
+        final parsed = double.tryParse(amountCtrl.text.trim());
+        final targetMinor = parsed != null ? (parsed * 100).round() : curMinor;
+        final diffMinor = targetMinor - curMinor;
+
+        return AlertDialog(
+          title: const Text('Adjust Account Balance'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (accounts.length > 1) ...[
+                  DropdownButtonFormField<String>(
+                    value: selectedId,
+                    decoration: const InputDecoration(
+                      labelText: 'Account',
+                      isDense: true,
+                    ),
+                    items: accounts
+                        .map((a) => DropdownMenuItem(
+                              value: a.id,
+                              child: Text(a.name),
+                            ))
+                        .toList(),
+                    onChanged: (v) {
+                      if (v == null) return;
+                      setDialogState(() {
+                        selectedId = v;
+                        amountCtrl.text =
+                            (currentBalMinor() / 100).toStringAsFixed(2);
+                      });
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                ],
+                Text(
+                  'Recorded balance: ${acc.currencySymbol}${(curMinor / 100).toStringAsFixed(2)}',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: amountCtrl,
+                  autofocus: true,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: InputDecoration(
+                    labelText: 'Actual Balance (${acc.currencySymbol})',
+                    hintText: '0.00',
+                    prefixIcon: const Icon(Icons.tune_rounded),
+                  ),
+                  onChanged: (_) => setDialogState(() {}),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  diffMinor == 0
+                      ? 'No difference to adjust'
+                      : diffMinor > 0
+                          ? 'Will add +${acc.currencySymbol}${(diffMinor / 100).toStringAsFixed(2)} (Income adjustment)'
+                          : 'Will deduct -${acc.currencySymbol}${(diffMinor.abs() / 100).toStringAsFixed(2)} (Expense adjustment)',
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    color: diffMinor == 0
+                        ? Theme.of(ctx).colorScheme.onSurfaceVariant
+                        : diffMinor > 0
+                            ? const Color(0xFF16A34A)
+                            : Theme.of(ctx).colorScheme.error,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: noteCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Note (Optional)',
+                    hintText: 'e.g. Cash count / missed small expenses',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: diffMinor == 0 || parsed == null
+                  ? null
+                  : () async {
+                      await repo.adjustAccountBalance(
+                        accountId: selectedId,
+                        targetBalanceMinor: targetMinor,
+                        note: noteCtrl.text,
+                      );
+                      if (ctx.mounted) Navigator.pop(ctx);
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              '${acc.name} adjusted to ${acc.currencySymbol}${(targetMinor / 100).toStringAsFixed(2)}',
+                            ),
+                          ),
+                        );
+                      }
+                    },
+              child: const Text('Adjust Balance'),
+            ),
+          ],
+        );
+      },
+    ),
+  );
 }

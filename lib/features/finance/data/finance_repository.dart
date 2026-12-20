@@ -398,6 +398,38 @@ class FinanceRepository {
     );
   }
 
+  /// Adjusts an account's live balance to [targetBalanceMinor] by recording
+  /// an auditable 'Balance Adjustment' income or expense transaction.
+  Future<bool> adjustAccountBalance({
+    required String accountId,
+    required int targetBalanceMinor,
+    String note = '',
+  }) async {
+    final balances = await watchAccountBalances().first;
+    final acc = await (db.select(db.financialAccounts)
+          ..where((a) => a.id.equals(accountId)))
+        .getSingleOrNull();
+    if (acc == null) return false;
+    final currentMinor = balances[accountId] ?? acc.initialBalanceMinor;
+    final diffMinor = targetBalanceMinor - currentMinor;
+    if (diffMinor == 0) return false;
+
+    final targetFormatted =
+        '${acc.currencySymbol}${(targetBalanceMinor / 100).toStringAsFixed(2)}';
+    await addTransaction(
+      accountId: accountId,
+      amountMinor: diffMinor.abs(),
+      type: diffMinor > 0 ? 'income' : 'expense',
+      title: 'Balance Adjustment',
+      note: note.trim().isEmpty
+          ? 'Adjusted balance to $targetFormatted'
+          : note.trim(),
+      paymentMethod: 'Adjustment',
+      occurredAt: DateTime.now(),
+    );
+    return true;
+  }
+
   Future<int> countAccountTransactions(String accountId) async {
     final rows = await (db.select(db.transactions)
           ..where((t) =>
