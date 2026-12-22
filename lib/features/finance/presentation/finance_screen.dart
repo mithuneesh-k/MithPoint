@@ -10,6 +10,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/module_providers.dart';
 import '../../../core/services/timezone_service.dart';
 import '../../../core/utils/category_icons.dart';
@@ -43,6 +44,7 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
   @override
   Widget build(BuildContext context) {
     final repo = ref.watch(financeRepositoryProvider);
+    final floatingNav = ref.watch(navBarFloatingProvider);
     final cs = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -104,10 +106,13 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openForm(context),
-        icon: const Icon(Icons.add_rounded),
-        label: const Text('Transaction'),
+      floatingActionButton: Padding(
+        padding: EdgeInsets.only(bottom: floatingNav ? 88 : 0),
+        child: FloatingActionButton.extended(
+          onPressed: () => _openForm(context),
+          icon: const Icon(Icons.add_rounded),
+          label: const Text('Transaction'),
+        ),
       ),
       body: StreamBuilder<List<FinanceCategory>>(
         stream: repo.watchCategories(),
