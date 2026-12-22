@@ -32,6 +32,7 @@ class PreferencesService {
   static const _keyLearningSources = 'learning_sources';
   static const _keyLearningSubjects = 'learning_subjects';
   static const _keyLearningBooks = 'learning_books';
+  static const _keyTransactionPresets = 'transaction_presets';
 
   static const List<String> defaultLearningSources = [
     'College',
@@ -294,6 +295,39 @@ class PreferencesService {
         .toSet()
         .toList();
     await _prefs.setStringList(_keyLearningBooks, clean);
+  }
+
+  List<Map<String, dynamic>> get transactionPresets {
+    final raw = _prefs.getStringList(_keyTransactionPresets);
+    if (raw == null) return const [];
+    final out = <Map<String, dynamic>>[];
+    for (final s in raw) {
+      try {
+        final decoded = jsonDecode(s);
+        if (decoded is Map<String, dynamic>) out.add(decoded);
+      } catch (_) {}
+    }
+    return out;
+  }
+
+  Future<void> saveTransactionPreset(Map<String, dynamic> preset) async {
+    final list = List<Map<String, dynamic>>.from(transactionPresets);
+    final id = preset['id'] as String? ?? '';
+    list.removeWhere((p) => p['id'] == id);
+    list.insert(0, preset);
+    await _prefs.setStringList(
+      _keyTransactionPresets,
+      list.map(jsonEncode).toList(),
+    );
+  }
+
+  Future<void> deleteTransactionPreset(String id) async {
+    final list = List<Map<String, dynamic>>.from(transactionPresets)
+      ..removeWhere((p) => p['id'] == id);
+    await _prefs.setStringList(
+      _keyTransactionPresets,
+      list.map(jsonEncode).toList(),
+    );
   }
 
   Map<String, dynamic> exportForBackup() {

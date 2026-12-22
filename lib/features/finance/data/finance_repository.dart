@@ -719,12 +719,78 @@ class FinanceRepository {
     };
   }
 
-  DateTime _computeNextOccurrence(DateTime from, String rule) {
-    return switch (rule) {
-      'daily' => from.add(const Duration(days: 1)),
-      'weekly' => from.add(const Duration(days: 7)),
-      'monthly' => DateTime(from.year, from.month + 1, from.day, from.hour, from.minute),
-      'yearly' => DateTime(from.year + 1, from.month, from.day, from.hour, from.minute),
+  DateTime _computeNextOccurrence(DateTime from, String rule) =>
+      computeNextOccurrence(from, rule);
+
+  /// Computes the next occurrence for standard rules (`daily`, `weekly`,
+  /// `monthly`, `yearly`) and custom day/time rules (`custom:1,3,5@09:30` or
+  /// `daily@08:00`).
+  static DateTime computeNextOccurrence(DateTime from, String rule) {
+    final atParts = rule.split('@');
+    final baseRule = atParts.first;
+    int hour = from.hour;
+    int minute = from.minute;
+    if (atParts.length > 1) {
+      final hm = atParts[1].split(':');
+      if (hm.length == 2) {
+        hour = int.tryParse(hm[0]) ?? hour;
+        minute = int.tryParse(hm[1]) ?? minute;
+      }
+    }
+
+    if (baseRule.startsWith('custom:')) {
+      final daysStr = baseRule.substring('custom:'.length);
+      final days = daysStr
+          .split(',')
+          .map((e) => int.tryParse(e.trim()))
+          .whereType<int>()
+          .where((d) => d >= 1 && d <= 7)
+          .toSet();
+      if (days.isNotEmpty) {
+        for (var offset = 1; offset <= 7; offset++) {
+          final candidate = from.add(Duration(days: offset));
+          if (days.contains(candidate.weekday)) {
+            return DateTime(
+              candidate.year,
+              candidate.month,
+              candidate.day,
+              hour,
+              minute,
+            );
+          }
+        }
+      }
+    }
+
+    return switch (baseRule) {
+      'daily' => DateTime(
+          from.year,
+          from.month,
+          from.day + 1,
+          hour,
+          minute,
+        ),
+      'weekly' => DateTime(
+          from.year,
+          from.month,
+          from.day + 7,
+          hour,
+          minute,
+        ),
+      'monthly' => DateTime(
+          from.year,
+          from.month + 1,
+          from.day,
+          hour,
+          minute,
+        ),
+      'yearly' => DateTime(
+          from.year + 1,
+          from.month,
+          from.day,
+          hour,
+          minute,
+        ),
       _ => from,
     };
   }

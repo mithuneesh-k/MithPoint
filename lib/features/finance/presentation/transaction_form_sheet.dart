@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/module_providers.dart';
 import '../../../core/services/location_weather_service.dart';
 import '../../../core/services/timezone_service.dart';
@@ -38,10 +39,13 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
   late String _loanDirection;
   late DateTime _occurredAt;
   late String _recurrence;
+  late Set<int> _recurrenceDays;
+  late TimeOfDay _recurrenceTime;
   late bool _isSubscription;
   late String _paymentMethod;
   bool _saving = false;
   late bool _detailsExpanded;
+  List<Transaction> _recentTransactions = const [];
 
   @override
   void initState() {
@@ -69,7 +73,33 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
     _occurredAt = e != null
         ? TimezoneService.instance.toLocal(e.occurredAt)
         : TimezoneService.instance.now();
-    _recurrence = e?.recurrenceRule ?? 'none';
+
+    final rawRule = e?.recurrenceRule ?? 'none';
+    final atParts = rawRule.split('@');
+    final baseRule = atParts.first;
+    if (baseRule.startsWith('custom:')) {
+      _recurrence = 'custom';
+      _recurrenceDays = baseRule
+          .substring('custom:'.length)
+          .split(',')
+          .map((d) => int.tryParse(d.trim()))
+          .whereType<int>()
+          .toSet();
+      if (_recurrenceDays.isEmpty) _recurrenceDays = {_occurredAt.weekday};
+    } else {
+      _recurrence = baseRule;
+      _recurrenceDays = {_occurredAt.weekday};
+    }
+    if (atParts.length > 1) {
+      final hm = atParts[1].split(':');
+      _recurrenceTime = TimeOfDay(
+        hour: int.tryParse(hm[0]) ?? _occurredAt.hour,
+        minute: hm.length > 1 ? (int.tryParse(hm[1]) ?? _occurredAt.minute) : 0,
+      );
+    } else {
+      _recurrenceTime = TimeOfDay.fromDateTime(_occurredAt);
+    }
+
     _isSubscription = e?.isSubscription ?? false;
     _paymentMethod = e?.paymentMethod ?? 'UPI';
     _detailsExpanded = e != null &&
@@ -80,6 +110,112 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
             e.locationName.isNotEmpty);
     if (e == null) {
       Future.microtask(_captureLocation);
+    }
+    Future.microtask(() async {
+      final txs =
+          await ref.read(financeRepositoryProvider).watchTransactions().first;
+      if (mounted) setState(() => _recentTransactions = txs);
+    });
+  }
+
+  String _buildRecurrenceRule() {
+    if (_recurrence == 'none') return 'none';
+    final hh = _recurrenceTime.hour.toString().padLeft(2, '0');
+    final mm = _recurrenceTime.minute.toString().padLeft(2, '0');
+    if (_recurrence == 'custom') {
+      final days = (_recurrenceDays.isEmpty
+              ? [_occurredAt.weekday]
+              : (_recurrenceDays.toList()..sort()))
+          .join(',');
+      return 'custom:$days@$hh:$mm';
+    }
+    return '$_recurrence@$hh:$mm';
+  }
+
+  Future<void> _pickContactSearchable(
+    BuildContext context,
+    List<Contact> contacts,
+  ) async {
+    String query = '';
+    final picked = await showModalBottomSheet<String?>(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          final q = query.trim().toLowerCase();
+          final filtered = q.isEmpty
+              ? contacts
+              : contacts
+                  .where((c) =>
+                      c.fullName.toLowerCase().contains(q) ||
+                      c.organisation.toLowerCase().contains(q))
+                  .toList();
+          return DraggableScrollableSheet(
+            expand: false,
+            initialChildSize: 0.65,
+            maxChildSize: 0.9,
+            builder: (_, scrollCtrl) => Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          autofocus: true,
+                          decoration: const InputDecoration(
+                            hintText: 'Search contacts...',
+                            prefixIcon: Icon(Icons.search_rounded, size: 18),
+                            isDense: true,
+                          ),
+                          onChanged: (v) => setModalState(() => query = v),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      TextButton(
+                        onPressed: () => Navigator.pop(ctx, ''),
+                        child: const Text('Clear'),
+                      ),
+                    ],
+                  ),
+                ),
+                Expanded(
+                  child: filtered.isEmpty
+                      ? const Center(child: Text('No matching contacts'))
+                      : ListView.builder(
+                          controller: scrollCtrl,
+                          itemCount: filtered.length,
+                          itemBuilder: (_, i) {
+                            final c = filtered[i];
+                            return ListTile(
+                              leading: CircleAvatar(
+                                child: Text(
+                                  c.fullName.isNotEmpty
+                                      ? c.fullName[0].toUpperCase()
+                                      : '?',
+                                ),
+                              ),
+                              title: Text(c.fullName),
+                              subtitle: c.organisation.isNotEmpty
+                                  ? Text(c.organisation)
+                                  : null,
+                              trailing: c.id == _contactId
+                                  ? Icon(Icons.check_rounded,
+                                      color: Theme.of(ctx).colorScheme.primary)
+                                  : null,
+                              onTap: () => Navigator.pop(ctx, c.id),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+    if (picked != null && mounted) {
+      setState(() => _contactId = picked.isEmpty ? null : picked);
     }
   }
 
@@ -199,7 +335,101 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                               });
                             },
                           ),
-                          const SizedBox(height: 14),
+                          if (widget.existing == null) ...[
+                            const SizedBox(height: 10),
+                            Builder(builder: (context) {
+                              final prefs =
+                                  ref.watch(preferencesServiceProvider);
+                              final presets = prefs.transactionPresets;
+                              return SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
+                                  children: [
+                                    for (final p in presets)
+                                      Padding(
+                                        padding:
+                                            const EdgeInsets.only(right: 6),
+                                        child: InputChip(
+                                          avatar: const Icon(
+                                              Icons.bolt_rounded,
+                                              size: 16),
+                                          label: Text(
+                                            '${p['title']} • ₹${((p['amountMinor'] as int? ?? 0) / 100).toStringAsFixed(0)}',
+                                          ),
+                                          onPressed: () {
+                                            setState(() {
+                                              _type = (p['type'] as String?) ??
+                                                  'expense';
+                                              _titleCtrl.text =
+                                                  (p['title'] as String?) ?? '';
+                                              final amt =
+                                                  (p['amountMinor'] as int?) ??
+                                                      0;
+                                              if (amt > 0) {
+                                                _amountCtrl.text =
+                                                    (amt / 100).toStringAsFixed(
+                                                        amt % 100 == 0 ? 0 : 2);
+                                              }
+                                              _categoryId =
+                                                  p['categoryId'] as String?;
+                                              if (p['accountId'] != null) {
+                                                _accountId =
+                                                    p['accountId'] as String?;
+                                              }
+                                              if (p['paymentMethod'] != null) {
+                                                _paymentMethod =
+                                                    p['paymentMethod']
+                                                        as String;
+                                              }
+                                            });
+                                          },
+                                          onDeleted: () async {
+                                            await prefs.deleteTransactionPreset(
+                                                p['id'] as String? ?? '');
+                                            if (mounted) setState(() {});
+                                          },
+                                        ),
+                                      ),
+                                    ActionChip(
+                                      avatar: const Icon(
+                                          Icons.bookmark_add_outlined,
+                                          size: 16),
+                                      label: const Text('Save Preset'),
+                                      onPressed: () async {
+                                        final t = _titleCtrl.text.trim();
+                                        final amt = double.tryParse(
+                                            _amountCtrl.text.trim());
+                                        if (t.isEmpty ||
+                                            amt == null ||
+                                            amt <= 0) {
+                                          ScaffoldMessenger.of(context)
+                                              .showSnackBar(
+                                            const SnackBar(
+                                              content: Text(
+                                                  'Enter title and amount first to save a preset'),
+                                            ),
+                                          );
+                                          return;
+                                        }
+                                        await prefs.saveTransactionPreset({
+                                          'id':
+                                              'preset_${DateTime.now().millisecondsSinceEpoch}',
+                                          'title': t,
+                                          'amountMinor': (amt * 100).round(),
+                                          'type': _type,
+                                          'categoryId': _categoryId,
+                                          'accountId': _accountId,
+                                          'paymentMethod': _paymentMethod,
+                                        });
+                                        if (mounted) setState(() {});
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }),
+                          ],
+                          const SizedBox(height: 12),
                           // Cashew-style Hero Amount Input
                           Container(
                             padding: const EdgeInsets.symmetric(
@@ -379,6 +609,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                           ],
                           TextFormField(
                             controller: _titleCtrl,
+                            onChanged: (_) => setState(() {}),
                             decoration: InputDecoration(
                               labelText: 'Title (Optional)',
                               hintText: selectedCategory != null
@@ -387,6 +618,66 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                               prefixIcon: const Icon(Icons.edit_note_rounded),
                             ),
                           ),
+                          if (widget.existing == null &&
+                              _titleCtrl.text.trim().isNotEmpty) ...[
+                            Builder(builder: (context) {
+                              final q = _titleCtrl.text.trim().toLowerCase();
+                              final seen = <String>{};
+                              final matches = <Transaction>[];
+                              for (final tx in _recentTransactions) {
+                                final key = tx.title.trim().toLowerCase();
+                                if (key.contains(q) &&
+                                    key != q &&
+                                    seen.add(key)) {
+                                  matches.add(tx);
+                                  if (matches.length >= 4) break;
+                                }
+                              }
+                              if (matches.isEmpty) {
+                                return const SizedBox.shrink();
+                              }
+                              return Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: Wrap(
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  children: [
+                                    for (final m in matches)
+                                      ActionChip(
+                                        avatar: const Icon(
+                                            Icons.history_rounded,
+                                            size: 15),
+                                        label: Text(
+                                          '${m.title} • ₹${(m.amountMinor / 100).toStringAsFixed(m.amountMinor % 100 == 0 ? 0 : 2)}',
+                                          style:
+                                              const TextStyle(fontSize: 12),
+                                        ),
+                                        onPressed: () {
+                                          setState(() {
+                                            _titleCtrl.text = m.title;
+                                            _type = m.type;
+                                            _categoryId = m.categoryId;
+                                            _accountId = m.accountId;
+                                            _paymentMethod = m.paymentMethod;
+                                            if (_amountCtrl.text
+                                                .trim()
+                                                .isEmpty) {
+                                              _amountCtrl.text = (m
+                                                          .amountMinor /
+                                                      100)
+                                                  .toStringAsFixed(
+                                                      m.amountMinor % 100 == 0
+                                                          ? 0
+                                                          : 2);
+                                            }
+                                          });
+                                        },
+                                      ),
+                                  ],
+                                ),
+                              );
+                            }),
+                          ],
                           const SizedBox(height: 12),
                           // Compact Account + Date + Time row
                           if (accounts.isNotEmpty)
@@ -555,11 +846,68 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                                         child: Text('Monthly')),
                                     DropdownMenuItem(
                                         value: 'yearly', child: Text('Yearly')),
+                                    DropdownMenuItem(
+                                        value: 'custom',
+                                        child: Text('Custom Days & Time')),
                                   ],
                                   onChanged: (v) => setState(
                                       () => _recurrence = v ?? 'none'),
                                 ),
-                                if (_recurrence != 'none')
+                                if (_recurrence == 'custom') ...[
+                                  const SizedBox(height: 10),
+                                  Wrap(
+                                    spacing: 6,
+                                    children: [
+                                      for (final entry in const [
+                                        (1, 'Mon'),
+                                        (2, 'Tue'),
+                                        (3, 'Wed'),
+                                        (4, 'Thu'),
+                                        (5, 'Fri'),
+                                        (6, 'Sat'),
+                                        (7, 'Sun'),
+                                      ])
+                                        FilterChip(
+                                          label: Text(entry.$2),
+                                          selected:
+                                              _recurrenceDays.contains(entry.$1),
+                                          onSelected: (sel) {
+                                            setState(() {
+                                              if (sel) {
+                                                _recurrenceDays.add(entry.$1);
+                                              } else if (_recurrenceDays.length >
+                                                  1) {
+                                                _recurrenceDays
+                                                    .remove(entry.$1);
+                                              }
+                                            });
+                                          },
+                                        ),
+                                    ],
+                                  ),
+                                ],
+                                if (_recurrence != 'none') ...[
+                                  ListTile(
+                                    contentPadding: EdgeInsets.zero,
+                                    leading:
+                                        const Icon(Icons.schedule_rounded),
+                                    title: const Text('Recurrence Time'),
+                                    trailing: Text(
+                                      _recurrenceTime.format(context),
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.w700),
+                                    ),
+                                    onTap: () async {
+                                      final picked = await showTimePicker(
+                                        context: context,
+                                        initialTime: _recurrenceTime,
+                                      );
+                                      if (picked != null && mounted) {
+                                        setState(
+                                            () => _recurrenceTime = picked);
+                                      }
+                                    },
+                                  ),
                                   SwitchListTile(
                                     contentPadding: EdgeInsets.zero,
                                     title:
@@ -568,6 +916,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                                     onChanged: (v) =>
                                         setState(() => _isSubscription = v),
                                   ),
+                                ],
                                 if (goals.isNotEmpty && _type != 'expense') ...[
                                   const SizedBox(height: 12),
                                   DropdownButtonFormField<String?>(
@@ -596,32 +945,58 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                                       .watchContacts(),
                                   builder: (context, cSnap) {
                                     final contacts = cSnap.data ?? const [];
+                                    final selectedContact = contacts
+                                        .cast<Contact?>()
+                                        .firstWhere(
+                                            (c) => c?.id == _contactId,
+                                            orElse: () => null);
                                     return Row(
                                       children: [
                                         Expanded(
-                                          child:
-                                              DropdownButtonFormField<String?>(
-                                            value: contacts.any(
-                                                    (c) => c.id == _contactId)
-                                                ? _contactId
-                                                : null,
-                                            decoration: const InputDecoration(
-                                              labelText: 'Person (Optional)',
+                                          child: InkWell(
+                                            borderRadius:
+                                                BorderRadius.circular(14),
+                                            onTap: () => _pickContactSearchable(
+                                                context, contacts),
+                                            child: InputDecorator(
+                                              decoration: const InputDecoration(
+                                                labelText: 'Person (Optional)',
+                                                prefixIcon: Icon(Icons
+                                                    .person_outline_rounded),
+                                              ),
+                                              child: Row(
+                                                children: [
+                                                  Expanded(
+                                                    child: Text(
+                                                      selectedContact
+                                                              ?.fullName ??
+                                                          'Tap to search contacts',
+                                                      style: TextStyle(
+                                                        color: selectedContact ==
+                                                                null
+                                                            ? cs.onSurfaceVariant
+                                                            : cs.onSurface,
+                                                      ),
+                                                    ),
+                                                  ),
+                                                  const Icon(
+                                                    Icons.search_rounded,
+                                                    size: 18,
+                                                  ),
+                                                ],
+                                              ),
                                             ),
-                                            items: [
-                                              const DropdownMenuItem<String?>(
-                                                  value: null,
-                                                  child: Text('None')),
-                                              ...contacts.map((c) =>
-                                                  DropdownMenuItem<String?>(
-                                                    value: c.id,
-                                                    child: Text(c.fullName),
-                                                  )),
-                                            ],
-                                            onChanged: (v) =>
-                                                setState(() => _contactId = v),
                                           ),
                                         ),
+                                        if (_contactId != null)
+                                          IconButton(
+                                            tooltip: 'Clear Person',
+                                            icon: const Icon(
+                                                Icons.close_rounded,
+                                                size: 18),
+                                            onPressed: () => setState(
+                                                () => _contactId = null),
+                                          ),
                                         IconButton(
                                           tooltip: 'New Contact',
                                           icon: const Icon(
@@ -798,7 +1173,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
         note: _noteCtrl.text,
         paymentMethod: _paymentMethod,
         occurredAt: _occurredAt,
-        recurrenceRule: _recurrence,
+        recurrenceRule: _buildRecurrenceRule(),
         isSubscription: _isSubscription,
         goalId: _goalId,
         contactId: _contactId,
@@ -819,7 +1194,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
         note: _noteCtrl.text,
         paymentMethod: _paymentMethod,
         occurredAt: _occurredAt,
-        recurrenceRule: _recurrence,
+        recurrenceRule: _buildRecurrenceRule(),
         isSubscription: _isSubscription,
         contactId: _contactId,
         loanDirection: _contactId == null ? 'none' : _loanDirection,
