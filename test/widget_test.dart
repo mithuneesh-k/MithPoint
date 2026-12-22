@@ -523,4 +523,30 @@ END:VCALENDAR''';
     );
     expect(noOp, isFalse);
   });
+
+  test('FinanceRepository computes custom day/time recurrence & PreferencesService stores transaction presets', () async {
+    // 2026-12-21 is a Monday (weekday = 1). Custom rule: Wed(3) & Fri(5) at 09:30.
+    final mon = DateTime(2026, 12, 21, 8, 0);
+    final nextWed = FinanceRepository.computeNextOccurrence(mon, 'custom:3,5@09:30');
+    expect(nextWed, DateTime(2026, 12, 23, 9, 30));
+    final nextFri = FinanceRepository.computeNextOccurrence(nextWed, 'custom:3,5@09:30');
+    expect(nextFri, DateTime(2026, 12, 25, 9, 30));
+
+    final dailyAt = FinanceRepository.computeNextOccurrence(mon, 'daily@20:15');
+    expect(dailyAt, DateTime(2026, 12, 22, 20, 15));
+
+    SharedPreferences.setMockInitialValues({});
+    final sp = await SharedPreferences.getInstance();
+    final prefsSvc = PreferencesService(sp);
+    await prefsSvc.saveTransactionPreset({
+      'id': 'p1',
+      'title': 'Morning Coffee',
+      'amountMinor': 4500,
+      'type': 'expense',
+    });
+    expect(prefsSvc.transactionPresets.length, 1);
+    expect(prefsSvc.transactionPresets.first['title'], 'Morning Coffee');
+    await prefsSvc.deleteTransactionPreset('p1');
+    expect(prefsSvc.transactionPresets, isEmpty);
+  });
 }

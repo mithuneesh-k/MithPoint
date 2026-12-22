@@ -129,15 +129,6 @@ class _AccountsManagerSheetState extends ConsumerState<AccountsManagerSheet> {
                                       fontSize: 15),
                                 ),
                                 IconButton(
-                                  tooltip: 'Adjust Balance',
-                                  icon: const Icon(Icons.tune_rounded, size: 18),
-                                  onPressed: () => showAdjustBalanceDialog(
-                                    context,
-                                    repo,
-                                    initialAccount: acc,
-                                  ),
-                                ),
-                                IconButton(
                                   tooltip: 'Edit Account',
                                   icon:
                                       const Icon(Icons.edit_outlined, size: 18),
@@ -145,11 +136,19 @@ class _AccountsManagerSheetState extends ConsumerState<AccountsManagerSheet> {
                                     context,
                                     repo,
                                     existing: acc,
+                                    currentBalanceMinor: bal,
                                   ),
                                 ),
                                 PopupMenuButton<String>(
                                   onSelected: (v) async {
-                                    if (v == 'adjust') {
+                                    if (v == 'edit') {
+                                      await _showAccountDialog(
+                                        context,
+                                        repo,
+                                        existing: acc,
+                                        currentBalanceMinor: bal,
+                                      );
+                                    } else if (v == 'adjust') {
                                       await showAdjustBalanceDialog(
                                         context,
                                         repo,
@@ -174,6 +173,10 @@ class _AccountsManagerSheetState extends ConsumerState<AccountsManagerSheet> {
                                     }
                                   },
                                   itemBuilder: (_) => [
+                                    const PopupMenuItem(
+                                      value: 'edit',
+                                      child: Text('Edit Account'),
+                                    ),
                                     const PopupMenuItem(
                                       value: 'adjust',
                                       child: Text('Adjust Balance'),
@@ -211,11 +214,14 @@ class _AccountsManagerSheetState extends ConsumerState<AccountsManagerSheet> {
     BuildContext context,
     FinanceRepository repo, {
     FinancialAccount? existing,
+    int? currentBalanceMinor,
   }) async {
     final nameCtrl = TextEditingController(text: existing?.name ?? '');
+    final displayBalMinor =
+        currentBalanceMinor ?? existing?.initialBalanceMinor ?? 0;
     final balCtrl = TextEditingController(
       text: existing != null
-          ? (existing.initialBalanceMinor / 100).toStringAsFixed(0)
+          ? (displayBalMinor / 100).toStringAsFixed(2)
           : '0',
     );
     final symbolCtrl =
@@ -267,8 +273,11 @@ class _AccountsManagerSheetState extends ConsumerState<AccountsManagerSheet> {
                         controller: balCtrl,
                         keyboardType: const TextInputType.numberWithOptions(
                             signed: true, decimal: true),
-                        decoration: const InputDecoration(
-                            labelText: 'Initial Balance'),
+                        decoration: InputDecoration(
+                          labelText: existing == null
+                              ? 'Initial Balance'
+                              : 'Current Balance',
+                        ),
                       ),
                     ),
                   ],
@@ -348,10 +357,16 @@ class _AccountsManagerSheetState extends ConsumerState<AccountsManagerSheet> {
                     accountType: type,
                     currencyCode: existing.currencyCode,
                     currencySymbol: sym,
-                    initialBalanceMinor: minor,
+                    initialBalanceMinor: existing.initialBalanceMinor,
                     colorHex: colorHex,
                     iconName: iconName,
                   );
+                  if (minor != displayBalMinor) {
+                    await repo.adjustAccountBalance(
+                      accountId: existing.id,
+                      targetBalanceMinor: minor,
+                    );
+                  }
                 }
                 if (ctx.mounted) Navigator.pop(ctx);
               },

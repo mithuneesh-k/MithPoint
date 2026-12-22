@@ -31,6 +31,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     final repo = ref.watch(habitsRepositoryProvider);
     final activeDateKey = ref.watch(selectedDateKeyProvider);
     final viewMode = ref.watch(habitViewModeProvider);
+    final floatingNav = ref.watch(navBarFloatingProvider);
     final cs = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -85,6 +86,14 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                     selected: viewMode == 'jotsy',
                   ),
                 ),
+                PopupMenuItem(
+                  value: 'boxes',
+                  child: _ViewMenuRow(
+                    icon: Icons.apps_rounded,
+                    label: 'Today\'s Boxes (Quick Tap)',
+                    selected: viewMode == 'boxes',
+                  ),
+                ),
               ],
             ),
           ],
@@ -92,16 +101,19 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
       ),
       floatingActionButton: _tab != 'habits' || _reorderMode
           ? null
-          : FloatingActionButton.extended(
-              onPressed: () {
-                showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  builder: (_) => const HabitFormSheet(),
-                );
-              },
-              icon: const Icon(Icons.add_rounded),
-              label: const Text('New Habit'),
+          : Padding(
+              padding: EdgeInsets.only(bottom: floatingNav ? 88 : 0),
+              child: FloatingActionButton.extended(
+                onPressed: () {
+                  showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    builder: (_) => const HabitFormSheet(),
+                  );
+                },
+                icon: const Icon(Icons.add_rounded),
+                label: const Text('New Habit'),
+              ),
             ),
       body: Column(
         children: [
@@ -170,6 +182,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
     return switch (mode) {
       'loop' => Icons.table_rows_outlined,
       'jotsy' => Icons.grid_view_rounded,
+      'boxes' => Icons.apps_rounded,
       _ => Icons.view_agenda_outlined,
     };
   }
@@ -480,6 +493,13 @@ class _HabitsListState extends ConsumerState<_HabitsList> {
                         _handleHabitAction(context, ref, s.habit, v),
                   ),
                 )
+            else if (widget.viewMode == 'boxes')
+              _QuickBoxesHabitsView(
+                stats: stats,
+                repo: repo,
+                activeDateKey: activeDateKey,
+                onAction: (h, v) => _handleHabitAction(context, ref, h, v),
+              )
             else
               for (final s in stats)
                 Padding(
@@ -566,6 +586,13 @@ class _QuickViewPill extends StatelessWidget {
             tooltip: 'Jotsy',
             selected: viewMode == 'jotsy',
             onTap: () => onSelect('jotsy'),
+          ),
+          _pillBtn(
+            context,
+            icon: Icons.apps_rounded,
+            tooltip: 'Boxes',
+            selected: viewMode == 'boxes',
+            onTap: () => onSelect('boxes'),
           ),
         ],
       ),
@@ -724,14 +751,9 @@ class _LoopHabitRow extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final h = stat.habit;
     final accent = CategoryIcons.parseHex(h.colorHex, cs.primary);
-    final tz = TimezoneService.instance;
-    final anchor = tz.parseDateKey(activeDateKey);
-    final last14 = {
-      for (var i = 0; i < 14; i++)
-        tz.dateKeyFor(anchor.subtract(Duration(days: i))),
-    };
-    final scoreRatio =
-        stat.completedDateKeys.where(last14.contains).length / 14.0;
+    final scoreRatio = days.isEmpty
+        ? 0.0
+        : stat.completedDateKeys.where(days.contains).length / days.length;
 
     return InkWell(
       onTap: () => onOpenMenu('edit'),
@@ -743,7 +765,8 @@ class _LoopHabitRow extends StatelessWidget {
               width: 22,
               height: 22,
               child: CircularProgressIndicator(
-                value: scoreRatio.clamp(0.05, 1.0),
+                key: ValueKey('${h.id}_${scoreRatio.toStringAsFixed(2)}'),
+                value: scoreRatio.clamp(0.0, 1.0),
                 strokeWidth: 3,
                 color: accent,
                 backgroundColor: cs.surfaceContainerHighest,
@@ -1369,6 +1392,111 @@ class _HabitsStatsView extends ConsumerWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// Home-style popping habit boxes view for fast one-tap completion.
+class _QuickBoxesHabitsView extends StatelessWidget {
+  const _QuickBoxesHabitsView({
+    required this.stats,
+    required this.repo,
+    required this.activeDateKey,
+    required this.onAction,
+  });
+
+  final List<HabitStats> stats;
+  final HabitsRepository repo;
+  final String activeDateKey;
+  final void Function(Habit habit, String action) onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: stats.map((s) {
+            final h = s.habit;
+            final accent = CategoryIcons.parseHex(h.colorHex, cs.primary);
+            final done = s.completedToday;
+            return InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () {
+                if (s.isMeasurable) {
+                  final next = (s.todayProgress + (h.targetValue >= 500 ? 250 : 1))
+                      .clamp(0, h.targetValue * 2);
+                  repo.setMeasurableProgress(
+                    habitId: h.id,
+                    dateKey: activeDateKey,
+                    progressValue: next,
+                  );
+                } else {
+                  repo.toggleHabitCompletion(
+                    habitId: h.id,
+                    dateKey: activeDateKey,
+                  );
+                }
+              },
+              onLongPress: () => onAction(h, 'edit'),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                decoration: BoxDecoration(
+                  color: done
+                      ? accent.withValues(alpha: 0.18)
+                      : cs.surfaceContainerHighest.withValues(alpha: 0.45),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: done
+                        ? accent
+                        : cs.outlineVariant.withValues(alpha: 0.4),
+                    width: done ? 1.5 : 1.0,
+                  ),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      done
+                          ? Icons.check_circle_rounded
+                          : CategoryIcons.forName(h.iconName),
+                      size: 18,
+                      color: done ? accent : cs.onSurfaceVariant,
+                    ),
+                    const SizedBox(width: 7),
+                    Text(
+                      s.isMeasurable
+                          ? '${h.name} (${s.todayProgress}/${h.targetValue})'
+                          : h.name,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13.5,
+                        color: done ? accent : cs.onSurface,
+                      ),
+                    ),
+                    if (s.currentStreak > 0) ...[
+                      const SizedBox(width: 6),
+                      Text(
+                        '${s.currentStreak}d',
+                        style: TextStyle(
+                          fontSize: 11.5,
+                          fontWeight: FontWeight.w700,
+                          color: done ? accent : cs.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            );
+          }).toList(),
+        ),
+      ),
     );
   }
 }
