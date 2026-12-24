@@ -269,4 +269,100 @@ class CalendarRepository {
           ..orderBy([(c) => OrderingTerm.asc(c.startTime)]))
         .watch();
   }
+
+  Future<String> saveLocalEventAndPush({
+    String? id,
+    required String title,
+    String description = '',
+    String location = '',
+    required DateTime startTime,
+    required DateTime endTime,
+    bool isAllDay = false,
+    String calendarId = 'primary',
+  }) async {
+    final now = DateTime.now().toUtc();
+    final eventId = id ?? _uuid.v4();
+    final startUtc = startTime.toUtc();
+    final endUtc = endTime.isAfter(startTime)
+        ? endTime.toUtc()
+        : startUtc.add(const Duration(hours: 1));
+    final dk = TimezoneService.instance.dateKeyFor(startUtc);
+
+    CalendarEvent? existing;
+    if (id != null) {
+      existing = await (db.select(db.calendarEvents)
+            ..where((c) => c.id.equals(id)))
+          .getSingleOrNull();
+    }
+
+    String? gId = existing?.googleEventId;
+
+    // Push to Google Calendar if connected and not pull_only
+    final syncMode = prefs?.calendarSyncMode ?? 'two_way';
+    final user = _googleSignIn.currentUser;
+    if (user != null && syncMode != 'pull_only' && syncMode != 'off') {
+      try {
+        final headers = await user.authHeaders;
+        final api = gcal.CalendarApi(_GoogleAuthClient(headers));
+        final gEvent = gcal.Event()
+          ..summary = title.trim()
+          ..description = description.trim()
+          ..location = location.trim()
+          ..start = gcal.EventDateTime(dateTime: startUtc)
+          ..end = gcal.EventDateTime(dateTime: endUtc);
+
+        if (gId != null && gId.isNotEmpty) {
+          final rawGId = gId.contains('::') ? gId.split('::').last : gId;
+          await api.events.patch(gEvent, calendarId, rawGId);
+        } else {
+          final created = await api.events.insert(gEvent, calendarId);
+          if (created.id != null) {
+            gId = calendarId == 'primary'
+                ? created.id
+                : '$calendarId::${created.id}';
+          }
+        }
+      } catch (_) {
+        // Offline-first: keep local event even if Google push fails
+      }
+    }
+
+    await db.into(db.calendarEvents).insert(
+          CalendarEventsCompanion.insert(
+            id: eventId,
+            googleEventId: Value(gId),
+            calendarId: Value(calendarId),
+            title: title.trim(),
+            description: Value(description.trim()),
+            location: Value(location.trim()),
+            startTime: startUtc,
+            endTime: endUtc,
+            isAllDay: Value(isAllDay),
+            dateKey: dk,
+            syncedAt: now,
+            updatedAt: Value(now),
+          ),
+          mode: InsertMode.insertOrReplace,
+        );
+    return eventId;
+  }
+
+  Future<void> deleteEventAndPush(CalendarEvent ev) async {
+    await (db.delete(db.calendarEvents)..where((c) => c.id.equals(ev.id))).go();
+    final syncMode = prefs?.calendarSyncMode ?? 'two_way';
+    final user = _googleSignIn.currentUser;
+    if (user != null &&
+        syncMode == 'two_way' &&
+        ev.googleEventId != null &&
+        ev.googleEventId!.isNotEmpty) {
+      try {
+        final headers = await user.authHeaders;
+        final api = gcal.CalendarApi(_GoogleAuthClient(headers));
+        final rawGId = ev.googleEventId!.contains('::')
+            ? ev.googleEventId!.split('::').last
+            : ev.googleEventId!;
+        await api.events.delete(ev.calendarId, rawGId);
+      } catch (_) {}
+    }
+  }
 }
