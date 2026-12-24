@@ -2189,6 +2189,52 @@ class $ContactsTable extends Contacts with TableInfo<$ContactsTable, Contact> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _socialLinksJsonMeta = const VerificationMeta(
+    'socialLinksJson',
+  );
+  @override
+  late final GeneratedColumn<String> socialLinksJson = GeneratedColumn<String>(
+    'social_links_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _firstMetMeta = const VerificationMeta(
+    'firstMet',
+  );
+  @override
+  late final GeneratedColumn<String> firstMet = GeneratedColumn<String>(
+    'first_met',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _interestsMeta = const VerificationMeta(
+    'interests',
+  );
+  @override
+  late final GeneratedColumn<String> interests = GeneratedColumn<String>(
+    'interests',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _careerMeta = const VerificationMeta('career');
+  @override
+  late final GeneratedColumn<String> career = GeneratedColumn<String>(
+    'career',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _sourceMeta = const VerificationMeta('source');
   @override
   late final GeneratedColumn<String> source = GeneratedColumn<String>(
@@ -2275,6 +2321,10 @@ class $ContactsTable extends Contacts with TableInfo<$ContactsTable, Contact> {
     howWeMet,
     lastContacted,
     notes,
+    socialLinksJson,
+    firstMet,
+    interests,
+    career,
     source,
     googleResourceName,
     googleEtag,
@@ -2400,6 +2450,33 @@ class $ContactsTable extends Contacts with TableInfo<$ContactsTable, Contact> {
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
       );
     }
+    if (data.containsKey('social_links_json')) {
+      context.handle(
+        _socialLinksJsonMeta,
+        socialLinksJson.isAcceptableOrUnknown(
+          data['social_links_json']!,
+          _socialLinksJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('first_met')) {
+      context.handle(
+        _firstMetMeta,
+        firstMet.isAcceptableOrUnknown(data['first_met']!, _firstMetMeta),
+      );
+    }
+    if (data.containsKey('interests')) {
+      context.handle(
+        _interestsMeta,
+        interests.isAcceptableOrUnknown(data['interests']!, _interestsMeta),
+      );
+    }
+    if (data.containsKey('career')) {
+      context.handle(
+        _careerMeta,
+        career.isAcceptableOrUnknown(data['career']!, _careerMeta),
+      );
+    }
     if (data.containsKey('source')) {
       context.handle(
         _sourceMeta,
@@ -2512,6 +2589,22 @@ class $ContactsTable extends Contacts with TableInfo<$ContactsTable, Contact> {
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       )!,
+      socialLinksJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}social_links_json'],
+      )!,
+      firstMet: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}first_met'],
+      )!,
+      interests: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}interests'],
+      )!,
+      career: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}career'],
+      )!,
       source: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}source'],
@@ -2561,6 +2654,10 @@ class Contact extends DataClass implements Insertable<Contact> {
   final String howWeMet;
   final DateTime? lastContacted;
   final String notes;
+  final String socialLinksJson;
+  final String firstMet;
+  final String interests;
+  final String career;
   final String source;
   final String? googleResourceName;
   final String? googleEtag;
@@ -2583,6 +2680,10 @@ class Contact extends DataClass implements Insertable<Contact> {
     required this.howWeMet,
     this.lastContacted,
     required this.notes,
+    required this.socialLinksJson,
+    required this.firstMet,
+    required this.interests,
+    required this.career,
     required this.source,
     this.googleResourceName,
     this.googleEtag,
@@ -2616,6 +2717,10 @@ class Contact extends DataClass implements Insertable<Contact> {
       map['last_contacted'] = Variable<DateTime>(lastContacted);
     }
     map['notes'] = Variable<String>(notes);
+    map['social_links_json'] = Variable<String>(socialLinksJson);
+    map['first_met'] = Variable<String>(firstMet);
+    map['interests'] = Variable<String>(interests);
+    map['career'] = Variable<String>(career);
     map['source'] = Variable<String>(source);
     if (!nullToAbsent || googleResourceName != null) {
       map['google_resource_name'] = Variable<String>(googleResourceName);
@@ -2654,6 +2759,10 @@ class Contact extends DataClass implements Insertable<Contact> {
           ? const Value.absent()
           : Value(lastContacted),
       notes: Value(notes),
+      socialLinksJson: Value(socialLinksJson),
+      firstMet: Value(firstMet),
+      interests: Value(interests),
+      career: Value(career),
       source: Value(source),
       googleResourceName: googleResourceName == null && nullToAbsent
           ? const Value.absent()
@@ -2692,6 +2801,10 @@ class Contact extends DataClass implements Insertable<Contact> {
       howWeMet: serializer.fromJson<String>(json['howWeMet']),
       lastContacted: serializer.fromJson<DateTime?>(json['lastContacted']),
       notes: serializer.fromJson<String>(json['notes']),
+      socialLinksJson: serializer.fromJson<String>(json['socialLinksJson']),
+      firstMet: serializer.fromJson<String>(json['firstMet']),
+      interests: serializer.fromJson<String>(json['interests']),
+      career: serializer.fromJson<String>(json['career']),
       source: serializer.fromJson<String>(json['source']),
       googleResourceName: serializer.fromJson<String?>(
         json['googleResourceName'],
@@ -2721,6 +2834,10 @@ class Contact extends DataClass implements Insertable<Contact> {
       'howWeMet': serializer.toJson<String>(howWeMet),
       'lastContacted': serializer.toJson<DateTime?>(lastContacted),
       'notes': serializer.toJson<String>(notes),
+      'socialLinksJson': serializer.toJson<String>(socialLinksJson),
+      'firstMet': serializer.toJson<String>(firstMet),
+      'interests': serializer.toJson<String>(interests),
+      'career': serializer.toJson<String>(career),
       'source': serializer.toJson<String>(source),
       'googleResourceName': serializer.toJson<String?>(googleResourceName),
       'googleEtag': serializer.toJson<String?>(googleEtag),
@@ -2746,6 +2863,10 @@ class Contact extends DataClass implements Insertable<Contact> {
     String? howWeMet,
     Value<DateTime?> lastContacted = const Value.absent(),
     String? notes,
+    String? socialLinksJson,
+    String? firstMet,
+    String? interests,
+    String? career,
     String? source,
     Value<String?> googleResourceName = const Value.absent(),
     Value<String?> googleEtag = const Value.absent(),
@@ -2772,6 +2893,10 @@ class Contact extends DataClass implements Insertable<Contact> {
         ? lastContacted.value
         : this.lastContacted,
     notes: notes ?? this.notes,
+    socialLinksJson: socialLinksJson ?? this.socialLinksJson,
+    firstMet: firstMet ?? this.firstMet,
+    interests: interests ?? this.interests,
+    career: career ?? this.career,
     source: source ?? this.source,
     googleResourceName: googleResourceName.present
         ? googleResourceName.value
@@ -2812,6 +2937,12 @@ class Contact extends DataClass implements Insertable<Contact> {
           ? data.lastContacted.value
           : this.lastContacted,
       notes: data.notes.present ? data.notes.value : this.notes,
+      socialLinksJson: data.socialLinksJson.present
+          ? data.socialLinksJson.value
+          : this.socialLinksJson,
+      firstMet: data.firstMet.present ? data.firstMet.value : this.firstMet,
+      interests: data.interests.present ? data.interests.value : this.interests,
+      career: data.career.present ? data.career.value : this.career,
       source: data.source.present ? data.source.value : this.source,
       googleResourceName: data.googleResourceName.present
           ? data.googleResourceName.value
@@ -2845,6 +2976,10 @@ class Contact extends DataClass implements Insertable<Contact> {
           ..write('howWeMet: $howWeMet, ')
           ..write('lastContacted: $lastContacted, ')
           ..write('notes: $notes, ')
+          ..write('socialLinksJson: $socialLinksJson, ')
+          ..write('firstMet: $firstMet, ')
+          ..write('interests: $interests, ')
+          ..write('career: $career, ')
           ..write('source: $source, ')
           ..write('googleResourceName: $googleResourceName, ')
           ..write('googleEtag: $googleEtag, ')
@@ -2872,6 +3007,10 @@ class Contact extends DataClass implements Insertable<Contact> {
     howWeMet,
     lastContacted,
     notes,
+    socialLinksJson,
+    firstMet,
+    interests,
+    career,
     source,
     googleResourceName,
     googleEtag,
@@ -2898,6 +3037,10 @@ class Contact extends DataClass implements Insertable<Contact> {
           other.howWeMet == this.howWeMet &&
           other.lastContacted == this.lastContacted &&
           other.notes == this.notes &&
+          other.socialLinksJson == this.socialLinksJson &&
+          other.firstMet == this.firstMet &&
+          other.interests == this.interests &&
+          other.career == this.career &&
           other.source == this.source &&
           other.googleResourceName == this.googleResourceName &&
           other.googleEtag == this.googleEtag &&
@@ -2922,6 +3065,10 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
   final Value<String> howWeMet;
   final Value<DateTime?> lastContacted;
   final Value<String> notes;
+  final Value<String> socialLinksJson;
+  final Value<String> firstMet;
+  final Value<String> interests;
+  final Value<String> career;
   final Value<String> source;
   final Value<String?> googleResourceName;
   final Value<String?> googleEtag;
@@ -2945,6 +3092,10 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
     this.howWeMet = const Value.absent(),
     this.lastContacted = const Value.absent(),
     this.notes = const Value.absent(),
+    this.socialLinksJson = const Value.absent(),
+    this.firstMet = const Value.absent(),
+    this.interests = const Value.absent(),
+    this.career = const Value.absent(),
     this.source = const Value.absent(),
     this.googleResourceName = const Value.absent(),
     this.googleEtag = const Value.absent(),
@@ -2969,6 +3120,10 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
     this.howWeMet = const Value.absent(),
     this.lastContacted = const Value.absent(),
     this.notes = const Value.absent(),
+    this.socialLinksJson = const Value.absent(),
+    this.firstMet = const Value.absent(),
+    this.interests = const Value.absent(),
+    this.career = const Value.absent(),
     this.source = const Value.absent(),
     this.googleResourceName = const Value.absent(),
     this.googleEtag = const Value.absent(),
@@ -2996,6 +3151,10 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
     Expression<String>? howWeMet,
     Expression<DateTime>? lastContacted,
     Expression<String>? notes,
+    Expression<String>? socialLinksJson,
+    Expression<String>? firstMet,
+    Expression<String>? interests,
+    Expression<String>? career,
     Expression<String>? source,
     Expression<String>? googleResourceName,
     Expression<String>? googleEtag,
@@ -3022,6 +3181,10 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
       if (howWeMet != null) 'how_we_met': howWeMet,
       if (lastContacted != null) 'last_contacted': lastContacted,
       if (notes != null) 'notes': notes,
+      if (socialLinksJson != null) 'social_links_json': socialLinksJson,
+      if (firstMet != null) 'first_met': firstMet,
+      if (interests != null) 'interests': interests,
+      if (career != null) 'career': career,
       if (source != null) 'source': source,
       if (googleResourceName != null)
         'google_resource_name': googleResourceName,
@@ -3049,6 +3212,10 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
     Value<String>? howWeMet,
     Value<DateTime?>? lastContacted,
     Value<String>? notes,
+    Value<String>? socialLinksJson,
+    Value<String>? firstMet,
+    Value<String>? interests,
+    Value<String>? career,
     Value<String>? source,
     Value<String?>? googleResourceName,
     Value<String?>? googleEtag,
@@ -3073,6 +3240,10 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
       howWeMet: howWeMet ?? this.howWeMet,
       lastContacted: lastContacted ?? this.lastContacted,
       notes: notes ?? this.notes,
+      socialLinksJson: socialLinksJson ?? this.socialLinksJson,
+      firstMet: firstMet ?? this.firstMet,
+      interests: interests ?? this.interests,
+      career: career ?? this.career,
       source: source ?? this.source,
       googleResourceName: googleResourceName ?? this.googleResourceName,
       googleEtag: googleEtag ?? this.googleEtag,
@@ -3135,6 +3306,18 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (socialLinksJson.present) {
+      map['social_links_json'] = Variable<String>(socialLinksJson.value);
+    }
+    if (firstMet.present) {
+      map['first_met'] = Variable<String>(firstMet.value);
+    }
+    if (interests.present) {
+      map['interests'] = Variable<String>(interests.value);
+    }
+    if (career.present) {
+      map['career'] = Variable<String>(career.value);
+    }
     if (source.present) {
       map['source'] = Variable<String>(source.value);
     }
@@ -3177,6 +3360,10 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
           ..write('howWeMet: $howWeMet, ')
           ..write('lastContacted: $lastContacted, ')
           ..write('notes: $notes, ')
+          ..write('socialLinksJson: $socialLinksJson, ')
+          ..write('firstMet: $firstMet, ')
+          ..write('interests: $interests, ')
+          ..write('career: $career, ')
           ..write('source: $source, ')
           ..write('googleResourceName: $googleResourceName, ')
           ..write('googleEtag: $googleEtag, ')
@@ -17003,6 +17190,1674 @@ class LearningResourcesCompanion extends UpdateCompanion<LearningResource> {
   }
 }
 
+class $KnowledgeCategoriesTable extends KnowledgeCategories
+    with TableInfo<$KnowledgeCategoriesTable, KnowledgeCategory> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $KnowledgeCategoriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 80,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _parentNameMeta = const VerificationMeta(
+    'parentName',
+  );
+  @override
+  late final GeneratedColumn<String> parentName = GeneratedColumn<String>(
+    'parent_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _iconNameMeta = const VerificationMeta(
+    'iconName',
+  );
+  @override
+  late final GeneratedColumn<String> iconName = GeneratedColumn<String>(
+    'icon_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('school'),
+  );
+  static const VerificationMeta _colorHexMeta = const VerificationMeta(
+    'colorHex',
+  );
+  @override
+  late final GeneratedColumn<String> colorHex = GeneratedColumn<String>(
+    'color_hex',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('#1565C0'),
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    parentName,
+    iconName,
+    colorHex,
+    sortOrder,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'knowledge_categories';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<KnowledgeCategory> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('parent_name')) {
+      context.handle(
+        _parentNameMeta,
+        parentName.isAcceptableOrUnknown(data['parent_name']!, _parentNameMeta),
+      );
+    }
+    if (data.containsKey('icon_name')) {
+      context.handle(
+        _iconNameMeta,
+        iconName.isAcceptableOrUnknown(data['icon_name']!, _iconNameMeta),
+      );
+    }
+    if (data.containsKey('color_hex')) {
+      context.handle(
+        _colorHexMeta,
+        colorHex.isAcceptableOrUnknown(data['color_hex']!, _colorHexMeta),
+      );
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  KnowledgeCategory map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return KnowledgeCategory(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      parentName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}parent_name'],
+      )!,
+      iconName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}icon_name'],
+      )!,
+      colorHex: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}color_hex'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $KnowledgeCategoriesTable createAlias(String alias) {
+    return $KnowledgeCategoriesTable(attachedDatabase, alias);
+  }
+}
+
+class KnowledgeCategory extends DataClass
+    implements Insertable<KnowledgeCategory> {
+  final String id;
+  final String name;
+  final String parentName;
+  final String iconName;
+  final String colorHex;
+  final int sortOrder;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const KnowledgeCategory({
+    required this.id,
+    required this.name,
+    required this.parentName,
+    required this.iconName,
+    required this.colorHex,
+    required this.sortOrder,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['parent_name'] = Variable<String>(parentName);
+    map['icon_name'] = Variable<String>(iconName);
+    map['color_hex'] = Variable<String>(colorHex);
+    map['sort_order'] = Variable<int>(sortOrder);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  KnowledgeCategoriesCompanion toCompanion(bool nullToAbsent) {
+    return KnowledgeCategoriesCompanion(
+      id: Value(id),
+      name: Value(name),
+      parentName: Value(parentName),
+      iconName: Value(iconName),
+      colorHex: Value(colorHex),
+      sortOrder: Value(sortOrder),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory KnowledgeCategory.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return KnowledgeCategory(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      parentName: serializer.fromJson<String>(json['parentName']),
+      iconName: serializer.fromJson<String>(json['iconName']),
+      colorHex: serializer.fromJson<String>(json['colorHex']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'parentName': serializer.toJson<String>(parentName),
+      'iconName': serializer.toJson<String>(iconName),
+      'colorHex': serializer.toJson<String>(colorHex),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  KnowledgeCategory copyWith({
+    String? id,
+    String? name,
+    String? parentName,
+    String? iconName,
+    String? colorHex,
+    int? sortOrder,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => KnowledgeCategory(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    parentName: parentName ?? this.parentName,
+    iconName: iconName ?? this.iconName,
+    colorHex: colorHex ?? this.colorHex,
+    sortOrder: sortOrder ?? this.sortOrder,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  KnowledgeCategory copyWithCompanion(KnowledgeCategoriesCompanion data) {
+    return KnowledgeCategory(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      parentName: data.parentName.present
+          ? data.parentName.value
+          : this.parentName,
+      iconName: data.iconName.present ? data.iconName.value : this.iconName,
+      colorHex: data.colorHex.present ? data.colorHex.value : this.colorHex,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KnowledgeCategory(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('parentName: $parentName, ')
+          ..write('iconName: $iconName, ')
+          ..write('colorHex: $colorHex, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    parentName,
+    iconName,
+    colorHex,
+    sortOrder,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is KnowledgeCategory &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.parentName == this.parentName &&
+          other.iconName == this.iconName &&
+          other.colorHex == this.colorHex &&
+          other.sortOrder == this.sortOrder &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class KnowledgeCategoriesCompanion extends UpdateCompanion<KnowledgeCategory> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<String> parentName;
+  final Value<String> iconName;
+  final Value<String> colorHex;
+  final Value<int> sortOrder;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const KnowledgeCategoriesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.parentName = const Value.absent(),
+    this.iconName = const Value.absent(),
+    this.colorHex = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  KnowledgeCategoriesCompanion.insert({
+    required String id,
+    required String name,
+    this.parentName = const Value.absent(),
+    this.iconName = const Value.absent(),
+    this.colorHex = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    required DateTime createdAt,
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       createdAt = Value(createdAt);
+  static Insertable<KnowledgeCategory> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<String>? parentName,
+    Expression<String>? iconName,
+    Expression<String>? colorHex,
+    Expression<int>? sortOrder,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (parentName != null) 'parent_name': parentName,
+      if (iconName != null) 'icon_name': iconName,
+      if (colorHex != null) 'color_hex': colorHex,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  KnowledgeCategoriesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<String>? parentName,
+    Value<String>? iconName,
+    Value<String>? colorHex,
+    Value<int>? sortOrder,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return KnowledgeCategoriesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      parentName: parentName ?? this.parentName,
+      iconName: iconName ?? this.iconName,
+      colorHex: colorHex ?? this.colorHex,
+      sortOrder: sortOrder ?? this.sortOrder,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (parentName.present) {
+      map['parent_name'] = Variable<String>(parentName.value);
+    }
+    if (iconName.present) {
+      map['icon_name'] = Variable<String>(iconName.value);
+    }
+    if (colorHex.present) {
+      map['color_hex'] = Variable<String>(colorHex.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KnowledgeCategoriesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('parentName: $parentName, ')
+          ..write('iconName: $iconName, ')
+          ..write('colorHex: $colorHex, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LibraryItemsTable extends LibraryItems
+    with TableInfo<$LibraryItemsTable, LibraryItem> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LibraryItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _mediaTypeMeta = const VerificationMeta(
+    'mediaType',
+  );
+  @override
+  late final GeneratedColumn<String> mediaType = GeneratedColumn<String>(
+    'media_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 200,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _creatorMeta = const VerificationMeta(
+    'creator',
+  );
+  @override
+  late final GeneratedColumn<String> creator = GeneratedColumn<String>(
+    'creator',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('planned'),
+  );
+  static const VerificationMeta _ratingMeta = const VerificationMeta('rating');
+  @override
+  late final GeneratedColumn<int> rating = GeneratedColumn<int>(
+    'rating',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _urlMeta = const VerificationMeta('url');
+  @override
+  late final GeneratedColumn<String> url = GeneratedColumn<String>(
+    'url',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _consumedDateKeyMeta = const VerificationMeta(
+    'consumedDateKey',
+  );
+  @override
+  late final GeneratedColumn<String> consumedDateKey = GeneratedColumn<String>(
+    'consumed_date_key',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    mediaType,
+    title,
+    creator,
+    status,
+    rating,
+    url,
+    notes,
+    consumedDateKey,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'library_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LibraryItem> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('media_type')) {
+      context.handle(
+        _mediaTypeMeta,
+        mediaType.isAcceptableOrUnknown(data['media_type']!, _mediaTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_mediaTypeMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('creator')) {
+      context.handle(
+        _creatorMeta,
+        creator.isAcceptableOrUnknown(data['creator']!, _creatorMeta),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('rating')) {
+      context.handle(
+        _ratingMeta,
+        rating.isAcceptableOrUnknown(data['rating']!, _ratingMeta),
+      );
+    }
+    if (data.containsKey('url')) {
+      context.handle(
+        _urlMeta,
+        url.isAcceptableOrUnknown(data['url']!, _urlMeta),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('consumed_date_key')) {
+      context.handle(
+        _consumedDateKeyMeta,
+        consumedDateKey.isAcceptableOrUnknown(
+          data['consumed_date_key']!,
+          _consumedDateKeyMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  LibraryItem map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LibraryItem(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      mediaType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}media_type'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      creator: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}creator'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      rating: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}rating'],
+      ),
+      url: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}url'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
+      consumedDateKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}consumed_date_key'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $LibraryItemsTable createAlias(String alias) {
+    return $LibraryItemsTable(attachedDatabase, alias);
+  }
+}
+
+class LibraryItem extends DataClass implements Insertable<LibraryItem> {
+  final String id;
+  final String mediaType;
+  final String title;
+  final String creator;
+  final String status;
+  final int? rating;
+  final String url;
+  final String notes;
+  final String? consumedDateKey;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const LibraryItem({
+    required this.id,
+    required this.mediaType,
+    required this.title,
+    required this.creator,
+    required this.status,
+    this.rating,
+    required this.url,
+    required this.notes,
+    this.consumedDateKey,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['media_type'] = Variable<String>(mediaType);
+    map['title'] = Variable<String>(title);
+    map['creator'] = Variable<String>(creator);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || rating != null) {
+      map['rating'] = Variable<int>(rating);
+    }
+    map['url'] = Variable<String>(url);
+    map['notes'] = Variable<String>(notes);
+    if (!nullToAbsent || consumedDateKey != null) {
+      map['consumed_date_key'] = Variable<String>(consumedDateKey);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  LibraryItemsCompanion toCompanion(bool nullToAbsent) {
+    return LibraryItemsCompanion(
+      id: Value(id),
+      mediaType: Value(mediaType),
+      title: Value(title),
+      creator: Value(creator),
+      status: Value(status),
+      rating: rating == null && nullToAbsent
+          ? const Value.absent()
+          : Value(rating),
+      url: Value(url),
+      notes: Value(notes),
+      consumedDateKey: consumedDateKey == null && nullToAbsent
+          ? const Value.absent()
+          : Value(consumedDateKey),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory LibraryItem.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LibraryItem(
+      id: serializer.fromJson<String>(json['id']),
+      mediaType: serializer.fromJson<String>(json['mediaType']),
+      title: serializer.fromJson<String>(json['title']),
+      creator: serializer.fromJson<String>(json['creator']),
+      status: serializer.fromJson<String>(json['status']),
+      rating: serializer.fromJson<int?>(json['rating']),
+      url: serializer.fromJson<String>(json['url']),
+      notes: serializer.fromJson<String>(json['notes']),
+      consumedDateKey: serializer.fromJson<String?>(json['consumedDateKey']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'mediaType': serializer.toJson<String>(mediaType),
+      'title': serializer.toJson<String>(title),
+      'creator': serializer.toJson<String>(creator),
+      'status': serializer.toJson<String>(status),
+      'rating': serializer.toJson<int?>(rating),
+      'url': serializer.toJson<String>(url),
+      'notes': serializer.toJson<String>(notes),
+      'consumedDateKey': serializer.toJson<String?>(consumedDateKey),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  LibraryItem copyWith({
+    String? id,
+    String? mediaType,
+    String? title,
+    String? creator,
+    String? status,
+    Value<int?> rating = const Value.absent(),
+    String? url,
+    String? notes,
+    Value<String?> consumedDateKey = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => LibraryItem(
+    id: id ?? this.id,
+    mediaType: mediaType ?? this.mediaType,
+    title: title ?? this.title,
+    creator: creator ?? this.creator,
+    status: status ?? this.status,
+    rating: rating.present ? rating.value : this.rating,
+    url: url ?? this.url,
+    notes: notes ?? this.notes,
+    consumedDateKey: consumedDateKey.present
+        ? consumedDateKey.value
+        : this.consumedDateKey,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  LibraryItem copyWithCompanion(LibraryItemsCompanion data) {
+    return LibraryItem(
+      id: data.id.present ? data.id.value : this.id,
+      mediaType: data.mediaType.present ? data.mediaType.value : this.mediaType,
+      title: data.title.present ? data.title.value : this.title,
+      creator: data.creator.present ? data.creator.value : this.creator,
+      status: data.status.present ? data.status.value : this.status,
+      rating: data.rating.present ? data.rating.value : this.rating,
+      url: data.url.present ? data.url.value : this.url,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      consumedDateKey: data.consumedDateKey.present
+          ? data.consumedDateKey.value
+          : this.consumedDateKey,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LibraryItem(')
+          ..write('id: $id, ')
+          ..write('mediaType: $mediaType, ')
+          ..write('title: $title, ')
+          ..write('creator: $creator, ')
+          ..write('status: $status, ')
+          ..write('rating: $rating, ')
+          ..write('url: $url, ')
+          ..write('notes: $notes, ')
+          ..write('consumedDateKey: $consumedDateKey, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    mediaType,
+    title,
+    creator,
+    status,
+    rating,
+    url,
+    notes,
+    consumedDateKey,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LibraryItem &&
+          other.id == this.id &&
+          other.mediaType == this.mediaType &&
+          other.title == this.title &&
+          other.creator == this.creator &&
+          other.status == this.status &&
+          other.rating == this.rating &&
+          other.url == this.url &&
+          other.notes == this.notes &&
+          other.consumedDateKey == this.consumedDateKey &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class LibraryItemsCompanion extends UpdateCompanion<LibraryItem> {
+  final Value<String> id;
+  final Value<String> mediaType;
+  final Value<String> title;
+  final Value<String> creator;
+  final Value<String> status;
+  final Value<int?> rating;
+  final Value<String> url;
+  final Value<String> notes;
+  final Value<String?> consumedDateKey;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const LibraryItemsCompanion({
+    this.id = const Value.absent(),
+    this.mediaType = const Value.absent(),
+    this.title = const Value.absent(),
+    this.creator = const Value.absent(),
+    this.status = const Value.absent(),
+    this.rating = const Value.absent(),
+    this.url = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.consumedDateKey = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  LibraryItemsCompanion.insert({
+    required String id,
+    required String mediaType,
+    required String title,
+    this.creator = const Value.absent(),
+    this.status = const Value.absent(),
+    this.rating = const Value.absent(),
+    this.url = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.consumedDateKey = const Value.absent(),
+    required DateTime createdAt,
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       mediaType = Value(mediaType),
+       title = Value(title),
+       createdAt = Value(createdAt);
+  static Insertable<LibraryItem> custom({
+    Expression<String>? id,
+    Expression<String>? mediaType,
+    Expression<String>? title,
+    Expression<String>? creator,
+    Expression<String>? status,
+    Expression<int>? rating,
+    Expression<String>? url,
+    Expression<String>? notes,
+    Expression<String>? consumedDateKey,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (mediaType != null) 'media_type': mediaType,
+      if (title != null) 'title': title,
+      if (creator != null) 'creator': creator,
+      if (status != null) 'status': status,
+      if (rating != null) 'rating': rating,
+      if (url != null) 'url': url,
+      if (notes != null) 'notes': notes,
+      if (consumedDateKey != null) 'consumed_date_key': consumedDateKey,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  LibraryItemsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? mediaType,
+    Value<String>? title,
+    Value<String>? creator,
+    Value<String>? status,
+    Value<int?>? rating,
+    Value<String>? url,
+    Value<String>? notes,
+    Value<String?>? consumedDateKey,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return LibraryItemsCompanion(
+      id: id ?? this.id,
+      mediaType: mediaType ?? this.mediaType,
+      title: title ?? this.title,
+      creator: creator ?? this.creator,
+      status: status ?? this.status,
+      rating: rating ?? this.rating,
+      url: url ?? this.url,
+      notes: notes ?? this.notes,
+      consumedDateKey: consumedDateKey ?? this.consumedDateKey,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (mediaType.present) {
+      map['media_type'] = Variable<String>(mediaType.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (creator.present) {
+      map['creator'] = Variable<String>(creator.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (rating.present) {
+      map['rating'] = Variable<int>(rating.value);
+    }
+    if (url.present) {
+      map['url'] = Variable<String>(url.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (consumedDateKey.present) {
+      map['consumed_date_key'] = Variable<String>(consumedDateKey.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LibraryItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('mediaType: $mediaType, ')
+          ..write('title: $title, ')
+          ..write('creator: $creator, ')
+          ..write('status: $status, ')
+          ..write('rating: $rating, ')
+          ..write('url: $url, ')
+          ..write('notes: $notes, ')
+          ..write('consumedDateKey: $consumedDateKey, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $MithquestItemsTable extends MithquestItems
+    with TableInfo<$MithquestItemsTable, MithquestItem> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $MithquestItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pillarMeta = const VerificationMeta('pillar');
+  @override
+  late final GeneratedColumn<String> pillar = GeneratedColumn<String>(
+    'pillar',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 200,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('active'),
+  );
+  static const VerificationMeta _targetDateMeta = const VerificationMeta(
+    'targetDate',
+  );
+  @override
+  late final GeneratedColumn<DateTime> targetDate = GeneratedColumn<DateTime>(
+    'target_date',
+    aliasedName,
+    true,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    pillar,
+    title,
+    description,
+    status,
+    targetDate,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'mithquest_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<MithquestItem> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('pillar')) {
+      context.handle(
+        _pillarMeta,
+        pillar.isAcceptableOrUnknown(data['pillar']!, _pillarMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pillarMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('target_date')) {
+      context.handle(
+        _targetDateMeta,
+        targetDate.isAcceptableOrUnknown(data['target_date']!, _targetDateMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  MithquestItem map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return MithquestItem(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      pillar: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pillar'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      targetDate: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}target_date'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $MithquestItemsTable createAlias(String alias) {
+    return $MithquestItemsTable(attachedDatabase, alias);
+  }
+}
+
+class MithquestItem extends DataClass implements Insertable<MithquestItem> {
+  final String id;
+  final String pillar;
+  final String title;
+  final String description;
+  final String status;
+  final DateTime? targetDate;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const MithquestItem({
+    required this.id,
+    required this.pillar,
+    required this.title,
+    required this.description,
+    required this.status,
+    this.targetDate,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['pillar'] = Variable<String>(pillar);
+    map['title'] = Variable<String>(title);
+    map['description'] = Variable<String>(description);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || targetDate != null) {
+      map['target_date'] = Variable<DateTime>(targetDate);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  MithquestItemsCompanion toCompanion(bool nullToAbsent) {
+    return MithquestItemsCompanion(
+      id: Value(id),
+      pillar: Value(pillar),
+      title: Value(title),
+      description: Value(description),
+      status: Value(status),
+      targetDate: targetDate == null && nullToAbsent
+          ? const Value.absent()
+          : Value(targetDate),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory MithquestItem.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return MithquestItem(
+      id: serializer.fromJson<String>(json['id']),
+      pillar: serializer.fromJson<String>(json['pillar']),
+      title: serializer.fromJson<String>(json['title']),
+      description: serializer.fromJson<String>(json['description']),
+      status: serializer.fromJson<String>(json['status']),
+      targetDate: serializer.fromJson<DateTime?>(json['targetDate']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'pillar': serializer.toJson<String>(pillar),
+      'title': serializer.toJson<String>(title),
+      'description': serializer.toJson<String>(description),
+      'status': serializer.toJson<String>(status),
+      'targetDate': serializer.toJson<DateTime?>(targetDate),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  MithquestItem copyWith({
+    String? id,
+    String? pillar,
+    String? title,
+    String? description,
+    String? status,
+    Value<DateTime?> targetDate = const Value.absent(),
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => MithquestItem(
+    id: id ?? this.id,
+    pillar: pillar ?? this.pillar,
+    title: title ?? this.title,
+    description: description ?? this.description,
+    status: status ?? this.status,
+    targetDate: targetDate.present ? targetDate.value : this.targetDate,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  MithquestItem copyWithCompanion(MithquestItemsCompanion data) {
+    return MithquestItem(
+      id: data.id.present ? data.id.value : this.id,
+      pillar: data.pillar.present ? data.pillar.value : this.pillar,
+      title: data.title.present ? data.title.value : this.title,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      status: data.status.present ? data.status.value : this.status,
+      targetDate: data.targetDate.present
+          ? data.targetDate.value
+          : this.targetDate,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MithquestItem(')
+          ..write('id: $id, ')
+          ..write('pillar: $pillar, ')
+          ..write('title: $title, ')
+          ..write('description: $description, ')
+          ..write('status: $status, ')
+          ..write('targetDate: $targetDate, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    pillar,
+    title,
+    description,
+    status,
+    targetDate,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is MithquestItem &&
+          other.id == this.id &&
+          other.pillar == this.pillar &&
+          other.title == this.title &&
+          other.description == this.description &&
+          other.status == this.status &&
+          other.targetDate == this.targetDate &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class MithquestItemsCompanion extends UpdateCompanion<MithquestItem> {
+  final Value<String> id;
+  final Value<String> pillar;
+  final Value<String> title;
+  final Value<String> description;
+  final Value<String> status;
+  final Value<DateTime?> targetDate;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const MithquestItemsCompanion({
+    this.id = const Value.absent(),
+    this.pillar = const Value.absent(),
+    this.title = const Value.absent(),
+    this.description = const Value.absent(),
+    this.status = const Value.absent(),
+    this.targetDate = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  MithquestItemsCompanion.insert({
+    required String id,
+    required String pillar,
+    required String title,
+    this.description = const Value.absent(),
+    this.status = const Value.absent(),
+    this.targetDate = const Value.absent(),
+    required DateTime createdAt,
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       pillar = Value(pillar),
+       title = Value(title),
+       createdAt = Value(createdAt);
+  static Insertable<MithquestItem> custom({
+    Expression<String>? id,
+    Expression<String>? pillar,
+    Expression<String>? title,
+    Expression<String>? description,
+    Expression<String>? status,
+    Expression<DateTime>? targetDate,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (pillar != null) 'pillar': pillar,
+      if (title != null) 'title': title,
+      if (description != null) 'description': description,
+      if (status != null) 'status': status,
+      if (targetDate != null) 'target_date': targetDate,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  MithquestItemsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? pillar,
+    Value<String>? title,
+    Value<String>? description,
+    Value<String>? status,
+    Value<DateTime?>? targetDate,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return MithquestItemsCompanion(
+      id: id ?? this.id,
+      pillar: pillar ?? this.pillar,
+      title: title ?? this.title,
+      description: description ?? this.description,
+      status: status ?? this.status,
+      targetDate: targetDate ?? this.targetDate,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (pillar.present) {
+      map['pillar'] = Variable<String>(pillar.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (targetDate.present) {
+      map['target_date'] = Variable<DateTime>(targetDate.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('MithquestItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('pillar: $pillar, ')
+          ..write('title: $title, ')
+          ..write('description: $description, ')
+          ..write('status: $status, ')
+          ..write('targetDate: $targetDate, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -17044,6 +18899,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       $JournalContactLinksTable(this);
   late final $LearningResourcesTable learningResources =
       $LearningResourcesTable(this);
+  late final $KnowledgeCategoriesTable knowledgeCategories =
+      $KnowledgeCategoriesTable(this);
+  late final $LibraryItemsTable libraryItems = $LibraryItemsTable(this);
+  late final $MithquestItemsTable mithquestItems = $MithquestItemsTable(this);
   late final Index idxTransactionsDateKey = Index(
     'idx_transactions_date_key',
     'CREATE INDEX idx_transactions_date_key ON transactions (date_key)',
@@ -17162,6 +19021,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     contactRelationships,
     journalContactLinks,
     learningResources,
+    knowledgeCategories,
+    libraryItems,
+    mithquestItems,
     idxTransactionsDateKey,
     idxTransactionsAccount,
     idxTransactionsCategory,
@@ -18735,6 +20597,10 @@ typedef $$ContactsTableCreateCompanionBuilder = ContactsCompanion Function({
   Value<String> howWeMet,
   Value<DateTime?> lastContacted,
   Value<String> notes,
+  Value<String> socialLinksJson,
+  Value<String> firstMet,
+  Value<String> interests,
+  Value<String> career,
   Value<String> source,
   Value<String?> googleResourceName,
   Value<String?> googleEtag,
@@ -18759,6 +20625,10 @@ typedef $$ContactsTableUpdateCompanionBuilder = ContactsCompanion Function({
   Value<String> howWeMet,
   Value<DateTime?> lastContacted,
   Value<String> notes,
+  Value<String> socialLinksJson,
+  Value<String> firstMet,
+  Value<String> interests,
+  Value<String> career,
   Value<String> source,
   Value<String?> googleResourceName,
   Value<String?> googleEtag,
@@ -18916,6 +20786,26 @@ class $$ContactsTableFilterComposer
 
   ColumnFilters<String> get notes => $composableBuilder(
     column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get socialLinksJson => $composableBuilder(
+    column: $table.socialLinksJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get firstMet => $composableBuilder(
+    column: $table.firstMet,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get interests => $composableBuilder(
+    column: $table.interests,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get career => $composableBuilder(
+    column: $table.career,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -19109,6 +20999,26 @@ class $$ContactsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get socialLinksJson => $composableBuilder(
+    column: $table.socialLinksJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get firstMet => $composableBuilder(
+    column: $table.firstMet,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get interests => $composableBuilder(
+    column: $table.interests,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get career => $composableBuilder(
+    column: $table.career,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get source => $composableBuilder(
     column: $table.source,
     builder: (column) => ColumnOrderings(column),
@@ -19207,6 +21117,20 @@ class $$ContactsTableAnnotationComposer
 
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get socialLinksJson => $composableBuilder(
+    column: $table.socialLinksJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get firstMet =>
+      $composableBuilder(column: $table.firstMet, builder: (column) => column);
+
+  GeneratedColumn<String> get interests =>
+      $composableBuilder(column: $table.interests, builder: (column) => column);
+
+  GeneratedColumn<String> get career =>
+      $composableBuilder(column: $table.career, builder: (column) => column);
 
   GeneratedColumn<String> get source =>
       $composableBuilder(column: $table.source, builder: (column) => column);
@@ -19356,6 +21280,10 @@ class $$ContactsTableTableManager
                 Value<String> howWeMet = const Value.absent(),
                 Value<DateTime?> lastContacted = const Value.absent(),
                 Value<String> notes = const Value.absent(),
+                Value<String> socialLinksJson = const Value.absent(),
+                Value<String> firstMet = const Value.absent(),
+                Value<String> interests = const Value.absent(),
+                Value<String> career = const Value.absent(),
                 Value<String> source = const Value.absent(),
                 Value<String?> googleResourceName = const Value.absent(),
                 Value<String?> googleEtag = const Value.absent(),
@@ -19379,6 +21307,10 @@ class $$ContactsTableTableManager
                 howWeMet: howWeMet,
                 lastContacted: lastContacted,
                 notes: notes,
+                socialLinksJson: socialLinksJson,
+                firstMet: firstMet,
+                interests: interests,
+                career: career,
                 source: source,
                 googleResourceName: googleResourceName,
                 googleEtag: googleEtag,
@@ -19404,6 +21336,10 @@ class $$ContactsTableTableManager
                 Value<String> howWeMet = const Value.absent(),
                 Value<DateTime?> lastContacted = const Value.absent(),
                 Value<String> notes = const Value.absent(),
+                Value<String> socialLinksJson = const Value.absent(),
+                Value<String> firstMet = const Value.absent(),
+                Value<String> interests = const Value.absent(),
+                Value<String> career = const Value.absent(),
                 Value<String> source = const Value.absent(),
                 Value<String?> googleResourceName = const Value.absent(),
                 Value<String?> googleEtag = const Value.absent(),
@@ -19427,6 +21363,10 @@ class $$ContactsTableTableManager
                 howWeMet: howWeMet,
                 lastContacted: lastContacted,
                 notes: notes,
+                socialLinksJson: socialLinksJson,
+                firstMet: firstMet,
+                interests: interests,
+                career: career,
                 source: source,
                 googleResourceName: googleResourceName,
                 googleEtag: googleEtag,
@@ -28647,6 +30587,889 @@ typedef $$LearningResourcesTableProcessedTableManager =
       LearningResource,
       PrefetchHooks Function()
     >;
+typedef $$KnowledgeCategoriesTableCreateCompanionBuilder =
+    KnowledgeCategoriesCompanion Function({
+      required String id,
+      required String name,
+      Value<String> parentName,
+      Value<String> iconName,
+      Value<String> colorHex,
+      Value<int> sortOrder,
+      required DateTime createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$KnowledgeCategoriesTableUpdateCompanionBuilder =
+    KnowledgeCategoriesCompanion Function({
+      Value<String> id,
+      Value<String> name,
+      Value<String> parentName,
+      Value<String> iconName,
+      Value<String> colorHex,
+      Value<int> sortOrder,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$KnowledgeCategoriesTableFilterComposer
+    extends Composer<_$AppDatabase, $KnowledgeCategoriesTable> {
+  $$KnowledgeCategoriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get parentName => $composableBuilder(
+    column: $table.parentName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get iconName => $composableBuilder(
+    column: $table.iconName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get colorHex => $composableBuilder(
+    column: $table.colorHex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$KnowledgeCategoriesTableOrderingComposer
+    extends Composer<_$AppDatabase, $KnowledgeCategoriesTable> {
+  $$KnowledgeCategoriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get parentName => $composableBuilder(
+    column: $table.parentName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get iconName => $composableBuilder(
+    column: $table.iconName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get colorHex => $composableBuilder(
+    column: $table.colorHex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$KnowledgeCategoriesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $KnowledgeCategoriesTable> {
+  $$KnowledgeCategoriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get parentName => $composableBuilder(
+    column: $table.parentName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get iconName =>
+      $composableBuilder(column: $table.iconName, builder: (column) => column);
+
+  GeneratedColumn<String> get colorHex =>
+      $composableBuilder(column: $table.colorHex, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$KnowledgeCategoriesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $KnowledgeCategoriesTable,
+          KnowledgeCategory,
+          $$KnowledgeCategoriesTableFilterComposer,
+          $$KnowledgeCategoriesTableOrderingComposer,
+          $$KnowledgeCategoriesTableAnnotationComposer,
+          $$KnowledgeCategoriesTableCreateCompanionBuilder,
+          $$KnowledgeCategoriesTableUpdateCompanionBuilder,
+          (
+            KnowledgeCategory,
+            BaseReferences<
+              _$AppDatabase,
+              $KnowledgeCategoriesTable,
+              KnowledgeCategory
+            >,
+          ),
+          KnowledgeCategory,
+          PrefetchHooks Function()
+        > {
+  $$KnowledgeCategoriesTableTableManager(
+    _$AppDatabase db,
+    $KnowledgeCategoriesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$KnowledgeCategoriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$KnowledgeCategoriesTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$KnowledgeCategoriesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> parentName = const Value.absent(),
+                Value<String> iconName = const Value.absent(),
+                Value<String> colorHex = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => KnowledgeCategoriesCompanion(
+                id: id,
+                name: name,
+                parentName: parentName,
+                iconName: iconName,
+                colorHex: colorHex,
+                sortOrder: sortOrder,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<String> parentName = const Value.absent(),
+                Value<String> iconName = const Value.absent(),
+                Value<String> colorHex = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                required DateTime createdAt,
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => KnowledgeCategoriesCompanion.insert(
+                id: id,
+                name: name,
+                parentName: parentName,
+                iconName: iconName,
+                colorHex: colorHex,
+                sortOrder: sortOrder,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$KnowledgeCategoriesTable, KnowledgeCategory>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $KnowledgeCategoriesTable,
+                    KnowledgeCategory
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$KnowledgeCategoriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $KnowledgeCategoriesTable,
+      KnowledgeCategory,
+      $$KnowledgeCategoriesTableFilterComposer,
+      $$KnowledgeCategoriesTableOrderingComposer,
+      $$KnowledgeCategoriesTableAnnotationComposer,
+      $$KnowledgeCategoriesTableCreateCompanionBuilder,
+      $$KnowledgeCategoriesTableUpdateCompanionBuilder,
+      (
+        KnowledgeCategory,
+        BaseReferences<
+          _$AppDatabase,
+          $KnowledgeCategoriesTable,
+          KnowledgeCategory
+        >,
+      ),
+      KnowledgeCategory,
+      PrefetchHooks Function()
+    >;
+typedef $$LibraryItemsTableCreateCompanionBuilder =
+    LibraryItemsCompanion Function({
+      required String id,
+      required String mediaType,
+      required String title,
+      Value<String> creator,
+      Value<String> status,
+      Value<int?> rating,
+      Value<String> url,
+      Value<String> notes,
+      Value<String?> consumedDateKey,
+      required DateTime createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$LibraryItemsTableUpdateCompanionBuilder =
+    LibraryItemsCompanion Function({
+      Value<String> id,
+      Value<String> mediaType,
+      Value<String> title,
+      Value<String> creator,
+      Value<String> status,
+      Value<int?> rating,
+      Value<String> url,
+      Value<String> notes,
+      Value<String?> consumedDateKey,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$LibraryItemsTableFilterComposer
+    extends Composer<_$AppDatabase, $LibraryItemsTable> {
+  $$LibraryItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mediaType => $composableBuilder(
+    column: $table.mediaType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get creator => $composableBuilder(
+    column: $table.creator,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get rating => $composableBuilder(
+    column: $table.rating,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get url => $composableBuilder(
+    column: $table.url,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get consumedDateKey => $composableBuilder(
+    column: $table.consumedDateKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LibraryItemsTableOrderingComposer
+    extends Composer<_$AppDatabase, $LibraryItemsTable> {
+  $$LibraryItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mediaType => $composableBuilder(
+    column: $table.mediaType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get creator => $composableBuilder(
+    column: $table.creator,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get rating => $composableBuilder(
+    column: $table.rating,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get url => $composableBuilder(
+    column: $table.url,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get consumedDateKey => $composableBuilder(
+    column: $table.consumedDateKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LibraryItemsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $LibraryItemsTable> {
+  $$LibraryItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get mediaType =>
+      $composableBuilder(column: $table.mediaType, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get creator =>
+      $composableBuilder(column: $table.creator, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<int> get rating =>
+      $composableBuilder(column: $table.rating, builder: (column) => column);
+
+  GeneratedColumn<String> get url =>
+      $composableBuilder(column: $table.url, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get consumedDateKey => $composableBuilder(
+    column: $table.consumedDateKey,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$LibraryItemsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $LibraryItemsTable,
+          LibraryItem,
+          $$LibraryItemsTableFilterComposer,
+          $$LibraryItemsTableOrderingComposer,
+          $$LibraryItemsTableAnnotationComposer,
+          $$LibraryItemsTableCreateCompanionBuilder,
+          $$LibraryItemsTableUpdateCompanionBuilder,
+          (
+            LibraryItem,
+            BaseReferences<_$AppDatabase, $LibraryItemsTable, LibraryItem>,
+          ),
+          LibraryItem,
+          PrefetchHooks Function()
+        > {
+  $$LibraryItemsTableTableManager(_$AppDatabase db, $LibraryItemsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LibraryItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LibraryItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LibraryItemsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> mediaType = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> creator = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<int?> rating = const Value.absent(),
+                Value<String> url = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<String?> consumedDateKey = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LibraryItemsCompanion(
+                id: id,
+                mediaType: mediaType,
+                title: title,
+                creator: creator,
+                status: status,
+                rating: rating,
+                url: url,
+                notes: notes,
+                consumedDateKey: consumedDateKey,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String mediaType,
+                required String title,
+                Value<String> creator = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<int?> rating = const Value.absent(),
+                Value<String> url = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<String?> consumedDateKey = const Value.absent(),
+                required DateTime createdAt,
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => LibraryItemsCompanion.insert(
+                id: id,
+                mediaType: mediaType,
+                title: title,
+                creator: creator,
+                status: status,
+                rating: rating,
+                url: url,
+                notes: notes,
+                consumedDateKey: consumedDateKey,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LibraryItemsTable, LibraryItem>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $LibraryItemsTable,
+                    LibraryItem
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LibraryItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $LibraryItemsTable,
+      LibraryItem,
+      $$LibraryItemsTableFilterComposer,
+      $$LibraryItemsTableOrderingComposer,
+      $$LibraryItemsTableAnnotationComposer,
+      $$LibraryItemsTableCreateCompanionBuilder,
+      $$LibraryItemsTableUpdateCompanionBuilder,
+      (
+        LibraryItem,
+        BaseReferences<_$AppDatabase, $LibraryItemsTable, LibraryItem>,
+      ),
+      LibraryItem,
+      PrefetchHooks Function()
+    >;
+typedef $$MithquestItemsTableCreateCompanionBuilder =
+    MithquestItemsCompanion Function({
+      required String id,
+      required String pillar,
+      required String title,
+      Value<String> description,
+      Value<String> status,
+      Value<DateTime?> targetDate,
+      required DateTime createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$MithquestItemsTableUpdateCompanionBuilder =
+    MithquestItemsCompanion Function({
+      Value<String> id,
+      Value<String> pillar,
+      Value<String> title,
+      Value<String> description,
+      Value<String> status,
+      Value<DateTime?> targetDate,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$MithquestItemsTableFilterComposer
+    extends Composer<_$AppDatabase, $MithquestItemsTable> {
+  $$MithquestItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pillar => $composableBuilder(
+    column: $table.pillar,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get targetDate => $composableBuilder(
+    column: $table.targetDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$MithquestItemsTableOrderingComposer
+    extends Composer<_$AppDatabase, $MithquestItemsTable> {
+  $$MithquestItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pillar => $composableBuilder(
+    column: $table.pillar,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get targetDate => $composableBuilder(
+    column: $table.targetDate,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$MithquestItemsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $MithquestItemsTable> {
+  $$MithquestItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get pillar =>
+      $composableBuilder(column: $table.pillar, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get targetDate => $composableBuilder(
+    column: $table.targetDate,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$MithquestItemsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $MithquestItemsTable,
+          MithquestItem,
+          $$MithquestItemsTableFilterComposer,
+          $$MithquestItemsTableOrderingComposer,
+          $$MithquestItemsTableAnnotationComposer,
+          $$MithquestItemsTableCreateCompanionBuilder,
+          $$MithquestItemsTableUpdateCompanionBuilder,
+          (
+            MithquestItem,
+            BaseReferences<_$AppDatabase, $MithquestItemsTable, MithquestItem>,
+          ),
+          MithquestItem,
+          PrefetchHooks Function()
+        > {
+  $$MithquestItemsTableTableManager(
+    _$AppDatabase db,
+    $MithquestItemsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$MithquestItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$MithquestItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$MithquestItemsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> pillar = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> description = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<DateTime?> targetDate = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MithquestItemsCompanion(
+                id: id,
+                pillar: pillar,
+                title: title,
+                description: description,
+                status: status,
+                targetDate: targetDate,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String pillar,
+                required String title,
+                Value<String> description = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<DateTime?> targetDate = const Value.absent(),
+                required DateTime createdAt,
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => MithquestItemsCompanion.insert(
+                id: id,
+                pillar: pillar,
+                title: title,
+                description: description,
+                status: status,
+                targetDate: targetDate,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$MithquestItemsTable, MithquestItem>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $MithquestItemsTable,
+                    MithquestItem
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$MithquestItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $MithquestItemsTable,
+      MithquestItem,
+      $$MithquestItemsTableFilterComposer,
+      $$MithquestItemsTableOrderingComposer,
+      $$MithquestItemsTableAnnotationComposer,
+      $$MithquestItemsTableCreateCompanionBuilder,
+      $$MithquestItemsTableUpdateCompanionBuilder,
+      (
+        MithquestItem,
+        BaseReferences<_$AppDatabase, $MithquestItemsTable, MithquestItem>,
+      ),
+      MithquestItem,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -28701,4 +31524,10 @@ class $AppDatabaseManager {
       $$JournalContactLinksTableTableManager(_db, _db.journalContactLinks);
   $$LearningResourcesTableTableManager get learningResources =>
       $$LearningResourcesTableTableManager(_db, _db.learningResources);
+  $$KnowledgeCategoriesTableTableManager get knowledgeCategories =>
+      $$KnowledgeCategoriesTableTableManager(_db, _db.knowledgeCategories);
+  $$LibraryItemsTableTableManager get libraryItems =>
+      $$LibraryItemsTableTableManager(_db, _db.libraryItems);
+  $$MithquestItemsTableTableManager get mithquestItems =>
+      $$MithquestItemsTableTableManager(_db, _db.mithquestItems);
 }
