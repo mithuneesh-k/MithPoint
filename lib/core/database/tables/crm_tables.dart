@@ -4,19 +4,28 @@ import 'package:drift/drift.dart';
 class Contacts extends Table {
   TextColumn get id => text()();
   TextColumn get fullName => text().withLength(min: 1, max: 160)();
+  TextColumn get firstName => text().withDefault(const Constant(''))();
+  TextColumn get lastName => text().withDefault(const Constant(''))();
+  TextColumn get phoneticName => text().withDefault(const Constant(''))();
   TextColumn get nickname => text().withDefault(const Constant(''))();
+  TextColumn get nicknamesJson => text().withDefault(const Constant('[]'))();
+  TextColumn get gender => text().withDefault(const Constant(''))();
+  TextColumn get nationality => text().withDefault(const Constant(''))();
+  TextColumn get language => text().withDefault(const Constant(''))();
   TextColumn get photoPath => text().nullable()();
   TextColumn get photoDriveFileId => text().nullable()();
   TextColumn get phonesJson => text().withDefault(const Constant('[]'))();
   TextColumn get emailsJson => text().withDefault(const Constant('[]'))();
   TextColumn get addressesJson => text().withDefault(const Constant('[]'))();
   TextColumn get birthday => text().nullable()(); // YYYY-MM-DD or MM-DD
+  TextColumn get importantDatesJson =>
+      text().withDefault(const Constant('[]'))();
   TextColumn get organisation => text().withDefault(const Constant(''))();
   TextColumn get jobTitle => text().withDefault(const Constant(''))();
   TextColumn get relationshipCategory =>
       text().withDefault(const Constant(''))();
   TextColumn get relationshipStrength =>
-      text().withDefault(const Constant(''))(); // strong, medium, weak
+      text().withDefault(const Constant(''))();
   TextColumn get howWeMet => text().withDefault(const Constant(''))();
   DateTimeColumn get lastContacted => dateTime().nullable()();
   TextColumn get notes => text().withDefault(const Constant(''))();
@@ -24,6 +33,13 @@ class Contacts extends Table {
   TextColumn get firstMet => text().withDefault(const Constant(''))();
   TextColumn get interests => text().withDefault(const Constant(''))();
   TextColumn get career => text().withDefault(const Constant(''))();
+  TextColumn get strengths => text().withDefault(const Constant(''))();
+  TextColumn get weaknesses => text().withDefault(const Constant(''))();
+  TextColumn get valuesText => text().withDefault(const Constant(''))();
+  TextColumn get goals => text().withDefault(const Constant(''))();
+  TextColumn get favoriteTopics => text().withDefault(const Constant(''))();
+  TextColumn get dislikes => text().withDefault(const Constant(''))();
+  TextColumn get funFacts => text().withDefault(const Constant(''))();
   TextColumn get source =>
       text().withDefault(const Constant('local'))(); // local, google, vcf
   TextColumn get googleResourceName => text().nullable()();

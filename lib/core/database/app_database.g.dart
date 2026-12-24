@@ -2038,12 +2038,94 @@ class $ContactsTable extends Contacts with TableInfo<$ContactsTable, Contact> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _firstNameMeta = const VerificationMeta(
+    'firstName',
+  );
+  @override
+  late final GeneratedColumn<String> firstName = GeneratedColumn<String>(
+    'first_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _lastNameMeta = const VerificationMeta(
+    'lastName',
+  );
+  @override
+  late final GeneratedColumn<String> lastName = GeneratedColumn<String>(
+    'last_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _phoneticNameMeta = const VerificationMeta(
+    'phoneticName',
+  );
+  @override
+  late final GeneratedColumn<String> phoneticName = GeneratedColumn<String>(
+    'phonetic_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _nicknameMeta = const VerificationMeta(
     'nickname',
   );
   @override
   late final GeneratedColumn<String> nickname = GeneratedColumn<String>(
     'nickname',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _nicknamesJsonMeta = const VerificationMeta(
+    'nicknamesJson',
+  );
+  @override
+  late final GeneratedColumn<String> nicknamesJson = GeneratedColumn<String>(
+    'nicknames_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _genderMeta = const VerificationMeta('gender');
+  @override
+  late final GeneratedColumn<String> gender = GeneratedColumn<String>(
+    'gender',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _nationalityMeta = const VerificationMeta(
+    'nationality',
+  );
+  @override
+  late final GeneratedColumn<String> nationality = GeneratedColumn<String>(
+    'nationality',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _languageMeta = const VerificationMeta(
+    'language',
+  );
+  @override
+  late final GeneratedColumn<String> language = GeneratedColumn<String>(
+    'language',
     aliasedName,
     false,
     type: DriftSqlType.string,
@@ -2119,6 +2201,18 @@ class $ContactsTable extends Contacts with TableInfo<$ContactsTable, Contact> {
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _importantDatesJsonMeta =
+      const VerificationMeta('importantDatesJson');
+  @override
+  late final GeneratedColumn<String> importantDatesJson =
+      GeneratedColumn<String>(
+        'important_dates_json',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('[]'),
+      );
   static const VerificationMeta _organisationMeta = const VerificationMeta(
     'organisation',
   );
@@ -2247,6 +2341,88 @@ class $ContactsTable extends Contacts with TableInfo<$ContactsTable, Contact> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _strengthsMeta = const VerificationMeta(
+    'strengths',
+  );
+  @override
+  late final GeneratedColumn<String> strengths = GeneratedColumn<String>(
+    'strengths',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _weaknessesMeta = const VerificationMeta(
+    'weaknesses',
+  );
+  @override
+  late final GeneratedColumn<String> weaknesses = GeneratedColumn<String>(
+    'weaknesses',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _valuesTextMeta = const VerificationMeta(
+    'valuesText',
+  );
+  @override
+  late final GeneratedColumn<String> valuesText = GeneratedColumn<String>(
+    'values_text',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _goalsMeta = const VerificationMeta('goals');
+  @override
+  late final GeneratedColumn<String> goals = GeneratedColumn<String>(
+    'goals',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _favoriteTopicsMeta = const VerificationMeta(
+    'favoriteTopics',
+  );
+  @override
+  late final GeneratedColumn<String> favoriteTopics = GeneratedColumn<String>(
+    'favorite_topics',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _dislikesMeta = const VerificationMeta(
+    'dislikes',
+  );
+  @override
+  late final GeneratedColumn<String> dislikes = GeneratedColumn<String>(
+    'dislikes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _funFactsMeta = const VerificationMeta(
+    'funFacts',
+  );
+  @override
+  late final GeneratedColumn<String> funFacts = GeneratedColumn<String>(
+    'fun_facts',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _sourceMeta = const VerificationMeta('source');
   @override
   late final GeneratedColumn<String> source = GeneratedColumn<String>(
@@ -2320,13 +2496,21 @@ class $ContactsTable extends Contacts with TableInfo<$ContactsTable, Contact> {
   List<GeneratedColumn> get $columns => [
     id,
     fullName,
+    firstName,
+    lastName,
+    phoneticName,
     nickname,
+    nicknamesJson,
+    gender,
+    nationality,
+    language,
     photoPath,
     photoDriveFileId,
     phonesJson,
     emailsJson,
     addressesJson,
     birthday,
+    importantDatesJson,
     organisation,
     jobTitle,
     relationshipCategory,
@@ -2338,6 +2522,13 @@ class $ContactsTable extends Contacts with TableInfo<$ContactsTable, Contact> {
     firstMet,
     interests,
     career,
+    strengths,
+    weaknesses,
+    valuesText,
+    goals,
+    favoriteTopics,
+    dislikes,
+    funFacts,
     source,
     googleResourceName,
     googleEtag,
@@ -2370,10 +2561,61 @@ class $ContactsTable extends Contacts with TableInfo<$ContactsTable, Contact> {
     } else if (isInserting) {
       context.missing(_fullNameMeta);
     }
+    if (data.containsKey('first_name')) {
+      context.handle(
+        _firstNameMeta,
+        firstName.isAcceptableOrUnknown(data['first_name']!, _firstNameMeta),
+      );
+    }
+    if (data.containsKey('last_name')) {
+      context.handle(
+        _lastNameMeta,
+        lastName.isAcceptableOrUnknown(data['last_name']!, _lastNameMeta),
+      );
+    }
+    if (data.containsKey('phonetic_name')) {
+      context.handle(
+        _phoneticNameMeta,
+        phoneticName.isAcceptableOrUnknown(
+          data['phonetic_name']!,
+          _phoneticNameMeta,
+        ),
+      );
+    }
     if (data.containsKey('nickname')) {
       context.handle(
         _nicknameMeta,
         nickname.isAcceptableOrUnknown(data['nickname']!, _nicknameMeta),
+      );
+    }
+    if (data.containsKey('nicknames_json')) {
+      context.handle(
+        _nicknamesJsonMeta,
+        nicknamesJson.isAcceptableOrUnknown(
+          data['nicknames_json']!,
+          _nicknamesJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('gender')) {
+      context.handle(
+        _genderMeta,
+        gender.isAcceptableOrUnknown(data['gender']!, _genderMeta),
+      );
+    }
+    if (data.containsKey('nationality')) {
+      context.handle(
+        _nationalityMeta,
+        nationality.isAcceptableOrUnknown(
+          data['nationality']!,
+          _nationalityMeta,
+        ),
+      );
+    }
+    if (data.containsKey('language')) {
+      context.handle(
+        _languageMeta,
+        language.isAcceptableOrUnknown(data['language']!, _languageMeta),
       );
     }
     if (data.containsKey('photo_path')) {
@@ -2416,6 +2658,15 @@ class $ContactsTable extends Contacts with TableInfo<$ContactsTable, Contact> {
       context.handle(
         _birthdayMeta,
         birthday.isAcceptableOrUnknown(data['birthday']!, _birthdayMeta),
+      );
+    }
+    if (data.containsKey('important_dates_json')) {
+      context.handle(
+        _importantDatesJsonMeta,
+        importantDatesJson.isAcceptableOrUnknown(
+          data['important_dates_json']!,
+          _importantDatesJsonMeta,
+        ),
       );
     }
     if (data.containsKey('organisation')) {
@@ -2499,6 +2750,51 @@ class $ContactsTable extends Contacts with TableInfo<$ContactsTable, Contact> {
         career.isAcceptableOrUnknown(data['career']!, _careerMeta),
       );
     }
+    if (data.containsKey('strengths')) {
+      context.handle(
+        _strengthsMeta,
+        strengths.isAcceptableOrUnknown(data['strengths']!, _strengthsMeta),
+      );
+    }
+    if (data.containsKey('weaknesses')) {
+      context.handle(
+        _weaknessesMeta,
+        weaknesses.isAcceptableOrUnknown(data['weaknesses']!, _weaknessesMeta),
+      );
+    }
+    if (data.containsKey('values_text')) {
+      context.handle(
+        _valuesTextMeta,
+        valuesText.isAcceptableOrUnknown(data['values_text']!, _valuesTextMeta),
+      );
+    }
+    if (data.containsKey('goals')) {
+      context.handle(
+        _goalsMeta,
+        goals.isAcceptableOrUnknown(data['goals']!, _goalsMeta),
+      );
+    }
+    if (data.containsKey('favorite_topics')) {
+      context.handle(
+        _favoriteTopicsMeta,
+        favoriteTopics.isAcceptableOrUnknown(
+          data['favorite_topics']!,
+          _favoriteTopicsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('dislikes')) {
+      context.handle(
+        _dislikesMeta,
+        dislikes.isAcceptableOrUnknown(data['dislikes']!, _dislikesMeta),
+      );
+    }
+    if (data.containsKey('fun_facts')) {
+      context.handle(
+        _funFactsMeta,
+        funFacts.isAcceptableOrUnknown(data['fun_facts']!, _funFactsMeta),
+      );
+    }
     if (data.containsKey('source')) {
       context.handle(
         _sourceMeta,
@@ -2559,9 +2855,37 @@ class $ContactsTable extends Contacts with TableInfo<$ContactsTable, Contact> {
         DriftSqlType.string,
         data['${effectivePrefix}full_name'],
       )!,
+      firstName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}first_name'],
+      )!,
+      lastName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_name'],
+      )!,
+      phoneticName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}phonetic_name'],
+      )!,
       nickname: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}nickname'],
+      )!,
+      nicknamesJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nicknames_json'],
+      )!,
+      gender: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}gender'],
+      )!,
+      nationality: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nationality'],
+      )!,
+      language: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}language'],
       )!,
       photoPath: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -2587,6 +2911,10 @@ class $ContactsTable extends Contacts with TableInfo<$ContactsTable, Contact> {
         DriftSqlType.string,
         data['${effectivePrefix}birthday'],
       ),
+      importantDatesJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}important_dates_json'],
+      )!,
       organisation: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}organisation'],
@@ -2631,6 +2959,34 @@ class $ContactsTable extends Contacts with TableInfo<$ContactsTable, Contact> {
         DriftSqlType.string,
         data['${effectivePrefix}career'],
       )!,
+      strengths: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}strengths'],
+      )!,
+      weaknesses: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}weaknesses'],
+      )!,
+      valuesText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}values_text'],
+      )!,
+      goals: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}goals'],
+      )!,
+      favoriteTopics: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}favorite_topics'],
+      )!,
+      dislikes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}dislikes'],
+      )!,
+      funFacts: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}fun_facts'],
+      )!,
       source: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}source'],
@@ -2667,13 +3023,21 @@ class $ContactsTable extends Contacts with TableInfo<$ContactsTable, Contact> {
 class Contact extends DataClass implements Insertable<Contact> {
   final String id;
   final String fullName;
+  final String firstName;
+  final String lastName;
+  final String phoneticName;
   final String nickname;
+  final String nicknamesJson;
+  final String gender;
+  final String nationality;
+  final String language;
   final String? photoPath;
   final String? photoDriveFileId;
   final String phonesJson;
   final String emailsJson;
   final String addressesJson;
   final String? birthday;
+  final String importantDatesJson;
   final String organisation;
   final String jobTitle;
   final String relationshipCategory;
@@ -2685,6 +3049,13 @@ class Contact extends DataClass implements Insertable<Contact> {
   final String firstMet;
   final String interests;
   final String career;
+  final String strengths;
+  final String weaknesses;
+  final String valuesText;
+  final String goals;
+  final String favoriteTopics;
+  final String dislikes;
+  final String funFacts;
   final String source;
   final String? googleResourceName;
   final String? googleEtag;
@@ -2694,13 +3065,21 @@ class Contact extends DataClass implements Insertable<Contact> {
   const Contact({
     required this.id,
     required this.fullName,
+    required this.firstName,
+    required this.lastName,
+    required this.phoneticName,
     required this.nickname,
+    required this.nicknamesJson,
+    required this.gender,
+    required this.nationality,
+    required this.language,
     this.photoPath,
     this.photoDriveFileId,
     required this.phonesJson,
     required this.emailsJson,
     required this.addressesJson,
     this.birthday,
+    required this.importantDatesJson,
     required this.organisation,
     required this.jobTitle,
     required this.relationshipCategory,
@@ -2712,6 +3091,13 @@ class Contact extends DataClass implements Insertable<Contact> {
     required this.firstMet,
     required this.interests,
     required this.career,
+    required this.strengths,
+    required this.weaknesses,
+    required this.valuesText,
+    required this.goals,
+    required this.favoriteTopics,
+    required this.dislikes,
+    required this.funFacts,
     required this.source,
     this.googleResourceName,
     this.googleEtag,
@@ -2724,7 +3110,14 @@ class Contact extends DataClass implements Insertable<Contact> {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
     map['full_name'] = Variable<String>(fullName);
+    map['first_name'] = Variable<String>(firstName);
+    map['last_name'] = Variable<String>(lastName);
+    map['phonetic_name'] = Variable<String>(phoneticName);
     map['nickname'] = Variable<String>(nickname);
+    map['nicknames_json'] = Variable<String>(nicknamesJson);
+    map['gender'] = Variable<String>(gender);
+    map['nationality'] = Variable<String>(nationality);
+    map['language'] = Variable<String>(language);
     if (!nullToAbsent || photoPath != null) {
       map['photo_path'] = Variable<String>(photoPath);
     }
@@ -2737,6 +3130,7 @@ class Contact extends DataClass implements Insertable<Contact> {
     if (!nullToAbsent || birthday != null) {
       map['birthday'] = Variable<String>(birthday);
     }
+    map['important_dates_json'] = Variable<String>(importantDatesJson);
     map['organisation'] = Variable<String>(organisation);
     map['job_title'] = Variable<String>(jobTitle);
     map['relationship_category'] = Variable<String>(relationshipCategory);
@@ -2750,6 +3144,13 @@ class Contact extends DataClass implements Insertable<Contact> {
     map['first_met'] = Variable<String>(firstMet);
     map['interests'] = Variable<String>(interests);
     map['career'] = Variable<String>(career);
+    map['strengths'] = Variable<String>(strengths);
+    map['weaknesses'] = Variable<String>(weaknesses);
+    map['values_text'] = Variable<String>(valuesText);
+    map['goals'] = Variable<String>(goals);
+    map['favorite_topics'] = Variable<String>(favoriteTopics);
+    map['dislikes'] = Variable<String>(dislikes);
+    map['fun_facts'] = Variable<String>(funFacts);
     map['source'] = Variable<String>(source);
     if (!nullToAbsent || googleResourceName != null) {
       map['google_resource_name'] = Variable<String>(googleResourceName);
@@ -2767,7 +3168,14 @@ class Contact extends DataClass implements Insertable<Contact> {
     return ContactsCompanion(
       id: Value(id),
       fullName: Value(fullName),
+      firstName: Value(firstName),
+      lastName: Value(lastName),
+      phoneticName: Value(phoneticName),
       nickname: Value(nickname),
+      nicknamesJson: Value(nicknamesJson),
+      gender: Value(gender),
+      nationality: Value(nationality),
+      language: Value(language),
       photoPath: photoPath == null && nullToAbsent
           ? const Value.absent()
           : Value(photoPath),
@@ -2780,6 +3188,7 @@ class Contact extends DataClass implements Insertable<Contact> {
       birthday: birthday == null && nullToAbsent
           ? const Value.absent()
           : Value(birthday),
+      importantDatesJson: Value(importantDatesJson),
       organisation: Value(organisation),
       jobTitle: Value(jobTitle),
       relationshipCategory: Value(relationshipCategory),
@@ -2793,6 +3202,13 @@ class Contact extends DataClass implements Insertable<Contact> {
       firstMet: Value(firstMet),
       interests: Value(interests),
       career: Value(career),
+      strengths: Value(strengths),
+      weaknesses: Value(weaknesses),
+      valuesText: Value(valuesText),
+      goals: Value(goals),
+      favoriteTopics: Value(favoriteTopics),
+      dislikes: Value(dislikes),
+      funFacts: Value(funFacts),
       source: Value(source),
       googleResourceName: googleResourceName == null && nullToAbsent
           ? const Value.absent()
@@ -2814,13 +3230,23 @@ class Contact extends DataClass implements Insertable<Contact> {
     return Contact(
       id: serializer.fromJson<String>(json['id']),
       fullName: serializer.fromJson<String>(json['fullName']),
+      firstName: serializer.fromJson<String>(json['firstName']),
+      lastName: serializer.fromJson<String>(json['lastName']),
+      phoneticName: serializer.fromJson<String>(json['phoneticName']),
       nickname: serializer.fromJson<String>(json['nickname']),
+      nicknamesJson: serializer.fromJson<String>(json['nicknamesJson']),
+      gender: serializer.fromJson<String>(json['gender']),
+      nationality: serializer.fromJson<String>(json['nationality']),
+      language: serializer.fromJson<String>(json['language']),
       photoPath: serializer.fromJson<String?>(json['photoPath']),
       photoDriveFileId: serializer.fromJson<String?>(json['photoDriveFileId']),
       phonesJson: serializer.fromJson<String>(json['phonesJson']),
       emailsJson: serializer.fromJson<String>(json['emailsJson']),
       addressesJson: serializer.fromJson<String>(json['addressesJson']),
       birthday: serializer.fromJson<String?>(json['birthday']),
+      importantDatesJson: serializer.fromJson<String>(
+        json['importantDatesJson'],
+      ),
       organisation: serializer.fromJson<String>(json['organisation']),
       jobTitle: serializer.fromJson<String>(json['jobTitle']),
       relationshipCategory: serializer.fromJson<String>(
@@ -2836,6 +3262,13 @@ class Contact extends DataClass implements Insertable<Contact> {
       firstMet: serializer.fromJson<String>(json['firstMet']),
       interests: serializer.fromJson<String>(json['interests']),
       career: serializer.fromJson<String>(json['career']),
+      strengths: serializer.fromJson<String>(json['strengths']),
+      weaknesses: serializer.fromJson<String>(json['weaknesses']),
+      valuesText: serializer.fromJson<String>(json['valuesText']),
+      goals: serializer.fromJson<String>(json['goals']),
+      favoriteTopics: serializer.fromJson<String>(json['favoriteTopics']),
+      dislikes: serializer.fromJson<String>(json['dislikes']),
+      funFacts: serializer.fromJson<String>(json['funFacts']),
       source: serializer.fromJson<String>(json['source']),
       googleResourceName: serializer.fromJson<String?>(
         json['googleResourceName'],
@@ -2852,13 +3285,21 @@ class Contact extends DataClass implements Insertable<Contact> {
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
       'fullName': serializer.toJson<String>(fullName),
+      'firstName': serializer.toJson<String>(firstName),
+      'lastName': serializer.toJson<String>(lastName),
+      'phoneticName': serializer.toJson<String>(phoneticName),
       'nickname': serializer.toJson<String>(nickname),
+      'nicknamesJson': serializer.toJson<String>(nicknamesJson),
+      'gender': serializer.toJson<String>(gender),
+      'nationality': serializer.toJson<String>(nationality),
+      'language': serializer.toJson<String>(language),
       'photoPath': serializer.toJson<String?>(photoPath),
       'photoDriveFileId': serializer.toJson<String?>(photoDriveFileId),
       'phonesJson': serializer.toJson<String>(phonesJson),
       'emailsJson': serializer.toJson<String>(emailsJson),
       'addressesJson': serializer.toJson<String>(addressesJson),
       'birthday': serializer.toJson<String?>(birthday),
+      'importantDatesJson': serializer.toJson<String>(importantDatesJson),
       'organisation': serializer.toJson<String>(organisation),
       'jobTitle': serializer.toJson<String>(jobTitle),
       'relationshipCategory': serializer.toJson<String>(relationshipCategory),
@@ -2870,6 +3311,13 @@ class Contact extends DataClass implements Insertable<Contact> {
       'firstMet': serializer.toJson<String>(firstMet),
       'interests': serializer.toJson<String>(interests),
       'career': serializer.toJson<String>(career),
+      'strengths': serializer.toJson<String>(strengths),
+      'weaknesses': serializer.toJson<String>(weaknesses),
+      'valuesText': serializer.toJson<String>(valuesText),
+      'goals': serializer.toJson<String>(goals),
+      'favoriteTopics': serializer.toJson<String>(favoriteTopics),
+      'dislikes': serializer.toJson<String>(dislikes),
+      'funFacts': serializer.toJson<String>(funFacts),
       'source': serializer.toJson<String>(source),
       'googleResourceName': serializer.toJson<String?>(googleResourceName),
       'googleEtag': serializer.toJson<String?>(googleEtag),
@@ -2882,13 +3330,21 @@ class Contact extends DataClass implements Insertable<Contact> {
   Contact copyWith({
     String? id,
     String? fullName,
+    String? firstName,
+    String? lastName,
+    String? phoneticName,
     String? nickname,
+    String? nicknamesJson,
+    String? gender,
+    String? nationality,
+    String? language,
     Value<String?> photoPath = const Value.absent(),
     Value<String?> photoDriveFileId = const Value.absent(),
     String? phonesJson,
     String? emailsJson,
     String? addressesJson,
     Value<String?> birthday = const Value.absent(),
+    String? importantDatesJson,
     String? organisation,
     String? jobTitle,
     String? relationshipCategory,
@@ -2900,6 +3356,13 @@ class Contact extends DataClass implements Insertable<Contact> {
     String? firstMet,
     String? interests,
     String? career,
+    String? strengths,
+    String? weaknesses,
+    String? valuesText,
+    String? goals,
+    String? favoriteTopics,
+    String? dislikes,
+    String? funFacts,
     String? source,
     Value<String?> googleResourceName = const Value.absent(),
     Value<String?> googleEtag = const Value.absent(),
@@ -2909,7 +3372,14 @@ class Contact extends DataClass implements Insertable<Contact> {
   }) => Contact(
     id: id ?? this.id,
     fullName: fullName ?? this.fullName,
+    firstName: firstName ?? this.firstName,
+    lastName: lastName ?? this.lastName,
+    phoneticName: phoneticName ?? this.phoneticName,
     nickname: nickname ?? this.nickname,
+    nicknamesJson: nicknamesJson ?? this.nicknamesJson,
+    gender: gender ?? this.gender,
+    nationality: nationality ?? this.nationality,
+    language: language ?? this.language,
     photoPath: photoPath.present ? photoPath.value : this.photoPath,
     photoDriveFileId: photoDriveFileId.present
         ? photoDriveFileId.value
@@ -2918,6 +3388,7 @@ class Contact extends DataClass implements Insertable<Contact> {
     emailsJson: emailsJson ?? this.emailsJson,
     addressesJson: addressesJson ?? this.addressesJson,
     birthday: birthday.present ? birthday.value : this.birthday,
+    importantDatesJson: importantDatesJson ?? this.importantDatesJson,
     organisation: organisation ?? this.organisation,
     jobTitle: jobTitle ?? this.jobTitle,
     relationshipCategory: relationshipCategory ?? this.relationshipCategory,
@@ -2931,6 +3402,13 @@ class Contact extends DataClass implements Insertable<Contact> {
     firstMet: firstMet ?? this.firstMet,
     interests: interests ?? this.interests,
     career: career ?? this.career,
+    strengths: strengths ?? this.strengths,
+    weaknesses: weaknesses ?? this.weaknesses,
+    valuesText: valuesText ?? this.valuesText,
+    goals: goals ?? this.goals,
+    favoriteTopics: favoriteTopics ?? this.favoriteTopics,
+    dislikes: dislikes ?? this.dislikes,
+    funFacts: funFacts ?? this.funFacts,
     source: source ?? this.source,
     googleResourceName: googleResourceName.present
         ? googleResourceName.value
@@ -2944,7 +3422,20 @@ class Contact extends DataClass implements Insertable<Contact> {
     return Contact(
       id: data.id.present ? data.id.value : this.id,
       fullName: data.fullName.present ? data.fullName.value : this.fullName,
+      firstName: data.firstName.present ? data.firstName.value : this.firstName,
+      lastName: data.lastName.present ? data.lastName.value : this.lastName,
+      phoneticName: data.phoneticName.present
+          ? data.phoneticName.value
+          : this.phoneticName,
       nickname: data.nickname.present ? data.nickname.value : this.nickname,
+      nicknamesJson: data.nicknamesJson.present
+          ? data.nicknamesJson.value
+          : this.nicknamesJson,
+      gender: data.gender.present ? data.gender.value : this.gender,
+      nationality: data.nationality.present
+          ? data.nationality.value
+          : this.nationality,
+      language: data.language.present ? data.language.value : this.language,
       photoPath: data.photoPath.present ? data.photoPath.value : this.photoPath,
       photoDriveFileId: data.photoDriveFileId.present
           ? data.photoDriveFileId.value
@@ -2959,6 +3450,9 @@ class Contact extends DataClass implements Insertable<Contact> {
           ? data.addressesJson.value
           : this.addressesJson,
       birthday: data.birthday.present ? data.birthday.value : this.birthday,
+      importantDatesJson: data.importantDatesJson.present
+          ? data.importantDatesJson.value
+          : this.importantDatesJson,
       organisation: data.organisation.present
           ? data.organisation.value
           : this.organisation,
@@ -2980,6 +3474,19 @@ class Contact extends DataClass implements Insertable<Contact> {
       firstMet: data.firstMet.present ? data.firstMet.value : this.firstMet,
       interests: data.interests.present ? data.interests.value : this.interests,
       career: data.career.present ? data.career.value : this.career,
+      strengths: data.strengths.present ? data.strengths.value : this.strengths,
+      weaknesses: data.weaknesses.present
+          ? data.weaknesses.value
+          : this.weaknesses,
+      valuesText: data.valuesText.present
+          ? data.valuesText.value
+          : this.valuesText,
+      goals: data.goals.present ? data.goals.value : this.goals,
+      favoriteTopics: data.favoriteTopics.present
+          ? data.favoriteTopics.value
+          : this.favoriteTopics,
+      dislikes: data.dislikes.present ? data.dislikes.value : this.dislikes,
+      funFacts: data.funFacts.present ? data.funFacts.value : this.funFacts,
       source: data.source.present ? data.source.value : this.source,
       googleResourceName: data.googleResourceName.present
           ? data.googleResourceName.value
@@ -3000,13 +3507,21 @@ class Contact extends DataClass implements Insertable<Contact> {
     return (StringBuffer('Contact(')
           ..write('id: $id, ')
           ..write('fullName: $fullName, ')
+          ..write('firstName: $firstName, ')
+          ..write('lastName: $lastName, ')
+          ..write('phoneticName: $phoneticName, ')
           ..write('nickname: $nickname, ')
+          ..write('nicknamesJson: $nicknamesJson, ')
+          ..write('gender: $gender, ')
+          ..write('nationality: $nationality, ')
+          ..write('language: $language, ')
           ..write('photoPath: $photoPath, ')
           ..write('photoDriveFileId: $photoDriveFileId, ')
           ..write('phonesJson: $phonesJson, ')
           ..write('emailsJson: $emailsJson, ')
           ..write('addressesJson: $addressesJson, ')
           ..write('birthday: $birthday, ')
+          ..write('importantDatesJson: $importantDatesJson, ')
           ..write('organisation: $organisation, ')
           ..write('jobTitle: $jobTitle, ')
           ..write('relationshipCategory: $relationshipCategory, ')
@@ -3018,6 +3533,13 @@ class Contact extends DataClass implements Insertable<Contact> {
           ..write('firstMet: $firstMet, ')
           ..write('interests: $interests, ')
           ..write('career: $career, ')
+          ..write('strengths: $strengths, ')
+          ..write('weaknesses: $weaknesses, ')
+          ..write('valuesText: $valuesText, ')
+          ..write('goals: $goals, ')
+          ..write('favoriteTopics: $favoriteTopics, ')
+          ..write('dislikes: $dislikes, ')
+          ..write('funFacts: $funFacts, ')
           ..write('source: $source, ')
           ..write('googleResourceName: $googleResourceName, ')
           ..write('googleEtag: $googleEtag, ')
@@ -3032,13 +3554,21 @@ class Contact extends DataClass implements Insertable<Contact> {
   int get hashCode => Object.hashAll([
     id,
     fullName,
+    firstName,
+    lastName,
+    phoneticName,
     nickname,
+    nicknamesJson,
+    gender,
+    nationality,
+    language,
     photoPath,
     photoDriveFileId,
     phonesJson,
     emailsJson,
     addressesJson,
     birthday,
+    importantDatesJson,
     organisation,
     jobTitle,
     relationshipCategory,
@@ -3050,6 +3580,13 @@ class Contact extends DataClass implements Insertable<Contact> {
     firstMet,
     interests,
     career,
+    strengths,
+    weaknesses,
+    valuesText,
+    goals,
+    favoriteTopics,
+    dislikes,
+    funFacts,
     source,
     googleResourceName,
     googleEtag,
@@ -3063,13 +3600,21 @@ class Contact extends DataClass implements Insertable<Contact> {
       (other is Contact &&
           other.id == this.id &&
           other.fullName == this.fullName &&
+          other.firstName == this.firstName &&
+          other.lastName == this.lastName &&
+          other.phoneticName == this.phoneticName &&
           other.nickname == this.nickname &&
+          other.nicknamesJson == this.nicknamesJson &&
+          other.gender == this.gender &&
+          other.nationality == this.nationality &&
+          other.language == this.language &&
           other.photoPath == this.photoPath &&
           other.photoDriveFileId == this.photoDriveFileId &&
           other.phonesJson == this.phonesJson &&
           other.emailsJson == this.emailsJson &&
           other.addressesJson == this.addressesJson &&
           other.birthday == this.birthday &&
+          other.importantDatesJson == this.importantDatesJson &&
           other.organisation == this.organisation &&
           other.jobTitle == this.jobTitle &&
           other.relationshipCategory == this.relationshipCategory &&
@@ -3081,6 +3626,13 @@ class Contact extends DataClass implements Insertable<Contact> {
           other.firstMet == this.firstMet &&
           other.interests == this.interests &&
           other.career == this.career &&
+          other.strengths == this.strengths &&
+          other.weaknesses == this.weaknesses &&
+          other.valuesText == this.valuesText &&
+          other.goals == this.goals &&
+          other.favoriteTopics == this.favoriteTopics &&
+          other.dislikes == this.dislikes &&
+          other.funFacts == this.funFacts &&
           other.source == this.source &&
           other.googleResourceName == this.googleResourceName &&
           other.googleEtag == this.googleEtag &&
@@ -3092,13 +3644,21 @@ class Contact extends DataClass implements Insertable<Contact> {
 class ContactsCompanion extends UpdateCompanion<Contact> {
   final Value<String> id;
   final Value<String> fullName;
+  final Value<String> firstName;
+  final Value<String> lastName;
+  final Value<String> phoneticName;
   final Value<String> nickname;
+  final Value<String> nicknamesJson;
+  final Value<String> gender;
+  final Value<String> nationality;
+  final Value<String> language;
   final Value<String?> photoPath;
   final Value<String?> photoDriveFileId;
   final Value<String> phonesJson;
   final Value<String> emailsJson;
   final Value<String> addressesJson;
   final Value<String?> birthday;
+  final Value<String> importantDatesJson;
   final Value<String> organisation;
   final Value<String> jobTitle;
   final Value<String> relationshipCategory;
@@ -3110,6 +3670,13 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
   final Value<String> firstMet;
   final Value<String> interests;
   final Value<String> career;
+  final Value<String> strengths;
+  final Value<String> weaknesses;
+  final Value<String> valuesText;
+  final Value<String> goals;
+  final Value<String> favoriteTopics;
+  final Value<String> dislikes;
+  final Value<String> funFacts;
   final Value<String> source;
   final Value<String?> googleResourceName;
   final Value<String?> googleEtag;
@@ -3120,13 +3687,21 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
   const ContactsCompanion({
     this.id = const Value.absent(),
     this.fullName = const Value.absent(),
+    this.firstName = const Value.absent(),
+    this.lastName = const Value.absent(),
+    this.phoneticName = const Value.absent(),
     this.nickname = const Value.absent(),
+    this.nicknamesJson = const Value.absent(),
+    this.gender = const Value.absent(),
+    this.nationality = const Value.absent(),
+    this.language = const Value.absent(),
     this.photoPath = const Value.absent(),
     this.photoDriveFileId = const Value.absent(),
     this.phonesJson = const Value.absent(),
     this.emailsJson = const Value.absent(),
     this.addressesJson = const Value.absent(),
     this.birthday = const Value.absent(),
+    this.importantDatesJson = const Value.absent(),
     this.organisation = const Value.absent(),
     this.jobTitle = const Value.absent(),
     this.relationshipCategory = const Value.absent(),
@@ -3138,6 +3713,13 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
     this.firstMet = const Value.absent(),
     this.interests = const Value.absent(),
     this.career = const Value.absent(),
+    this.strengths = const Value.absent(),
+    this.weaknesses = const Value.absent(),
+    this.valuesText = const Value.absent(),
+    this.goals = const Value.absent(),
+    this.favoriteTopics = const Value.absent(),
+    this.dislikes = const Value.absent(),
+    this.funFacts = const Value.absent(),
     this.source = const Value.absent(),
     this.googleResourceName = const Value.absent(),
     this.googleEtag = const Value.absent(),
@@ -3149,13 +3731,21 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
   ContactsCompanion.insert({
     required String id,
     required String fullName,
+    this.firstName = const Value.absent(),
+    this.lastName = const Value.absent(),
+    this.phoneticName = const Value.absent(),
     this.nickname = const Value.absent(),
+    this.nicknamesJson = const Value.absent(),
+    this.gender = const Value.absent(),
+    this.nationality = const Value.absent(),
+    this.language = const Value.absent(),
     this.photoPath = const Value.absent(),
     this.photoDriveFileId = const Value.absent(),
     this.phonesJson = const Value.absent(),
     this.emailsJson = const Value.absent(),
     this.addressesJson = const Value.absent(),
     this.birthday = const Value.absent(),
+    this.importantDatesJson = const Value.absent(),
     this.organisation = const Value.absent(),
     this.jobTitle = const Value.absent(),
     this.relationshipCategory = const Value.absent(),
@@ -3167,6 +3757,13 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
     this.firstMet = const Value.absent(),
     this.interests = const Value.absent(),
     this.career = const Value.absent(),
+    this.strengths = const Value.absent(),
+    this.weaknesses = const Value.absent(),
+    this.valuesText = const Value.absent(),
+    this.goals = const Value.absent(),
+    this.favoriteTopics = const Value.absent(),
+    this.dislikes = const Value.absent(),
+    this.funFacts = const Value.absent(),
     this.source = const Value.absent(),
     this.googleResourceName = const Value.absent(),
     this.googleEtag = const Value.absent(),
@@ -3181,13 +3778,21 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
   static Insertable<Contact> custom({
     Expression<String>? id,
     Expression<String>? fullName,
+    Expression<String>? firstName,
+    Expression<String>? lastName,
+    Expression<String>? phoneticName,
     Expression<String>? nickname,
+    Expression<String>? nicknamesJson,
+    Expression<String>? gender,
+    Expression<String>? nationality,
+    Expression<String>? language,
     Expression<String>? photoPath,
     Expression<String>? photoDriveFileId,
     Expression<String>? phonesJson,
     Expression<String>? emailsJson,
     Expression<String>? addressesJson,
     Expression<String>? birthday,
+    Expression<String>? importantDatesJson,
     Expression<String>? organisation,
     Expression<String>? jobTitle,
     Expression<String>? relationshipCategory,
@@ -3199,6 +3804,13 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
     Expression<String>? firstMet,
     Expression<String>? interests,
     Expression<String>? career,
+    Expression<String>? strengths,
+    Expression<String>? weaknesses,
+    Expression<String>? valuesText,
+    Expression<String>? goals,
+    Expression<String>? favoriteTopics,
+    Expression<String>? dislikes,
+    Expression<String>? funFacts,
     Expression<String>? source,
     Expression<String>? googleResourceName,
     Expression<String>? googleEtag,
@@ -3210,13 +3822,22 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (fullName != null) 'full_name': fullName,
+      if (firstName != null) 'first_name': firstName,
+      if (lastName != null) 'last_name': lastName,
+      if (phoneticName != null) 'phonetic_name': phoneticName,
       if (nickname != null) 'nickname': nickname,
+      if (nicknamesJson != null) 'nicknames_json': nicknamesJson,
+      if (gender != null) 'gender': gender,
+      if (nationality != null) 'nationality': nationality,
+      if (language != null) 'language': language,
       if (photoPath != null) 'photo_path': photoPath,
       if (photoDriveFileId != null) 'photo_drive_file_id': photoDriveFileId,
       if (phonesJson != null) 'phones_json': phonesJson,
       if (emailsJson != null) 'emails_json': emailsJson,
       if (addressesJson != null) 'addresses_json': addressesJson,
       if (birthday != null) 'birthday': birthday,
+      if (importantDatesJson != null)
+        'important_dates_json': importantDatesJson,
       if (organisation != null) 'organisation': organisation,
       if (jobTitle != null) 'job_title': jobTitle,
       if (relationshipCategory != null)
@@ -3230,6 +3851,13 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
       if (firstMet != null) 'first_met': firstMet,
       if (interests != null) 'interests': interests,
       if (career != null) 'career': career,
+      if (strengths != null) 'strengths': strengths,
+      if (weaknesses != null) 'weaknesses': weaknesses,
+      if (valuesText != null) 'values_text': valuesText,
+      if (goals != null) 'goals': goals,
+      if (favoriteTopics != null) 'favorite_topics': favoriteTopics,
+      if (dislikes != null) 'dislikes': dislikes,
+      if (funFacts != null) 'fun_facts': funFacts,
       if (source != null) 'source': source,
       if (googleResourceName != null)
         'google_resource_name': googleResourceName,
@@ -3244,13 +3872,21 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
   ContactsCompanion copyWith({
     Value<String>? id,
     Value<String>? fullName,
+    Value<String>? firstName,
+    Value<String>? lastName,
+    Value<String>? phoneticName,
     Value<String>? nickname,
+    Value<String>? nicknamesJson,
+    Value<String>? gender,
+    Value<String>? nationality,
+    Value<String>? language,
     Value<String?>? photoPath,
     Value<String?>? photoDriveFileId,
     Value<String>? phonesJson,
     Value<String>? emailsJson,
     Value<String>? addressesJson,
     Value<String?>? birthday,
+    Value<String>? importantDatesJson,
     Value<String>? organisation,
     Value<String>? jobTitle,
     Value<String>? relationshipCategory,
@@ -3262,6 +3898,13 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
     Value<String>? firstMet,
     Value<String>? interests,
     Value<String>? career,
+    Value<String>? strengths,
+    Value<String>? weaknesses,
+    Value<String>? valuesText,
+    Value<String>? goals,
+    Value<String>? favoriteTopics,
+    Value<String>? dislikes,
+    Value<String>? funFacts,
     Value<String>? source,
     Value<String?>? googleResourceName,
     Value<String?>? googleEtag,
@@ -3273,13 +3916,21 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
     return ContactsCompanion(
       id: id ?? this.id,
       fullName: fullName ?? this.fullName,
+      firstName: firstName ?? this.firstName,
+      lastName: lastName ?? this.lastName,
+      phoneticName: phoneticName ?? this.phoneticName,
       nickname: nickname ?? this.nickname,
+      nicknamesJson: nicknamesJson ?? this.nicknamesJson,
+      gender: gender ?? this.gender,
+      nationality: nationality ?? this.nationality,
+      language: language ?? this.language,
       photoPath: photoPath ?? this.photoPath,
       photoDriveFileId: photoDriveFileId ?? this.photoDriveFileId,
       phonesJson: phonesJson ?? this.phonesJson,
       emailsJson: emailsJson ?? this.emailsJson,
       addressesJson: addressesJson ?? this.addressesJson,
       birthday: birthday ?? this.birthday,
+      importantDatesJson: importantDatesJson ?? this.importantDatesJson,
       organisation: organisation ?? this.organisation,
       jobTitle: jobTitle ?? this.jobTitle,
       relationshipCategory: relationshipCategory ?? this.relationshipCategory,
@@ -3291,6 +3942,13 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
       firstMet: firstMet ?? this.firstMet,
       interests: interests ?? this.interests,
       career: career ?? this.career,
+      strengths: strengths ?? this.strengths,
+      weaknesses: weaknesses ?? this.weaknesses,
+      valuesText: valuesText ?? this.valuesText,
+      goals: goals ?? this.goals,
+      favoriteTopics: favoriteTopics ?? this.favoriteTopics,
+      dislikes: dislikes ?? this.dislikes,
+      funFacts: funFacts ?? this.funFacts,
       source: source ?? this.source,
       googleResourceName: googleResourceName ?? this.googleResourceName,
       googleEtag: googleEtag ?? this.googleEtag,
@@ -3310,8 +3968,29 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
     if (fullName.present) {
       map['full_name'] = Variable<String>(fullName.value);
     }
+    if (firstName.present) {
+      map['first_name'] = Variable<String>(firstName.value);
+    }
+    if (lastName.present) {
+      map['last_name'] = Variable<String>(lastName.value);
+    }
+    if (phoneticName.present) {
+      map['phonetic_name'] = Variable<String>(phoneticName.value);
+    }
     if (nickname.present) {
       map['nickname'] = Variable<String>(nickname.value);
+    }
+    if (nicknamesJson.present) {
+      map['nicknames_json'] = Variable<String>(nicknamesJson.value);
+    }
+    if (gender.present) {
+      map['gender'] = Variable<String>(gender.value);
+    }
+    if (nationality.present) {
+      map['nationality'] = Variable<String>(nationality.value);
+    }
+    if (language.present) {
+      map['language'] = Variable<String>(language.value);
     }
     if (photoPath.present) {
       map['photo_path'] = Variable<String>(photoPath.value);
@@ -3330,6 +4009,9 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
     }
     if (birthday.present) {
       map['birthday'] = Variable<String>(birthday.value);
+    }
+    if (importantDatesJson.present) {
+      map['important_dates_json'] = Variable<String>(importantDatesJson.value);
     }
     if (organisation.present) {
       map['organisation'] = Variable<String>(organisation.value);
@@ -3368,6 +4050,27 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
     if (career.present) {
       map['career'] = Variable<String>(career.value);
     }
+    if (strengths.present) {
+      map['strengths'] = Variable<String>(strengths.value);
+    }
+    if (weaknesses.present) {
+      map['weaknesses'] = Variable<String>(weaknesses.value);
+    }
+    if (valuesText.present) {
+      map['values_text'] = Variable<String>(valuesText.value);
+    }
+    if (goals.present) {
+      map['goals'] = Variable<String>(goals.value);
+    }
+    if (favoriteTopics.present) {
+      map['favorite_topics'] = Variable<String>(favoriteTopics.value);
+    }
+    if (dislikes.present) {
+      map['dislikes'] = Variable<String>(dislikes.value);
+    }
+    if (funFacts.present) {
+      map['fun_facts'] = Variable<String>(funFacts.value);
+    }
     if (source.present) {
       map['source'] = Variable<String>(source.value);
     }
@@ -3397,13 +4100,21 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
     return (StringBuffer('ContactsCompanion(')
           ..write('id: $id, ')
           ..write('fullName: $fullName, ')
+          ..write('firstName: $firstName, ')
+          ..write('lastName: $lastName, ')
+          ..write('phoneticName: $phoneticName, ')
           ..write('nickname: $nickname, ')
+          ..write('nicknamesJson: $nicknamesJson, ')
+          ..write('gender: $gender, ')
+          ..write('nationality: $nationality, ')
+          ..write('language: $language, ')
           ..write('photoPath: $photoPath, ')
           ..write('photoDriveFileId: $photoDriveFileId, ')
           ..write('phonesJson: $phonesJson, ')
           ..write('emailsJson: $emailsJson, ')
           ..write('addressesJson: $addressesJson, ')
           ..write('birthday: $birthday, ')
+          ..write('importantDatesJson: $importantDatesJson, ')
           ..write('organisation: $organisation, ')
           ..write('jobTitle: $jobTitle, ')
           ..write('relationshipCategory: $relationshipCategory, ')
@@ -3415,6 +4126,13 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
           ..write('firstMet: $firstMet, ')
           ..write('interests: $interests, ')
           ..write('career: $career, ')
+          ..write('strengths: $strengths, ')
+          ..write('weaknesses: $weaknesses, ')
+          ..write('valuesText: $valuesText, ')
+          ..write('goals: $goals, ')
+          ..write('favoriteTopics: $favoriteTopics, ')
+          ..write('dislikes: $dislikes, ')
+          ..write('funFacts: $funFacts, ')
           ..write('source: $source, ')
           ..write('googleResourceName: $googleResourceName, ')
           ..write('googleEtag: $googleEtag, ')
@@ -25723,13 +26441,21 @@ typedef $$SavingsGoalsTableProcessedTableManager =
 typedef $$ContactsTableCreateCompanionBuilder = ContactsCompanion Function({
   required String id,
   required String fullName,
+  Value<String> firstName,
+  Value<String> lastName,
+  Value<String> phoneticName,
   Value<String> nickname,
+  Value<String> nicknamesJson,
+  Value<String> gender,
+  Value<String> nationality,
+  Value<String> language,
   Value<String?> photoPath,
   Value<String?> photoDriveFileId,
   Value<String> phonesJson,
   Value<String> emailsJson,
   Value<String> addressesJson,
   Value<String?> birthday,
+  Value<String> importantDatesJson,
   Value<String> organisation,
   Value<String> jobTitle,
   Value<String> relationshipCategory,
@@ -25741,6 +26467,13 @@ typedef $$ContactsTableCreateCompanionBuilder = ContactsCompanion Function({
   Value<String> firstMet,
   Value<String> interests,
   Value<String> career,
+  Value<String> strengths,
+  Value<String> weaknesses,
+  Value<String> valuesText,
+  Value<String> goals,
+  Value<String> favoriteTopics,
+  Value<String> dislikes,
+  Value<String> funFacts,
   Value<String> source,
   Value<String?> googleResourceName,
   Value<String?> googleEtag,
@@ -25752,13 +26485,21 @@ typedef $$ContactsTableCreateCompanionBuilder = ContactsCompanion Function({
 typedef $$ContactsTableUpdateCompanionBuilder = ContactsCompanion Function({
   Value<String> id,
   Value<String> fullName,
+  Value<String> firstName,
+  Value<String> lastName,
+  Value<String> phoneticName,
   Value<String> nickname,
+  Value<String> nicknamesJson,
+  Value<String> gender,
+  Value<String> nationality,
+  Value<String> language,
   Value<String?> photoPath,
   Value<String?> photoDriveFileId,
   Value<String> phonesJson,
   Value<String> emailsJson,
   Value<String> addressesJson,
   Value<String?> birthday,
+  Value<String> importantDatesJson,
   Value<String> organisation,
   Value<String> jobTitle,
   Value<String> relationshipCategory,
@@ -25770,6 +26511,13 @@ typedef $$ContactsTableUpdateCompanionBuilder = ContactsCompanion Function({
   Value<String> firstMet,
   Value<String> interests,
   Value<String> career,
+  Value<String> strengths,
+  Value<String> weaknesses,
+  Value<String> valuesText,
+  Value<String> goals,
+  Value<String> favoriteTopics,
+  Value<String> dislikes,
+  Value<String> funFacts,
   Value<String> source,
   Value<String?> googleResourceName,
   Value<String?> googleEtag,
@@ -25906,8 +26654,43 @@ class $$ContactsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get firstName => $composableBuilder(
+    column: $table.firstName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastName => $composableBuilder(
+    column: $table.lastName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get phoneticName => $composableBuilder(
+    column: $table.phoneticName,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get nickname => $composableBuilder(
     column: $table.nickname,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nicknamesJson => $composableBuilder(
+    column: $table.nicknamesJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get gender => $composableBuilder(
+    column: $table.gender,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get nationality => $composableBuilder(
+    column: $table.nationality,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get language => $composableBuilder(
+    column: $table.language,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -25938,6 +26721,11 @@ class $$ContactsTableFilterComposer
 
   ColumnFilters<String> get birthday => $composableBuilder(
     column: $table.birthday,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get importantDatesJson => $composableBuilder(
+    column: $table.importantDatesJson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -25993,6 +26781,41 @@ class $$ContactsTableFilterComposer
 
   ColumnFilters<String> get career => $composableBuilder(
     column: $table.career,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get strengths => $composableBuilder(
+    column: $table.strengths,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get weaknesses => $composableBuilder(
+    column: $table.weaknesses,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get valuesText => $composableBuilder(
+    column: $table.valuesText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get goals => $composableBuilder(
+    column: $table.goals,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get favoriteTopics => $composableBuilder(
+    column: $table.favoriteTopics,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get dislikes => $composableBuilder(
+    column: $table.dislikes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get funFacts => $composableBuilder(
+    column: $table.funFacts,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -26171,8 +26994,43 @@ class $$ContactsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get firstName => $composableBuilder(
+    column: $table.firstName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastName => $composableBuilder(
+    column: $table.lastName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get phoneticName => $composableBuilder(
+    column: $table.phoneticName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get nickname => $composableBuilder(
     column: $table.nickname,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nicknamesJson => $composableBuilder(
+    column: $table.nicknamesJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get gender => $composableBuilder(
+    column: $table.gender,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get nationality => $composableBuilder(
+    column: $table.nationality,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get language => $composableBuilder(
+    column: $table.language,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -26203,6 +27061,11 @@ class $$ContactsTableOrderingComposer
 
   ColumnOrderings<String> get birthday => $composableBuilder(
     column: $table.birthday,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get importantDatesJson => $composableBuilder(
+    column: $table.importantDatesJson,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -26261,6 +27124,41 @@ class $$ContactsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get strengths => $composableBuilder(
+    column: $table.strengths,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get weaknesses => $composableBuilder(
+    column: $table.weaknesses,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get valuesText => $composableBuilder(
+    column: $table.valuesText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get goals => $composableBuilder(
+    column: $table.goals,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get favoriteTopics => $composableBuilder(
+    column: $table.favoriteTopics,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get dislikes => $composableBuilder(
+    column: $table.dislikes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get funFacts => $composableBuilder(
+    column: $table.funFacts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get source => $composableBuilder(
     column: $table.source,
     builder: (column) => ColumnOrderings(column),
@@ -26307,8 +27205,35 @@ class $$ContactsTableAnnotationComposer
   GeneratedColumn<String> get fullName =>
       $composableBuilder(column: $table.fullName, builder: (column) => column);
 
+  GeneratedColumn<String> get firstName =>
+      $composableBuilder(column: $table.firstName, builder: (column) => column);
+
+  GeneratedColumn<String> get lastName =>
+      $composableBuilder(column: $table.lastName, builder: (column) => column);
+
+  GeneratedColumn<String> get phoneticName => $composableBuilder(
+    column: $table.phoneticName,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get nickname =>
       $composableBuilder(column: $table.nickname, builder: (column) => column);
+
+  GeneratedColumn<String> get nicknamesJson => $composableBuilder(
+    column: $table.nicknamesJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get gender =>
+      $composableBuilder(column: $table.gender, builder: (column) => column);
+
+  GeneratedColumn<String> get nationality => $composableBuilder(
+    column: $table.nationality,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get language =>
+      $composableBuilder(column: $table.language, builder: (column) => column);
 
   GeneratedColumn<String> get photoPath =>
       $composableBuilder(column: $table.photoPath, builder: (column) => column);
@@ -26335,6 +27260,11 @@ class $$ContactsTableAnnotationComposer
 
   GeneratedColumn<String> get birthday =>
       $composableBuilder(column: $table.birthday, builder: (column) => column);
+
+  GeneratedColumn<String> get importantDatesJson => $composableBuilder(
+    column: $table.importantDatesJson,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get organisation => $composableBuilder(
     column: $table.organisation,
@@ -26378,6 +27308,33 @@ class $$ContactsTableAnnotationComposer
 
   GeneratedColumn<String> get career =>
       $composableBuilder(column: $table.career, builder: (column) => column);
+
+  GeneratedColumn<String> get strengths =>
+      $composableBuilder(column: $table.strengths, builder: (column) => column);
+
+  GeneratedColumn<String> get weaknesses => $composableBuilder(
+    column: $table.weaknesses,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get valuesText => $composableBuilder(
+    column: $table.valuesText,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get goals =>
+      $composableBuilder(column: $table.goals, builder: (column) => column);
+
+  GeneratedColumn<String> get favoriteTopics => $composableBuilder(
+    column: $table.favoriteTopics,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get dislikes =>
+      $composableBuilder(column: $table.dislikes, builder: (column) => column);
+
+  GeneratedColumn<String> get funFacts =>
+      $composableBuilder(column: $table.funFacts, builder: (column) => column);
 
   GeneratedColumn<String> get source =>
       $composableBuilder(column: $table.source, builder: (column) => column);
@@ -26567,13 +27524,21 @@ class $$ContactsTableTableManager
               ({
                 Value<String> id = const Value.absent(),
                 Value<String> fullName = const Value.absent(),
+                Value<String> firstName = const Value.absent(),
+                Value<String> lastName = const Value.absent(),
+                Value<String> phoneticName = const Value.absent(),
                 Value<String> nickname = const Value.absent(),
+                Value<String> nicknamesJson = const Value.absent(),
+                Value<String> gender = const Value.absent(),
+                Value<String> nationality = const Value.absent(),
+                Value<String> language = const Value.absent(),
                 Value<String?> photoPath = const Value.absent(),
                 Value<String?> photoDriveFileId = const Value.absent(),
                 Value<String> phonesJson = const Value.absent(),
                 Value<String> emailsJson = const Value.absent(),
                 Value<String> addressesJson = const Value.absent(),
                 Value<String?> birthday = const Value.absent(),
+                Value<String> importantDatesJson = const Value.absent(),
                 Value<String> organisation = const Value.absent(),
                 Value<String> jobTitle = const Value.absent(),
                 Value<String> relationshipCategory = const Value.absent(),
@@ -26585,6 +27550,13 @@ class $$ContactsTableTableManager
                 Value<String> firstMet = const Value.absent(),
                 Value<String> interests = const Value.absent(),
                 Value<String> career = const Value.absent(),
+                Value<String> strengths = const Value.absent(),
+                Value<String> weaknesses = const Value.absent(),
+                Value<String> valuesText = const Value.absent(),
+                Value<String> goals = const Value.absent(),
+                Value<String> favoriteTopics = const Value.absent(),
+                Value<String> dislikes = const Value.absent(),
+                Value<String> funFacts = const Value.absent(),
                 Value<String> source = const Value.absent(),
                 Value<String?> googleResourceName = const Value.absent(),
                 Value<String?> googleEtag = const Value.absent(),
@@ -26595,13 +27567,21 @@ class $$ContactsTableTableManager
               }) => ContactsCompanion(
                 id: id,
                 fullName: fullName,
+                firstName: firstName,
+                lastName: lastName,
+                phoneticName: phoneticName,
                 nickname: nickname,
+                nicknamesJson: nicknamesJson,
+                gender: gender,
+                nationality: nationality,
+                language: language,
                 photoPath: photoPath,
                 photoDriveFileId: photoDriveFileId,
                 phonesJson: phonesJson,
                 emailsJson: emailsJson,
                 addressesJson: addressesJson,
                 birthday: birthday,
+                importantDatesJson: importantDatesJson,
                 organisation: organisation,
                 jobTitle: jobTitle,
                 relationshipCategory: relationshipCategory,
@@ -26613,6 +27593,13 @@ class $$ContactsTableTableManager
                 firstMet: firstMet,
                 interests: interests,
                 career: career,
+                strengths: strengths,
+                weaknesses: weaknesses,
+                valuesText: valuesText,
+                goals: goals,
+                favoriteTopics: favoriteTopics,
+                dislikes: dislikes,
+                funFacts: funFacts,
                 source: source,
                 googleResourceName: googleResourceName,
                 googleEtag: googleEtag,
@@ -26625,13 +27612,21 @@ class $$ContactsTableTableManager
               ({
                 required String id,
                 required String fullName,
+                Value<String> firstName = const Value.absent(),
+                Value<String> lastName = const Value.absent(),
+                Value<String> phoneticName = const Value.absent(),
                 Value<String> nickname = const Value.absent(),
+                Value<String> nicknamesJson = const Value.absent(),
+                Value<String> gender = const Value.absent(),
+                Value<String> nationality = const Value.absent(),
+                Value<String> language = const Value.absent(),
                 Value<String?> photoPath = const Value.absent(),
                 Value<String?> photoDriveFileId = const Value.absent(),
                 Value<String> phonesJson = const Value.absent(),
                 Value<String> emailsJson = const Value.absent(),
                 Value<String> addressesJson = const Value.absent(),
                 Value<String?> birthday = const Value.absent(),
+                Value<String> importantDatesJson = const Value.absent(),
                 Value<String> organisation = const Value.absent(),
                 Value<String> jobTitle = const Value.absent(),
                 Value<String> relationshipCategory = const Value.absent(),
@@ -26643,6 +27638,13 @@ class $$ContactsTableTableManager
                 Value<String> firstMet = const Value.absent(),
                 Value<String> interests = const Value.absent(),
                 Value<String> career = const Value.absent(),
+                Value<String> strengths = const Value.absent(),
+                Value<String> weaknesses = const Value.absent(),
+                Value<String> valuesText = const Value.absent(),
+                Value<String> goals = const Value.absent(),
+                Value<String> favoriteTopics = const Value.absent(),
+                Value<String> dislikes = const Value.absent(),
+                Value<String> funFacts = const Value.absent(),
                 Value<String> source = const Value.absent(),
                 Value<String?> googleResourceName = const Value.absent(),
                 Value<String?> googleEtag = const Value.absent(),
@@ -26653,13 +27655,21 @@ class $$ContactsTableTableManager
               }) => ContactsCompanion.insert(
                 id: id,
                 fullName: fullName,
+                firstName: firstName,
+                lastName: lastName,
+                phoneticName: phoneticName,
                 nickname: nickname,
+                nicknamesJson: nicknamesJson,
+                gender: gender,
+                nationality: nationality,
+                language: language,
                 photoPath: photoPath,
                 photoDriveFileId: photoDriveFileId,
                 phonesJson: phonesJson,
                 emailsJson: emailsJson,
                 addressesJson: addressesJson,
                 birthday: birthday,
+                importantDatesJson: importantDatesJson,
                 organisation: organisation,
                 jobTitle: jobTitle,
                 relationshipCategory: relationshipCategory,
@@ -26671,6 +27681,13 @@ class $$ContactsTableTableManager
                 firstMet: firstMet,
                 interests: interests,
                 career: career,
+                strengths: strengths,
+                weaknesses: weaknesses,
+                valuesText: valuesText,
+                goals: goals,
+                favoriteTopics: favoriteTopics,
+                dislikes: dislikes,
+                funFacts: funFacts,
                 source: source,
                 googleResourceName: googleResourceName,
                 googleEtag: googleEtag,
