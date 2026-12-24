@@ -635,7 +635,7 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
               leading: const Icon(Icons.calendar_today_rounded),
               title: const Text('Date Saved'),
               subtitle: Text(
-                  DateFormat('EEE, d MMM yyyy').format(tz.parseDateKey(_dateKey))),
+                  DateFormat('EEE, dd-MM-yyyy').format(tz.parseDateKey(_dateKey))),
               onTap: () async {
                 final picked = await showDatePicker(
                   context: context,

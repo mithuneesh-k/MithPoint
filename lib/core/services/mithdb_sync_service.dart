@@ -178,6 +178,7 @@ class MithDbSyncService {
     'addresses_json',
     'nicknames_json',
     'important_dates_json',
+    'custom_fields_json',
   };
 
   static const Set<String> _dateTimeColumns = {

@@ -363,7 +363,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                                 style: const TextStyle(
                                     fontWeight: FontWeight.w600)),
                             subtitle: Text(
-                              '${s.sessionType} • ${DateFormat('d MMM, h:mm a').format(tz.toLocal(s.startedAt))}',
+                              '${s.sessionType} • ${DateFormat('dd-MM-yyyy, h:mm a').format(tz.toLocal(s.startedAt))}',
                             ),
                             trailing: Text(
                               '${mins}m',

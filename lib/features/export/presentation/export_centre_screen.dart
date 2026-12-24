@@ -149,7 +149,7 @@ class _ExportCentreScreenState extends ConsumerState<ExportCentreScreen> {
                       },
                       icon: const Icon(Icons.date_range_rounded, size: 18),
                       label: Text(
-                          '${DateFormat('d MMM yyyy').format(start)} – ${DateFormat('d MMM yyyy').format(end)}'),
+                          '${DateFormat('dd-MM-yyyy').format(start)} – ${DateFormat('dd-MM-yyyy').format(end)}'),
                     ),
                   ],
                 ],

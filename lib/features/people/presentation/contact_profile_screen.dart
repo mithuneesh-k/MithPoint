@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/module_providers.dart';
+import '../../../core/services/timezone_service.dart';
 import '../../finance/presentation/transaction_form_sheet.dart';
 import '../../journal/presentation/journal_screen.dart';
 import '../data/people_repository.dart';
@@ -159,7 +160,15 @@ class ContactProfileScreen extends ConsumerWidget {
                       ],
                       if (c.birthday != null && c.birthday!.isNotEmpty) ...[
                         const SizedBox(height: 4),
-                        Text('Birthday: ${c.birthday}'),
+                        Text('Birthday: ${TimezoneService.instance.normalizeDdMmYyyy(c.birthday!)}'),
+                      ],
+                      if (c.school.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text('School: ${c.school}'),
+                      ],
+                      if (c.college.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text('College: ${c.college}'),
                       ],
                       if (data.tags.isNotEmpty) ...[
                         const SizedBox(height: 10),

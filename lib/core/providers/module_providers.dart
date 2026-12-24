@@ -158,21 +158,11 @@ final moduleRegistryProvider = Provider<MithModuleRegistry>((ref) {
   reg.registerModule(MithModuleDefinition(
     id: 'calendar',
     name: 'Calendar',
-    description: 'Full-screen Month, Week & multi-calendar sync',
+    description: 'Spending tracking & habit streak calendars',
     icon: Icons.calendar_month_outlined,
     selectedIcon: Icons.calendar_month_rounded,
     routeKey: 'calendar',
     builder: (_) => const CalendarScreen(),
-  ));
-  reg.registerModule(MithModuleDefinition(
-    id: 'tasks',
-    name: 'Tasks',
-    description: 'Google Tasks two-way sync & checklists',
-    icon: Icons.task_alt_outlined,
-    selectedIcon: Icons.task_alt_rounded,
-    routeKey: 'tasks',
-    supportsQuickCapture: true,
-    builder: (_) => const TasksScreen(),
   ));
   reg.registerModule(MithModuleDefinition(
     id: 'insights',

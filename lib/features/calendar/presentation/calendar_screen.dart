@@ -159,38 +159,12 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             ],
           ),
           IconButton(
-            tooltip: 'New Event',
-            icon: const Icon(Icons.add_rounded),
-            onPressed: () => _openEventFormSheet(context),
-          ),
-          IconButton(
             tooltip: _streakMode ? 'Normal View' : 'Streak Mode',
             icon: Icon(
               Icons.local_fire_department_rounded,
               color: _streakMode ? const Color(0xFFEF6C00) : null,
             ),
             onPressed: () => setState(() => _streakMode = !_streakMode),
-          ),
-          IconButton(
-            tooltip: 'Calendars Visibility',
-            icon: const Icon(Icons.layers_outlined),
-            onPressed: () => _openCalendarVisibilitySheet(context),
-          ),
-          IconButton(
-            tooltip: 'Google Calendar Sync',
-            icon: _syncing
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Icon(
-                    syncStatus.isSignedIn
-                        ? Icons.cloud_done_outlined
-                        : Icons.sync_rounded,
-                    color: syncStatus.isSignedIn ? cs.primary : null,
-                  ),
-            onPressed: () => _openSyncSheet(context),
           ),
         ],
       ),
@@ -655,7 +629,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               Card(
                 child: EmptyState(
                   icon: Icons.event_available_rounded,
-                  title: 'No activity on ${DateFormat('d MMM').format(day)}',
+                  title: 'No activity on ${DateFormat('dd-MM-yyyy').format(day)}',
                   subtitle: 'Tap another day or adjust your filters.',
                 ),
               )
@@ -916,7 +890,7 @@ class _DayView extends StatelessWidget {
           Card(
             child: EmptyState(
               icon: Icons.event_available_rounded,
-              title: 'Nothing recorded for ${DateFormat('d MMM').format(day)}',
+              title: 'Nothing recorded for ${DateFormat('dd-MM-yyyy').format(day)}',
               subtitle: filter == CalendarFilter.all
                   ? 'Transactions, habits, focus sessions, mood & calendar events appear here.'
                   : 'No ${filter.label.toLowerCase()} records on this day.',
@@ -1483,7 +1457,7 @@ class _DaySummaryBanner extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              DateFormat('EEEE, d MMMM').format(day),
+              DateFormat('EEEE, dd-MM-yyyy').format(day),
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
             ),
             const SizedBox(height: 8),
@@ -1556,7 +1530,7 @@ class _WeekDayAgendaSection extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.only(left: 4, bottom: 6),
           child: Text(
-            DateFormat('EEE, d MMM').format(day),
+            DateFormat('EEE, dd-MM-yyyy').format(day),
             style: TextStyle(
               fontWeight: FontWeight.w700,
               color: Theme.of(context).colorScheme.primary,

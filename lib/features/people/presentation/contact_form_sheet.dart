@@ -38,6 +38,8 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
 
   late TextEditingController _bdayCtrl;
   late TextEditingController _orgCtrl;
+  late TextEditingController _schoolCtrl;
+  late TextEditingController _collegeCtrl;
   late TextEditingController _titleCtrl;
   late TextEditingController _relCatCtrl;
   late TextEditingController _howWeMetCtrl;
@@ -136,6 +138,8 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
 
     _bdayCtrl = TextEditingController(text: e?.birthday ?? '');
     _orgCtrl = TextEditingController(text: e?.organisation ?? '');
+    _schoolCtrl = TextEditingController(text: e?.school ?? '');
+    _collegeCtrl = TextEditingController(text: e?.college ?? '');
     _titleCtrl = TextEditingController(text: e?.jobTitle ?? '');
     _relCatCtrl = TextEditingController(text: e?.relationshipCategory ?? '');
     _howWeMetCtrl = TextEditingController(text: e?.howWeMet ?? '');
@@ -201,6 +205,8 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
     }
     _bdayCtrl.dispose();
     _orgCtrl.dispose();
+    _schoolCtrl.dispose();
+    _collegeCtrl.dispose();
     _titleCtrl.dispose();
     _relCatCtrl.dispose();
     _howWeMetCtrl.dispose();
@@ -413,7 +419,7 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                     child: TextFormField(
                       controller: _orgCtrl,
                       decoration: const InputDecoration(
-                          labelText: 'Organisation / College'),
+                          labelText: 'Organisation'),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -421,6 +427,24 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                     child: TextFormField(
                       controller: _titleCtrl,
                       decoration: const InputDecoration(labelText: 'Job Title'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _schoolCtrl,
+                      decoration: const InputDecoration(labelText: 'School'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _collegeCtrl,
+                      decoration: const InputDecoration(labelText: 'College'),
                     ),
                   ),
                 ],
@@ -443,7 +467,7 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                       controller: _bdayCtrl,
                       decoration: const InputDecoration(
                         labelText: 'Birthday',
-                        hintText: 'YYYY-MM-DD or MM-DD',
+                        hintText: 'DD-MM-YYYY or DD-MM',
                       ),
                     ),
                   ),
@@ -788,6 +812,8 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
           birthday: _bdayCtrl.text,
           organisation: _orgCtrl.text,
           jobTitle: _titleCtrl.text,
+          school: _schoolCtrl.text,
+          college: _collegeCtrl.text,
           relationshipCategory: _relCatCtrl.text,
           relationshipStrength: _strengthLevel,
           howWeMet: _howWeMetCtrl.text,

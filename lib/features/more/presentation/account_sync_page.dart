@@ -58,16 +58,6 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage> {
               child: Column(
                 children: [
                   _modeTile(
-                    icon: Icons.calendar_month_outlined,
-                    title: 'Google Calendar',
-                    value: prefs.calendarSyncMode,
-                    onChanged: (m) async {
-                      await prefs.setCalendarSyncMode(m);
-                      setState(() {});
-                    },
-                  ),
-                  const Divider(height: 1),
-                  _modeTile(
                     icon: Icons.people_outline_rounded,
                     title: 'Google Contacts',
                     value: prefs.contactsSyncMode,
@@ -77,14 +67,16 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage> {
                     },
                   ),
                   const Divider(height: 1),
-                  _modeTile(
-                    icon: Icons.task_alt_rounded,
-                    title: 'Google Tasks',
-                    value: prefs.tasksSyncMode,
-                    onChanged: (m) async {
-                      await prefs.setTasksSyncMode(m);
-                      setState(() {});
-                    },
+                  const ListTile(
+                    leading: Icon(Icons.calendar_month_outlined),
+                    title: Text('Google Calendar'),
+                    subtitle: Text('Paused — Calendar is spending & streaks only'),
+                  ),
+                  const Divider(height: 1),
+                  const ListTile(
+                    leading: Icon(Icons.task_alt_rounded),
+                    title: Text('Google Tasks'),
+                    subtitle: Text('Paused for now'),
                   ),
                 ],
               ),
@@ -96,21 +88,13 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage> {
                   : () async {
                       setState(() {
                         _busy = true;
-                        _status = 'Syncing enabled Google services...';
+                        _status = 'Syncing Google Contacts...';
                       });
                       final msgs = <String>[];
-                      if (prefs.calendarSyncMode != 'off') {
-                        final res = calRepo.currentUser == null
-                            ? await calRepo.signInAndSync()
-                            : await calRepo.syncEvents();
-                        msgs.add(res.lastMessage ?? 'Calendar synced');
-                      }
                       if (prefs.contactsSyncMode != 'off') {
                         msgs.add(await peopleRepo.syncGoogleContacts());
-                      }
-                      if (prefs.tasksSyncMode != 'off') {
-                        msgs.add(
-                            await tasksRepo.syncWithGoogleTasks(interactive: true));
+                      } else {
+                        msgs.add('Google Contacts sync is turned off.');
                       }
                       if (mounted) {
                         setState(() {

@@ -155,7 +155,7 @@ class AppDatabase extends _$AppDatabase {
   set suppressWriteNotifications(bool v) => _notifier.suppress = v;
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration {
@@ -325,6 +325,13 @@ class AppDatabase extends _$AppDatabase {
         if (from < 11) {
           await seedDefaultFinanceCategories();
           await seedDefaultLifeCategories();
+        }
+        if (from < 12) {
+          await m.addColumn(contacts, contacts.school);
+          await m.addColumn(contacts, contacts.college);
+          await m.addColumn(contacts, contacts.customFieldsJson);
+          await delete(calendarEvents).go();
+          await seedJournalFoodAndClothingPresets();
         }
       },
       beforeOpen: (details) async {
@@ -743,7 +750,13 @@ class AppDatabase extends _$AppDatabase {
       mode: InsertMode.insertOrIgnore,
     );
 
-    // South Indian Food Presets
+    await seedJournalFoodAndClothingPresets();
+  }
+
+  Future<void> seedJournalFoodAndClothingPresets() async {
+    final now = DateTime.now().toUtc();
+
+    // South Indian Food Presets (synced with Personal/MithOS Journal Daily Notes)
     final foodItems = <(String id, String name, String meal, String portion, int order)>[
       ('food_idli', 'Idli', 'breakfast', '3 pcs', 1),
       ('food_dosa', 'Dosa', 'breakfast', '2 pcs', 2),
@@ -751,17 +764,34 @@ class AppDatabase extends _$AppDatabase {
       ('food_upma', 'Upma', 'breakfast', '1 bowl', 4),
       ('food_bread', 'Bread', 'breakfast', '2 slices', 5),
       ('food_eggs', 'Eggs', 'breakfast', '2 eggs', 6),
-      ('food_rice', 'Rice', 'lunch', '1 plate', 7),
-      ('food_sambar', 'Sambar', 'lunch', '1 cup', 8),
-      ('food_rasam', 'Rasam', 'lunch', '1 cup', 9),
-      ('food_curd', 'Curd', 'lunch', '1 cup', 10),
-      ('food_poriyal', 'Poriyal', 'lunch', '1 serving', 11),
-      ('food_chicken', 'Chicken', 'lunch', '1 serving', 12),
-      ('food_chapati', 'Chapati', 'dinner', '2 pcs', 13),
-      ('food_dosa_din', 'Dosa', 'dinner', '2 pcs', 14),
-      ('food_rice_din', 'Rice', 'dinner', '1 plate', 15),
-      ('food_banana', 'Banana', 'snacks', '1 pc', 16),
-      ('food_eggs_snk', 'Eggs', 'snacks', '1 boiled', 17),
+      ('food_chapati_channa', 'Chapati & Channa', 'breakfast', '2 pcs', 7),
+      ('food_rice', 'Rice', 'lunch', '1 plate', 8),
+      ('food_sambar', 'Sambar', 'lunch', '1 cup', 9),
+      ('food_rasam', 'Rasam', 'lunch', '1 cup', 10),
+      ('food_curd', 'Curd Rice', 'lunch', '1 cup', 11),
+      ('food_poriyal', 'Poriyal', 'lunch', '1 serving', 12),
+      ('food_chicken', 'Chicken', 'lunch', '1 serving', 13),
+      ('food_biryani', 'Biryani', 'lunch', '1 plate', 14),
+      ('food_lemon_rice', 'Lemon Rice & Potato Fry', 'lunch', '1 plate', 15),
+      ('food_groundnut_rice', 'Groundnut Rice', 'lunch', '1 plate', 16),
+      ('food_murungai_sambar', 'Murungaikaai Sambar Rice', 'lunch', '1 plate', 17),
+      ('food_keerai_sambar', 'Murungakeerai Sambar', 'lunch', '1 plate', 18),
+      ('food_chicken_rice', 'Chicken Rice', 'lunch', '1 plate', 19),
+      ('food_mushroom_biryani', 'Mushroom Biryani', 'lunch', '1 plate', 20),
+      ('food_chapati', 'Chapati', 'dinner', '2 pcs', 21),
+      ('food_dosa_din', 'Dosa', 'dinner', '2 pcs', 22),
+      ('food_rice_din', 'Rice', 'dinner', '1 plate', 23),
+      ('food_arisi_paruppu', 'Arisi Paruppu', 'dinner', '1 plate', 24),
+      ('food_kollu_paruppu', 'Kollu Paruppu Rice', 'dinner', '1 plate', 25),
+      ('food_manjal_paruppu', 'Manjal Paruppu Rice', 'dinner', '1 plate', 26),
+      ('food_chilli_dosa', 'Chilli Dosa', 'dinner', '2 pcs', 27),
+      ('food_dosa_omelette', 'Dosa & Omelette', 'dinner', '2 pcs', 28),
+      ('food_banana', 'Banana', 'snacks', '1 pc', 29),
+      ('food_eggs_snk', 'Eggs', 'snacks', '1 boiled', 30),
+      ('food_sundal', 'Sundal', 'snacks', '1 cup', 31),
+      ('food_paruppu_vada', 'Paruppu Vada', 'snacks', '2 pcs', 32),
+      ('food_potato_fingers', 'Potato Fingers', 'snacks', '1 serving', 33),
+      ('food_coffee', 'Coffee', 'snacks', '1 cup', 34),
     ];
 
     for (final f in foodItems) {
@@ -778,13 +808,34 @@ class AppDatabase extends _$AppDatabase {
       );
     }
 
-    // Starter Clothing Library
+    // Clothing Library (synced with Personal/MithOS Journal Daily Notes)
     final clothes = <(String id, String name, String col, String sub, String color)>[
       ('cloth_shirt_blue', 'Blue Oxford Shirt', 'tops', 'Shirts', 'Blue'),
       ('cloth_tshirt_white', 'White Cotton Tee', 'tops', 'T-shirts', 'White'),
+      ('cloth_hellfire_tee', 'Hellfire T-shirt', 'tops', 'T-shirts', 'Black'),
+      ('cloth_black_tee', 'Black T-shirt', 'tops', 'T-shirts', 'Black'),
+      ('cloth_blue_tee', 'Blue T-shirt', 'tops', 'T-shirts', 'Blue'),
+      ('cloth_maroon_tee', 'Maroon T-shirt', 'tops', 'T-shirts', 'Maroon'),
+      ('cloth_checked_black_tee', 'Checked Black T-shirt', 'tops', 'T-shirts', 'Black'),
+      ('cloth_black_striped_tee', 'Black Striped T-shirt', 'tops', 'T-shirts', 'Black'),
+      ('cloth_black_shirt', 'Black Shirt', 'tops', 'Shirts', 'Black'),
+      ('cloth_blue_shirt', 'Blue Shirt', 'tops', 'Shirts', 'Blue'),
+      ('cloth_green_shirt', 'Green Shirt', 'tops', 'Shirts', 'Green'),
+      ('cloth_orange_shirt', 'Orange Shirt', 'tops', 'Shirts', 'Orange'),
+      ('cloth_red_checked_shirt', 'Red Checked Shirt', 'tops', 'Shirts', 'Red'),
+      ('cloth_red_striped_shirt', 'Red Striped Shirt', 'tops', 'Shirts', 'Red'),
+      ('cloth_lined_shirt', 'Lined Shirt', 'tops', 'Shirts', 'White'),
+      ('cloth_basketball_sweatshirt', 'Basketball Sweatshirt', 'tops', 'Sweatshirts', 'Black'),
       ('cloth_jeans_dark', 'Dark Indigo Jeans', 'bottoms', 'Jeans', 'Indigo'),
       ('cloth_trousers_navy', 'Navy Chinos', 'bottoms', 'Trousers', 'Navy'),
       ('cloth_shorts_grey', 'Grey Shorts', 'bottoms', 'Shorts', 'Grey'),
+      ('cloth_black_shorts', 'Black Shorts', 'bottoms', 'Shorts', 'Black'),
+      ('cloth_blue_shorts', 'Blue Shorts', 'bottoms', 'Shorts', 'Blue'),
+      ('cloth_polished_shorts', 'Polished Shorts', 'bottoms', 'Shorts', 'Grey'),
+      ('cloth_ls_shorts', 'LS Shorts', 'bottoms', 'Shorts', 'Black'),
+      ('cloth_white_pant', 'White Pant', 'bottoms', 'Trousers', 'White'),
+      ('cloth_half_white_pant', 'Half White Pant', 'bottoms', 'Trousers', 'White'),
+      ('cloth_blue_pant', 'Blue Pant', 'bottoms', 'Trousers', 'Blue'),
     ];
 
     for (final c in clothes) {
