@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mithpoint/core/database/app_database.dart';
 import 'package:mithpoint/core/events/activity_repository.dart';
+import 'package:mithpoint/core/registry/module_registry.dart';
 import 'package:mithpoint/core/services/app_update_service.dart';
 import 'package:mithpoint/core/services/preferences_service.dart';
 import 'package:mithpoint/core/services/timezone_service.dart';
@@ -10,12 +11,15 @@ import 'package:mithpoint/core/utils/category_icons.dart';
 import 'package:mithpoint/features/data_management/data/data_management_service.dart';
 import 'package:mithpoint/features/export/data/export_service.dart';
 import 'package:mithpoint/features/finance/data/finance_repository.dart';
+import 'package:mithpoint/features/fitness_stub/fitness_module.dart';
 import 'package:mithpoint/features/focus/data/focus_repository.dart';
 import 'package:mithpoint/features/focus/data/focus_timer_controller.dart';
 import 'package:mithpoint/features/habits/data/habits_repository.dart';
 import 'package:mithpoint/features/journal/data/journal_repository.dart';
+import 'package:mithpoint/features/knowledge/data/knowledge_repository.dart';
 import 'package:mithpoint/features/learnings/data/learning_repository.dart';
 import 'package:mithpoint/features/learnings/presentation/save_learning_screen.dart';
+import 'package:mithpoint/features/library/data/library_repository.dart';
 import 'package:mithpoint/features/lifestyle/data/lifestyle_repository.dart';
 import 'package:mithpoint/features/people/data/people_repository.dart';
 import 'package:mithpoint/features/people/data/vcf_parser.dart';
@@ -548,5 +552,90 @@ END:VCALENDAR''';
     expect(prefsSvc.transactionPresets.first['title'], 'Morning Coffee');
     await prefsSvc.deleteTransactionPreset('p1');
     expect(prefsSvc.transactionPresets, isEmpty);
+  });
+
+  test('Phase 4 & 3: Knowledge/Library separation, many-to-many sources & CRM interactions', () async {
+    final kRepo = KnowledgeRepository(db);
+    final lRepo = LibraryRepository(db);
+    final learningRepo = LearningRepository(db);
+    final peopleRepo = PeopleRepository(db);
+
+    final bookId = await lRepo.saveItem(
+      mediaType: 'book',
+      title: 'Designing Data-Intensive Applications',
+      creator: 'Martin Kleppmann',
+      status: 'consuming',
+    );
+    final colId = await lRepo.createCollection(name: 'Systems Engineering');
+    await lRepo.addItemToCollection(colId, bookId);
+
+    final learningId = await learningRepo.saveResource(
+      url: '',
+      title: 'B-Tree vs LSM-Tree',
+      notes: 'LSM-Trees optimize write throughput.',
+      category: 'DBMS',
+      dateKey: '2026-12-24',
+    );
+    final learnings = await learningRepo.watchAll().first;
+    final noteId = await kRepo.promoteLearningToNote(
+      learnings.firstWhere((l) => l.id == learningId),
+    );
+    await kRepo.addSourceLink(
+      knowledgeNoteId: noteId,
+      libraryItemId: bookId,
+      sourceType: 'book',
+      pageRange: 'pp. 70-85',
+    );
+
+    final notes = await kRepo.watchNotes().first;
+    expect(notes.any((n) => n.id == noteId && n.topicName == 'DBMS'), isTrue);
+    final sources = await kRepo.watchSourcesForLibraryItem(bookId).first;
+    expect(sources.length, 1);
+    expect(sources.first.pageRange, 'pp. 70-85');
+
+    // Non-destructive Markdown import
+    final imp1 = await kRepo.importMarkdownNote(
+      title: 'B-Tree vs LSM-Tree',
+      markdown: '# Imported content',
+      topicName: 'DBMS',
+    );
+    final allNotes = await kRepo.watchNotes().first;
+    expect(allNotes.where((n) => n.id == imp1).first.title,
+        contains('(Imported'));
+
+    // CRM Interactions & Follow-ups
+    final cId = await peopleRepo.saveContact(
+      fullName: 'Ashwin',
+      addresses: ['123 MG Road, Bengaluru'],
+    );
+    await peopleRepo.addInteraction(
+      contactId: cId,
+      interactionType: 'meeting',
+      occurredAt: DateTime.now().toUtc(),
+      dateKey: '2026-12-24',
+      description: 'Discussed database indexing',
+    );
+    await peopleRepo.addFollowup(
+      contactId: cId,
+      dueDate: DateTime.now().toUtc().add(const Duration(days: 3)),
+      note: 'Share SQLite notes',
+    );
+    final interactions = await peopleRepo.watchInteractionsForContact(cId).first;
+    final followups = await peopleRepo.watchFollowupsForContact(cId).first;
+    expect(interactions.length, 1);
+    expect(followups.length, 1);
+  });
+
+  test('Phase 7: Extension module registers routes, Home widget & Quick Capture via MithModuleRegistry', () {
+    final registry = MithModuleRegistry();
+    registerFitnessExtensionModule(registry);
+
+    final mod = registry.getModule('fitness');
+    expect(mod, isNotNull);
+    expect(mod!.isExtension, isTrue);
+    expect(registry.bottomNavEligible().any((m) => m.id == 'fitness'), isTrue);
+    expect(registry.bottomNavEligible(disabled: {'fitness'}), isEmpty);
+    expect(registry.homeWidgets().any((w) => w.id == 'fitness_summary'), isTrue);
+    expect(registry.quickCaptures().any((q) => q.id == 'fitness_log_workout'), isTrue);
   });
 }
