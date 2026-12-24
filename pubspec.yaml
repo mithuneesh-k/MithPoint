@@ -1,7 +1,7 @@
 name: mithpoint
 description: "MithPoint — Unified Personal Management System (Finance, Habits, Journal, Focus, Calendar)."
 publish_to: 'none'
-version: 1.5.1+8
+version: 1.6.0+9
 
 environment:
   sdk: ^3.14.3
