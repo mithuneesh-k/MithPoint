@@ -10,6 +10,7 @@ import '../../../core/database/app_database.dart';
 import '../../../core/events/activity_event_model.dart';
 import '../../../core/events/activity_repository.dart';
 import '../../../core/services/backup_service.dart';
+import '../../../core/services/google_drive_service.dart';
 import '../../../core/services/widget_sync_service.dart';
 
 class PlaylistPreset {
@@ -340,8 +341,29 @@ class JournalRepository {
           ),
         );
 
-    return (db.select(db.journalAttachments)..where((a) => a.id.equals(attId)))
+    final saved = await (db.select(db.journalAttachments)
+          ..where((a) => a.id.equals(attId)))
         .getSingle();
+
+    unawaited(_uploadAttachmentToDrive(saved));
+    return saved;
+  }
+
+  Future<void> _uploadAttachmentToDrive(JournalAttachment att) async {
+    final driveId = await GoogleDriveService.instance.uploadAttachment(
+      File(att.filePath),
+      mimeType: att.mimeType,
+    );
+    if (driveId != null && driveId.isNotEmpty) {
+      await (db.update(db.journalAttachments)
+            ..where((a) => a.id.equals(att.id)))
+          .write(
+        JournalAttachmentsCompanion(
+          driveFileId: Value(driveId),
+          updatedAt: Value(DateTime.now().toUtc()),
+        ),
+      );
+    }
   }
 
   Future<void> deleteAttachment(JournalAttachment att) async {
@@ -350,6 +372,9 @@ class JournalRepository {
     final f = File(att.filePath);
     if (f.existsSync()) {
       await f.delete();
+    }
+    if (att.driveFileId != null && att.driveFileId!.isNotEmpty) {
+      unawaited(GoogleDriveService.instance.deleteFile(att.driveFileId!));
     }
   }
 
