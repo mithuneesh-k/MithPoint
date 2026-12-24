@@ -62,6 +62,7 @@ class MithDbSyncService {
   bool _isSyncing = false;
   DateTime? _lastAttemptAt;
   Timer? _debounceTimer;
+  Timer? _coldStartRetryTimer;
 
   /// Schedule a debounced background sync after any local database write.
   void scheduleSync() {
@@ -320,9 +321,15 @@ class MithDbSyncService {
         syncedAt: lastSyncedAt,
       );
     } on TimeoutException {
+      _coldStartRetryTimer?.cancel();
+      _coldStartRetryTimer = Timer(const Duration(seconds: 10), () async {
+        if (!_isSyncing && await hasSession()) {
+          await syncNow(force: true);
+        }
+      });
       return MithDbSyncResult(
         state: MithDbSyncState.offline,
-        message: 'Server waking up — will retry on next sync.',
+        message: 'Server waking up — retrying automatically in 10s.',
         syncedAt: lastSyncedAt,
       );
     } catch (e) {

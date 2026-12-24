@@ -49,7 +49,7 @@ class CalendarRepository {
   static const _uuid = Uuid();
 
   final GoogleSignIn _googleSignIn = GoogleSignIn(
-    scopes: const [gcal.CalendarApi.calendarReadonlyScope],
+    scopes: const [gcal.CalendarApi.calendarScope],
   );
 
   GoogleSignInAccount? get currentUser => _googleSignIn.currentUser;
