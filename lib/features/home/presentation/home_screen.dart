@@ -14,8 +14,14 @@ import '../../ai/presentation/ai_assistant_sheet.dart';
 import '../../finance/presentation/transaction_form_sheet.dart';
 import '../../focus/presentation/focus_screen.dart';
 import '../../habits/data/habits_repository.dart';
+import '../../knowledge/presentation/knowledge_screen.dart';
+import '../../library/presentation/library_screen.dart';
+import '../../more/presentation/modules_page.dart';
 import '../../more/presentation/more_screen.dart';
+import '../../people/presentation/people_screen.dart';
+import '../../quick_capture/quick_capture_sheet.dart';
 import '../../search/presentation/global_search_screen.dart';
+import '../../tasks/presentation/tasks_screen.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({
@@ -55,6 +61,20 @@ class HomeScreen extends ConsumerWidget {
           ],
         ),
         actions: [
+          IconButton(
+            tooltip: 'Quick Capture',
+            icon: const Icon(Icons.bolt_rounded),
+            onPressed: () => showQuickCaptureSheet(context, ref),
+          ),
+          IconButton(
+            tooltip: 'All Modules',
+            icon: const Icon(Icons.apps_rounded),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ModulesPage()),
+              );
+            },
+          ),
           IconButton(
             tooltip: 'MithPoint AI',
             icon: const Icon(Icons.auto_awesome_rounded),
@@ -154,6 +174,53 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 10),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: [
+                ActionChip(
+                  avatar: const Icon(Icons.auto_stories_outlined, size: 17),
+                  label: const Text('Knowledge'),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const KnowledgeScreen()),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ActionChip(
+                  avatar: const Icon(Icons.library_books_outlined, size: 17),
+                  label: const Text('Library'),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const LibraryScreen()),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ActionChip(
+                  avatar: const Icon(Icons.people_outline_rounded, size: 17),
+                  label: const Text('People'),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const PeopleScreen()),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ActionChip(
+                  avatar: const Icon(Icons.task_alt_rounded, size: 17),
+                  label: const Text('Tasks'),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const TasksScreen()),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                ActionChip(
+                  avatar: const Icon(Icons.apps_rounded, size: 17),
+                  label: const Text('All Modules'),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const ModulesPage()),
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 16),
 
