@@ -322,6 +322,81 @@ class PeopleRepository {
         .go();
   }
 
+  // ---- CRM Interactions & Follow-ups ----
+
+  Stream<List<PersonInteraction>> watchInteractionsForContact(String contactId) {
+    return (db.select(db.personInteractions)
+          ..where((i) => i.contactId.equals(contactId))
+          ..orderBy([(i) => OrderingTerm.desc(i.occurredAt)]))
+        .watch();
+  }
+
+  Future<void> addInteraction({
+    required String contactId,
+    required String interactionType,
+    required DateTime occurredAt,
+    required String dateKey,
+    required String description,
+    String? journalEntryId,
+    String? calendarEventId,
+  }) async {
+    final now = DateTime.now().toUtc();
+    await db.into(db.personInteractions).insert(
+          PersonInteractionsCompanion.insert(
+            id: _uuid.v4(),
+            contactId: contactId,
+            interactionType: Value(interactionType),
+            occurredAt: occurredAt.toUtc(),
+            dateKey: dateKey,
+            description: Value(description.trim()),
+            journalEntryId: Value(journalEntryId),
+            calendarEventId: Value(calendarEventId),
+            createdAt: now,
+            updatedAt: Value(now),
+          ),
+        );
+    await (db.update(db.contacts)..where((c) => c.id.equals(contactId))).write(
+      ContactsCompanion(
+        lastContacted: Value(occurredAt.toUtc()),
+        updatedAt: Value(now),
+      ),
+    );
+  }
+
+  Stream<List<PersonFollowup>> watchFollowupsForContact(String contactId) {
+    return (db.select(db.personFollowups)
+          ..where((f) => f.contactId.equals(contactId))
+          ..orderBy([(f) => OrderingTerm.asc(f.dueDate)]))
+        .watch();
+  }
+
+  Future<void> addFollowup({
+    required String contactId,
+    required DateTime dueDate,
+    required String note,
+  }) async {
+    final now = DateTime.now().toUtc();
+    await db.into(db.personFollowups).insert(
+          PersonFollowupsCompanion.insert(
+            id: _uuid.v4(),
+            contactId: contactId,
+            dueDate: dueDate.toUtc(),
+            note: Value(note.trim()),
+            createdAt: now,
+            updatedAt: Value(now),
+          ),
+        );
+  }
+
+  Future<void> toggleFollowup(PersonFollowup f) async {
+    await (db.update(db.personFollowups)..where((r) => r.id.equals(f.id))).write(
+      PersonFollowupsCompanion(
+        isCompleted: Value(!f.isCompleted),
+        updatedAt: Value(DateTime.now().toUtc()),
+      ),
+    );
+  }
+
   // ---- Journal Contact Linking & Name Recognition ----
 
   Stream<List<Contact>> watchContactsForJournalDate(String dateKey) {
