@@ -116,3 +116,12 @@ final journalFabVisibleProvider = StateProvider<bool>((ref) {
 final habitViewModeProvider = StateProvider<String>((ref) {
   return ref.watch(preferencesServiceProvider).habitViewMode;
 });
+
+final hiddenCalendarIdsProvider = StateProvider<Set<String>>((ref) {
+  return ref.watch(preferencesServiceProvider).hiddenCalendarIds;
+});
+
+final calendarSourcesProvider =
+    StateProvider<List<Map<String, String>>>((ref) {
+  return ref.watch(preferencesServiceProvider).calendarSources;
+});

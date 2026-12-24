@@ -9,6 +9,7 @@ class Contacts extends Table {
   TextColumn get photoDriveFileId => text().nullable()();
   TextColumn get phonesJson => text().withDefault(const Constant('[]'))();
   TextColumn get emailsJson => text().withDefault(const Constant('[]'))();
+  TextColumn get addressesJson => text().withDefault(const Constant('[]'))();
   TextColumn get birthday => text().nullable()(); // YYYY-MM-DD or MM-DD
   TextColumn get organisation => text().withDefault(const Constant(''))();
   TextColumn get jobTitle => text().withDefault(const Constant(''))();

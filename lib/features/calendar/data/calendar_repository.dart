@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/events/activity_event_model.dart';
 import '../../../core/events/activity_repository.dart';
+import '../../../core/services/preferences_service.dart';
 import '../../../core/services/timezone_service.dart';
 
 class CalendarSyncStatus {
@@ -42,10 +43,12 @@ class CalendarRepository {
   CalendarRepository({
     required this.db,
     required this.activityRepo,
+    this.prefs,
   });
 
   final AppDatabase db;
   final ActivityRepository activityRepo;
+  final PreferencesService? prefs;
   static const _uuid = Uuid();
 
   final GoogleSignIn _googleSignIn = GoogleSignIn(
@@ -103,106 +106,135 @@ class CalendarRepository {
       final api = gcal.CalendarApi(client);
 
       final now = DateTime.now().toUtc();
-      final timeMin = now.subtract(const Duration(days: 14));
-      final timeMax = now.add(const Duration(days: 45));
+      final timeMin = now.subtract(const Duration(days: 30));
+      final timeMax = now.add(const Duration(days: 90));
 
-      final eventsResp = await api.events.list(
-        'primary',
-        timeMin: timeMin,
-        timeMax: timeMax,
-        singleEvents: true,
-        orderBy: 'startTime',
-        maxResults: 250,
-      );
+      final calListResp = await api.calendarList.list();
+      final calendars = calListResp.items ?? const <gcal.CalendarListEntry>[];
+      final sources = <Map<String, String>>[];
+      final calIdsToSync = <String>[];
 
-      final items = eventsResp.items ?? const [];
+      for (final cal in calendars) {
+        final cid = cal.id;
+        if (cid == null || cid.isEmpty) continue;
+        calIdsToSync.add(cid);
+        sources.add({
+          'id': cid,
+          'summary': (cal.summaryOverride ?? cal.summary ?? cid).trim(),
+          'colorHex': cal.backgroundColor ?? '#1565C0',
+        });
+      }
+      if (calIdsToSync.isEmpty) {
+        calIdsToSync.add('primary');
+        sources.add({'id': 'primary', 'summary': 'Primary', 'colorHex': '#1565C0'});
+      }
+      await prefs?.setCalendarSources(sources);
+
       var syncedCount = 0;
 
-      for (final item in items) {
-        final gId = item.id;
-        if (gId == null) continue;
+      for (final calId in calIdsToSync) {
+        final eventsResp = await api.events.list(
+          calId,
+          timeMin: timeMin,
+          timeMax: timeMax,
+          singleEvents: true,
+          orderBy: 'startTime',
+          maxResults: 250,
+        );
 
-        final isAllDay = item.start?.date != null && item.start?.dateTime == null;
-        final startDt = (item.start?.dateTime ?? item.start?.date)?.toUtc();
-        final endDt = (item.end?.dateTime ?? item.end?.date)?.toUtc() ?? startDt;
-        if (startDt == null || endDt == null) continue;
+        final items = eventsResp.items ?? const [];
 
-        final dateKey = TimezoneService.instance.dateKeyFor(startDt);
-        final title = (item.summary ?? '(No title)').trim();
-        final desc = item.description ?? '';
-        final loc = item.location ?? '';
-        final reminders = item.reminders?.overrides;
-        final hasReminder = reminders != null && reminders.isNotEmpty;
-        final reminderMin = hasReminder ? reminders.first.minutes : null;
-        final attendees = (item.attendees ?? const [])
-            .map((a) => {
-                  'email': a.email ?? '',
-                  'displayName': a.displayName ?? '',
-                })
-            .where((m) => (m['email'] as String).isNotEmpty)
-            .toList();
-        final attendeesJson = jsonEncode(attendees);
+        for (final item in items) {
+          final rawGId = item.id;
+          if (rawGId == null) continue;
+          final gId = calId == 'primary' ? rawGId : '$calId::$rawGId';
 
-        final existing = await (db.select(db.calendarEvents)
-              ..where((c) => c.googleEventId.equals(gId)))
-            .getSingleOrNull();
+          final isAllDay =
+              item.start?.date != null && item.start?.dateTime == null;
+          final startDt = (item.start?.dateTime ?? item.start?.date)?.toUtc();
+          final endDt =
+              (item.end?.dateTime ?? item.end?.date)?.toUtc() ?? startDt;
+          if (startDt == null || endDt == null) continue;
 
-        final localId = existing?.id ?? _uuid.v4();
+          final dateKey = TimezoneService.instance.dateKeyFor(startDt);
+          final title = (item.summary ?? '(No title)').trim();
+          final desc = item.description ?? '';
+          final loc = item.location ?? '';
+          final reminders = item.reminders?.overrides;
+          final hasReminder = reminders != null && reminders.isNotEmpty;
+          final reminderMin = hasReminder ? reminders.first.minutes : null;
+          final attendees = (item.attendees ?? const [])
+              .map((a) => {
+                    'email': a.email ?? '',
+                    'displayName': a.displayName ?? '',
+                  })
+              .where((m) => (m['email'] as String).isNotEmpty)
+              .toList();
+          final attendeesJson = jsonEncode(attendees);
 
-        await db.transaction(() async {
-          await db.into(db.calendarEvents).insert(
-                CalendarEventsCompanion.insert(
-                  id: localId,
-                  googleEventId: Value(gId),
-                  calendarId: const Value('primary'),
-                  title: title,
-                  description: Value(desc),
-                  location: Value(loc),
-                  startTime: startDt,
-                  endTime: endDt,
-                  isAllDay: Value(isAllDay),
-                  dateKey: dateKey,
-                  hasReminder: Value(hasReminder),
-                  reminderMinutes: Value(reminderMin),
-                  htmlLink: Value(item.htmlLink),
-                  attendeesJson: Value(attendeesJson),
-                  syncedAt: now,
-                ),
-                onConflict: DoUpdate(
-                  (old) => CalendarEventsCompanion(
-                    title: Value(title),
+          final existing = await (db.select(db.calendarEvents)
+                ..where((c) => c.googleEventId.equals(gId)))
+              .getSingleOrNull();
+
+          final localId = existing?.id ?? _uuid.v4();
+
+          await db.transaction(() async {
+            await db.into(db.calendarEvents).insert(
+                  CalendarEventsCompanion.insert(
+                    id: localId,
+                    googleEventId: Value(gId),
+                    calendarId: Value(calId),
+                    title: title,
                     description: Value(desc),
                     location: Value(loc),
-                    startTime: Value(startDt),
-                    endTime: Value(endDt),
+                    startTime: startDt,
+                    endTime: endDt,
                     isAllDay: Value(isAllDay),
-                    dateKey: Value(dateKey),
+                    dateKey: dateKey,
                     hasReminder: Value(hasReminder),
                     reminderMinutes: Value(reminderMin),
                     htmlLink: Value(item.htmlLink),
                     attendeesJson: Value(attendeesJson),
-                    syncedAt: Value(now),
+                    syncedAt: now,
                   ),
-                  target: [db.calendarEvents.googleEventId],
-                ),
-              );
+                  onConflict: DoUpdate(
+                    (old) => CalendarEventsCompanion(
+                      calendarId: Value(calId),
+                      title: Value(title),
+                      description: Value(desc),
+                      location: Value(loc),
+                      startTime: Value(startDt),
+                      endTime: Value(endDt),
+                      isAllDay: Value(isAllDay),
+                      dateKey: Value(dateKey),
+                      hasReminder: Value(hasReminder),
+                      reminderMinutes: Value(reminderMin),
+                      htmlLink: Value(item.htmlLink),
+                      attendeesJson: Value(attendeesJson),
+                      syncedAt: Value(now),
+                    ),
+                    target: [db.calendarEvents.googleEventId],
+                  ),
+                );
 
-          await activityRepo.recordEvent(
-            type: ActivityEventType.calendarEvent,
-            occurredAt: startDt,
-            dateKey: dateKey,
-            referenceId: localId,
-            metadata: {'googleEventId': gId, 'title': title},
-          );
-        });
-        syncedCount++;
+            await activityRepo.recordEvent(
+              type: ActivityEventType.calendarEvent,
+              occurredAt: startDt,
+              dateKey: dateKey,
+              referenceId: localId,
+              metadata: {'googleEventId': gId, 'title': title},
+            );
+          });
+          syncedCount++;
+        }
       }
 
       return CalendarSyncStatus(
         isSignedIn: true,
         accountEmail: user.email,
         lastSyncAt: DateTime.now(),
-        lastMessage: 'Synced $syncedCount events from ${user.email}',
+        lastMessage:
+            'Synced $syncedCount events across ${calIdsToSync.length} calendars from ${user.email}',
       );
     } catch (e) {
       return CalendarSyncStatus(

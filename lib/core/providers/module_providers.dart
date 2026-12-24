@@ -48,6 +48,7 @@ final calendarRepositoryProvider = Provider<CalendarRepository>((ref) {
   return CalendarRepository(
     db: ref.watch(appDatabaseProvider),
     activityRepo: ref.watch(activityRepositoryProvider),
+    prefs: ref.watch(preferencesServiceProvider),
   );
 });
 

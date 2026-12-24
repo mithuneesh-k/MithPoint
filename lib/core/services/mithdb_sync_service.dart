@@ -67,8 +67,20 @@ class MithDbSyncService {
   /// Schedule a debounced background sync after any local database write.
   void scheduleSync() {
     _debounceTimer?.cancel();
-    _debounceTimer = Timer(const Duration(seconds: 2), () async {
-      if (_isSyncing) return;
+    var delay = const Duration(seconds: 2);
+    if (_lastAttemptAt != null) {
+      final elapsed = DateTime.now().difference(_lastAttemptAt!);
+      const cooldown = Duration(seconds: 15);
+      if (elapsed < cooldown) {
+        final remaining = cooldown - elapsed + const Duration(milliseconds: 200);
+        if (remaining > delay) delay = remaining;
+      }
+    }
+    _debounceTimer = Timer(delay, () async {
+      if (_isSyncing) {
+        scheduleSync();
+        return;
+      }
       if (!await hasSession()) return;
       await syncNow();
     });
@@ -131,6 +143,7 @@ class MithDbSyncService {
     'attendees_json',
     'metadata_json',
     'social_links_json',
+    'addresses_json',
   };
 
   static const Set<String> _dateTimeColumns = {
