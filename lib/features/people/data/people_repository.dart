@@ -515,7 +515,7 @@ class PeopleRepository {
       final resp = await api.people.connections.list(
         'people/me',
         personFields:
-            'names,phoneNumbers,emailAddresses,organizations,birthdays,biographies',
+            'names,phoneNumbers,emailAddresses,addresses,organizations,birthdays,biographies',
         pageSize: 500,
       );
 
@@ -537,6 +537,10 @@ class PeopleRepository {
             .map((e) => e.value ?? '')
             .where((s) => s.isNotEmpty)
             .toList();
+        final addresses = (p.addresses ?? const [])
+            .map((a) => (a.formattedValue ?? '').trim())
+            .where((s) => s.isNotEmpty)
+            .toList();
         final org = p.organizations?.firstOrNull?.name ?? '';
         final jobTitle = p.organizations?.firstOrNull?.title ?? '';
         final bio = p.biographies?.firstOrNull?.value ?? '';
@@ -556,6 +560,7 @@ class PeopleRepository {
                   fullName: fullName,
                   phonesJson: Value(jsonEncode(phones)),
                   emailsJson: Value(jsonEncode(emails)),
+                  addressesJson: Value(jsonEncode(addresses)),
                   birthday: Value(bdayStr),
                   organisation: Value(org),
                   jobTitle: Value(jobTitle),
@@ -575,6 +580,7 @@ class PeopleRepository {
               fullName: Value(fullName),
               phonesJson: Value(jsonEncode(phones)),
               emailsJson: Value(jsonEncode(emails)),
+              addressesJson: Value(jsonEncode(addresses)),
               birthday: Value(bdayStr),
               organisation: Value(org),
               jobTitle: Value(jobTitle),
