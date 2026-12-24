@@ -858,6 +858,18 @@ class $FinanceCategoriesTable extends FinanceCategories
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -870,6 +882,7 @@ class $FinanceCategoriesTable extends FinanceCategories
     isHidden,
     isBuiltIn,
     createdAt,
+    updatedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -949,6 +962,12 @@ class $FinanceCategoriesTable extends FinanceCategories
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -998,6 +1017,10 @@ class $FinanceCategoriesTable extends FinanceCategories
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
     );
   }
 
@@ -1018,6 +1041,7 @@ class FinanceCategory extends DataClass implements Insertable<FinanceCategory> {
   final bool isHidden;
   final bool isBuiltIn;
   final DateTime createdAt;
+  final DateTime updatedAt;
   const FinanceCategory({
     required this.id,
     required this.name,
@@ -1029,6 +1053,7 @@ class FinanceCategory extends DataClass implements Insertable<FinanceCategory> {
     required this.isHidden,
     required this.isBuiltIn,
     required this.createdAt,
+    required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1045,6 +1070,7 @@ class FinanceCategory extends DataClass implements Insertable<FinanceCategory> {
     map['is_hidden'] = Variable<bool>(isHidden);
     map['is_built_in'] = Variable<bool>(isBuiltIn);
     map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
@@ -1062,6 +1088,7 @@ class FinanceCategory extends DataClass implements Insertable<FinanceCategory> {
       isHidden: Value(isHidden),
       isBuiltIn: Value(isBuiltIn),
       createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -1081,6 +1108,7 @@ class FinanceCategory extends DataClass implements Insertable<FinanceCategory> {
       isHidden: serializer.fromJson<bool>(json['isHidden']),
       isBuiltIn: serializer.fromJson<bool>(json['isBuiltIn']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
   @override
@@ -1097,6 +1125,7 @@ class FinanceCategory extends DataClass implements Insertable<FinanceCategory> {
       'isHidden': serializer.toJson<bool>(isHidden),
       'isBuiltIn': serializer.toJson<bool>(isBuiltIn),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
@@ -1111,6 +1140,7 @@ class FinanceCategory extends DataClass implements Insertable<FinanceCategory> {
     bool? isHidden,
     bool? isBuiltIn,
     DateTime? createdAt,
+    DateTime? updatedAt,
   }) => FinanceCategory(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -1124,6 +1154,7 @@ class FinanceCategory extends DataClass implements Insertable<FinanceCategory> {
     isHidden: isHidden ?? this.isHidden,
     isBuiltIn: isBuiltIn ?? this.isBuiltIn,
     createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
   FinanceCategory copyWithCompanion(FinanceCategoriesCompanion data) {
     return FinanceCategory(
@@ -1139,6 +1170,7 @@ class FinanceCategory extends DataClass implements Insertable<FinanceCategory> {
       isHidden: data.isHidden.present ? data.isHidden.value : this.isHidden,
       isBuiltIn: data.isBuiltIn.present ? data.isBuiltIn.value : this.isBuiltIn,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -1154,7 +1186,8 @@ class FinanceCategory extends DataClass implements Insertable<FinanceCategory> {
           ..write('sortOrder: $sortOrder, ')
           ..write('isHidden: $isHidden, ')
           ..write('isBuiltIn: $isBuiltIn, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -1171,6 +1204,7 @@ class FinanceCategory extends DataClass implements Insertable<FinanceCategory> {
     isHidden,
     isBuiltIn,
     createdAt,
+    updatedAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -1185,7 +1219,8 @@ class FinanceCategory extends DataClass implements Insertable<FinanceCategory> {
           other.sortOrder == this.sortOrder &&
           other.isHidden == this.isHidden &&
           other.isBuiltIn == this.isBuiltIn &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
 }
 
 class FinanceCategoriesCompanion extends UpdateCompanion<FinanceCategory> {
@@ -1199,6 +1234,7 @@ class FinanceCategoriesCompanion extends UpdateCompanion<FinanceCategory> {
   final Value<bool> isHidden;
   final Value<bool> isBuiltIn;
   final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const FinanceCategoriesCompanion({
     this.id = const Value.absent(),
@@ -1211,6 +1247,7 @@ class FinanceCategoriesCompanion extends UpdateCompanion<FinanceCategory> {
     this.isHidden = const Value.absent(),
     this.isBuiltIn = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   FinanceCategoriesCompanion.insert({
@@ -1224,6 +1261,7 @@ class FinanceCategoriesCompanion extends UpdateCompanion<FinanceCategory> {
     this.isHidden = const Value.absent(),
     this.isBuiltIn = const Value.absent(),
     required DateTime createdAt,
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -1239,6 +1277,7 @@ class FinanceCategoriesCompanion extends UpdateCompanion<FinanceCategory> {
     Expression<bool>? isHidden,
     Expression<bool>? isBuiltIn,
     Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1252,6 +1291,7 @@ class FinanceCategoriesCompanion extends UpdateCompanion<FinanceCategory> {
       if (isHidden != null) 'is_hidden': isHidden,
       if (isBuiltIn != null) 'is_built_in': isBuiltIn,
       if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1267,6 +1307,7 @@ class FinanceCategoriesCompanion extends UpdateCompanion<FinanceCategory> {
     Value<bool>? isHidden,
     Value<bool>? isBuiltIn,
     Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
     return FinanceCategoriesCompanion(
@@ -1280,6 +1321,7 @@ class FinanceCategoriesCompanion extends UpdateCompanion<FinanceCategory> {
       isHidden: isHidden ?? this.isHidden,
       isBuiltIn: isBuiltIn ?? this.isBuiltIn,
       createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1317,6 +1359,9 @@ class FinanceCategoriesCompanion extends UpdateCompanion<FinanceCategory> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1336,6 +1381,7 @@ class FinanceCategoriesCompanion extends UpdateCompanion<FinanceCategory> {
           ..write('isHidden: $isHidden, ')
           ..write('isBuiltIn: $isBuiltIn, ')
           ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1453,6 +1499,18 @@ class $SavingsGoalsTable extends SavingsGoals
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -1464,6 +1522,7 @@ class $SavingsGoalsTable extends SavingsGoals
     iconName,
     isCompleted,
     createdAt,
+    updatedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -1545,6 +1604,12 @@ class $SavingsGoalsTable extends SavingsGoals
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -1590,6 +1655,10 @@ class $SavingsGoalsTable extends SavingsGoals
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
     );
   }
 
@@ -1609,6 +1678,7 @@ class SavingsGoal extends DataClass implements Insertable<SavingsGoal> {
   final String iconName;
   final bool isCompleted;
   final DateTime createdAt;
+  final DateTime updatedAt;
   const SavingsGoal({
     required this.id,
     required this.name,
@@ -1619,6 +1689,7 @@ class SavingsGoal extends DataClass implements Insertable<SavingsGoal> {
     required this.iconName,
     required this.isCompleted,
     required this.createdAt,
+    required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -1634,6 +1705,7 @@ class SavingsGoal extends DataClass implements Insertable<SavingsGoal> {
     map['icon_name'] = Variable<String>(iconName);
     map['is_completed'] = Variable<bool>(isCompleted);
     map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
@@ -1650,6 +1722,7 @@ class SavingsGoal extends DataClass implements Insertable<SavingsGoal> {
       iconName: Value(iconName),
       isCompleted: Value(isCompleted),
       createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -1668,6 +1741,7 @@ class SavingsGoal extends DataClass implements Insertable<SavingsGoal> {
       iconName: serializer.fromJson<String>(json['iconName']),
       isCompleted: serializer.fromJson<bool>(json['isCompleted']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
   @override
@@ -1683,6 +1757,7 @@ class SavingsGoal extends DataClass implements Insertable<SavingsGoal> {
       'iconName': serializer.toJson<String>(iconName),
       'isCompleted': serializer.toJson<bool>(isCompleted),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
@@ -1696,6 +1771,7 @@ class SavingsGoal extends DataClass implements Insertable<SavingsGoal> {
     String? iconName,
     bool? isCompleted,
     DateTime? createdAt,
+    DateTime? updatedAt,
   }) => SavingsGoal(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -1706,6 +1782,7 @@ class SavingsGoal extends DataClass implements Insertable<SavingsGoal> {
     iconName: iconName ?? this.iconName,
     isCompleted: isCompleted ?? this.isCompleted,
     createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
   SavingsGoal copyWithCompanion(SavingsGoalsCompanion data) {
     return SavingsGoal(
@@ -1726,6 +1803,7 @@ class SavingsGoal extends DataClass implements Insertable<SavingsGoal> {
           ? data.isCompleted.value
           : this.isCompleted,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -1740,7 +1818,8 @@ class SavingsGoal extends DataClass implements Insertable<SavingsGoal> {
           ..write('colorHex: $colorHex, ')
           ..write('iconName: $iconName, ')
           ..write('isCompleted: $isCompleted, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -1756,6 +1835,7 @@ class SavingsGoal extends DataClass implements Insertable<SavingsGoal> {
     iconName,
     isCompleted,
     createdAt,
+    updatedAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -1769,7 +1849,8 @@ class SavingsGoal extends DataClass implements Insertable<SavingsGoal> {
           other.colorHex == this.colorHex &&
           other.iconName == this.iconName &&
           other.isCompleted == this.isCompleted &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
 }
 
 class SavingsGoalsCompanion extends UpdateCompanion<SavingsGoal> {
@@ -1782,6 +1863,7 @@ class SavingsGoalsCompanion extends UpdateCompanion<SavingsGoal> {
   final Value<String> iconName;
   final Value<bool> isCompleted;
   final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const SavingsGoalsCompanion({
     this.id = const Value.absent(),
@@ -1793,6 +1875,7 @@ class SavingsGoalsCompanion extends UpdateCompanion<SavingsGoal> {
     this.iconName = const Value.absent(),
     this.isCompleted = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   SavingsGoalsCompanion.insert({
@@ -1805,6 +1888,7 @@ class SavingsGoalsCompanion extends UpdateCompanion<SavingsGoal> {
     this.iconName = const Value.absent(),
     this.isCompleted = const Value.absent(),
     required DateTime createdAt,
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -1820,6 +1904,7 @@ class SavingsGoalsCompanion extends UpdateCompanion<SavingsGoal> {
     Expression<String>? iconName,
     Expression<bool>? isCompleted,
     Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -1833,6 +1918,7 @@ class SavingsGoalsCompanion extends UpdateCompanion<SavingsGoal> {
       if (iconName != null) 'icon_name': iconName,
       if (isCompleted != null) 'is_completed': isCompleted,
       if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -1847,6 +1933,7 @@ class SavingsGoalsCompanion extends UpdateCompanion<SavingsGoal> {
     Value<String>? iconName,
     Value<bool>? isCompleted,
     Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
     return SavingsGoalsCompanion(
@@ -1859,6 +1946,7 @@ class SavingsGoalsCompanion extends UpdateCompanion<SavingsGoal> {
       iconName: iconName ?? this.iconName,
       isCompleted: isCompleted ?? this.isCompleted,
       createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -1893,6 +1981,9 @@ class SavingsGoalsCompanion extends UpdateCompanion<SavingsGoal> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -1911,6 +2002,7 @@ class SavingsGoalsCompanion extends UpdateCompanion<SavingsGoal> {
           ..write('iconName: $iconName, ')
           ..write('isCompleted: $isCompleted, ')
           ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -1946,12 +2038,35 @@ class $ContactsTable extends Contacts with TableInfo<$ContactsTable, Contact> {
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _nicknameMeta = const VerificationMeta(
+    'nickname',
+  );
+  @override
+  late final GeneratedColumn<String> nickname = GeneratedColumn<String>(
+    'nickname',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _photoPathMeta = const VerificationMeta(
     'photoPath',
   );
   @override
   late final GeneratedColumn<String> photoPath = GeneratedColumn<String>(
     'photo_path',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _photoDriveFileIdMeta = const VerificationMeta(
+    'photoDriveFileId',
+  );
+  @override
+  late final GeneratedColumn<String> photoDriveFileId = GeneratedColumn<String>(
+    'photo_drive_file_id',
     aliasedName,
     true,
     type: DriftSqlType.string,
@@ -2027,6 +2142,42 @@ class $ContactsTable extends Contacts with TableInfo<$ContactsTable, Contact> {
         type: DriftSqlType.string,
         requiredDuringInsert: false,
         defaultValue: const Constant(''),
+      );
+  static const VerificationMeta _relationshipStrengthMeta =
+      const VerificationMeta('relationshipStrength');
+  @override
+  late final GeneratedColumn<String> relationshipStrength =
+      GeneratedColumn<String>(
+        'relationship_strength',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant(''),
+      );
+  static const VerificationMeta _howWeMetMeta = const VerificationMeta(
+    'howWeMet',
+  );
+  @override
+  late final GeneratedColumn<String> howWeMet = GeneratedColumn<String>(
+    'how_we_met',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _lastContactedMeta = const VerificationMeta(
+    'lastContacted',
+  );
+  @override
+  late final GeneratedColumn<DateTime> lastContacted =
+      GeneratedColumn<DateTime>(
+        'last_contacted',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
       );
   static const VerificationMeta _notesMeta = const VerificationMeta('notes');
   @override
@@ -2111,13 +2262,18 @@ class $ContactsTable extends Contacts with TableInfo<$ContactsTable, Contact> {
   List<GeneratedColumn> get $columns => [
     id,
     fullName,
+    nickname,
     photoPath,
+    photoDriveFileId,
     phonesJson,
     emailsJson,
     birthday,
     organisation,
     jobTitle,
     relationshipCategory,
+    relationshipStrength,
+    howWeMet,
+    lastContacted,
     notes,
     source,
     googleResourceName,
@@ -2151,10 +2307,25 @@ class $ContactsTable extends Contacts with TableInfo<$ContactsTable, Contact> {
     } else if (isInserting) {
       context.missing(_fullNameMeta);
     }
+    if (data.containsKey('nickname')) {
+      context.handle(
+        _nicknameMeta,
+        nickname.isAcceptableOrUnknown(data['nickname']!, _nicknameMeta),
+      );
+    }
     if (data.containsKey('photo_path')) {
       context.handle(
         _photoPathMeta,
         photoPath.isAcceptableOrUnknown(data['photo_path']!, _photoPathMeta),
+      );
+    }
+    if (data.containsKey('photo_drive_file_id')) {
+      context.handle(
+        _photoDriveFileIdMeta,
+        photoDriveFileId.isAcceptableOrUnknown(
+          data['photo_drive_file_id']!,
+          _photoDriveFileIdMeta,
+        ),
       );
     }
     if (data.containsKey('phones_json')) {
@@ -2196,6 +2367,30 @@ class $ContactsTable extends Contacts with TableInfo<$ContactsTable, Contact> {
         relationshipCategory.isAcceptableOrUnknown(
           data['relationship_category']!,
           _relationshipCategoryMeta,
+        ),
+      );
+    }
+    if (data.containsKey('relationship_strength')) {
+      context.handle(
+        _relationshipStrengthMeta,
+        relationshipStrength.isAcceptableOrUnknown(
+          data['relationship_strength']!,
+          _relationshipStrengthMeta,
+        ),
+      );
+    }
+    if (data.containsKey('how_we_met')) {
+      context.handle(
+        _howWeMetMeta,
+        howWeMet.isAcceptableOrUnknown(data['how_we_met']!, _howWeMetMeta),
+      );
+    }
+    if (data.containsKey('last_contacted')) {
+      context.handle(
+        _lastContactedMeta,
+        lastContacted.isAcceptableOrUnknown(
+          data['last_contacted']!,
+          _lastContactedMeta,
         ),
       );
     }
@@ -2265,9 +2460,17 @@ class $ContactsTable extends Contacts with TableInfo<$ContactsTable, Contact> {
         DriftSqlType.string,
         data['${effectivePrefix}full_name'],
       )!,
+      nickname: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}nickname'],
+      )!,
       photoPath: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}photo_path'],
+      ),
+      photoDriveFileId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}photo_drive_file_id'],
       ),
       phonesJson: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -2293,6 +2496,18 @@ class $ContactsTable extends Contacts with TableInfo<$ContactsTable, Contact> {
         DriftSqlType.string,
         data['${effectivePrefix}relationship_category'],
       )!,
+      relationshipStrength: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}relationship_strength'],
+      )!,
+      howWeMet: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}how_we_met'],
+      )!,
+      lastContacted: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}last_contacted'],
+      ),
       notes: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
@@ -2333,13 +2548,18 @@ class $ContactsTable extends Contacts with TableInfo<$ContactsTable, Contact> {
 class Contact extends DataClass implements Insertable<Contact> {
   final String id;
   final String fullName;
+  final String nickname;
   final String? photoPath;
+  final String? photoDriveFileId;
   final String phonesJson;
   final String emailsJson;
   final String? birthday;
   final String organisation;
   final String jobTitle;
   final String relationshipCategory;
+  final String relationshipStrength;
+  final String howWeMet;
+  final DateTime? lastContacted;
   final String notes;
   final String source;
   final String? googleResourceName;
@@ -2350,13 +2570,18 @@ class Contact extends DataClass implements Insertable<Contact> {
   const Contact({
     required this.id,
     required this.fullName,
+    required this.nickname,
     this.photoPath,
+    this.photoDriveFileId,
     required this.phonesJson,
     required this.emailsJson,
     this.birthday,
     required this.organisation,
     required this.jobTitle,
     required this.relationshipCategory,
+    required this.relationshipStrength,
+    required this.howWeMet,
+    this.lastContacted,
     required this.notes,
     required this.source,
     this.googleResourceName,
@@ -2370,8 +2595,12 @@ class Contact extends DataClass implements Insertable<Contact> {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
     map['full_name'] = Variable<String>(fullName);
+    map['nickname'] = Variable<String>(nickname);
     if (!nullToAbsent || photoPath != null) {
       map['photo_path'] = Variable<String>(photoPath);
+    }
+    if (!nullToAbsent || photoDriveFileId != null) {
+      map['photo_drive_file_id'] = Variable<String>(photoDriveFileId);
     }
     map['phones_json'] = Variable<String>(phonesJson);
     map['emails_json'] = Variable<String>(emailsJson);
@@ -2381,6 +2610,11 @@ class Contact extends DataClass implements Insertable<Contact> {
     map['organisation'] = Variable<String>(organisation);
     map['job_title'] = Variable<String>(jobTitle);
     map['relationship_category'] = Variable<String>(relationshipCategory);
+    map['relationship_strength'] = Variable<String>(relationshipStrength);
+    map['how_we_met'] = Variable<String>(howWeMet);
+    if (!nullToAbsent || lastContacted != null) {
+      map['last_contacted'] = Variable<DateTime>(lastContacted);
+    }
     map['notes'] = Variable<String>(notes);
     map['source'] = Variable<String>(source);
     if (!nullToAbsent || googleResourceName != null) {
@@ -2399,9 +2633,13 @@ class Contact extends DataClass implements Insertable<Contact> {
     return ContactsCompanion(
       id: Value(id),
       fullName: Value(fullName),
+      nickname: Value(nickname),
       photoPath: photoPath == null && nullToAbsent
           ? const Value.absent()
           : Value(photoPath),
+      photoDriveFileId: photoDriveFileId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(photoDriveFileId),
       phonesJson: Value(phonesJson),
       emailsJson: Value(emailsJson),
       birthday: birthday == null && nullToAbsent
@@ -2410,6 +2648,11 @@ class Contact extends DataClass implements Insertable<Contact> {
       organisation: Value(organisation),
       jobTitle: Value(jobTitle),
       relationshipCategory: Value(relationshipCategory),
+      relationshipStrength: Value(relationshipStrength),
+      howWeMet: Value(howWeMet),
+      lastContacted: lastContacted == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastContacted),
       notes: Value(notes),
       source: Value(source),
       googleResourceName: googleResourceName == null && nullToAbsent
@@ -2432,7 +2675,9 @@ class Contact extends DataClass implements Insertable<Contact> {
     return Contact(
       id: serializer.fromJson<String>(json['id']),
       fullName: serializer.fromJson<String>(json['fullName']),
+      nickname: serializer.fromJson<String>(json['nickname']),
       photoPath: serializer.fromJson<String?>(json['photoPath']),
+      photoDriveFileId: serializer.fromJson<String?>(json['photoDriveFileId']),
       phonesJson: serializer.fromJson<String>(json['phonesJson']),
       emailsJson: serializer.fromJson<String>(json['emailsJson']),
       birthday: serializer.fromJson<String?>(json['birthday']),
@@ -2441,6 +2686,11 @@ class Contact extends DataClass implements Insertable<Contact> {
       relationshipCategory: serializer.fromJson<String>(
         json['relationshipCategory'],
       ),
+      relationshipStrength: serializer.fromJson<String>(
+        json['relationshipStrength'],
+      ),
+      howWeMet: serializer.fromJson<String>(json['howWeMet']),
+      lastContacted: serializer.fromJson<DateTime?>(json['lastContacted']),
       notes: serializer.fromJson<String>(json['notes']),
       source: serializer.fromJson<String>(json['source']),
       googleResourceName: serializer.fromJson<String?>(
@@ -2458,13 +2708,18 @@ class Contact extends DataClass implements Insertable<Contact> {
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
       'fullName': serializer.toJson<String>(fullName),
+      'nickname': serializer.toJson<String>(nickname),
       'photoPath': serializer.toJson<String?>(photoPath),
+      'photoDriveFileId': serializer.toJson<String?>(photoDriveFileId),
       'phonesJson': serializer.toJson<String>(phonesJson),
       'emailsJson': serializer.toJson<String>(emailsJson),
       'birthday': serializer.toJson<String?>(birthday),
       'organisation': serializer.toJson<String>(organisation),
       'jobTitle': serializer.toJson<String>(jobTitle),
       'relationshipCategory': serializer.toJson<String>(relationshipCategory),
+      'relationshipStrength': serializer.toJson<String>(relationshipStrength),
+      'howWeMet': serializer.toJson<String>(howWeMet),
+      'lastContacted': serializer.toJson<DateTime?>(lastContacted),
       'notes': serializer.toJson<String>(notes),
       'source': serializer.toJson<String>(source),
       'googleResourceName': serializer.toJson<String?>(googleResourceName),
@@ -2478,13 +2733,18 @@ class Contact extends DataClass implements Insertable<Contact> {
   Contact copyWith({
     String? id,
     String? fullName,
+    String? nickname,
     Value<String?> photoPath = const Value.absent(),
+    Value<String?> photoDriveFileId = const Value.absent(),
     String? phonesJson,
     String? emailsJson,
     Value<String?> birthday = const Value.absent(),
     String? organisation,
     String? jobTitle,
     String? relationshipCategory,
+    String? relationshipStrength,
+    String? howWeMet,
+    Value<DateTime?> lastContacted = const Value.absent(),
     String? notes,
     String? source,
     Value<String?> googleResourceName = const Value.absent(),
@@ -2495,13 +2755,22 @@ class Contact extends DataClass implements Insertable<Contact> {
   }) => Contact(
     id: id ?? this.id,
     fullName: fullName ?? this.fullName,
+    nickname: nickname ?? this.nickname,
     photoPath: photoPath.present ? photoPath.value : this.photoPath,
+    photoDriveFileId: photoDriveFileId.present
+        ? photoDriveFileId.value
+        : this.photoDriveFileId,
     phonesJson: phonesJson ?? this.phonesJson,
     emailsJson: emailsJson ?? this.emailsJson,
     birthday: birthday.present ? birthday.value : this.birthday,
     organisation: organisation ?? this.organisation,
     jobTitle: jobTitle ?? this.jobTitle,
     relationshipCategory: relationshipCategory ?? this.relationshipCategory,
+    relationshipStrength: relationshipStrength ?? this.relationshipStrength,
+    howWeMet: howWeMet ?? this.howWeMet,
+    lastContacted: lastContacted.present
+        ? lastContacted.value
+        : this.lastContacted,
     notes: notes ?? this.notes,
     source: source ?? this.source,
     googleResourceName: googleResourceName.present
@@ -2516,7 +2785,11 @@ class Contact extends DataClass implements Insertable<Contact> {
     return Contact(
       id: data.id.present ? data.id.value : this.id,
       fullName: data.fullName.present ? data.fullName.value : this.fullName,
+      nickname: data.nickname.present ? data.nickname.value : this.nickname,
       photoPath: data.photoPath.present ? data.photoPath.value : this.photoPath,
+      photoDriveFileId: data.photoDriveFileId.present
+          ? data.photoDriveFileId.value
+          : this.photoDriveFileId,
       phonesJson: data.phonesJson.present
           ? data.phonesJson.value
           : this.phonesJson,
@@ -2531,6 +2804,13 @@ class Contact extends DataClass implements Insertable<Contact> {
       relationshipCategory: data.relationshipCategory.present
           ? data.relationshipCategory.value
           : this.relationshipCategory,
+      relationshipStrength: data.relationshipStrength.present
+          ? data.relationshipStrength.value
+          : this.relationshipStrength,
+      howWeMet: data.howWeMet.present ? data.howWeMet.value : this.howWeMet,
+      lastContacted: data.lastContacted.present
+          ? data.lastContacted.value
+          : this.lastContacted,
       notes: data.notes.present ? data.notes.value : this.notes,
       source: data.source.present ? data.source.value : this.source,
       googleResourceName: data.googleResourceName.present
@@ -2552,13 +2832,18 @@ class Contact extends DataClass implements Insertable<Contact> {
     return (StringBuffer('Contact(')
           ..write('id: $id, ')
           ..write('fullName: $fullName, ')
+          ..write('nickname: $nickname, ')
           ..write('photoPath: $photoPath, ')
+          ..write('photoDriveFileId: $photoDriveFileId, ')
           ..write('phonesJson: $phonesJson, ')
           ..write('emailsJson: $emailsJson, ')
           ..write('birthday: $birthday, ')
           ..write('organisation: $organisation, ')
           ..write('jobTitle: $jobTitle, ')
           ..write('relationshipCategory: $relationshipCategory, ')
+          ..write('relationshipStrength: $relationshipStrength, ')
+          ..write('howWeMet: $howWeMet, ')
+          ..write('lastContacted: $lastContacted, ')
           ..write('notes: $notes, ')
           ..write('source: $source, ')
           ..write('googleResourceName: $googleResourceName, ')
@@ -2571,16 +2856,21 @@ class Contact extends DataClass implements Insertable<Contact> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     fullName,
+    nickname,
     photoPath,
+    photoDriveFileId,
     phonesJson,
     emailsJson,
     birthday,
     organisation,
     jobTitle,
     relationshipCategory,
+    relationshipStrength,
+    howWeMet,
+    lastContacted,
     notes,
     source,
     googleResourceName,
@@ -2588,20 +2878,25 @@ class Contact extends DataClass implements Insertable<Contact> {
     isArchived,
     createdAt,
     updatedAt,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is Contact &&
           other.id == this.id &&
           other.fullName == this.fullName &&
+          other.nickname == this.nickname &&
           other.photoPath == this.photoPath &&
+          other.photoDriveFileId == this.photoDriveFileId &&
           other.phonesJson == this.phonesJson &&
           other.emailsJson == this.emailsJson &&
           other.birthday == this.birthday &&
           other.organisation == this.organisation &&
           other.jobTitle == this.jobTitle &&
           other.relationshipCategory == this.relationshipCategory &&
+          other.relationshipStrength == this.relationshipStrength &&
+          other.howWeMet == this.howWeMet &&
+          other.lastContacted == this.lastContacted &&
           other.notes == this.notes &&
           other.source == this.source &&
           other.googleResourceName == this.googleResourceName &&
@@ -2614,13 +2909,18 @@ class Contact extends DataClass implements Insertable<Contact> {
 class ContactsCompanion extends UpdateCompanion<Contact> {
   final Value<String> id;
   final Value<String> fullName;
+  final Value<String> nickname;
   final Value<String?> photoPath;
+  final Value<String?> photoDriveFileId;
   final Value<String> phonesJson;
   final Value<String> emailsJson;
   final Value<String?> birthday;
   final Value<String> organisation;
   final Value<String> jobTitle;
   final Value<String> relationshipCategory;
+  final Value<String> relationshipStrength;
+  final Value<String> howWeMet;
+  final Value<DateTime?> lastContacted;
   final Value<String> notes;
   final Value<String> source;
   final Value<String?> googleResourceName;
@@ -2632,13 +2932,18 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
   const ContactsCompanion({
     this.id = const Value.absent(),
     this.fullName = const Value.absent(),
+    this.nickname = const Value.absent(),
     this.photoPath = const Value.absent(),
+    this.photoDriveFileId = const Value.absent(),
     this.phonesJson = const Value.absent(),
     this.emailsJson = const Value.absent(),
     this.birthday = const Value.absent(),
     this.organisation = const Value.absent(),
     this.jobTitle = const Value.absent(),
     this.relationshipCategory = const Value.absent(),
+    this.relationshipStrength = const Value.absent(),
+    this.howWeMet = const Value.absent(),
+    this.lastContacted = const Value.absent(),
     this.notes = const Value.absent(),
     this.source = const Value.absent(),
     this.googleResourceName = const Value.absent(),
@@ -2651,13 +2956,18 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
   ContactsCompanion.insert({
     required String id,
     required String fullName,
+    this.nickname = const Value.absent(),
     this.photoPath = const Value.absent(),
+    this.photoDriveFileId = const Value.absent(),
     this.phonesJson = const Value.absent(),
     this.emailsJson = const Value.absent(),
     this.birthday = const Value.absent(),
     this.organisation = const Value.absent(),
     this.jobTitle = const Value.absent(),
     this.relationshipCategory = const Value.absent(),
+    this.relationshipStrength = const Value.absent(),
+    this.howWeMet = const Value.absent(),
+    this.lastContacted = const Value.absent(),
     this.notes = const Value.absent(),
     this.source = const Value.absent(),
     this.googleResourceName = const Value.absent(),
@@ -2673,13 +2983,18 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
   static Insertable<Contact> custom({
     Expression<String>? id,
     Expression<String>? fullName,
+    Expression<String>? nickname,
     Expression<String>? photoPath,
+    Expression<String>? photoDriveFileId,
     Expression<String>? phonesJson,
     Expression<String>? emailsJson,
     Expression<String>? birthday,
     Expression<String>? organisation,
     Expression<String>? jobTitle,
     Expression<String>? relationshipCategory,
+    Expression<String>? relationshipStrength,
+    Expression<String>? howWeMet,
+    Expression<DateTime>? lastContacted,
     Expression<String>? notes,
     Expression<String>? source,
     Expression<String>? googleResourceName,
@@ -2692,7 +3007,9 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (fullName != null) 'full_name': fullName,
+      if (nickname != null) 'nickname': nickname,
       if (photoPath != null) 'photo_path': photoPath,
+      if (photoDriveFileId != null) 'photo_drive_file_id': photoDriveFileId,
       if (phonesJson != null) 'phones_json': phonesJson,
       if (emailsJson != null) 'emails_json': emailsJson,
       if (birthday != null) 'birthday': birthday,
@@ -2700,6 +3017,10 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
       if (jobTitle != null) 'job_title': jobTitle,
       if (relationshipCategory != null)
         'relationship_category': relationshipCategory,
+      if (relationshipStrength != null)
+        'relationship_strength': relationshipStrength,
+      if (howWeMet != null) 'how_we_met': howWeMet,
+      if (lastContacted != null) 'last_contacted': lastContacted,
       if (notes != null) 'notes': notes,
       if (source != null) 'source': source,
       if (googleResourceName != null)
@@ -2715,13 +3036,18 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
   ContactsCompanion copyWith({
     Value<String>? id,
     Value<String>? fullName,
+    Value<String>? nickname,
     Value<String?>? photoPath,
+    Value<String?>? photoDriveFileId,
     Value<String>? phonesJson,
     Value<String>? emailsJson,
     Value<String?>? birthday,
     Value<String>? organisation,
     Value<String>? jobTitle,
     Value<String>? relationshipCategory,
+    Value<String>? relationshipStrength,
+    Value<String>? howWeMet,
+    Value<DateTime?>? lastContacted,
     Value<String>? notes,
     Value<String>? source,
     Value<String?>? googleResourceName,
@@ -2734,13 +3060,18 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
     return ContactsCompanion(
       id: id ?? this.id,
       fullName: fullName ?? this.fullName,
+      nickname: nickname ?? this.nickname,
       photoPath: photoPath ?? this.photoPath,
+      photoDriveFileId: photoDriveFileId ?? this.photoDriveFileId,
       phonesJson: phonesJson ?? this.phonesJson,
       emailsJson: emailsJson ?? this.emailsJson,
       birthday: birthday ?? this.birthday,
       organisation: organisation ?? this.organisation,
       jobTitle: jobTitle ?? this.jobTitle,
       relationshipCategory: relationshipCategory ?? this.relationshipCategory,
+      relationshipStrength: relationshipStrength ?? this.relationshipStrength,
+      howWeMet: howWeMet ?? this.howWeMet,
+      lastContacted: lastContacted ?? this.lastContacted,
       notes: notes ?? this.notes,
       source: source ?? this.source,
       googleResourceName: googleResourceName ?? this.googleResourceName,
@@ -2761,8 +3092,14 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
     if (fullName.present) {
       map['full_name'] = Variable<String>(fullName.value);
     }
+    if (nickname.present) {
+      map['nickname'] = Variable<String>(nickname.value);
+    }
     if (photoPath.present) {
       map['photo_path'] = Variable<String>(photoPath.value);
+    }
+    if (photoDriveFileId.present) {
+      map['photo_drive_file_id'] = Variable<String>(photoDriveFileId.value);
     }
     if (phonesJson.present) {
       map['phones_json'] = Variable<String>(phonesJson.value);
@@ -2783,6 +3120,17 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
       map['relationship_category'] = Variable<String>(
         relationshipCategory.value,
       );
+    }
+    if (relationshipStrength.present) {
+      map['relationship_strength'] = Variable<String>(
+        relationshipStrength.value,
+      );
+    }
+    if (howWeMet.present) {
+      map['how_we_met'] = Variable<String>(howWeMet.value);
+    }
+    if (lastContacted.present) {
+      map['last_contacted'] = Variable<DateTime>(lastContacted.value);
     }
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
@@ -2816,13 +3164,18 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
     return (StringBuffer('ContactsCompanion(')
           ..write('id: $id, ')
           ..write('fullName: $fullName, ')
+          ..write('nickname: $nickname, ')
           ..write('photoPath: $photoPath, ')
+          ..write('photoDriveFileId: $photoDriveFileId, ')
           ..write('phonesJson: $phonesJson, ')
           ..write('emailsJson: $emailsJson, ')
           ..write('birthday: $birthday, ')
           ..write('organisation: $organisation, ')
           ..write('jobTitle: $jobTitle, ')
           ..write('relationshipCategory: $relationshipCategory, ')
+          ..write('relationshipStrength: $relationshipStrength, ')
+          ..write('howWeMet: $howWeMet, ')
+          ..write('lastContacted: $lastContacted, ')
           ..write('notes: $notes, ')
           ..write('source: $source, ')
           ..write('googleResourceName: $googleResourceName, ')
@@ -4198,6 +4551,18 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, Budget> {
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -4209,6 +4574,7 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, Budget> {
     categoryId,
     colorHex,
     createdAt,
+    updatedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -4288,6 +4654,12 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, Budget> {
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -4333,6 +4705,10 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, Budget> {
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
     );
   }
 
@@ -4352,6 +4728,7 @@ class Budget extends DataClass implements Insertable<Budget> {
   final String? categoryId;
   final String colorHex;
   final DateTime createdAt;
+  final DateTime updatedAt;
   const Budget({
     required this.id,
     required this.name,
@@ -4362,6 +4739,7 @@ class Budget extends DataClass implements Insertable<Budget> {
     this.categoryId,
     required this.colorHex,
     required this.createdAt,
+    required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -4377,6 +4755,7 @@ class Budget extends DataClass implements Insertable<Budget> {
     }
     map['color_hex'] = Variable<String>(colorHex);
     map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
@@ -4393,6 +4772,7 @@ class Budget extends DataClass implements Insertable<Budget> {
           : Value(categoryId),
       colorHex: Value(colorHex),
       createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -4411,6 +4791,7 @@ class Budget extends DataClass implements Insertable<Budget> {
       categoryId: serializer.fromJson<String?>(json['categoryId']),
       colorHex: serializer.fromJson<String>(json['colorHex']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
   @override
@@ -4426,6 +4807,7 @@ class Budget extends DataClass implements Insertable<Budget> {
       'categoryId': serializer.toJson<String?>(categoryId),
       'colorHex': serializer.toJson<String>(colorHex),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
@@ -4439,6 +4821,7 @@ class Budget extends DataClass implements Insertable<Budget> {
     Value<String?> categoryId = const Value.absent(),
     String? colorHex,
     DateTime? createdAt,
+    DateTime? updatedAt,
   }) => Budget(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -4449,6 +4832,7 @@ class Budget extends DataClass implements Insertable<Budget> {
     categoryId: categoryId.present ? categoryId.value : this.categoryId,
     colorHex: colorHex ?? this.colorHex,
     createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
   Budget copyWithCompanion(BudgetsCompanion data) {
     return Budget(
@@ -4467,6 +4851,7 @@ class Budget extends DataClass implements Insertable<Budget> {
           : this.categoryId,
       colorHex: data.colorHex.present ? data.colorHex.value : this.colorHex,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -4481,7 +4866,8 @@ class Budget extends DataClass implements Insertable<Budget> {
           ..write('endDate: $endDate, ')
           ..write('categoryId: $categoryId, ')
           ..write('colorHex: $colorHex, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -4497,6 +4883,7 @@ class Budget extends DataClass implements Insertable<Budget> {
     categoryId,
     colorHex,
     createdAt,
+    updatedAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -4510,7 +4897,8 @@ class Budget extends DataClass implements Insertable<Budget> {
           other.endDate == this.endDate &&
           other.categoryId == this.categoryId &&
           other.colorHex == this.colorHex &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
 }
 
 class BudgetsCompanion extends UpdateCompanion<Budget> {
@@ -4523,6 +4911,7 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
   final Value<String?> categoryId;
   final Value<String> colorHex;
   final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const BudgetsCompanion({
     this.id = const Value.absent(),
@@ -4534,6 +4923,7 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
     this.categoryId = const Value.absent(),
     this.colorHex = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   BudgetsCompanion.insert({
@@ -4546,6 +4936,7 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
     this.categoryId = const Value.absent(),
     this.colorHex = const Value.absent(),
     required DateTime createdAt,
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -4563,6 +4954,7 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
     Expression<String>? categoryId,
     Expression<String>? colorHex,
     Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -4575,6 +4967,7 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
       if (categoryId != null) 'category_id': categoryId,
       if (colorHex != null) 'color_hex': colorHex,
       if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -4589,6 +4982,7 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
     Value<String?>? categoryId,
     Value<String>? colorHex,
     Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
     return BudgetsCompanion(
@@ -4601,6 +4995,7 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
       categoryId: categoryId ?? this.categoryId,
       colorHex: colorHex ?? this.colorHex,
       createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -4635,6 +5030,9 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -4653,6 +5051,7 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
           ..write('categoryId: $categoryId, ')
           ..write('colorHex: $colorHex, ')
           ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -5764,6 +6163,18 @@ class $HabitCompletionsTable extends HabitCompletions
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -5773,6 +6184,7 @@ class $HabitCompletionsTable extends HabitCompletions
     count,
     progressValue,
     note,
+    updatedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -5839,6 +6251,12 @@ class $HabitCompletionsTable extends HabitCompletions
         note.isAcceptableOrUnknown(data['note']!, _noteMeta),
       );
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -5876,6 +6294,10 @@ class $HabitCompletionsTable extends HabitCompletions
         DriftSqlType.string,
         data['${effectivePrefix}note'],
       )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
     );
   }
 
@@ -5893,6 +6315,7 @@ class HabitCompletion extends DataClass implements Insertable<HabitCompletion> {
   final int count;
   final int progressValue;
   final String note;
+  final DateTime updatedAt;
   const HabitCompletion({
     required this.id,
     required this.habitId,
@@ -5901,6 +6324,7 @@ class HabitCompletion extends DataClass implements Insertable<HabitCompletion> {
     required this.count,
     required this.progressValue,
     required this.note,
+    required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -5912,6 +6336,7 @@ class HabitCompletion extends DataClass implements Insertable<HabitCompletion> {
     map['count'] = Variable<int>(count);
     map['progress_value'] = Variable<int>(progressValue);
     map['note'] = Variable<String>(note);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
@@ -5924,6 +6349,7 @@ class HabitCompletion extends DataClass implements Insertable<HabitCompletion> {
       count: Value(count),
       progressValue: Value(progressValue),
       note: Value(note),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -5940,6 +6366,7 @@ class HabitCompletion extends DataClass implements Insertable<HabitCompletion> {
       count: serializer.fromJson<int>(json['count']),
       progressValue: serializer.fromJson<int>(json['progressValue']),
       note: serializer.fromJson<String>(json['note']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
   @override
@@ -5953,6 +6380,7 @@ class HabitCompletion extends DataClass implements Insertable<HabitCompletion> {
       'count': serializer.toJson<int>(count),
       'progressValue': serializer.toJson<int>(progressValue),
       'note': serializer.toJson<String>(note),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
@@ -5964,6 +6392,7 @@ class HabitCompletion extends DataClass implements Insertable<HabitCompletion> {
     int? count,
     int? progressValue,
     String? note,
+    DateTime? updatedAt,
   }) => HabitCompletion(
     id: id ?? this.id,
     habitId: habitId ?? this.habitId,
@@ -5972,6 +6401,7 @@ class HabitCompletion extends DataClass implements Insertable<HabitCompletion> {
     count: count ?? this.count,
     progressValue: progressValue ?? this.progressValue,
     note: note ?? this.note,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
   HabitCompletion copyWithCompanion(HabitCompletionsCompanion data) {
     return HabitCompletion(
@@ -5986,6 +6416,7 @@ class HabitCompletion extends DataClass implements Insertable<HabitCompletion> {
           ? data.progressValue.value
           : this.progressValue,
       note: data.note.present ? data.note.value : this.note,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -5998,7 +6429,8 @@ class HabitCompletion extends DataClass implements Insertable<HabitCompletion> {
           ..write('completedAt: $completedAt, ')
           ..write('count: $count, ')
           ..write('progressValue: $progressValue, ')
-          ..write('note: $note')
+          ..write('note: $note, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -6012,6 +6444,7 @@ class HabitCompletion extends DataClass implements Insertable<HabitCompletion> {
     count,
     progressValue,
     note,
+    updatedAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -6023,7 +6456,8 @@ class HabitCompletion extends DataClass implements Insertable<HabitCompletion> {
           other.completedAt == this.completedAt &&
           other.count == this.count &&
           other.progressValue == this.progressValue &&
-          other.note == this.note);
+          other.note == this.note &&
+          other.updatedAt == this.updatedAt);
 }
 
 class HabitCompletionsCompanion extends UpdateCompanion<HabitCompletion> {
@@ -6034,6 +6468,7 @@ class HabitCompletionsCompanion extends UpdateCompanion<HabitCompletion> {
   final Value<int> count;
   final Value<int> progressValue;
   final Value<String> note;
+  final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const HabitCompletionsCompanion({
     this.id = const Value.absent(),
@@ -6043,6 +6478,7 @@ class HabitCompletionsCompanion extends UpdateCompanion<HabitCompletion> {
     this.count = const Value.absent(),
     this.progressValue = const Value.absent(),
     this.note = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   HabitCompletionsCompanion.insert({
@@ -6053,6 +6489,7 @@ class HabitCompletionsCompanion extends UpdateCompanion<HabitCompletion> {
     this.count = const Value.absent(),
     this.progressValue = const Value.absent(),
     this.note = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        habitId = Value(habitId),
@@ -6066,6 +6503,7 @@ class HabitCompletionsCompanion extends UpdateCompanion<HabitCompletion> {
     Expression<int>? count,
     Expression<int>? progressValue,
     Expression<String>? note,
+    Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -6076,6 +6514,7 @@ class HabitCompletionsCompanion extends UpdateCompanion<HabitCompletion> {
       if (count != null) 'count': count,
       if (progressValue != null) 'progress_value': progressValue,
       if (note != null) 'note': note,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -6088,6 +6527,7 @@ class HabitCompletionsCompanion extends UpdateCompanion<HabitCompletion> {
     Value<int>? count,
     Value<int>? progressValue,
     Value<String>? note,
+    Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
     return HabitCompletionsCompanion(
@@ -6098,6 +6538,7 @@ class HabitCompletionsCompanion extends UpdateCompanion<HabitCompletion> {
       count: count ?? this.count,
       progressValue: progressValue ?? this.progressValue,
       note: note ?? this.note,
+      updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -6126,6 +6567,9 @@ class HabitCompletionsCompanion extends UpdateCompanion<HabitCompletion> {
     if (note.present) {
       map['note'] = Variable<String>(note.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -6142,6 +6586,7 @@ class HabitCompletionsCompanion extends UpdateCompanion<HabitCompletion> {
           ..write('count: $count, ')
           ..write('progressValue: $progressValue, ')
           ..write('note: $note, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -6270,6 +6715,40 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     requiredDuringInsert: false,
     defaultValue: const Constant(1),
   );
+  static const VerificationMeta _googleTaskIdMeta = const VerificationMeta(
+    'googleTaskId',
+  );
+  @override
+  late final GeneratedColumn<String> googleTaskId = GeneratedColumn<String>(
+    'google_task_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _googleTaskListIdMeta = const VerificationMeta(
+    'googleTaskListId',
+  );
+  @override
+  late final GeneratedColumn<String> googleTaskListId = GeneratedColumn<String>(
+    'google_task_list_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('@default'),
+  );
+  static const VerificationMeta _googleEtagMeta = const VerificationMeta(
+    'googleEtag',
+  );
+  @override
+  late final GeneratedColumn<String> googleEtag = GeneratedColumn<String>(
+    'google_etag',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -6304,6 +6783,9 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
     dueDate,
     dueDateKey,
     priority,
+    googleTaskId,
+    googleTaskListId,
+    googleEtag,
     createdAt,
     updatedAt,
   ];
@@ -6398,6 +6880,30 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
         priority.isAcceptableOrUnknown(data['priority']!, _priorityMeta),
       );
     }
+    if (data.containsKey('google_task_id')) {
+      context.handle(
+        _googleTaskIdMeta,
+        googleTaskId.isAcceptableOrUnknown(
+          data['google_task_id']!,
+          _googleTaskIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('google_task_list_id')) {
+      context.handle(
+        _googleTaskListIdMeta,
+        googleTaskListId.isAcceptableOrUnknown(
+          data['google_task_list_id']!,
+          _googleTaskListIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('google_etag')) {
+      context.handle(
+        _googleEtagMeta,
+        googleEtag.isAcceptableOrUnknown(data['google_etag']!, _googleEtagMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -6463,6 +6969,18 @@ class $TasksTable extends Tasks with TableInfo<$TasksTable, Task> {
         DriftSqlType.int,
         data['${effectivePrefix}priority'],
       )!,
+      googleTaskId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}google_task_id'],
+      ),
+      googleTaskListId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}google_task_list_id'],
+      )!,
+      googleEtag: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}google_etag'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -6491,6 +7009,9 @@ class Task extends DataClass implements Insertable<Task> {
   final DateTime? dueDate;
   final String? dueDateKey;
   final int priority;
+  final String? googleTaskId;
+  final String googleTaskListId;
+  final String? googleEtag;
   final DateTime createdAt;
   final DateTime updatedAt;
   const Task({
@@ -6504,6 +7025,9 @@ class Task extends DataClass implements Insertable<Task> {
     this.dueDate,
     this.dueDateKey,
     required this.priority,
+    this.googleTaskId,
+    required this.googleTaskListId,
+    this.googleEtag,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -6528,6 +7052,13 @@ class Task extends DataClass implements Insertable<Task> {
       map['due_date_key'] = Variable<String>(dueDateKey);
     }
     map['priority'] = Variable<int>(priority);
+    if (!nullToAbsent || googleTaskId != null) {
+      map['google_task_id'] = Variable<String>(googleTaskId);
+    }
+    map['google_task_list_id'] = Variable<String>(googleTaskListId);
+    if (!nullToAbsent || googleEtag != null) {
+      map['google_etag'] = Variable<String>(googleEtag);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -6553,6 +7084,13 @@ class Task extends DataClass implements Insertable<Task> {
           ? const Value.absent()
           : Value(dueDateKey),
       priority: Value(priority),
+      googleTaskId: googleTaskId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(googleTaskId),
+      googleTaskListId: Value(googleTaskListId),
+      googleEtag: googleEtag == null && nullToAbsent
+          ? const Value.absent()
+          : Value(googleEtag),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -6574,6 +7112,9 @@ class Task extends DataClass implements Insertable<Task> {
       dueDate: serializer.fromJson<DateTime?>(json['dueDate']),
       dueDateKey: serializer.fromJson<String?>(json['dueDateKey']),
       priority: serializer.fromJson<int>(json['priority']),
+      googleTaskId: serializer.fromJson<String?>(json['googleTaskId']),
+      googleTaskListId: serializer.fromJson<String>(json['googleTaskListId']),
+      googleEtag: serializer.fromJson<String?>(json['googleEtag']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -6592,6 +7133,9 @@ class Task extends DataClass implements Insertable<Task> {
       'dueDate': serializer.toJson<DateTime?>(dueDate),
       'dueDateKey': serializer.toJson<String?>(dueDateKey),
       'priority': serializer.toJson<int>(priority),
+      'googleTaskId': serializer.toJson<String?>(googleTaskId),
+      'googleTaskListId': serializer.toJson<String>(googleTaskListId),
+      'googleEtag': serializer.toJson<String?>(googleEtag),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -6608,6 +7152,9 @@ class Task extends DataClass implements Insertable<Task> {
     Value<DateTime?> dueDate = const Value.absent(),
     Value<String?> dueDateKey = const Value.absent(),
     int? priority,
+    Value<String?> googleTaskId = const Value.absent(),
+    String? googleTaskListId,
+    Value<String?> googleEtag = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => Task(
@@ -6623,6 +7170,9 @@ class Task extends DataClass implements Insertable<Task> {
     dueDate: dueDate.present ? dueDate.value : this.dueDate,
     dueDateKey: dueDateKey.present ? dueDateKey.value : this.dueDateKey,
     priority: priority ?? this.priority,
+    googleTaskId: googleTaskId.present ? googleTaskId.value : this.googleTaskId,
+    googleTaskListId: googleTaskListId ?? this.googleTaskListId,
+    googleEtag: googleEtag.present ? googleEtag.value : this.googleEtag,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -6650,6 +7200,15 @@ class Task extends DataClass implements Insertable<Task> {
           ? data.dueDateKey.value
           : this.dueDateKey,
       priority: data.priority.present ? data.priority.value : this.priority,
+      googleTaskId: data.googleTaskId.present
+          ? data.googleTaskId.value
+          : this.googleTaskId,
+      googleTaskListId: data.googleTaskListId.present
+          ? data.googleTaskListId.value
+          : this.googleTaskListId,
+      googleEtag: data.googleEtag.present
+          ? data.googleEtag.value
+          : this.googleEtag,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -6668,6 +7227,9 @@ class Task extends DataClass implements Insertable<Task> {
           ..write('dueDate: $dueDate, ')
           ..write('dueDateKey: $dueDateKey, ')
           ..write('priority: $priority, ')
+          ..write('googleTaskId: $googleTaskId, ')
+          ..write('googleTaskListId: $googleTaskListId, ')
+          ..write('googleEtag: $googleEtag, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -6686,6 +7248,9 @@ class Task extends DataClass implements Insertable<Task> {
     dueDate,
     dueDateKey,
     priority,
+    googleTaskId,
+    googleTaskListId,
+    googleEtag,
     createdAt,
     updatedAt,
   );
@@ -6703,6 +7268,9 @@ class Task extends DataClass implements Insertable<Task> {
           other.dueDate == this.dueDate &&
           other.dueDateKey == this.dueDateKey &&
           other.priority == this.priority &&
+          other.googleTaskId == this.googleTaskId &&
+          other.googleTaskListId == this.googleTaskListId &&
+          other.googleEtag == this.googleEtag &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -6718,6 +7286,9 @@ class TasksCompanion extends UpdateCompanion<Task> {
   final Value<DateTime?> dueDate;
   final Value<String?> dueDateKey;
   final Value<int> priority;
+  final Value<String?> googleTaskId;
+  final Value<String> googleTaskListId;
+  final Value<String?> googleEtag;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -6732,6 +7303,9 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.dueDate = const Value.absent(),
     this.dueDateKey = const Value.absent(),
     this.priority = const Value.absent(),
+    this.googleTaskId = const Value.absent(),
+    this.googleTaskListId = const Value.absent(),
+    this.googleEtag = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -6747,6 +7321,9 @@ class TasksCompanion extends UpdateCompanion<Task> {
     this.dueDate = const Value.absent(),
     this.dueDateKey = const Value.absent(),
     this.priority = const Value.absent(),
+    this.googleTaskId = const Value.absent(),
+    this.googleTaskListId = const Value.absent(),
+    this.googleEtag = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
@@ -6765,6 +7342,9 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Expression<DateTime>? dueDate,
     Expression<String>? dueDateKey,
     Expression<int>? priority,
+    Expression<String>? googleTaskId,
+    Expression<String>? googleTaskListId,
+    Expression<String>? googleEtag,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -6780,6 +7360,9 @@ class TasksCompanion extends UpdateCompanion<Task> {
       if (dueDate != null) 'due_date': dueDate,
       if (dueDateKey != null) 'due_date_key': dueDateKey,
       if (priority != null) 'priority': priority,
+      if (googleTaskId != null) 'google_task_id': googleTaskId,
+      if (googleTaskListId != null) 'google_task_list_id': googleTaskListId,
+      if (googleEtag != null) 'google_etag': googleEtag,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -6797,6 +7380,9 @@ class TasksCompanion extends UpdateCompanion<Task> {
     Value<DateTime?>? dueDate,
     Value<String?>? dueDateKey,
     Value<int>? priority,
+    Value<String?>? googleTaskId,
+    Value<String>? googleTaskListId,
+    Value<String?>? googleEtag,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -6812,6 +7398,9 @@ class TasksCompanion extends UpdateCompanion<Task> {
       dueDate: dueDate ?? this.dueDate,
       dueDateKey: dueDateKey ?? this.dueDateKey,
       priority: priority ?? this.priority,
+      googleTaskId: googleTaskId ?? this.googleTaskId,
+      googleTaskListId: googleTaskListId ?? this.googleTaskListId,
+      googleEtag: googleEtag ?? this.googleEtag,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -6851,6 +7440,15 @@ class TasksCompanion extends UpdateCompanion<Task> {
     if (priority.present) {
       map['priority'] = Variable<int>(priority.value);
     }
+    if (googleTaskId.present) {
+      map['google_task_id'] = Variable<String>(googleTaskId.value);
+    }
+    if (googleTaskListId.present) {
+      map['google_task_list_id'] = Variable<String>(googleTaskListId.value);
+    }
+    if (googleEtag.present) {
+      map['google_etag'] = Variable<String>(googleEtag.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -6876,6 +7474,9 @@ class TasksCompanion extends UpdateCompanion<Task> {
           ..write('dueDate: $dueDate, ')
           ..write('dueDateKey: $dueDateKey, ')
           ..write('priority: $priority, ')
+          ..write('googleTaskId: $googleTaskId, ')
+          ..write('googleTaskListId: $googleTaskListId, ')
+          ..write('googleEtag: $googleEtag, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -8526,6 +9127,17 @@ class $JournalAttachmentsTable extends JournalAttachments
     type: DriftSqlType.string,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _driveFileIdMeta = const VerificationMeta(
+    'driveFileId',
+  );
+  @override
+  late final GeneratedColumn<String> driveFileId = GeneratedColumn<String>(
+    'drive_file_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _fileNameMeta = const VerificationMeta(
     'fileName',
   );
@@ -8572,15 +9184,29 @@ class $JournalAttachmentsTable extends JournalAttachments
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
     entryId,
     filePath,
+    driveFileId,
     fileName,
     mimeType,
     fileSizeBytes,
     createdAt,
+    updatedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -8615,6 +9241,15 @@ class $JournalAttachmentsTable extends JournalAttachments
     } else if (isInserting) {
       context.missing(_filePathMeta);
     }
+    if (data.containsKey('drive_file_id')) {
+      context.handle(
+        _driveFileIdMeta,
+        driveFileId.isAcceptableOrUnknown(
+          data['drive_file_id']!,
+          _driveFileIdMeta,
+        ),
+      );
+    }
     if (data.containsKey('file_name')) {
       context.handle(
         _fileNameMeta,
@@ -8646,6 +9281,12 @@ class $JournalAttachmentsTable extends JournalAttachments
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -8667,6 +9308,10 @@ class $JournalAttachmentsTable extends JournalAttachments
         DriftSqlType.string,
         data['${effectivePrefix}file_path'],
       )!,
+      driveFileId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}drive_file_id'],
+      ),
       fileName: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}file_name'],
@@ -8683,6 +9328,10 @@ class $JournalAttachmentsTable extends JournalAttachments
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
     );
   }
 
@@ -8697,18 +9346,22 @@ class JournalAttachment extends DataClass
   final String id;
   final String entryId;
   final String filePath;
+  final String? driveFileId;
   final String fileName;
   final String mimeType;
   final int fileSizeBytes;
   final DateTime createdAt;
+  final DateTime updatedAt;
   const JournalAttachment({
     required this.id,
     required this.entryId,
     required this.filePath,
+    this.driveFileId,
     required this.fileName,
     required this.mimeType,
     required this.fileSizeBytes,
     required this.createdAt,
+    required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -8716,10 +9369,14 @@ class JournalAttachment extends DataClass
     map['id'] = Variable<String>(id);
     map['entry_id'] = Variable<String>(entryId);
     map['file_path'] = Variable<String>(filePath);
+    if (!nullToAbsent || driveFileId != null) {
+      map['drive_file_id'] = Variable<String>(driveFileId);
+    }
     map['file_name'] = Variable<String>(fileName);
     map['mime_type'] = Variable<String>(mimeType);
     map['file_size_bytes'] = Variable<int>(fileSizeBytes);
     map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
@@ -8728,10 +9385,14 @@ class JournalAttachment extends DataClass
       id: Value(id),
       entryId: Value(entryId),
       filePath: Value(filePath),
+      driveFileId: driveFileId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(driveFileId),
       fileName: Value(fileName),
       mimeType: Value(mimeType),
       fileSizeBytes: Value(fileSizeBytes),
       createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -8744,10 +9405,12 @@ class JournalAttachment extends DataClass
       id: serializer.fromJson<String>(json['id']),
       entryId: serializer.fromJson<String>(json['entryId']),
       filePath: serializer.fromJson<String>(json['filePath']),
+      driveFileId: serializer.fromJson<String?>(json['driveFileId']),
       fileName: serializer.fromJson<String>(json['fileName']),
       mimeType: serializer.fromJson<String>(json['mimeType']),
       fileSizeBytes: serializer.fromJson<int>(json['fileSizeBytes']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
   @override
@@ -8757,10 +9420,12 @@ class JournalAttachment extends DataClass
       'id': serializer.toJson<String>(id),
       'entryId': serializer.toJson<String>(entryId),
       'filePath': serializer.toJson<String>(filePath),
+      'driveFileId': serializer.toJson<String?>(driveFileId),
       'fileName': serializer.toJson<String>(fileName),
       'mimeType': serializer.toJson<String>(mimeType),
       'fileSizeBytes': serializer.toJson<int>(fileSizeBytes),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
@@ -8768,30 +9433,38 @@ class JournalAttachment extends DataClass
     String? id,
     String? entryId,
     String? filePath,
+    Value<String?> driveFileId = const Value.absent(),
     String? fileName,
     String? mimeType,
     int? fileSizeBytes,
     DateTime? createdAt,
+    DateTime? updatedAt,
   }) => JournalAttachment(
     id: id ?? this.id,
     entryId: entryId ?? this.entryId,
     filePath: filePath ?? this.filePath,
+    driveFileId: driveFileId.present ? driveFileId.value : this.driveFileId,
     fileName: fileName ?? this.fileName,
     mimeType: mimeType ?? this.mimeType,
     fileSizeBytes: fileSizeBytes ?? this.fileSizeBytes,
     createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
   JournalAttachment copyWithCompanion(JournalAttachmentsCompanion data) {
     return JournalAttachment(
       id: data.id.present ? data.id.value : this.id,
       entryId: data.entryId.present ? data.entryId.value : this.entryId,
       filePath: data.filePath.present ? data.filePath.value : this.filePath,
+      driveFileId: data.driveFileId.present
+          ? data.driveFileId.value
+          : this.driveFileId,
       fileName: data.fileName.present ? data.fileName.value : this.fileName,
       mimeType: data.mimeType.present ? data.mimeType.value : this.mimeType,
       fileSizeBytes: data.fileSizeBytes.present
           ? data.fileSizeBytes.value
           : this.fileSizeBytes,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -8801,10 +9474,12 @@ class JournalAttachment extends DataClass
           ..write('id: $id, ')
           ..write('entryId: $entryId, ')
           ..write('filePath: $filePath, ')
+          ..write('driveFileId: $driveFileId, ')
           ..write('fileName: $fileName, ')
           ..write('mimeType: $mimeType, ')
           ..write('fileSizeBytes: $fileSizeBytes, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -8814,10 +9489,12 @@ class JournalAttachment extends DataClass
     id,
     entryId,
     filePath,
+    driveFileId,
     fileName,
     mimeType,
     fileSizeBytes,
     createdAt,
+    updatedAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -8826,39 +9503,47 @@ class JournalAttachment extends DataClass
           other.id == this.id &&
           other.entryId == this.entryId &&
           other.filePath == this.filePath &&
+          other.driveFileId == this.driveFileId &&
           other.fileName == this.fileName &&
           other.mimeType == this.mimeType &&
           other.fileSizeBytes == this.fileSizeBytes &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
 }
 
 class JournalAttachmentsCompanion extends UpdateCompanion<JournalAttachment> {
   final Value<String> id;
   final Value<String> entryId;
   final Value<String> filePath;
+  final Value<String?> driveFileId;
   final Value<String> fileName;
   final Value<String> mimeType;
   final Value<int> fileSizeBytes;
   final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const JournalAttachmentsCompanion({
     this.id = const Value.absent(),
     this.entryId = const Value.absent(),
     this.filePath = const Value.absent(),
+    this.driveFileId = const Value.absent(),
     this.fileName = const Value.absent(),
     this.mimeType = const Value.absent(),
     this.fileSizeBytes = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   JournalAttachmentsCompanion.insert({
     required String id,
     required String entryId,
     required String filePath,
+    this.driveFileId = const Value.absent(),
     required String fileName,
     this.mimeType = const Value.absent(),
     this.fileSizeBytes = const Value.absent(),
     required DateTime createdAt,
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        entryId = Value(entryId),
@@ -8869,20 +9554,24 @@ class JournalAttachmentsCompanion extends UpdateCompanion<JournalAttachment> {
     Expression<String>? id,
     Expression<String>? entryId,
     Expression<String>? filePath,
+    Expression<String>? driveFileId,
     Expression<String>? fileName,
     Expression<String>? mimeType,
     Expression<int>? fileSizeBytes,
     Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (entryId != null) 'entry_id': entryId,
       if (filePath != null) 'file_path': filePath,
+      if (driveFileId != null) 'drive_file_id': driveFileId,
       if (fileName != null) 'file_name': fileName,
       if (mimeType != null) 'mime_type': mimeType,
       if (fileSizeBytes != null) 'file_size_bytes': fileSizeBytes,
       if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -8891,20 +9580,24 @@ class JournalAttachmentsCompanion extends UpdateCompanion<JournalAttachment> {
     Value<String>? id,
     Value<String>? entryId,
     Value<String>? filePath,
+    Value<String?>? driveFileId,
     Value<String>? fileName,
     Value<String>? mimeType,
     Value<int>? fileSizeBytes,
     Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
     return JournalAttachmentsCompanion(
       id: id ?? this.id,
       entryId: entryId ?? this.entryId,
       filePath: filePath ?? this.filePath,
+      driveFileId: driveFileId ?? this.driveFileId,
       fileName: fileName ?? this.fileName,
       mimeType: mimeType ?? this.mimeType,
       fileSizeBytes: fileSizeBytes ?? this.fileSizeBytes,
       createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -8921,6 +9614,9 @@ class JournalAttachmentsCompanion extends UpdateCompanion<JournalAttachment> {
     if (filePath.present) {
       map['file_path'] = Variable<String>(filePath.value);
     }
+    if (driveFileId.present) {
+      map['drive_file_id'] = Variable<String>(driveFileId.value);
+    }
     if (fileName.present) {
       map['file_name'] = Variable<String>(fileName.value);
     }
@@ -8932,6 +9628,9 @@ class JournalAttachmentsCompanion extends UpdateCompanion<JournalAttachment> {
     }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
@@ -8945,10 +9644,12 @@ class JournalAttachmentsCompanion extends UpdateCompanion<JournalAttachment> {
           ..write('id: $id, ')
           ..write('entryId: $entryId, ')
           ..write('filePath: $filePath, ')
+          ..write('driveFileId: $driveFileId, ')
           ..write('fileName: $fileName, ')
           ..write('mimeType: $mimeType, ')
           ..write('fileSizeBytes: $fileSizeBytes, ')
           ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -9068,6 +9769,18 @@ class $JournalTemplatesTable extends JournalTemplates
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -9079,6 +9792,7 @@ class $JournalTemplatesTable extends JournalTemplates
     defaultTagsJson,
     isBuiltIn,
     createdAt,
+    updatedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -9164,6 +9878,12 @@ class $JournalTemplatesTable extends JournalTemplates
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -9209,6 +9929,10 @@ class $JournalTemplatesTable extends JournalTemplates
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
     );
   }
 
@@ -9228,6 +9952,7 @@ class JournalTemplate extends DataClass implements Insertable<JournalTemplate> {
   final String defaultTagsJson;
   final bool isBuiltIn;
   final DateTime createdAt;
+  final DateTime updatedAt;
   const JournalTemplate({
     required this.id,
     required this.name,
@@ -9238,6 +9963,7 @@ class JournalTemplate extends DataClass implements Insertable<JournalTemplate> {
     required this.defaultTagsJson,
     required this.isBuiltIn,
     required this.createdAt,
+    required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -9253,6 +9979,7 @@ class JournalTemplate extends DataClass implements Insertable<JournalTemplate> {
     map['default_tags_json'] = Variable<String>(defaultTagsJson);
     map['is_built_in'] = Variable<bool>(isBuiltIn);
     map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
@@ -9269,6 +9996,7 @@ class JournalTemplate extends DataClass implements Insertable<JournalTemplate> {
       defaultTagsJson: Value(defaultTagsJson),
       isBuiltIn: Value(isBuiltIn),
       createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -9287,6 +10015,7 @@ class JournalTemplate extends DataClass implements Insertable<JournalTemplate> {
       defaultTagsJson: serializer.fromJson<String>(json['defaultTagsJson']),
       isBuiltIn: serializer.fromJson<bool>(json['isBuiltIn']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
   @override
@@ -9302,6 +10031,7 @@ class JournalTemplate extends DataClass implements Insertable<JournalTemplate> {
       'defaultTagsJson': serializer.toJson<String>(defaultTagsJson),
       'isBuiltIn': serializer.toJson<bool>(isBuiltIn),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
@@ -9315,6 +10045,7 @@ class JournalTemplate extends DataClass implements Insertable<JournalTemplate> {
     String? defaultTagsJson,
     bool? isBuiltIn,
     DateTime? createdAt,
+    DateTime? updatedAt,
   }) => JournalTemplate(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -9325,6 +10056,7 @@ class JournalTemplate extends DataClass implements Insertable<JournalTemplate> {
     defaultTagsJson: defaultTagsJson ?? this.defaultTagsJson,
     isBuiltIn: isBuiltIn ?? this.isBuiltIn,
     createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
   JournalTemplate copyWithCompanion(JournalTemplatesCompanion data) {
     return JournalTemplate(
@@ -9347,6 +10079,7 @@ class JournalTemplate extends DataClass implements Insertable<JournalTemplate> {
           : this.defaultTagsJson,
       isBuiltIn: data.isBuiltIn.present ? data.isBuiltIn.value : this.isBuiltIn,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -9361,7 +10094,8 @@ class JournalTemplate extends DataClass implements Insertable<JournalTemplate> {
           ..write('defaultMood: $defaultMood, ')
           ..write('defaultTagsJson: $defaultTagsJson, ')
           ..write('isBuiltIn: $isBuiltIn, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -9377,6 +10111,7 @@ class JournalTemplate extends DataClass implements Insertable<JournalTemplate> {
     defaultTagsJson,
     isBuiltIn,
     createdAt,
+    updatedAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -9390,7 +10125,8 @@ class JournalTemplate extends DataClass implements Insertable<JournalTemplate> {
           other.defaultMood == this.defaultMood &&
           other.defaultTagsJson == this.defaultTagsJson &&
           other.isBuiltIn == this.isBuiltIn &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
 }
 
 class JournalTemplatesCompanion extends UpdateCompanion<JournalTemplate> {
@@ -9403,6 +10139,7 @@ class JournalTemplatesCompanion extends UpdateCompanion<JournalTemplate> {
   final Value<String> defaultTagsJson;
   final Value<bool> isBuiltIn;
   final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const JournalTemplatesCompanion({
     this.id = const Value.absent(),
@@ -9414,6 +10151,7 @@ class JournalTemplatesCompanion extends UpdateCompanion<JournalTemplate> {
     this.defaultTagsJson = const Value.absent(),
     this.isBuiltIn = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   JournalTemplatesCompanion.insert({
@@ -9426,6 +10164,7 @@ class JournalTemplatesCompanion extends UpdateCompanion<JournalTemplate> {
     this.defaultTagsJson = const Value.absent(),
     this.isBuiltIn = const Value.absent(),
     required DateTime createdAt,
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -9440,6 +10179,7 @@ class JournalTemplatesCompanion extends UpdateCompanion<JournalTemplate> {
     Expression<String>? defaultTagsJson,
     Expression<bool>? isBuiltIn,
     Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -9452,6 +10192,7 @@ class JournalTemplatesCompanion extends UpdateCompanion<JournalTemplate> {
       if (defaultTagsJson != null) 'default_tags_json': defaultTagsJson,
       if (isBuiltIn != null) 'is_built_in': isBuiltIn,
       if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -9466,6 +10207,7 @@ class JournalTemplatesCompanion extends UpdateCompanion<JournalTemplate> {
     Value<String>? defaultTagsJson,
     Value<bool>? isBuiltIn,
     Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
     return JournalTemplatesCompanion(
@@ -9478,6 +10220,7 @@ class JournalTemplatesCompanion extends UpdateCompanion<JournalTemplate> {
       defaultTagsJson: defaultTagsJson ?? this.defaultTagsJson,
       isBuiltIn: isBuiltIn ?? this.isBuiltIn,
       createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -9512,6 +10255,9 @@ class JournalTemplatesCompanion extends UpdateCompanion<JournalTemplate> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -9530,6 +10276,7 @@ class JournalTemplatesCompanion extends UpdateCompanion<JournalTemplate> {
           ..write('defaultTagsJson: $defaultTagsJson, ')
           ..write('isBuiltIn: $isBuiltIn, ')
           ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -9675,6 +10422,18 @@ class $FocusSessionsTable extends FocusSessions
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -9689,6 +10448,7 @@ class $FocusSessionsTable extends FocusSessions
     dateKey,
     status,
     createdAt,
+    updatedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -9797,6 +10557,12 @@ class $FocusSessionsTable extends FocusSessions
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -9854,6 +10620,10 @@ class $FocusSessionsTable extends FocusSessions
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
     );
   }
 
@@ -9876,6 +10646,7 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
   final String dateKey;
   final String status;
   final DateTime createdAt;
+  final DateTime updatedAt;
   const FocusSession({
     required this.id,
     required this.sessionType,
@@ -9889,6 +10660,7 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
     required this.dateKey,
     required this.status,
     required this.createdAt,
+    required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -9907,6 +10679,7 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
     map['date_key'] = Variable<String>(dateKey);
     map['status'] = Variable<String>(status);
     map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
@@ -9926,6 +10699,7 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
       dateKey: Value(dateKey),
       status: Value(status),
       createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -9951,6 +10725,7 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
       dateKey: serializer.fromJson<String>(json['dateKey']),
       status: serializer.fromJson<String>(json['status']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
   @override
@@ -9969,6 +10744,7 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
       'dateKey': serializer.toJson<String>(dateKey),
       'status': serializer.toJson<String>(status),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
@@ -9985,6 +10761,7 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
     String? dateKey,
     String? status,
     DateTime? createdAt,
+    DateTime? updatedAt,
   }) => FocusSession(
     id: id ?? this.id,
     sessionType: sessionType ?? this.sessionType,
@@ -9999,6 +10776,7 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
     dateKey: dateKey ?? this.dateKey,
     status: status ?? this.status,
     createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
   FocusSession copyWithCompanion(FocusSessionsCompanion data) {
     return FocusSession(
@@ -10022,6 +10800,7 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
       dateKey: data.dateKey.present ? data.dateKey.value : this.dateKey,
       status: data.status.present ? data.status.value : this.status,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -10039,7 +10818,8 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
           ..write('endedAt: $endedAt, ')
           ..write('dateKey: $dateKey, ')
           ..write('status: $status, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -10058,6 +10838,7 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
     dateKey,
     status,
     createdAt,
+    updatedAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -10074,7 +10855,8 @@ class FocusSession extends DataClass implements Insertable<FocusSession> {
           other.endedAt == this.endedAt &&
           other.dateKey == this.dateKey &&
           other.status == this.status &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
 }
 
 class FocusSessionsCompanion extends UpdateCompanion<FocusSession> {
@@ -10090,6 +10872,7 @@ class FocusSessionsCompanion extends UpdateCompanion<FocusSession> {
   final Value<String> dateKey;
   final Value<String> status;
   final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const FocusSessionsCompanion({
     this.id = const Value.absent(),
@@ -10104,6 +10887,7 @@ class FocusSessionsCompanion extends UpdateCompanion<FocusSession> {
     this.dateKey = const Value.absent(),
     this.status = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   FocusSessionsCompanion.insert({
@@ -10119,6 +10903,7 @@ class FocusSessionsCompanion extends UpdateCompanion<FocusSession> {
     required String dateKey,
     this.status = const Value.absent(),
     required DateTime createdAt,
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        sessionType = Value(sessionType),
@@ -10140,6 +10925,7 @@ class FocusSessionsCompanion extends UpdateCompanion<FocusSession> {
     Expression<String>? dateKey,
     Expression<String>? status,
     Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -10157,6 +10943,7 @@ class FocusSessionsCompanion extends UpdateCompanion<FocusSession> {
       if (dateKey != null) 'date_key': dateKey,
       if (status != null) 'status': status,
       if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -10174,6 +10961,7 @@ class FocusSessionsCompanion extends UpdateCompanion<FocusSession> {
     Value<String>? dateKey,
     Value<String>? status,
     Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
     return FocusSessionsCompanion(
@@ -10191,6 +10979,7 @@ class FocusSessionsCompanion extends UpdateCompanion<FocusSession> {
       dateKey: dateKey ?? this.dateKey,
       status: status ?? this.status,
       createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -10238,6 +11027,9 @@ class FocusSessionsCompanion extends UpdateCompanion<FocusSession> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -10259,6 +11051,7 @@ class FocusSessionsCompanion extends UpdateCompanion<FocusSession> {
           ..write('dateKey: $dateKey, ')
           ..write('status: $status, ')
           ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -10287,9 +11080,9 @@ class $CalendarEventsTable extends CalendarEvents
   late final GeneratedColumn<String> googleEventId = GeneratedColumn<String>(
     'google_event_id',
     aliasedName,
-    false,
+    true,
     type: DriftSqlType.string,
-    requiredDuringInsert: true,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _calendarIdMeta = const VerificationMeta(
     'calendarId',
@@ -10302,6 +11095,17 @@ class $CalendarEventsTable extends CalendarEvents
     type: DriftSqlType.string,
     requiredDuringInsert: false,
     defaultValue: const Constant('primary'),
+  );
+  static const VerificationMeta _googleEtagMeta = const VerificationMeta(
+    'googleEtag',
+  );
+  @override
+  late final GeneratedColumn<String> googleEtag = GeneratedColumn<String>(
+    'google_etag',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _titleMeta = const VerificationMeta('title');
   @override
@@ -10448,11 +11252,24 @@ class $CalendarEventsTable extends CalendarEvents
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
     googleEventId,
     calendarId,
+    googleEtag,
     title,
     description,
     location,
@@ -10465,6 +11282,7 @@ class $CalendarEventsTable extends CalendarEvents
     htmlLink,
     attendeesJson,
     syncedAt,
+    updatedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -10491,13 +11309,17 @@ class $CalendarEventsTable extends CalendarEvents
           _googleEventIdMeta,
         ),
       );
-    } else if (isInserting) {
-      context.missing(_googleEventIdMeta);
     }
     if (data.containsKey('calendar_id')) {
       context.handle(
         _calendarIdMeta,
         calendarId.isAcceptableOrUnknown(data['calendar_id']!, _calendarIdMeta),
+      );
+    }
+    if (data.containsKey('google_etag')) {
+      context.handle(
+        _googleEtagMeta,
+        googleEtag.isAcceptableOrUnknown(data['google_etag']!, _googleEtagMeta),
       );
     }
     if (data.containsKey('title')) {
@@ -10594,6 +11416,12 @@ class $CalendarEventsTable extends CalendarEvents
     } else if (isInserting) {
       context.missing(_syncedAtMeta);
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -10610,11 +11438,15 @@ class $CalendarEventsTable extends CalendarEvents
       googleEventId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}google_event_id'],
-      )!,
+      ),
       calendarId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}calendar_id'],
       )!,
+      googleEtag: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}google_etag'],
+      ),
       title: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}title'],
@@ -10663,6 +11495,10 @@ class $CalendarEventsTable extends CalendarEvents
         DriftSqlType.dateTime,
         data['${effectivePrefix}synced_at'],
       )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
     );
   }
 
@@ -10674,8 +11510,9 @@ class $CalendarEventsTable extends CalendarEvents
 
 class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
   final String id;
-  final String googleEventId;
+  final String? googleEventId;
   final String calendarId;
+  final String? googleEtag;
   final String title;
   final String description;
   final String location;
@@ -10688,10 +11525,12 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
   final String? htmlLink;
   final String attendeesJson;
   final DateTime syncedAt;
+  final DateTime updatedAt;
   const CalendarEvent({
     required this.id,
-    required this.googleEventId,
+    this.googleEventId,
     required this.calendarId,
+    this.googleEtag,
     required this.title,
     required this.description,
     required this.location,
@@ -10704,13 +11543,19 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     this.htmlLink,
     required this.attendeesJson,
     required this.syncedAt,
+    required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
-    map['google_event_id'] = Variable<String>(googleEventId);
+    if (!nullToAbsent || googleEventId != null) {
+      map['google_event_id'] = Variable<String>(googleEventId);
+    }
     map['calendar_id'] = Variable<String>(calendarId);
+    if (!nullToAbsent || googleEtag != null) {
+      map['google_etag'] = Variable<String>(googleEtag);
+    }
     map['title'] = Variable<String>(title);
     map['description'] = Variable<String>(description);
     map['location'] = Variable<String>(location);
@@ -10727,14 +11572,20 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     }
     map['attendees_json'] = Variable<String>(attendeesJson);
     map['synced_at'] = Variable<DateTime>(syncedAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
   CalendarEventsCompanion toCompanion(bool nullToAbsent) {
     return CalendarEventsCompanion(
       id: Value(id),
-      googleEventId: Value(googleEventId),
+      googleEventId: googleEventId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(googleEventId),
       calendarId: Value(calendarId),
+      googleEtag: googleEtag == null && nullToAbsent
+          ? const Value.absent()
+          : Value(googleEtag),
       title: Value(title),
       description: Value(description),
       location: Value(location),
@@ -10751,6 +11602,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
           : Value(htmlLink),
       attendeesJson: Value(attendeesJson),
       syncedAt: Value(syncedAt),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -10761,8 +11613,9 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return CalendarEvent(
       id: serializer.fromJson<String>(json['id']),
-      googleEventId: serializer.fromJson<String>(json['googleEventId']),
+      googleEventId: serializer.fromJson<String?>(json['googleEventId']),
       calendarId: serializer.fromJson<String>(json['calendarId']),
+      googleEtag: serializer.fromJson<String?>(json['googleEtag']),
       title: serializer.fromJson<String>(json['title']),
       description: serializer.fromJson<String>(json['description']),
       location: serializer.fromJson<String>(json['location']),
@@ -10775,6 +11628,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
       htmlLink: serializer.fromJson<String?>(json['htmlLink']),
       attendeesJson: serializer.fromJson<String>(json['attendeesJson']),
       syncedAt: serializer.fromJson<DateTime>(json['syncedAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
   @override
@@ -10782,8 +11636,9 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
-      'googleEventId': serializer.toJson<String>(googleEventId),
+      'googleEventId': serializer.toJson<String?>(googleEventId),
       'calendarId': serializer.toJson<String>(calendarId),
+      'googleEtag': serializer.toJson<String?>(googleEtag),
       'title': serializer.toJson<String>(title),
       'description': serializer.toJson<String>(description),
       'location': serializer.toJson<String>(location),
@@ -10796,13 +11651,15 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
       'htmlLink': serializer.toJson<String?>(htmlLink),
       'attendeesJson': serializer.toJson<String>(attendeesJson),
       'syncedAt': serializer.toJson<DateTime>(syncedAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
   CalendarEvent copyWith({
     String? id,
-    String? googleEventId,
+    Value<String?> googleEventId = const Value.absent(),
     String? calendarId,
+    Value<String?> googleEtag = const Value.absent(),
     String? title,
     String? description,
     String? location,
@@ -10815,10 +11672,14 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     Value<String?> htmlLink = const Value.absent(),
     String? attendeesJson,
     DateTime? syncedAt,
+    DateTime? updatedAt,
   }) => CalendarEvent(
     id: id ?? this.id,
-    googleEventId: googleEventId ?? this.googleEventId,
+    googleEventId: googleEventId.present
+        ? googleEventId.value
+        : this.googleEventId,
     calendarId: calendarId ?? this.calendarId,
+    googleEtag: googleEtag.present ? googleEtag.value : this.googleEtag,
     title: title ?? this.title,
     description: description ?? this.description,
     location: location ?? this.location,
@@ -10833,6 +11694,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     htmlLink: htmlLink.present ? htmlLink.value : this.htmlLink,
     attendeesJson: attendeesJson ?? this.attendeesJson,
     syncedAt: syncedAt ?? this.syncedAt,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
   CalendarEvent copyWithCompanion(CalendarEventsCompanion data) {
     return CalendarEvent(
@@ -10843,6 +11705,9 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
       calendarId: data.calendarId.present
           ? data.calendarId.value
           : this.calendarId,
+      googleEtag: data.googleEtag.present
+          ? data.googleEtag.value
+          : this.googleEtag,
       title: data.title.present ? data.title.value : this.title,
       description: data.description.present
           ? data.description.value
@@ -10863,6 +11728,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
           ? data.attendeesJson.value
           : this.attendeesJson,
       syncedAt: data.syncedAt.present ? data.syncedAt.value : this.syncedAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -10872,6 +11738,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
           ..write('id: $id, ')
           ..write('googleEventId: $googleEventId, ')
           ..write('calendarId: $calendarId, ')
+          ..write('googleEtag: $googleEtag, ')
           ..write('title: $title, ')
           ..write('description: $description, ')
           ..write('location: $location, ')
@@ -10883,7 +11750,8 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
           ..write('reminderMinutes: $reminderMinutes, ')
           ..write('htmlLink: $htmlLink, ')
           ..write('attendeesJson: $attendeesJson, ')
-          ..write('syncedAt: $syncedAt')
+          ..write('syncedAt: $syncedAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -10893,6 +11761,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     id,
     googleEventId,
     calendarId,
+    googleEtag,
     title,
     description,
     location,
@@ -10905,6 +11774,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
     htmlLink,
     attendeesJson,
     syncedAt,
+    updatedAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -10913,6 +11783,7 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
           other.id == this.id &&
           other.googleEventId == this.googleEventId &&
           other.calendarId == this.calendarId &&
+          other.googleEtag == this.googleEtag &&
           other.title == this.title &&
           other.description == this.description &&
           other.location == this.location &&
@@ -10924,13 +11795,15 @@ class CalendarEvent extends DataClass implements Insertable<CalendarEvent> {
           other.reminderMinutes == this.reminderMinutes &&
           other.htmlLink == this.htmlLink &&
           other.attendeesJson == this.attendeesJson &&
-          other.syncedAt == this.syncedAt);
+          other.syncedAt == this.syncedAt &&
+          other.updatedAt == this.updatedAt);
 }
 
 class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
   final Value<String> id;
-  final Value<String> googleEventId;
+  final Value<String?> googleEventId;
   final Value<String> calendarId;
+  final Value<String?> googleEtag;
   final Value<String> title;
   final Value<String> description;
   final Value<String> location;
@@ -10943,11 +11816,13 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
   final Value<String?> htmlLink;
   final Value<String> attendeesJson;
   final Value<DateTime> syncedAt;
+  final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const CalendarEventsCompanion({
     this.id = const Value.absent(),
     this.googleEventId = const Value.absent(),
     this.calendarId = const Value.absent(),
+    this.googleEtag = const Value.absent(),
     this.title = const Value.absent(),
     this.description = const Value.absent(),
     this.location = const Value.absent(),
@@ -10960,12 +11835,14 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     this.htmlLink = const Value.absent(),
     this.attendeesJson = const Value.absent(),
     this.syncedAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   CalendarEventsCompanion.insert({
     required String id,
-    required String googleEventId,
+    this.googleEventId = const Value.absent(),
     this.calendarId = const Value.absent(),
+    this.googleEtag = const Value.absent(),
     required String title,
     this.description = const Value.absent(),
     this.location = const Value.absent(),
@@ -10978,9 +11855,9 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     this.htmlLink = const Value.absent(),
     this.attendeesJson = const Value.absent(),
     required DateTime syncedAt,
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
-       googleEventId = Value(googleEventId),
        title = Value(title),
        startTime = Value(startTime),
        endTime = Value(endTime),
@@ -10990,6 +11867,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     Expression<String>? id,
     Expression<String>? googleEventId,
     Expression<String>? calendarId,
+    Expression<String>? googleEtag,
     Expression<String>? title,
     Expression<String>? description,
     Expression<String>? location,
@@ -11002,12 +11880,14 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     Expression<String>? htmlLink,
     Expression<String>? attendeesJson,
     Expression<DateTime>? syncedAt,
+    Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (googleEventId != null) 'google_event_id': googleEventId,
       if (calendarId != null) 'calendar_id': calendarId,
+      if (googleEtag != null) 'google_etag': googleEtag,
       if (title != null) 'title': title,
       if (description != null) 'description': description,
       if (location != null) 'location': location,
@@ -11020,14 +11900,16 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
       if (htmlLink != null) 'html_link': htmlLink,
       if (attendeesJson != null) 'attendees_json': attendeesJson,
       if (syncedAt != null) 'synced_at': syncedAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
 
   CalendarEventsCompanion copyWith({
     Value<String>? id,
-    Value<String>? googleEventId,
+    Value<String?>? googleEventId,
     Value<String>? calendarId,
+    Value<String?>? googleEtag,
     Value<String>? title,
     Value<String>? description,
     Value<String>? location,
@@ -11040,12 +11922,14 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     Value<String?>? htmlLink,
     Value<String>? attendeesJson,
     Value<DateTime>? syncedAt,
+    Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
     return CalendarEventsCompanion(
       id: id ?? this.id,
       googleEventId: googleEventId ?? this.googleEventId,
       calendarId: calendarId ?? this.calendarId,
+      googleEtag: googleEtag ?? this.googleEtag,
       title: title ?? this.title,
       description: description ?? this.description,
       location: location ?? this.location,
@@ -11058,6 +11942,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
       htmlLink: htmlLink ?? this.htmlLink,
       attendeesJson: attendeesJson ?? this.attendeesJson,
       syncedAt: syncedAt ?? this.syncedAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -11073,6 +11958,9 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     }
     if (calendarId.present) {
       map['calendar_id'] = Variable<String>(calendarId.value);
+    }
+    if (googleEtag.present) {
+      map['google_etag'] = Variable<String>(googleEtag.value);
     }
     if (title.present) {
       map['title'] = Variable<String>(title.value);
@@ -11110,6 +11998,9 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
     if (syncedAt.present) {
       map['synced_at'] = Variable<DateTime>(syncedAt.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -11122,6 +12013,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
           ..write('id: $id, ')
           ..write('googleEventId: $googleEventId, ')
           ..write('calendarId: $calendarId, ')
+          ..write('googleEtag: $googleEtag, ')
           ..write('title: $title, ')
           ..write('description: $description, ')
           ..write('location: $location, ')
@@ -11134,6 +12026,7 @@ class CalendarEventsCompanion extends UpdateCompanion<CalendarEvent> {
           ..write('htmlLink: $htmlLink, ')
           ..write('attendeesJson: $attendeesJson, ')
           ..write('syncedAt: $syncedAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -11248,6 +12141,18 @@ class $ActivityEventsTable extends ActivityEvents
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -11259,6 +12164,7 @@ class $ActivityEventsTable extends ActivityEvents
     dedupeKey,
     metadataJson,
     createdAt,
+    updatedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -11348,6 +12254,12 @@ class $ActivityEventsTable extends ActivityEvents
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -11393,6 +12305,10 @@ class $ActivityEventsTable extends ActivityEvents
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
     );
   }
 
@@ -11412,6 +12328,7 @@ class ActivityEvent extends DataClass implements Insertable<ActivityEvent> {
   final String dedupeKey;
   final String metadataJson;
   final DateTime createdAt;
+  final DateTime updatedAt;
   const ActivityEvent({
     required this.id,
     required this.eventType,
@@ -11422,6 +12339,7 @@ class ActivityEvent extends DataClass implements Insertable<ActivityEvent> {
     required this.dedupeKey,
     required this.metadataJson,
     required this.createdAt,
+    required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -11435,6 +12353,7 @@ class ActivityEvent extends DataClass implements Insertable<ActivityEvent> {
     map['dedupe_key'] = Variable<String>(dedupeKey);
     map['metadata_json'] = Variable<String>(metadataJson);
     map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
@@ -11449,6 +12368,7 @@ class ActivityEvent extends DataClass implements Insertable<ActivityEvent> {
       dedupeKey: Value(dedupeKey),
       metadataJson: Value(metadataJson),
       createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -11467,6 +12387,7 @@ class ActivityEvent extends DataClass implements Insertable<ActivityEvent> {
       dedupeKey: serializer.fromJson<String>(json['dedupeKey']),
       metadataJson: serializer.fromJson<String>(json['metadataJson']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
   @override
@@ -11482,6 +12403,7 @@ class ActivityEvent extends DataClass implements Insertable<ActivityEvent> {
       'dedupeKey': serializer.toJson<String>(dedupeKey),
       'metadataJson': serializer.toJson<String>(metadataJson),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
@@ -11495,6 +12417,7 @@ class ActivityEvent extends DataClass implements Insertable<ActivityEvent> {
     String? dedupeKey,
     String? metadataJson,
     DateTime? createdAt,
+    DateTime? updatedAt,
   }) => ActivityEvent(
     id: id ?? this.id,
     eventType: eventType ?? this.eventType,
@@ -11505,6 +12428,7 @@ class ActivityEvent extends DataClass implements Insertable<ActivityEvent> {
     dedupeKey: dedupeKey ?? this.dedupeKey,
     metadataJson: metadataJson ?? this.metadataJson,
     createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
   ActivityEvent copyWithCompanion(ActivityEventsCompanion data) {
     return ActivityEvent(
@@ -11525,6 +12449,7 @@ class ActivityEvent extends DataClass implements Insertable<ActivityEvent> {
           ? data.metadataJson.value
           : this.metadataJson,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -11539,7 +12464,8 @@ class ActivityEvent extends DataClass implements Insertable<ActivityEvent> {
           ..write('referenceId: $referenceId, ')
           ..write('dedupeKey: $dedupeKey, ')
           ..write('metadataJson: $metadataJson, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -11555,6 +12481,7 @@ class ActivityEvent extends DataClass implements Insertable<ActivityEvent> {
     dedupeKey,
     metadataJson,
     createdAt,
+    updatedAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -11568,7 +12495,8 @@ class ActivityEvent extends DataClass implements Insertable<ActivityEvent> {
           other.referenceId == this.referenceId &&
           other.dedupeKey == this.dedupeKey &&
           other.metadataJson == this.metadataJson &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
 }
 
 class ActivityEventsCompanion extends UpdateCompanion<ActivityEvent> {
@@ -11581,6 +12509,7 @@ class ActivityEventsCompanion extends UpdateCompanion<ActivityEvent> {
   final Value<String> dedupeKey;
   final Value<String> metadataJson;
   final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const ActivityEventsCompanion({
     this.id = const Value.absent(),
@@ -11592,6 +12521,7 @@ class ActivityEventsCompanion extends UpdateCompanion<ActivityEvent> {
     this.dedupeKey = const Value.absent(),
     this.metadataJson = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ActivityEventsCompanion.insert({
@@ -11604,6 +12534,7 @@ class ActivityEventsCompanion extends UpdateCompanion<ActivityEvent> {
     required String dedupeKey,
     this.metadataJson = const Value.absent(),
     required DateTime createdAt,
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        eventType = Value(eventType),
@@ -11623,6 +12554,7 @@ class ActivityEventsCompanion extends UpdateCompanion<ActivityEvent> {
     Expression<String>? dedupeKey,
     Expression<String>? metadataJson,
     Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -11635,6 +12567,7 @@ class ActivityEventsCompanion extends UpdateCompanion<ActivityEvent> {
       if (dedupeKey != null) 'dedupe_key': dedupeKey,
       if (metadataJson != null) 'metadata_json': metadataJson,
       if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -11649,6 +12582,7 @@ class ActivityEventsCompanion extends UpdateCompanion<ActivityEvent> {
     Value<String>? dedupeKey,
     Value<String>? metadataJson,
     Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
     return ActivityEventsCompanion(
@@ -11661,6 +12595,7 @@ class ActivityEventsCompanion extends UpdateCompanion<ActivityEvent> {
       dedupeKey: dedupeKey ?? this.dedupeKey,
       metadataJson: metadataJson ?? this.metadataJson,
       createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -11695,6 +12630,9 @@ class ActivityEventsCompanion extends UpdateCompanion<ActivityEvent> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -11713,6 +12651,7 @@ class ActivityEventsCompanion extends UpdateCompanion<ActivityEvent> {
           ..write('dedupeKey: $dedupeKey, ')
           ..write('metadataJson: $metadataJson, ')
           ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -11794,6 +12733,18 @@ class $FoodPresetsTable extends FoodPresets
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -11802,6 +12753,7 @@ class $FoodPresetsTable extends FoodPresets
     defaultPortion,
     sortOrder,
     createdAt,
+    updatedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -11860,6 +12812,12 @@ class $FoodPresetsTable extends FoodPresets
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -11893,6 +12851,10 @@ class $FoodPresetsTable extends FoodPresets
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
     );
   }
 
@@ -11909,6 +12871,7 @@ class FoodPreset extends DataClass implements Insertable<FoodPreset> {
   final String defaultPortion;
   final int sortOrder;
   final DateTime createdAt;
+  final DateTime updatedAt;
   const FoodPreset({
     required this.id,
     required this.name,
@@ -11916,6 +12879,7 @@ class FoodPreset extends DataClass implements Insertable<FoodPreset> {
     required this.defaultPortion,
     required this.sortOrder,
     required this.createdAt,
+    required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -11926,6 +12890,7 @@ class FoodPreset extends DataClass implements Insertable<FoodPreset> {
     map['default_portion'] = Variable<String>(defaultPortion);
     map['sort_order'] = Variable<int>(sortOrder);
     map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
@@ -11937,6 +12902,7 @@ class FoodPreset extends DataClass implements Insertable<FoodPreset> {
       defaultPortion: Value(defaultPortion),
       sortOrder: Value(sortOrder),
       createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -11952,6 +12918,7 @@ class FoodPreset extends DataClass implements Insertable<FoodPreset> {
       defaultPortion: serializer.fromJson<String>(json['defaultPortion']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
   @override
@@ -11964,6 +12931,7 @@ class FoodPreset extends DataClass implements Insertable<FoodPreset> {
       'defaultPortion': serializer.toJson<String>(defaultPortion),
       'sortOrder': serializer.toJson<int>(sortOrder),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
@@ -11974,6 +12942,7 @@ class FoodPreset extends DataClass implements Insertable<FoodPreset> {
     String? defaultPortion,
     int? sortOrder,
     DateTime? createdAt,
+    DateTime? updatedAt,
   }) => FoodPreset(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -11981,6 +12950,7 @@ class FoodPreset extends DataClass implements Insertable<FoodPreset> {
     defaultPortion: defaultPortion ?? this.defaultPortion,
     sortOrder: sortOrder ?? this.sortOrder,
     createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
   FoodPreset copyWithCompanion(FoodPresetsCompanion data) {
     return FoodPreset(
@@ -11994,6 +12964,7 @@ class FoodPreset extends DataClass implements Insertable<FoodPreset> {
           : this.defaultPortion,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -12005,14 +12976,22 @@ class FoodPreset extends DataClass implements Insertable<FoodPreset> {
           ..write('mealCategory: $mealCategory, ')
           ..write('defaultPortion: $defaultPortion, ')
           ..write('sortOrder: $sortOrder, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, mealCategory, defaultPortion, sortOrder, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    mealCategory,
+    defaultPortion,
+    sortOrder,
+    createdAt,
+    updatedAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -12022,7 +13001,8 @@ class FoodPreset extends DataClass implements Insertable<FoodPreset> {
           other.mealCategory == this.mealCategory &&
           other.defaultPortion == this.defaultPortion &&
           other.sortOrder == this.sortOrder &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
 }
 
 class FoodPresetsCompanion extends UpdateCompanion<FoodPreset> {
@@ -12032,6 +13012,7 @@ class FoodPresetsCompanion extends UpdateCompanion<FoodPreset> {
   final Value<String> defaultPortion;
   final Value<int> sortOrder;
   final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const FoodPresetsCompanion({
     this.id = const Value.absent(),
@@ -12040,6 +13021,7 @@ class FoodPresetsCompanion extends UpdateCompanion<FoodPreset> {
     this.defaultPortion = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   FoodPresetsCompanion.insert({
@@ -12049,6 +13031,7 @@ class FoodPresetsCompanion extends UpdateCompanion<FoodPreset> {
     this.defaultPortion = const Value.absent(),
     this.sortOrder = const Value.absent(),
     required DateTime createdAt,
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -12060,6 +13043,7 @@ class FoodPresetsCompanion extends UpdateCompanion<FoodPreset> {
     Expression<String>? defaultPortion,
     Expression<int>? sortOrder,
     Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -12069,6 +13053,7 @@ class FoodPresetsCompanion extends UpdateCompanion<FoodPreset> {
       if (defaultPortion != null) 'default_portion': defaultPortion,
       if (sortOrder != null) 'sort_order': sortOrder,
       if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -12080,6 +13065,7 @@ class FoodPresetsCompanion extends UpdateCompanion<FoodPreset> {
     Value<String>? defaultPortion,
     Value<int>? sortOrder,
     Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
     return FoodPresetsCompanion(
@@ -12089,6 +13075,7 @@ class FoodPresetsCompanion extends UpdateCompanion<FoodPreset> {
       defaultPortion: defaultPortion ?? this.defaultPortion,
       sortOrder: sortOrder ?? this.sortOrder,
       createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -12114,6 +13101,9 @@ class FoodPresetsCompanion extends UpdateCompanion<FoodPreset> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -12129,6 +13119,7 @@ class FoodPresetsCompanion extends UpdateCompanion<FoodPreset> {
           ..write('defaultPortion: $defaultPortion, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -12224,6 +13215,18 @@ class $DailyFoodLogsTable extends DailyFoodLogs
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -12233,6 +13236,7 @@ class $DailyFoodLogsTable extends DailyFoodLogs
     foodName,
     quantityNote,
     createdAt,
+    updatedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -12304,6 +13308,12 @@ class $DailyFoodLogsTable extends DailyFoodLogs
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -12341,6 +13351,10 @@ class $DailyFoodLogsTable extends DailyFoodLogs
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
     );
   }
 
@@ -12358,6 +13372,7 @@ class DailyFoodLog extends DataClass implements Insertable<DailyFoodLog> {
   final String foodName;
   final String quantityNote;
   final DateTime createdAt;
+  final DateTime updatedAt;
   const DailyFoodLog({
     required this.id,
     required this.dateKey,
@@ -12366,6 +13381,7 @@ class DailyFoodLog extends DataClass implements Insertable<DailyFoodLog> {
     required this.foodName,
     required this.quantityNote,
     required this.createdAt,
+    required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -12379,6 +13395,7 @@ class DailyFoodLog extends DataClass implements Insertable<DailyFoodLog> {
     map['food_name'] = Variable<String>(foodName);
     map['quantity_note'] = Variable<String>(quantityNote);
     map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
@@ -12393,6 +13410,7 @@ class DailyFoodLog extends DataClass implements Insertable<DailyFoodLog> {
       foodName: Value(foodName),
       quantityNote: Value(quantityNote),
       createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -12409,6 +13427,7 @@ class DailyFoodLog extends DataClass implements Insertable<DailyFoodLog> {
       foodName: serializer.fromJson<String>(json['foodName']),
       quantityNote: serializer.fromJson<String>(json['quantityNote']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
   @override
@@ -12422,6 +13441,7 @@ class DailyFoodLog extends DataClass implements Insertable<DailyFoodLog> {
       'foodName': serializer.toJson<String>(foodName),
       'quantityNote': serializer.toJson<String>(quantityNote),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
@@ -12433,6 +13453,7 @@ class DailyFoodLog extends DataClass implements Insertable<DailyFoodLog> {
     String? foodName,
     String? quantityNote,
     DateTime? createdAt,
+    DateTime? updatedAt,
   }) => DailyFoodLog(
     id: id ?? this.id,
     dateKey: dateKey ?? this.dateKey,
@@ -12441,6 +13462,7 @@ class DailyFoodLog extends DataClass implements Insertable<DailyFoodLog> {
     foodName: foodName ?? this.foodName,
     quantityNote: quantityNote ?? this.quantityNote,
     createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
   DailyFoodLog copyWithCompanion(DailyFoodLogsCompanion data) {
     return DailyFoodLog(
@@ -12457,6 +13479,7 @@ class DailyFoodLog extends DataClass implements Insertable<DailyFoodLog> {
           ? data.quantityNote.value
           : this.quantityNote,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -12469,7 +13492,8 @@ class DailyFoodLog extends DataClass implements Insertable<DailyFoodLog> {
           ..write('foodPresetId: $foodPresetId, ')
           ..write('foodName: $foodName, ')
           ..write('quantityNote: $quantityNote, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -12483,6 +13507,7 @@ class DailyFoodLog extends DataClass implements Insertable<DailyFoodLog> {
     foodName,
     quantityNote,
     createdAt,
+    updatedAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -12494,7 +13519,8 @@ class DailyFoodLog extends DataClass implements Insertable<DailyFoodLog> {
           other.foodPresetId == this.foodPresetId &&
           other.foodName == this.foodName &&
           other.quantityNote == this.quantityNote &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
 }
 
 class DailyFoodLogsCompanion extends UpdateCompanion<DailyFoodLog> {
@@ -12505,6 +13531,7 @@ class DailyFoodLogsCompanion extends UpdateCompanion<DailyFoodLog> {
   final Value<String> foodName;
   final Value<String> quantityNote;
   final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const DailyFoodLogsCompanion({
     this.id = const Value.absent(),
@@ -12514,6 +13541,7 @@ class DailyFoodLogsCompanion extends UpdateCompanion<DailyFoodLog> {
     this.foodName = const Value.absent(),
     this.quantityNote = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   DailyFoodLogsCompanion.insert({
@@ -12524,6 +13552,7 @@ class DailyFoodLogsCompanion extends UpdateCompanion<DailyFoodLog> {
     required String foodName,
     this.quantityNote = const Value.absent(),
     required DateTime createdAt,
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        dateKey = Value(dateKey),
@@ -12538,6 +13567,7 @@ class DailyFoodLogsCompanion extends UpdateCompanion<DailyFoodLog> {
     Expression<String>? foodName,
     Expression<String>? quantityNote,
     Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -12548,6 +13578,7 @@ class DailyFoodLogsCompanion extends UpdateCompanion<DailyFoodLog> {
       if (foodName != null) 'food_name': foodName,
       if (quantityNote != null) 'quantity_note': quantityNote,
       if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -12560,6 +13591,7 @@ class DailyFoodLogsCompanion extends UpdateCompanion<DailyFoodLog> {
     Value<String>? foodName,
     Value<String>? quantityNote,
     Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
     return DailyFoodLogsCompanion(
@@ -12570,6 +13602,7 @@ class DailyFoodLogsCompanion extends UpdateCompanion<DailyFoodLog> {
       foodName: foodName ?? this.foodName,
       quantityNote: quantityNote ?? this.quantityNote,
       createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -12598,6 +13631,9 @@ class DailyFoodLogsCompanion extends UpdateCompanion<DailyFoodLog> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -12614,6 +13650,7 @@ class DailyFoodLogsCompanion extends UpdateCompanion<DailyFoodLog> {
           ..write('foodName: $foodName, ')
           ..write('quantityNote: $quantityNote, ')
           ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -12706,6 +13743,17 @@ class $ClothingItemsTable extends ClothingItems
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _imageDriveFileIdMeta = const VerificationMeta(
+    'imageDriveFileId',
+  );
+  @override
+  late final GeneratedColumn<String> imageDriveFileId = GeneratedColumn<String>(
+    'image_drive_file_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -12717,6 +13765,18 @@ class $ClothingItemsTable extends ClothingItems
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -12726,7 +13786,9 @@ class $ClothingItemsTable extends ClothingItems
     colorName,
     description,
     imagePath,
+    imageDriveFileId,
     createdAt,
+    updatedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -12791,6 +13853,15 @@ class $ClothingItemsTable extends ClothingItems
         imagePath.isAcceptableOrUnknown(data['image_path']!, _imagePathMeta),
       );
     }
+    if (data.containsKey('image_drive_file_id')) {
+      context.handle(
+        _imageDriveFileIdMeta,
+        imageDriveFileId.isAcceptableOrUnknown(
+          data['image_drive_file_id']!,
+          _imageDriveFileIdMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -12798,6 +13869,12 @@ class $ClothingItemsTable extends ClothingItems
       );
     } else if (isInserting) {
       context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
     }
     return context;
   }
@@ -12836,9 +13913,17 @@ class $ClothingItemsTable extends ClothingItems
         DriftSqlType.string,
         data['${effectivePrefix}image_path'],
       ),
+      imageDriveFileId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}image_drive_file_id'],
+      ),
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
       )!,
     );
   }
@@ -12857,7 +13942,9 @@ class ClothingItem extends DataClass implements Insertable<ClothingItem> {
   final String colorName;
   final String description;
   final String? imagePath;
+  final String? imageDriveFileId;
   final DateTime createdAt;
+  final DateTime updatedAt;
   const ClothingItem({
     required this.id,
     required this.name,
@@ -12866,7 +13953,9 @@ class ClothingItem extends DataClass implements Insertable<ClothingItem> {
     required this.colorName,
     required this.description,
     this.imagePath,
+    this.imageDriveFileId,
     required this.createdAt,
+    required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -12880,7 +13969,11 @@ class ClothingItem extends DataClass implements Insertable<ClothingItem> {
     if (!nullToAbsent || imagePath != null) {
       map['image_path'] = Variable<String>(imagePath);
     }
+    if (!nullToAbsent || imageDriveFileId != null) {
+      map['image_drive_file_id'] = Variable<String>(imageDriveFileId);
+    }
     map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
@@ -12895,7 +13988,11 @@ class ClothingItem extends DataClass implements Insertable<ClothingItem> {
       imagePath: imagePath == null && nullToAbsent
           ? const Value.absent()
           : Value(imagePath),
+      imageDriveFileId: imageDriveFileId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(imageDriveFileId),
       createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -12912,7 +14009,9 @@ class ClothingItem extends DataClass implements Insertable<ClothingItem> {
       colorName: serializer.fromJson<String>(json['colorName']),
       description: serializer.fromJson<String>(json['description']),
       imagePath: serializer.fromJson<String?>(json['imagePath']),
+      imageDriveFileId: serializer.fromJson<String?>(json['imageDriveFileId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
   @override
@@ -12926,7 +14025,9 @@ class ClothingItem extends DataClass implements Insertable<ClothingItem> {
       'colorName': serializer.toJson<String>(colorName),
       'description': serializer.toJson<String>(description),
       'imagePath': serializer.toJson<String?>(imagePath),
+      'imageDriveFileId': serializer.toJson<String?>(imageDriveFileId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
@@ -12938,7 +14039,9 @@ class ClothingItem extends DataClass implements Insertable<ClothingItem> {
     String? colorName,
     String? description,
     Value<String?> imagePath = const Value.absent(),
+    Value<String?> imageDriveFileId = const Value.absent(),
     DateTime? createdAt,
+    DateTime? updatedAt,
   }) => ClothingItem(
     id: id ?? this.id,
     name: name ?? this.name,
@@ -12947,7 +14050,11 @@ class ClothingItem extends DataClass implements Insertable<ClothingItem> {
     colorName: colorName ?? this.colorName,
     description: description ?? this.description,
     imagePath: imagePath.present ? imagePath.value : this.imagePath,
+    imageDriveFileId: imageDriveFileId.present
+        ? imageDriveFileId.value
+        : this.imageDriveFileId,
     createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
   ClothingItem copyWithCompanion(ClothingItemsCompanion data) {
     return ClothingItem(
@@ -12964,7 +14071,11 @@ class ClothingItem extends DataClass implements Insertable<ClothingItem> {
           ? data.description.value
           : this.description,
       imagePath: data.imagePath.present ? data.imagePath.value : this.imagePath,
+      imageDriveFileId: data.imageDriveFileId.present
+          ? data.imageDriveFileId.value
+          : this.imageDriveFileId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -12978,7 +14089,9 @@ class ClothingItem extends DataClass implements Insertable<ClothingItem> {
           ..write('colorName: $colorName, ')
           ..write('description: $description, ')
           ..write('imagePath: $imagePath, ')
-          ..write('createdAt: $createdAt')
+          ..write('imageDriveFileId: $imageDriveFileId, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -12992,7 +14105,9 @@ class ClothingItem extends DataClass implements Insertable<ClothingItem> {
     colorName,
     description,
     imagePath,
+    imageDriveFileId,
     createdAt,
+    updatedAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -13005,7 +14120,9 @@ class ClothingItem extends DataClass implements Insertable<ClothingItem> {
           other.colorName == this.colorName &&
           other.description == this.description &&
           other.imagePath == this.imagePath &&
-          other.createdAt == this.createdAt);
+          other.imageDriveFileId == this.imageDriveFileId &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
 }
 
 class ClothingItemsCompanion extends UpdateCompanion<ClothingItem> {
@@ -13016,7 +14133,9 @@ class ClothingItemsCompanion extends UpdateCompanion<ClothingItem> {
   final Value<String> colorName;
   final Value<String> description;
   final Value<String?> imagePath;
+  final Value<String?> imageDriveFileId;
   final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const ClothingItemsCompanion({
     this.id = const Value.absent(),
@@ -13026,7 +14145,9 @@ class ClothingItemsCompanion extends UpdateCompanion<ClothingItem> {
     this.colorName = const Value.absent(),
     this.description = const Value.absent(),
     this.imagePath = const Value.absent(),
+    this.imageDriveFileId = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ClothingItemsCompanion.insert({
@@ -13037,7 +14158,9 @@ class ClothingItemsCompanion extends UpdateCompanion<ClothingItem> {
     this.colorName = const Value.absent(),
     this.description = const Value.absent(),
     this.imagePath = const Value.absent(),
+    this.imageDriveFileId = const Value.absent(),
     required DateTime createdAt,
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -13051,7 +14174,9 @@ class ClothingItemsCompanion extends UpdateCompanion<ClothingItem> {
     Expression<String>? colorName,
     Expression<String>? description,
     Expression<String>? imagePath,
+    Expression<String>? imageDriveFileId,
     Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -13062,7 +14187,9 @@ class ClothingItemsCompanion extends UpdateCompanion<ClothingItem> {
       if (colorName != null) 'color_name': colorName,
       if (description != null) 'description': description,
       if (imagePath != null) 'image_path': imagePath,
+      if (imageDriveFileId != null) 'image_drive_file_id': imageDriveFileId,
       if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -13075,7 +14202,9 @@ class ClothingItemsCompanion extends UpdateCompanion<ClothingItem> {
     Value<String>? colorName,
     Value<String>? description,
     Value<String?>? imagePath,
+    Value<String?>? imageDriveFileId,
     Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
     return ClothingItemsCompanion(
@@ -13086,7 +14215,9 @@ class ClothingItemsCompanion extends UpdateCompanion<ClothingItem> {
       colorName: colorName ?? this.colorName,
       description: description ?? this.description,
       imagePath: imagePath ?? this.imagePath,
+      imageDriveFileId: imageDriveFileId ?? this.imageDriveFileId,
       createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -13115,8 +14246,14 @@ class ClothingItemsCompanion extends UpdateCompanion<ClothingItem> {
     if (imagePath.present) {
       map['image_path'] = Variable<String>(imagePath.value);
     }
+    if (imageDriveFileId.present) {
+      map['image_drive_file_id'] = Variable<String>(imageDriveFileId.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
@@ -13134,7 +14271,9 @@ class ClothingItemsCompanion extends UpdateCompanion<ClothingItem> {
           ..write('colorName: $colorName, ')
           ..write('description: $description, ')
           ..write('imagePath: $imagePath, ')
+          ..write('imageDriveFileId: $imageDriveFileId, ')
           ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -13207,6 +14346,18 @@ class $DailyClothingLogsTable extends DailyClothingLogs
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -13214,6 +14365,7 @@ class $DailyClothingLogsTable extends DailyClothingLogs
     clothingItemId,
     collection,
     createdAt,
+    updatedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -13267,6 +14419,12 @@ class $DailyClothingLogsTable extends DailyClothingLogs
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -13296,6 +14454,10 @@ class $DailyClothingLogsTable extends DailyClothingLogs
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
     );
   }
 
@@ -13312,12 +14474,14 @@ class DailyClothingLog extends DataClass
   final String clothingItemId;
   final String collection;
   final DateTime createdAt;
+  final DateTime updatedAt;
   const DailyClothingLog({
     required this.id,
     required this.dateKey,
     required this.clothingItemId,
     required this.collection,
     required this.createdAt,
+    required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -13327,6 +14491,7 @@ class DailyClothingLog extends DataClass
     map['clothing_item_id'] = Variable<String>(clothingItemId);
     map['collection'] = Variable<String>(collection);
     map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
@@ -13337,6 +14502,7 @@ class DailyClothingLog extends DataClass
       clothingItemId: Value(clothingItemId),
       collection: Value(collection),
       createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -13351,6 +14517,7 @@ class DailyClothingLog extends DataClass
       clothingItemId: serializer.fromJson<String>(json['clothingItemId']),
       collection: serializer.fromJson<String>(json['collection']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
   @override
@@ -13362,6 +14529,7 @@ class DailyClothingLog extends DataClass
       'clothingItemId': serializer.toJson<String>(clothingItemId),
       'collection': serializer.toJson<String>(collection),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
@@ -13371,12 +14539,14 @@ class DailyClothingLog extends DataClass
     String? clothingItemId,
     String? collection,
     DateTime? createdAt,
+    DateTime? updatedAt,
   }) => DailyClothingLog(
     id: id ?? this.id,
     dateKey: dateKey ?? this.dateKey,
     clothingItemId: clothingItemId ?? this.clothingItemId,
     collection: collection ?? this.collection,
     createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
   DailyClothingLog copyWithCompanion(DailyClothingLogsCompanion data) {
     return DailyClothingLog(
@@ -13389,6 +14559,7 @@ class DailyClothingLog extends DataClass
           ? data.collection.value
           : this.collection,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -13399,14 +14570,21 @@ class DailyClothingLog extends DataClass
           ..write('dateKey: $dateKey, ')
           ..write('clothingItemId: $clothingItemId, ')
           ..write('collection: $collection, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, dateKey, clothingItemId, collection, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    dateKey,
+    clothingItemId,
+    collection,
+    createdAt,
+    updatedAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -13415,7 +14593,8 @@ class DailyClothingLog extends DataClass
           other.dateKey == this.dateKey &&
           other.clothingItemId == this.clothingItemId &&
           other.collection == this.collection &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
 }
 
 class DailyClothingLogsCompanion extends UpdateCompanion<DailyClothingLog> {
@@ -13424,6 +14603,7 @@ class DailyClothingLogsCompanion extends UpdateCompanion<DailyClothingLog> {
   final Value<String> clothingItemId;
   final Value<String> collection;
   final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const DailyClothingLogsCompanion({
     this.id = const Value.absent(),
@@ -13431,6 +14611,7 @@ class DailyClothingLogsCompanion extends UpdateCompanion<DailyClothingLog> {
     this.clothingItemId = const Value.absent(),
     this.collection = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   DailyClothingLogsCompanion.insert({
@@ -13439,6 +14620,7 @@ class DailyClothingLogsCompanion extends UpdateCompanion<DailyClothingLog> {
     required String clothingItemId,
     required String collection,
     required DateTime createdAt,
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        dateKey = Value(dateKey),
@@ -13451,6 +14633,7 @@ class DailyClothingLogsCompanion extends UpdateCompanion<DailyClothingLog> {
     Expression<String>? clothingItemId,
     Expression<String>? collection,
     Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -13459,6 +14642,7 @@ class DailyClothingLogsCompanion extends UpdateCompanion<DailyClothingLog> {
       if (clothingItemId != null) 'clothing_item_id': clothingItemId,
       if (collection != null) 'collection': collection,
       if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -13469,6 +14653,7 @@ class DailyClothingLogsCompanion extends UpdateCompanion<DailyClothingLog> {
     Value<String>? clothingItemId,
     Value<String>? collection,
     Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
     return DailyClothingLogsCompanion(
@@ -13477,6 +14662,7 @@ class DailyClothingLogsCompanion extends UpdateCompanion<DailyClothingLog> {
       clothingItemId: clothingItemId ?? this.clothingItemId,
       collection: collection ?? this.collection,
       createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -13499,6 +14685,9 @@ class DailyClothingLogsCompanion extends UpdateCompanion<DailyClothingLog> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -13513,6 +14702,7 @@ class DailyClothingLogsCompanion extends UpdateCompanion<DailyClothingLog> {
           ..write('clothingItemId: $clothingItemId, ')
           ..write('collection: $collection, ')
           ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -13558,8 +14748,20 @@ class $ContactTagsTable extends ContactTags
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, name, createdAt];
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, createdAt, updatedAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -13593,6 +14795,12 @@ class $ContactTagsTable extends ContactTags
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -13614,6 +14822,10 @@ class $ContactTagsTable extends ContactTags
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
     );
   }
 
@@ -13627,10 +14839,12 @@ class ContactTag extends DataClass implements Insertable<ContactTag> {
   final String id;
   final String name;
   final DateTime createdAt;
+  final DateTime updatedAt;
   const ContactTag({
     required this.id,
     required this.name,
     required this.createdAt,
+    required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -13638,6 +14852,7 @@ class ContactTag extends DataClass implements Insertable<ContactTag> {
     map['id'] = Variable<String>(id);
     map['name'] = Variable<String>(name);
     map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
@@ -13646,6 +14861,7 @@ class ContactTag extends DataClass implements Insertable<ContactTag> {
       id: Value(id),
       name: Value(name),
       createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -13658,6 +14874,7 @@ class ContactTag extends DataClass implements Insertable<ContactTag> {
       id: serializer.fromJson<String>(json['id']),
       name: serializer.fromJson<String>(json['name']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
   @override
@@ -13667,20 +14884,27 @@ class ContactTag extends DataClass implements Insertable<ContactTag> {
       'id': serializer.toJson<String>(id),
       'name': serializer.toJson<String>(name),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
-  ContactTag copyWith({String? id, String? name, DateTime? createdAt}) =>
-      ContactTag(
-        id: id ?? this.id,
-        name: name ?? this.name,
-        createdAt: createdAt ?? this.createdAt,
-      );
+  ContactTag copyWith({
+    String? id,
+    String? name,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => ContactTag(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
   ContactTag copyWithCompanion(ContactTagsCompanion data) {
     return ContactTag(
       id: data.id.present ? data.id.value : this.id,
       name: data.name.present ? data.name.value : this.name,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -13689,37 +14913,42 @@ class ContactTag extends DataClass implements Insertable<ContactTag> {
     return (StringBuffer('ContactTag(')
           ..write('id: $id, ')
           ..write('name: $name, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, name, createdAt);
+  int get hashCode => Object.hash(id, name, createdAt, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is ContactTag &&
           other.id == this.id &&
           other.name == this.name &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
 }
 
 class ContactTagsCompanion extends UpdateCompanion<ContactTag> {
   final Value<String> id;
   final Value<String> name;
   final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const ContactTagsCompanion({
     this.id = const Value.absent(),
     this.name = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ContactTagsCompanion.insert({
     required String id,
     required String name,
     required DateTime createdAt,
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        name = Value(name),
@@ -13728,12 +14957,14 @@ class ContactTagsCompanion extends UpdateCompanion<ContactTag> {
     Expression<String>? id,
     Expression<String>? name,
     Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (name != null) 'name': name,
       if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -13742,12 +14973,14 @@ class ContactTagsCompanion extends UpdateCompanion<ContactTag> {
     Value<String>? id,
     Value<String>? name,
     Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
     return ContactTagsCompanion(
       id: id ?? this.id,
       name: name ?? this.name,
       createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -13764,6 +14997,9 @@ class ContactTagsCompanion extends UpdateCompanion<ContactTag> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -13776,6 +15012,7 @@ class ContactTagsCompanion extends UpdateCompanion<ContactTag> {
           ..write('id: $id, ')
           ..write('name: $name, ')
           ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -13814,8 +15051,20 @@ class $ContactTagLinksTable extends ContactTagLinks
       'REFERENCES contact_tags (id) ON DELETE CASCADE',
     ),
   );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
   @override
-  List<GeneratedColumn> get $columns => [contactId, tagId];
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [contactId, tagId, updatedAt];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -13844,6 +15093,12 @@ class $ContactTagLinksTable extends ContactTagLinks
     } else if (isInserting) {
       context.missing(_tagIdMeta);
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -13861,6 +15116,10 @@ class $ContactTagLinksTable extends ContactTagLinks
         DriftSqlType.string,
         data['${effectivePrefix}tag_id'],
       )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
     );
   }
 
@@ -13873,12 +15132,18 @@ class $ContactTagLinksTable extends ContactTagLinks
 class ContactTagLink extends DataClass implements Insertable<ContactTagLink> {
   final String contactId;
   final String tagId;
-  const ContactTagLink({required this.contactId, required this.tagId});
+  final DateTime updatedAt;
+  const ContactTagLink({
+    required this.contactId,
+    required this.tagId,
+    required this.updatedAt,
+  });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['contact_id'] = Variable<String>(contactId);
     map['tag_id'] = Variable<String>(tagId);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
@@ -13886,6 +15151,7 @@ class ContactTagLink extends DataClass implements Insertable<ContactTagLink> {
     return ContactTagLinksCompanion(
       contactId: Value(contactId),
       tagId: Value(tagId),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -13897,6 +15163,7 @@ class ContactTagLink extends DataClass implements Insertable<ContactTagLink> {
     return ContactTagLink(
       contactId: serializer.fromJson<String>(json['contactId']),
       tagId: serializer.fromJson<String>(json['tagId']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
   @override
@@ -13905,17 +15172,24 @@ class ContactTagLink extends DataClass implements Insertable<ContactTagLink> {
     return <String, dynamic>{
       'contactId': serializer.toJson<String>(contactId),
       'tagId': serializer.toJson<String>(tagId),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
-  ContactTagLink copyWith({String? contactId, String? tagId}) => ContactTagLink(
+  ContactTagLink copyWith({
+    String? contactId,
+    String? tagId,
+    DateTime? updatedAt,
+  }) => ContactTagLink(
     contactId: contactId ?? this.contactId,
     tagId: tagId ?? this.tagId,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
   ContactTagLink copyWithCompanion(ContactTagLinksCompanion data) {
     return ContactTagLink(
       contactId: data.contactId.present ? data.contactId.value : this.contactId,
       tagId: data.tagId.present ? data.tagId.value : this.tagId,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -13923,44 +15197,51 @@ class ContactTagLink extends DataClass implements Insertable<ContactTagLink> {
   String toString() {
     return (StringBuffer('ContactTagLink(')
           ..write('contactId: $contactId, ')
-          ..write('tagId: $tagId')
+          ..write('tagId: $tagId, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(contactId, tagId);
+  int get hashCode => Object.hash(contactId, tagId, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
       (other is ContactTagLink &&
           other.contactId == this.contactId &&
-          other.tagId == this.tagId);
+          other.tagId == this.tagId &&
+          other.updatedAt == this.updatedAt);
 }
 
 class ContactTagLinksCompanion extends UpdateCompanion<ContactTagLink> {
   final Value<String> contactId;
   final Value<String> tagId;
+  final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const ContactTagLinksCompanion({
     this.contactId = const Value.absent(),
     this.tagId = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ContactTagLinksCompanion.insert({
     required String contactId,
     required String tagId,
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : contactId = Value(contactId),
        tagId = Value(tagId);
   static Insertable<ContactTagLink> custom({
     Expression<String>? contactId,
     Expression<String>? tagId,
+    Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
       if (contactId != null) 'contact_id': contactId,
       if (tagId != null) 'tag_id': tagId,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -13968,11 +15249,13 @@ class ContactTagLinksCompanion extends UpdateCompanion<ContactTagLink> {
   ContactTagLinksCompanion copyWith({
     Value<String>? contactId,
     Value<String>? tagId,
+    Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
     return ContactTagLinksCompanion(
       contactId: contactId ?? this.contactId,
       tagId: tagId ?? this.tagId,
+      updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -13986,6 +15269,9 @@ class ContactTagLinksCompanion extends UpdateCompanion<ContactTagLink> {
     if (tagId.present) {
       map['tag_id'] = Variable<String>(tagId.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -13997,6 +15283,7 @@ class ContactTagLinksCompanion extends UpdateCompanion<ContactTagLink> {
     return (StringBuffer('ContactTagLinksCompanion(')
           ..write('contactId: $contactId, ')
           ..write('tagId: $tagId, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -14073,6 +15360,18 @@ class $ContactRelationshipsTable extends ContactRelationships
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -14080,6 +15379,7 @@ class $ContactRelationshipsTable extends ContactRelationships
     toContactId,
     relationshipLabel,
     createdAt,
+    updatedAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -14139,6 +15439,12 @@ class $ContactRelationshipsTable extends ContactRelationships
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -14168,6 +15474,10 @@ class $ContactRelationshipsTable extends ContactRelationships
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
     );
   }
 
@@ -14184,12 +15494,14 @@ class ContactRelationship extends DataClass
   final String toContactId;
   final String relationshipLabel;
   final DateTime createdAt;
+  final DateTime updatedAt;
   const ContactRelationship({
     required this.id,
     required this.fromContactId,
     required this.toContactId,
     required this.relationshipLabel,
     required this.createdAt,
+    required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -14199,6 +15511,7 @@ class ContactRelationship extends DataClass
     map['to_contact_id'] = Variable<String>(toContactId);
     map['relationship_label'] = Variable<String>(relationshipLabel);
     map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
@@ -14209,6 +15522,7 @@ class ContactRelationship extends DataClass
       toContactId: Value(toContactId),
       relationshipLabel: Value(relationshipLabel),
       createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -14223,6 +15537,7 @@ class ContactRelationship extends DataClass
       toContactId: serializer.fromJson<String>(json['toContactId']),
       relationshipLabel: serializer.fromJson<String>(json['relationshipLabel']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
   @override
@@ -14234,6 +15549,7 @@ class ContactRelationship extends DataClass
       'toContactId': serializer.toJson<String>(toContactId),
       'relationshipLabel': serializer.toJson<String>(relationshipLabel),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
@@ -14243,12 +15559,14 @@ class ContactRelationship extends DataClass
     String? toContactId,
     String? relationshipLabel,
     DateTime? createdAt,
+    DateTime? updatedAt,
   }) => ContactRelationship(
     id: id ?? this.id,
     fromContactId: fromContactId ?? this.fromContactId,
     toContactId: toContactId ?? this.toContactId,
     relationshipLabel: relationshipLabel ?? this.relationshipLabel,
     createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
   ContactRelationship copyWithCompanion(ContactRelationshipsCompanion data) {
     return ContactRelationship(
@@ -14263,6 +15581,7 @@ class ContactRelationship extends DataClass
           ? data.relationshipLabel.value
           : this.relationshipLabel,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -14273,14 +15592,21 @@ class ContactRelationship extends DataClass
           ..write('fromContactId: $fromContactId, ')
           ..write('toContactId: $toContactId, ')
           ..write('relationshipLabel: $relationshipLabel, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, fromContactId, toContactId, relationshipLabel, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    fromContactId,
+    toContactId,
+    relationshipLabel,
+    createdAt,
+    updatedAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -14289,7 +15615,8 @@ class ContactRelationship extends DataClass
           other.fromContactId == this.fromContactId &&
           other.toContactId == this.toContactId &&
           other.relationshipLabel == this.relationshipLabel &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
 }
 
 class ContactRelationshipsCompanion
@@ -14299,6 +15626,7 @@ class ContactRelationshipsCompanion
   final Value<String> toContactId;
   final Value<String> relationshipLabel;
   final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const ContactRelationshipsCompanion({
     this.id = const Value.absent(),
@@ -14306,6 +15634,7 @@ class ContactRelationshipsCompanion
     this.toContactId = const Value.absent(),
     this.relationshipLabel = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   ContactRelationshipsCompanion.insert({
@@ -14314,6 +15643,7 @@ class ContactRelationshipsCompanion
     required String toContactId,
     required String relationshipLabel,
     required DateTime createdAt,
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        fromContactId = Value(fromContactId),
@@ -14326,6 +15656,7 @@ class ContactRelationshipsCompanion
     Expression<String>? toContactId,
     Expression<String>? relationshipLabel,
     Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -14334,6 +15665,7 @@ class ContactRelationshipsCompanion
       if (toContactId != null) 'to_contact_id': toContactId,
       if (relationshipLabel != null) 'relationship_label': relationshipLabel,
       if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -14344,6 +15676,7 @@ class ContactRelationshipsCompanion
     Value<String>? toContactId,
     Value<String>? relationshipLabel,
     Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
     return ContactRelationshipsCompanion(
@@ -14352,6 +15685,7 @@ class ContactRelationshipsCompanion
       toContactId: toContactId ?? this.toContactId,
       relationshipLabel: relationshipLabel ?? this.relationshipLabel,
       createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -14374,6 +15708,9 @@ class ContactRelationshipsCompanion
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -14388,6 +15725,7 @@ class ContactRelationshipsCompanion
           ..write('toContactId: $toContactId, ')
           ..write('relationshipLabel: $relationshipLabel, ')
           ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -14449,8 +15787,26 @@ class $JournalContactLinksTable extends JournalContactLinks
     type: DriftSqlType.dateTime,
     requiredDuringInsert: true,
   );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
   @override
-  List<GeneratedColumn> get $columns => [id, dateKey, contactId, createdAt];
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    dateKey,
+    contactId,
+    createdAt,
+    updatedAt,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -14492,6 +15848,12 @@ class $JournalContactLinksTable extends JournalContactLinks
     } else if (isInserting) {
       context.missing(_createdAtMeta);
     }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -14517,6 +15879,10 @@ class $JournalContactLinksTable extends JournalContactLinks
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
       )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
     );
   }
 
@@ -14532,11 +15898,13 @@ class JournalContactLink extends DataClass
   final String dateKey;
   final String contactId;
   final DateTime createdAt;
+  final DateTime updatedAt;
   const JournalContactLink({
     required this.id,
     required this.dateKey,
     required this.contactId,
     required this.createdAt,
+    required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -14545,6 +15913,7 @@ class JournalContactLink extends DataClass
     map['date_key'] = Variable<String>(dateKey);
     map['contact_id'] = Variable<String>(contactId);
     map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
 
@@ -14554,6 +15923,7 @@ class JournalContactLink extends DataClass
       dateKey: Value(dateKey),
       contactId: Value(contactId),
       createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -14567,6 +15937,7 @@ class JournalContactLink extends DataClass
       dateKey: serializer.fromJson<String>(json['dateKey']),
       contactId: serializer.fromJson<String>(json['contactId']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
   @override
@@ -14577,6 +15948,7 @@ class JournalContactLink extends DataClass
       'dateKey': serializer.toJson<String>(dateKey),
       'contactId': serializer.toJson<String>(contactId),
       'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
 
@@ -14585,11 +15957,13 @@ class JournalContactLink extends DataClass
     String? dateKey,
     String? contactId,
     DateTime? createdAt,
+    DateTime? updatedAt,
   }) => JournalContactLink(
     id: id ?? this.id,
     dateKey: dateKey ?? this.dateKey,
     contactId: contactId ?? this.contactId,
     createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
   JournalContactLink copyWithCompanion(JournalContactLinksCompanion data) {
     return JournalContactLink(
@@ -14597,6 +15971,7 @@ class JournalContactLink extends DataClass
       dateKey: data.dateKey.present ? data.dateKey.value : this.dateKey,
       contactId: data.contactId.present ? data.contactId.value : this.contactId,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -14606,13 +15981,14 @@ class JournalContactLink extends DataClass
           ..write('id: $id, ')
           ..write('dateKey: $dateKey, ')
           ..write('contactId: $contactId, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, dateKey, contactId, createdAt);
+  int get hashCode => Object.hash(id, dateKey, contactId, createdAt, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -14620,7 +15996,8 @@ class JournalContactLink extends DataClass
           other.id == this.id &&
           other.dateKey == this.dateKey &&
           other.contactId == this.contactId &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
 }
 
 class JournalContactLinksCompanion extends UpdateCompanion<JournalContactLink> {
@@ -14628,12 +16005,14 @@ class JournalContactLinksCompanion extends UpdateCompanion<JournalContactLink> {
   final Value<String> dateKey;
   final Value<String> contactId;
   final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const JournalContactLinksCompanion({
     this.id = const Value.absent(),
     this.dateKey = const Value.absent(),
     this.contactId = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
   JournalContactLinksCompanion.insert({
@@ -14641,6 +16020,7 @@ class JournalContactLinksCompanion extends UpdateCompanion<JournalContactLink> {
     required String dateKey,
     required String contactId,
     required DateTime createdAt,
+    this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
        dateKey = Value(dateKey),
@@ -14651,6 +16031,7 @@ class JournalContactLinksCompanion extends UpdateCompanion<JournalContactLink> {
     Expression<String>? dateKey,
     Expression<String>? contactId,
     Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
     return RawValuesInsertable({
@@ -14658,6 +16039,7 @@ class JournalContactLinksCompanion extends UpdateCompanion<JournalContactLink> {
       if (dateKey != null) 'date_key': dateKey,
       if (contactId != null) 'contact_id': contactId,
       if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
   }
@@ -14667,6 +16049,7 @@ class JournalContactLinksCompanion extends UpdateCompanion<JournalContactLink> {
     Value<String>? dateKey,
     Value<String>? contactId,
     Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
     return JournalContactLinksCompanion(
@@ -14674,6 +16057,7 @@ class JournalContactLinksCompanion extends UpdateCompanion<JournalContactLink> {
       dateKey: dateKey ?? this.dateKey,
       contactId: contactId ?? this.contactId,
       createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
   }
@@ -14693,6 +16077,9 @@ class JournalContactLinksCompanion extends UpdateCompanion<JournalContactLink> {
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
     if (rowid.present) {
       map['rowid'] = Variable<int>(rowid.value);
     }
@@ -14706,6 +16093,7 @@ class JournalContactLinksCompanion extends UpdateCompanion<JournalContactLink> {
           ..write('dateKey: $dateKey, ')
           ..write('contactId: $contactId, ')
           ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -14767,6 +16155,42 @@ class $LearningResourcesTable extends LearningResources
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _rawCaptureTextMeta = const VerificationMeta(
+    'rawCaptureText',
+  );
+  @override
+  late final GeneratedColumn<String> rawCaptureText = GeneratedColumn<String>(
+    'raw_capture_text',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _takeawayMeta = const VerificationMeta(
+    'takeaway',
+  );
+  @override
+  late final GeneratedColumn<String> takeaway = GeneratedColumn<String>(
+    'takeaway',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _sourceTypeMeta = const VerificationMeta(
+    'sourceType',
+  );
+  @override
+  late final GeneratedColumn<String> sourceType = GeneratedColumn<String>(
+    'source_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('general'),
+  );
   static const VerificationMeta _categoryMeta = const VerificationMeta(
     'category',
   );
@@ -14790,6 +16214,17 @@ class $LearningResourcesTable extends LearningResources
     type: DriftSqlType.string,
     requiredDuringInsert: false,
     defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _contactIdMeta = const VerificationMeta(
+    'contactId',
+  );
+  @override
+  late final GeneratedColumn<String> contactId = GeneratedColumn<String>(
+    'contact_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
   );
   static const VerificationMeta _thumbnailUrlMeta = const VerificationMeta(
     'thumbnailUrl',
@@ -14858,8 +16293,12 @@ class $LearningResourcesTable extends LearningResources
     normalizedUrl,
     title,
     notes,
+    rawCaptureText,
+    takeaway,
+    sourceType,
     category,
     tagsJson,
+    contactId,
     thumbnailUrl,
     sourceDomain,
     dateKey,
@@ -14914,6 +16353,27 @@ class $LearningResourcesTable extends LearningResources
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
       );
     }
+    if (data.containsKey('raw_capture_text')) {
+      context.handle(
+        _rawCaptureTextMeta,
+        rawCaptureText.isAcceptableOrUnknown(
+          data['raw_capture_text']!,
+          _rawCaptureTextMeta,
+        ),
+      );
+    }
+    if (data.containsKey('takeaway')) {
+      context.handle(
+        _takeawayMeta,
+        takeaway.isAcceptableOrUnknown(data['takeaway']!, _takeawayMeta),
+      );
+    }
+    if (data.containsKey('source_type')) {
+      context.handle(
+        _sourceTypeMeta,
+        sourceType.isAcceptableOrUnknown(data['source_type']!, _sourceTypeMeta),
+      );
+    }
     if (data.containsKey('category')) {
       context.handle(
         _categoryMeta,
@@ -14924,6 +16384,12 @@ class $LearningResourcesTable extends LearningResources
       context.handle(
         _tagsJsonMeta,
         tagsJson.isAcceptableOrUnknown(data['tags_json']!, _tagsJsonMeta),
+      );
+    }
+    if (data.containsKey('contact_id')) {
+      context.handle(
+        _contactIdMeta,
+        contactId.isAcceptableOrUnknown(data['contact_id']!, _contactIdMeta),
       );
     }
     if (data.containsKey('thumbnail_url')) {
@@ -14997,6 +16463,18 @@ class $LearningResourcesTable extends LearningResources
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       )!,
+      rawCaptureText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}raw_capture_text'],
+      )!,
+      takeaway: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}takeaway'],
+      )!,
+      sourceType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_type'],
+      )!,
       category: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}category'],
@@ -15005,6 +16483,10 @@ class $LearningResourcesTable extends LearningResources
         DriftSqlType.string,
         data['${effectivePrefix}tags_json'],
       )!,
+      contactId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}contact_id'],
+      ),
       thumbnailUrl: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}thumbnail_url'],
@@ -15041,8 +16523,12 @@ class LearningResource extends DataClass
   final String normalizedUrl;
   final String title;
   final String notes;
+  final String rawCaptureText;
+  final String takeaway;
+  final String sourceType;
   final String category;
   final String tagsJson;
+  final String? contactId;
   final String? thumbnailUrl;
   final String sourceDomain;
   final String dateKey;
@@ -15054,8 +16540,12 @@ class LearningResource extends DataClass
     required this.normalizedUrl,
     required this.title,
     required this.notes,
+    required this.rawCaptureText,
+    required this.takeaway,
+    required this.sourceType,
     required this.category,
     required this.tagsJson,
+    this.contactId,
     this.thumbnailUrl,
     required this.sourceDomain,
     required this.dateKey,
@@ -15070,8 +16560,14 @@ class LearningResource extends DataClass
     map['normalized_url'] = Variable<String>(normalizedUrl);
     map['title'] = Variable<String>(title);
     map['notes'] = Variable<String>(notes);
+    map['raw_capture_text'] = Variable<String>(rawCaptureText);
+    map['takeaway'] = Variable<String>(takeaway);
+    map['source_type'] = Variable<String>(sourceType);
     map['category'] = Variable<String>(category);
     map['tags_json'] = Variable<String>(tagsJson);
+    if (!nullToAbsent || contactId != null) {
+      map['contact_id'] = Variable<String>(contactId);
+    }
     if (!nullToAbsent || thumbnailUrl != null) {
       map['thumbnail_url'] = Variable<String>(thumbnailUrl);
     }
@@ -15089,8 +16585,14 @@ class LearningResource extends DataClass
       normalizedUrl: Value(normalizedUrl),
       title: Value(title),
       notes: Value(notes),
+      rawCaptureText: Value(rawCaptureText),
+      takeaway: Value(takeaway),
+      sourceType: Value(sourceType),
       category: Value(category),
       tagsJson: Value(tagsJson),
+      contactId: contactId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(contactId),
       thumbnailUrl: thumbnailUrl == null && nullToAbsent
           ? const Value.absent()
           : Value(thumbnailUrl),
@@ -15112,8 +16614,12 @@ class LearningResource extends DataClass
       normalizedUrl: serializer.fromJson<String>(json['normalizedUrl']),
       title: serializer.fromJson<String>(json['title']),
       notes: serializer.fromJson<String>(json['notes']),
+      rawCaptureText: serializer.fromJson<String>(json['rawCaptureText']),
+      takeaway: serializer.fromJson<String>(json['takeaway']),
+      sourceType: serializer.fromJson<String>(json['sourceType']),
       category: serializer.fromJson<String>(json['category']),
       tagsJson: serializer.fromJson<String>(json['tagsJson']),
+      contactId: serializer.fromJson<String?>(json['contactId']),
       thumbnailUrl: serializer.fromJson<String?>(json['thumbnailUrl']),
       sourceDomain: serializer.fromJson<String>(json['sourceDomain']),
       dateKey: serializer.fromJson<String>(json['dateKey']),
@@ -15130,8 +16636,12 @@ class LearningResource extends DataClass
       'normalizedUrl': serializer.toJson<String>(normalizedUrl),
       'title': serializer.toJson<String>(title),
       'notes': serializer.toJson<String>(notes),
+      'rawCaptureText': serializer.toJson<String>(rawCaptureText),
+      'takeaway': serializer.toJson<String>(takeaway),
+      'sourceType': serializer.toJson<String>(sourceType),
       'category': serializer.toJson<String>(category),
       'tagsJson': serializer.toJson<String>(tagsJson),
+      'contactId': serializer.toJson<String?>(contactId),
       'thumbnailUrl': serializer.toJson<String?>(thumbnailUrl),
       'sourceDomain': serializer.toJson<String>(sourceDomain),
       'dateKey': serializer.toJson<String>(dateKey),
@@ -15146,8 +16656,12 @@ class LearningResource extends DataClass
     String? normalizedUrl,
     String? title,
     String? notes,
+    String? rawCaptureText,
+    String? takeaway,
+    String? sourceType,
     String? category,
     String? tagsJson,
+    Value<String?> contactId = const Value.absent(),
     Value<String?> thumbnailUrl = const Value.absent(),
     String? sourceDomain,
     String? dateKey,
@@ -15159,8 +16673,12 @@ class LearningResource extends DataClass
     normalizedUrl: normalizedUrl ?? this.normalizedUrl,
     title: title ?? this.title,
     notes: notes ?? this.notes,
+    rawCaptureText: rawCaptureText ?? this.rawCaptureText,
+    takeaway: takeaway ?? this.takeaway,
+    sourceType: sourceType ?? this.sourceType,
     category: category ?? this.category,
     tagsJson: tagsJson ?? this.tagsJson,
+    contactId: contactId.present ? contactId.value : this.contactId,
     thumbnailUrl: thumbnailUrl.present ? thumbnailUrl.value : this.thumbnailUrl,
     sourceDomain: sourceDomain ?? this.sourceDomain,
     dateKey: dateKey ?? this.dateKey,
@@ -15176,8 +16694,16 @@ class LearningResource extends DataClass
           : this.normalizedUrl,
       title: data.title.present ? data.title.value : this.title,
       notes: data.notes.present ? data.notes.value : this.notes,
+      rawCaptureText: data.rawCaptureText.present
+          ? data.rawCaptureText.value
+          : this.rawCaptureText,
+      takeaway: data.takeaway.present ? data.takeaway.value : this.takeaway,
+      sourceType: data.sourceType.present
+          ? data.sourceType.value
+          : this.sourceType,
       category: data.category.present ? data.category.value : this.category,
       tagsJson: data.tagsJson.present ? data.tagsJson.value : this.tagsJson,
+      contactId: data.contactId.present ? data.contactId.value : this.contactId,
       thumbnailUrl: data.thumbnailUrl.present
           ? data.thumbnailUrl.value
           : this.thumbnailUrl,
@@ -15198,8 +16724,12 @@ class LearningResource extends DataClass
           ..write('normalizedUrl: $normalizedUrl, ')
           ..write('title: $title, ')
           ..write('notes: $notes, ')
+          ..write('rawCaptureText: $rawCaptureText, ')
+          ..write('takeaway: $takeaway, ')
+          ..write('sourceType: $sourceType, ')
           ..write('category: $category, ')
           ..write('tagsJson: $tagsJson, ')
+          ..write('contactId: $contactId, ')
           ..write('thumbnailUrl: $thumbnailUrl, ')
           ..write('sourceDomain: $sourceDomain, ')
           ..write('dateKey: $dateKey, ')
@@ -15216,8 +16746,12 @@ class LearningResource extends DataClass
     normalizedUrl,
     title,
     notes,
+    rawCaptureText,
+    takeaway,
+    sourceType,
     category,
     tagsJson,
+    contactId,
     thumbnailUrl,
     sourceDomain,
     dateKey,
@@ -15233,8 +16767,12 @@ class LearningResource extends DataClass
           other.normalizedUrl == this.normalizedUrl &&
           other.title == this.title &&
           other.notes == this.notes &&
+          other.rawCaptureText == this.rawCaptureText &&
+          other.takeaway == this.takeaway &&
+          other.sourceType == this.sourceType &&
           other.category == this.category &&
           other.tagsJson == this.tagsJson &&
+          other.contactId == this.contactId &&
           other.thumbnailUrl == this.thumbnailUrl &&
           other.sourceDomain == this.sourceDomain &&
           other.dateKey == this.dateKey &&
@@ -15248,8 +16786,12 @@ class LearningResourcesCompanion extends UpdateCompanion<LearningResource> {
   final Value<String> normalizedUrl;
   final Value<String> title;
   final Value<String> notes;
+  final Value<String> rawCaptureText;
+  final Value<String> takeaway;
+  final Value<String> sourceType;
   final Value<String> category;
   final Value<String> tagsJson;
+  final Value<String?> contactId;
   final Value<String?> thumbnailUrl;
   final Value<String> sourceDomain;
   final Value<String> dateKey;
@@ -15262,8 +16804,12 @@ class LearningResourcesCompanion extends UpdateCompanion<LearningResource> {
     this.normalizedUrl = const Value.absent(),
     this.title = const Value.absent(),
     this.notes = const Value.absent(),
+    this.rawCaptureText = const Value.absent(),
+    this.takeaway = const Value.absent(),
+    this.sourceType = const Value.absent(),
     this.category = const Value.absent(),
     this.tagsJson = const Value.absent(),
+    this.contactId = const Value.absent(),
     this.thumbnailUrl = const Value.absent(),
     this.sourceDomain = const Value.absent(),
     this.dateKey = const Value.absent(),
@@ -15277,8 +16823,12 @@ class LearningResourcesCompanion extends UpdateCompanion<LearningResource> {
     required String normalizedUrl,
     this.title = const Value.absent(),
     this.notes = const Value.absent(),
+    this.rawCaptureText = const Value.absent(),
+    this.takeaway = const Value.absent(),
+    this.sourceType = const Value.absent(),
     this.category = const Value.absent(),
     this.tagsJson = const Value.absent(),
+    this.contactId = const Value.absent(),
     this.thumbnailUrl = const Value.absent(),
     this.sourceDomain = const Value.absent(),
     required String dateKey,
@@ -15297,8 +16847,12 @@ class LearningResourcesCompanion extends UpdateCompanion<LearningResource> {
     Expression<String>? normalizedUrl,
     Expression<String>? title,
     Expression<String>? notes,
+    Expression<String>? rawCaptureText,
+    Expression<String>? takeaway,
+    Expression<String>? sourceType,
     Expression<String>? category,
     Expression<String>? tagsJson,
+    Expression<String>? contactId,
     Expression<String>? thumbnailUrl,
     Expression<String>? sourceDomain,
     Expression<String>? dateKey,
@@ -15312,8 +16866,12 @@ class LearningResourcesCompanion extends UpdateCompanion<LearningResource> {
       if (normalizedUrl != null) 'normalized_url': normalizedUrl,
       if (title != null) 'title': title,
       if (notes != null) 'notes': notes,
+      if (rawCaptureText != null) 'raw_capture_text': rawCaptureText,
+      if (takeaway != null) 'takeaway': takeaway,
+      if (sourceType != null) 'source_type': sourceType,
       if (category != null) 'category': category,
       if (tagsJson != null) 'tags_json': tagsJson,
+      if (contactId != null) 'contact_id': contactId,
       if (thumbnailUrl != null) 'thumbnail_url': thumbnailUrl,
       if (sourceDomain != null) 'source_domain': sourceDomain,
       if (dateKey != null) 'date_key': dateKey,
@@ -15329,8 +16887,12 @@ class LearningResourcesCompanion extends UpdateCompanion<LearningResource> {
     Value<String>? normalizedUrl,
     Value<String>? title,
     Value<String>? notes,
+    Value<String>? rawCaptureText,
+    Value<String>? takeaway,
+    Value<String>? sourceType,
     Value<String>? category,
     Value<String>? tagsJson,
+    Value<String?>? contactId,
     Value<String?>? thumbnailUrl,
     Value<String>? sourceDomain,
     Value<String>? dateKey,
@@ -15344,8 +16906,12 @@ class LearningResourcesCompanion extends UpdateCompanion<LearningResource> {
       normalizedUrl: normalizedUrl ?? this.normalizedUrl,
       title: title ?? this.title,
       notes: notes ?? this.notes,
+      rawCaptureText: rawCaptureText ?? this.rawCaptureText,
+      takeaway: takeaway ?? this.takeaway,
+      sourceType: sourceType ?? this.sourceType,
       category: category ?? this.category,
       tagsJson: tagsJson ?? this.tagsJson,
+      contactId: contactId ?? this.contactId,
       thumbnailUrl: thumbnailUrl ?? this.thumbnailUrl,
       sourceDomain: sourceDomain ?? this.sourceDomain,
       dateKey: dateKey ?? this.dateKey,
@@ -15373,11 +16939,23 @@ class LearningResourcesCompanion extends UpdateCompanion<LearningResource> {
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (rawCaptureText.present) {
+      map['raw_capture_text'] = Variable<String>(rawCaptureText.value);
+    }
+    if (takeaway.present) {
+      map['takeaway'] = Variable<String>(takeaway.value);
+    }
+    if (sourceType.present) {
+      map['source_type'] = Variable<String>(sourceType.value);
+    }
     if (category.present) {
       map['category'] = Variable<String>(category.value);
     }
     if (tagsJson.present) {
       map['tags_json'] = Variable<String>(tagsJson.value);
+    }
+    if (contactId.present) {
+      map['contact_id'] = Variable<String>(contactId.value);
     }
     if (thumbnailUrl.present) {
       map['thumbnail_url'] = Variable<String>(thumbnailUrl.value);
@@ -15408,8 +16986,12 @@ class LearningResourcesCompanion extends UpdateCompanion<LearningResource> {
           ..write('normalizedUrl: $normalizedUrl, ')
           ..write('title: $title, ')
           ..write('notes: $notes, ')
+          ..write('rawCaptureText: $rawCaptureText, ')
+          ..write('takeaway: $takeaway, ')
+          ..write('sourceType: $sourceType, ')
           ..write('category: $category, ')
           ..write('tagsJson: $tagsJson, ')
+          ..write('contactId: $contactId, ')
           ..write('thumbnailUrl: $thumbnailUrl, ')
           ..write('sourceDomain: $sourceDomain, ')
           ..write('dateKey: $dateKey, ')
@@ -16104,6 +17686,7 @@ typedef $$FinanceCategoriesTableCreateCompanionBuilder =
       Value<bool> isHidden,
       Value<bool> isBuiltIn,
       required DateTime createdAt,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 typedef $$FinanceCategoriesTableUpdateCompanionBuilder =
@@ -16118,6 +17701,7 @@ typedef $$FinanceCategoriesTableUpdateCompanionBuilder =
       Value<bool> isHidden,
       Value<bool> isBuiltIn,
       Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 
@@ -16242,6 +17826,11 @@ class $$FinanceCategoriesTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -16373,6 +17962,11 @@ class $$FinanceCategoriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$FinanceCategoriesTableOrderingComposer get parentCategoryId {
     final $$FinanceCategoriesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -16432,6 +18026,9 @@ class $$FinanceCategoriesTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
   $$FinanceCategoriesTableAnnotationComposer get parentCategoryId {
     final $$FinanceCategoriesTableAnnotationComposer composer =
@@ -16555,6 +18152,7 @@ class $$FinanceCategoriesTableTableManager
                 Value<bool> isHidden = const Value.absent(),
                 Value<bool> isBuiltIn = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FinanceCategoriesCompanion(
                 id: id,
@@ -16567,6 +18165,7 @@ class $$FinanceCategoriesTableTableManager
                 isHidden: isHidden,
                 isBuiltIn: isBuiltIn,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -16581,6 +18180,7 @@ class $$FinanceCategoriesTableTableManager
                 Value<bool> isHidden = const Value.absent(),
                 Value<bool> isBuiltIn = const Value.absent(),
                 required DateTime createdAt,
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FinanceCategoriesCompanion.insert(
                 id: id,
@@ -16593,6 +18193,7 @@ class $$FinanceCategoriesTableTableManager
                 isHidden: isHidden,
                 isBuiltIn: isBuiltIn,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -16724,6 +18325,7 @@ typedef $$SavingsGoalsTableCreateCompanionBuilder =
       Value<String> iconName,
       Value<bool> isCompleted,
       required DateTime createdAt,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 typedef $$SavingsGoalsTableUpdateCompanionBuilder =
@@ -16737,6 +18339,7 @@ typedef $$SavingsGoalsTableUpdateCompanionBuilder =
       Value<String> iconName,
       Value<bool> isCompleted,
       Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 
@@ -16814,6 +18417,11 @@ class $$SavingsGoalsTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -16896,6 +18504,11 @@ class $$SavingsGoalsTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$SavingsGoalsTableAnnotationComposer
@@ -16941,6 +18554,9 @@ class $$SavingsGoalsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
   Expression<T> transactionsRefs<T extends Object>(
     Expression<T> Function($$TransactionsTableAnnotationComposer a) f,
@@ -17005,6 +18621,7 @@ class $$SavingsGoalsTableTableManager
                 Value<String> iconName = const Value.absent(),
                 Value<bool> isCompleted = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SavingsGoalsCompanion(
                 id: id,
@@ -17016,6 +18633,7 @@ class $$SavingsGoalsTableTableManager
                 iconName: iconName,
                 isCompleted: isCompleted,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -17029,6 +18647,7 @@ class $$SavingsGoalsTableTableManager
                 Value<String> iconName = const Value.absent(),
                 Value<bool> isCompleted = const Value.absent(),
                 required DateTime createdAt,
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => SavingsGoalsCompanion.insert(
                 id: id,
@@ -17040,6 +18659,7 @@ class $$SavingsGoalsTableTableManager
                 iconName: iconName,
                 isCompleted: isCompleted,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -17102,13 +18722,18 @@ typedef $$SavingsGoalsTableProcessedTableManager =
 typedef $$ContactsTableCreateCompanionBuilder = ContactsCompanion Function({
   required String id,
   required String fullName,
+  Value<String> nickname,
   Value<String?> photoPath,
+  Value<String?> photoDriveFileId,
   Value<String> phonesJson,
   Value<String> emailsJson,
   Value<String?> birthday,
   Value<String> organisation,
   Value<String> jobTitle,
   Value<String> relationshipCategory,
+  Value<String> relationshipStrength,
+  Value<String> howWeMet,
+  Value<DateTime?> lastContacted,
   Value<String> notes,
   Value<String> source,
   Value<String?> googleResourceName,
@@ -17121,13 +18746,18 @@ typedef $$ContactsTableCreateCompanionBuilder = ContactsCompanion Function({
 typedef $$ContactsTableUpdateCompanionBuilder = ContactsCompanion Function({
   Value<String> id,
   Value<String> fullName,
+  Value<String> nickname,
   Value<String?> photoPath,
+  Value<String?> photoDriveFileId,
   Value<String> phonesJson,
   Value<String> emailsJson,
   Value<String?> birthday,
   Value<String> organisation,
   Value<String> jobTitle,
   Value<String> relationshipCategory,
+  Value<String> relationshipStrength,
+  Value<String> howWeMet,
+  Value<DateTime?> lastContacted,
   Value<String> notes,
   Value<String> source,
   Value<String?> googleResourceName,
@@ -17224,8 +18854,18 @@ class $$ContactsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get nickname => $composableBuilder(
+    column: $table.nickname,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get photoPath => $composableBuilder(
     column: $table.photoPath,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get photoDriveFileId => $composableBuilder(
+    column: $table.photoDriveFileId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -17256,6 +18896,21 @@ class $$ContactsTableFilterComposer
 
   ColumnFilters<String> get relationshipCategory => $composableBuilder(
     column: $table.relationshipCategory,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get relationshipStrength => $composableBuilder(
+    column: $table.relationshipStrength,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get howWeMet => $composableBuilder(
+    column: $table.howWeMet,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get lastContacted => $composableBuilder(
+    column: $table.lastContacted,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -17389,8 +19044,18 @@ class $$ContactsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get nickname => $composableBuilder(
+    column: $table.nickname,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get photoPath => $composableBuilder(
     column: $table.photoPath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get photoDriveFileId => $composableBuilder(
+    column: $table.photoDriveFileId,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -17421,6 +19086,21 @@ class $$ContactsTableOrderingComposer
 
   ColumnOrderings<String> get relationshipCategory => $composableBuilder(
     column: $table.relationshipCategory,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get relationshipStrength => $composableBuilder(
+    column: $table.relationshipStrength,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get howWeMet => $composableBuilder(
+    column: $table.howWeMet,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get lastContacted => $composableBuilder(
+    column: $table.lastContacted,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -17475,8 +19155,16 @@ class $$ContactsTableAnnotationComposer
   GeneratedColumn<String> get fullName =>
       $composableBuilder(column: $table.fullName, builder: (column) => column);
 
+  GeneratedColumn<String> get nickname =>
+      $composableBuilder(column: $table.nickname, builder: (column) => column);
+
   GeneratedColumn<String> get photoPath =>
       $composableBuilder(column: $table.photoPath, builder: (column) => column);
+
+  GeneratedColumn<String> get photoDriveFileId => $composableBuilder(
+    column: $table.photoDriveFileId,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get phonesJson => $composableBuilder(
     column: $table.phonesJson,
@@ -17501,6 +19189,19 @@ class $$ContactsTableAnnotationComposer
 
   GeneratedColumn<String> get relationshipCategory => $composableBuilder(
     column: $table.relationshipCategory,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get relationshipStrength => $composableBuilder(
+    column: $table.relationshipStrength,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get howWeMet =>
+      $composableBuilder(column: $table.howWeMet, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get lastContacted => $composableBuilder(
+    column: $table.lastContacted,
     builder: (column) => column,
   );
 
@@ -17642,13 +19343,18 @@ class $$ContactsTableTableManager
               ({
                 Value<String> id = const Value.absent(),
                 Value<String> fullName = const Value.absent(),
+                Value<String> nickname = const Value.absent(),
                 Value<String?> photoPath = const Value.absent(),
+                Value<String?> photoDriveFileId = const Value.absent(),
                 Value<String> phonesJson = const Value.absent(),
                 Value<String> emailsJson = const Value.absent(),
                 Value<String?> birthday = const Value.absent(),
                 Value<String> organisation = const Value.absent(),
                 Value<String> jobTitle = const Value.absent(),
                 Value<String> relationshipCategory = const Value.absent(),
+                Value<String> relationshipStrength = const Value.absent(),
+                Value<String> howWeMet = const Value.absent(),
+                Value<DateTime?> lastContacted = const Value.absent(),
                 Value<String> notes = const Value.absent(),
                 Value<String> source = const Value.absent(),
                 Value<String?> googleResourceName = const Value.absent(),
@@ -17660,13 +19366,18 @@ class $$ContactsTableTableManager
               }) => ContactsCompanion(
                 id: id,
                 fullName: fullName,
+                nickname: nickname,
                 photoPath: photoPath,
+                photoDriveFileId: photoDriveFileId,
                 phonesJson: phonesJson,
                 emailsJson: emailsJson,
                 birthday: birthday,
                 organisation: organisation,
                 jobTitle: jobTitle,
                 relationshipCategory: relationshipCategory,
+                relationshipStrength: relationshipStrength,
+                howWeMet: howWeMet,
+                lastContacted: lastContacted,
                 notes: notes,
                 source: source,
                 googleResourceName: googleResourceName,
@@ -17680,13 +19391,18 @@ class $$ContactsTableTableManager
               ({
                 required String id,
                 required String fullName,
+                Value<String> nickname = const Value.absent(),
                 Value<String?> photoPath = const Value.absent(),
+                Value<String?> photoDriveFileId = const Value.absent(),
                 Value<String> phonesJson = const Value.absent(),
                 Value<String> emailsJson = const Value.absent(),
                 Value<String?> birthday = const Value.absent(),
                 Value<String> organisation = const Value.absent(),
                 Value<String> jobTitle = const Value.absent(),
                 Value<String> relationshipCategory = const Value.absent(),
+                Value<String> relationshipStrength = const Value.absent(),
+                Value<String> howWeMet = const Value.absent(),
+                Value<DateTime?> lastContacted = const Value.absent(),
                 Value<String> notes = const Value.absent(),
                 Value<String> source = const Value.absent(),
                 Value<String?> googleResourceName = const Value.absent(),
@@ -17698,13 +19414,18 @@ class $$ContactsTableTableManager
               }) => ContactsCompanion.insert(
                 id: id,
                 fullName: fullName,
+                nickname: nickname,
                 photoPath: photoPath,
+                photoDriveFileId: photoDriveFileId,
                 phonesJson: phonesJson,
                 emailsJson: emailsJson,
                 birthday: birthday,
                 organisation: organisation,
                 jobTitle: jobTitle,
                 relationshipCategory: relationshipCategory,
+                relationshipStrength: relationshipStrength,
+                howWeMet: howWeMet,
+                lastContacted: lastContacted,
                 notes: notes,
                 source: source,
                 googleResourceName: googleResourceName,
@@ -18850,6 +20571,7 @@ typedef $$BudgetsTableCreateCompanionBuilder = BudgetsCompanion Function({
   Value<String?> categoryId,
   Value<String> colorHex,
   required DateTime createdAt,
+  Value<DateTime> updatedAt,
   Value<int> rowid,
 });
 typedef $$BudgetsTableUpdateCompanionBuilder = BudgetsCompanion Function({
@@ -18862,6 +20584,7 @@ typedef $$BudgetsTableUpdateCompanionBuilder = BudgetsCompanion Function({
   Value<String?> categoryId,
   Value<String> colorHex,
   Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
   Value<int> rowid,
 });
 
@@ -18934,6 +20657,11 @@ class $$BudgetsTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -19010,6 +20738,11 @@ class $$BudgetsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$FinanceCategoriesTableOrderingComposer get categoryId {
     final $$FinanceCategoriesTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -19070,6 +20803,9 @@ class $$BudgetsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
   $$FinanceCategoriesTableAnnotationComposer get categoryId {
     final $$FinanceCategoriesTableAnnotationComposer composer =
@@ -19133,6 +20869,7 @@ class $$BudgetsTableTableManager
                 Value<String?> categoryId = const Value.absent(),
                 Value<String> colorHex = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BudgetsCompanion(
                 id: id,
@@ -19144,6 +20881,7 @@ class $$BudgetsTableTableManager
                 categoryId: categoryId,
                 colorHex: colorHex,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -19157,6 +20895,7 @@ class $$BudgetsTableTableManager
                 Value<String?> categoryId = const Value.absent(),
                 Value<String> colorHex = const Value.absent(),
                 required DateTime createdAt,
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => BudgetsCompanion.insert(
                 id: id,
@@ -19168,6 +20907,7 @@ class $$BudgetsTableTableManager
                 categoryId: categoryId,
                 colorHex: colorHex,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -19812,6 +21552,7 @@ typedef $$HabitCompletionsTableCreateCompanionBuilder =
       Value<int> count,
       Value<int> progressValue,
       Value<String> note,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 typedef $$HabitCompletionsTableUpdateCompanionBuilder =
@@ -19823,6 +21564,7 @@ typedef $$HabitCompletionsTableUpdateCompanionBuilder =
       Value<int> count,
       Value<int> progressValue,
       Value<String> note,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 
@@ -19892,6 +21634,11 @@ class $$HabitCompletionsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$HabitsTableFilterComposer get habitId {
     final $$HabitsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -19955,6 +21702,11 @@ class $$HabitCompletionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$HabitsTableOrderingComposer get habitId {
     final $$HabitsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -20009,6 +21761,9 @@ class $$HabitCompletionsTableAnnotationComposer
 
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
   $$HabitsTableAnnotationComposer get habitId {
     final $$HabitsTableAnnotationComposer composer = $composerBuilder(
@@ -20071,6 +21826,7 @@ class $$HabitCompletionsTableTableManager
                 Value<int> count = const Value.absent(),
                 Value<int> progressValue = const Value.absent(),
                 Value<String> note = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => HabitCompletionsCompanion(
                 id: id,
@@ -20080,6 +21836,7 @@ class $$HabitCompletionsTableTableManager
                 count: count,
                 progressValue: progressValue,
                 note: note,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -20091,6 +21848,7 @@ class $$HabitCompletionsTableTableManager
                 Value<int> count = const Value.absent(),
                 Value<int> progressValue = const Value.absent(),
                 Value<String> note = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => HabitCompletionsCompanion.insert(
                 id: id,
@@ -20100,6 +21858,7 @@ class $$HabitCompletionsTableTableManager
                 count: count,
                 progressValue: progressValue,
                 note: note,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -20178,6 +21937,9 @@ typedef $$TasksTableCreateCompanionBuilder = TasksCompanion Function({
   Value<DateTime?> dueDate,
   Value<String?> dueDateKey,
   Value<int> priority,
+  Value<String?> googleTaskId,
+  Value<String> googleTaskListId,
+  Value<String?> googleEtag,
   required DateTime createdAt,
   required DateTime updatedAt,
   Value<int> rowid,
@@ -20193,6 +21955,9 @@ typedef $$TasksTableUpdateCompanionBuilder = TasksCompanion Function({
   Value<DateTime?> dueDate,
   Value<String?> dueDateKey,
   Value<int> priority,
+  Value<String?> googleTaskId,
+  Value<String> googleTaskListId,
+  Value<String?> googleEtag,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
   Value<int> rowid,
@@ -20276,6 +22041,21 @@ class $$TasksTableFilterComposer extends Composer<_$AppDatabase, $TasksTable> {
 
   ColumnFilters<int> get priority => $composableBuilder(
     column: $table.priority,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get googleTaskId => $composableBuilder(
+    column: $table.googleTaskId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get googleTaskListId => $composableBuilder(
+    column: $table.googleTaskListId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get googleEtag => $composableBuilder(
+    column: $table.googleEtag,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -20374,6 +22154,21 @@ class $$TasksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get googleTaskId => $composableBuilder(
+    column: $table.googleTaskId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get googleTaskListId => $composableBuilder(
+    column: $table.googleTaskListId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get googleEtag => $composableBuilder(
+    column: $table.googleEtag,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -20435,6 +22230,21 @@ class $$TasksTableAnnotationComposer
 
   GeneratedColumn<int> get priority =>
       $composableBuilder(column: $table.priority, builder: (column) => column);
+
+  GeneratedColumn<String> get googleTaskId => $composableBuilder(
+    column: $table.googleTaskId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get googleTaskListId => $composableBuilder(
+    column: $table.googleTaskListId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get googleEtag => $composableBuilder(
+    column: $table.googleEtag,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -20506,6 +22316,9 @@ class $$TasksTableTableManager
                 Value<DateTime?> dueDate = const Value.absent(),
                 Value<String?> dueDateKey = const Value.absent(),
                 Value<int> priority = const Value.absent(),
+                Value<String?> googleTaskId = const Value.absent(),
+                Value<String> googleTaskListId = const Value.absent(),
+                Value<String?> googleEtag = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -20520,6 +22333,9 @@ class $$TasksTableTableManager
                 dueDate: dueDate,
                 dueDateKey: dueDateKey,
                 priority: priority,
+                googleTaskId: googleTaskId,
+                googleTaskListId: googleTaskListId,
+                googleEtag: googleEtag,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -20536,6 +22352,9 @@ class $$TasksTableTableManager
                 Value<DateTime?> dueDate = const Value.absent(),
                 Value<String?> dueDateKey = const Value.absent(),
                 Value<int> priority = const Value.absent(),
+                Value<String?> googleTaskId = const Value.absent(),
+                Value<String> googleTaskListId = const Value.absent(),
+                Value<String?> googleEtag = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
@@ -20550,6 +22369,9 @@ class $$TasksTableTableManager
                 dueDate: dueDate,
                 dueDateKey: dueDateKey,
                 priority: priority,
+                googleTaskId: googleTaskId,
+                googleTaskListId: googleTaskListId,
+                googleEtag: googleEtag,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -21485,10 +23307,12 @@ typedef $$JournalAttachmentsTableCreateCompanionBuilder =
       required String id,
       required String entryId,
       required String filePath,
+      Value<String?> driveFileId,
       required String fileName,
       Value<String> mimeType,
       Value<int> fileSizeBytes,
       required DateTime createdAt,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 typedef $$JournalAttachmentsTableUpdateCompanionBuilder =
@@ -21496,10 +23320,12 @@ typedef $$JournalAttachmentsTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> entryId,
       Value<String> filePath,
+      Value<String?> driveFileId,
       Value<String> fileName,
       Value<String> mimeType,
       Value<int> fileSizeBytes,
       Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 
@@ -21554,6 +23380,11 @@ class $$JournalAttachmentsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get driveFileId => $composableBuilder(
+    column: $table.driveFileId,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get fileName => $composableBuilder(
     column: $table.fileName,
     builder: (column) => ColumnFilters(column),
@@ -21571,6 +23402,11 @@ class $$JournalAttachmentsTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -21617,6 +23453,11 @@ class $$JournalAttachmentsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get driveFileId => $composableBuilder(
+    column: $table.driveFileId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get fileName => $composableBuilder(
     column: $table.fileName,
     builder: (column) => ColumnOrderings(column),
@@ -21634,6 +23475,11 @@ class $$JournalAttachmentsTableOrderingComposer
 
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -21676,6 +23522,11 @@ class $$JournalAttachmentsTableAnnotationComposer
   GeneratedColumn<String> get filePath =>
       $composableBuilder(column: $table.filePath, builder: (column) => column);
 
+  GeneratedColumn<String> get driveFileId => $composableBuilder(
+    column: $table.driveFileId,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get fileName =>
       $composableBuilder(column: $table.fileName, builder: (column) => column);
 
@@ -21689,6 +23540,9 @@ class $$JournalAttachmentsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
   $$JournalEntriesTableAnnotationComposer get entryId {
     final $$JournalEntriesTableAnnotationComposer composer = $composerBuilder(
@@ -21750,19 +23604,23 @@ class $$JournalAttachmentsTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> entryId = const Value.absent(),
                 Value<String> filePath = const Value.absent(),
+                Value<String?> driveFileId = const Value.absent(),
                 Value<String> fileName = const Value.absent(),
                 Value<String> mimeType = const Value.absent(),
                 Value<int> fileSizeBytes = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => JournalAttachmentsCompanion(
                 id: id,
                 entryId: entryId,
                 filePath: filePath,
+                driveFileId: driveFileId,
                 fileName: fileName,
                 mimeType: mimeType,
                 fileSizeBytes: fileSizeBytes,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -21770,19 +23628,23 @@ class $$JournalAttachmentsTableTableManager
                 required String id,
                 required String entryId,
                 required String filePath,
+                Value<String?> driveFileId = const Value.absent(),
                 required String fileName,
                 Value<String> mimeType = const Value.absent(),
                 Value<int> fileSizeBytes = const Value.absent(),
                 required DateTime createdAt,
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => JournalAttachmentsCompanion.insert(
                 id: id,
                 entryId: entryId,
                 filePath: filePath,
+                driveFileId: driveFileId,
                 fileName: fileName,
                 mimeType: mimeType,
                 fileSizeBytes: fileSizeBytes,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -21863,6 +23725,7 @@ typedef $$JournalTemplatesTableCreateCompanionBuilder =
       Value<String> defaultTagsJson,
       Value<bool> isBuiltIn,
       required DateTime createdAt,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 typedef $$JournalTemplatesTableUpdateCompanionBuilder =
@@ -21876,6 +23739,7 @@ typedef $$JournalTemplatesTableUpdateCompanionBuilder =
       Value<String> defaultTagsJson,
       Value<bool> isBuiltIn,
       Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 
@@ -21930,6 +23794,11 @@ class $$JournalTemplatesTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -21987,6 +23856,11 @@ class $$JournalTemplatesTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$JournalTemplatesTableAnnotationComposer
@@ -22034,6 +23908,9 @@ class $$JournalTemplatesTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 }
 
 class $$JournalTemplatesTableTableManager
@@ -22082,6 +23959,7 @@ class $$JournalTemplatesTableTableManager
                 Value<String> defaultTagsJson = const Value.absent(),
                 Value<bool> isBuiltIn = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => JournalTemplatesCompanion(
                 id: id,
@@ -22093,6 +23971,7 @@ class $$JournalTemplatesTableTableManager
                 defaultTagsJson: defaultTagsJson,
                 isBuiltIn: isBuiltIn,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -22106,6 +23985,7 @@ class $$JournalTemplatesTableTableManager
                 Value<String> defaultTagsJson = const Value.absent(),
                 Value<bool> isBuiltIn = const Value.absent(),
                 required DateTime createdAt,
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => JournalTemplatesCompanion.insert(
                 id: id,
@@ -22117,6 +23997,7 @@ class $$JournalTemplatesTableTableManager
                 defaultTagsJson: defaultTagsJson,
                 isBuiltIn: isBuiltIn,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -22167,6 +24048,7 @@ typedef $$FocusSessionsTableCreateCompanionBuilder =
       required String dateKey,
       Value<String> status,
       required DateTime createdAt,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 typedef $$FocusSessionsTableUpdateCompanionBuilder =
@@ -22183,6 +24065,7 @@ typedef $$FocusSessionsTableUpdateCompanionBuilder =
       Value<String> dateKey,
       Value<String> status,
       Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 
@@ -22276,6 +24159,11 @@ class $$FocusSessionsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$TasksTableFilterComposer get taskId {
     final $$TasksTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -22364,6 +24252,11 @@ class $$FocusSessionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$TasksTableOrderingComposer get taskId {
     final $$TasksTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -22438,6 +24331,9 @@ class $$FocusSessionsTableAnnotationComposer
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
   $$TasksTableAnnotationComposer get taskId {
     final $$TasksTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -22502,6 +24398,7 @@ class $$FocusSessionsTableTableManager
                 Value<String> dateKey = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FocusSessionsCompanion(
                 id: id,
@@ -22516,6 +24413,7 @@ class $$FocusSessionsTableTableManager
                 dateKey: dateKey,
                 status: status,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -22532,6 +24430,7 @@ class $$FocusSessionsTableTableManager
                 required String dateKey,
                 Value<String> status = const Value.absent(),
                 required DateTime createdAt,
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FocusSessionsCompanion.insert(
                 id: id,
@@ -22546,6 +24445,7 @@ class $$FocusSessionsTableTableManager
                 dateKey: dateKey,
                 status: status,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -22616,8 +24516,9 @@ typedef $$FocusSessionsTableProcessedTableManager =
 typedef $$CalendarEventsTableCreateCompanionBuilder =
     CalendarEventsCompanion Function({
       required String id,
-      required String googleEventId,
+      Value<String?> googleEventId,
       Value<String> calendarId,
+      Value<String?> googleEtag,
       required String title,
       Value<String> description,
       Value<String> location,
@@ -22630,13 +24531,15 @@ typedef $$CalendarEventsTableCreateCompanionBuilder =
       Value<String?> htmlLink,
       Value<String> attendeesJson,
       required DateTime syncedAt,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 typedef $$CalendarEventsTableUpdateCompanionBuilder =
     CalendarEventsCompanion Function({
       Value<String> id,
-      Value<String> googleEventId,
+      Value<String?> googleEventId,
       Value<String> calendarId,
+      Value<String?> googleEtag,
       Value<String> title,
       Value<String> description,
       Value<String> location,
@@ -22649,6 +24552,7 @@ typedef $$CalendarEventsTableUpdateCompanionBuilder =
       Value<String?> htmlLink,
       Value<String> attendeesJson,
       Value<DateTime> syncedAt,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 
@@ -22673,6 +24577,11 @@ class $$CalendarEventsTableFilterComposer
 
   ColumnFilters<String> get calendarId => $composableBuilder(
     column: $table.calendarId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get googleEtag => $composableBuilder(
+    column: $table.googleEtag,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -22735,6 +24644,11 @@ class $$CalendarEventsTableFilterComposer
     column: $table.syncedAt,
     builder: (column) => ColumnFilters(column),
   );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
 }
 
 class $$CalendarEventsTableOrderingComposer
@@ -22758,6 +24672,11 @@ class $$CalendarEventsTableOrderingComposer
 
   ColumnOrderings<String> get calendarId => $composableBuilder(
     column: $table.calendarId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get googleEtag => $composableBuilder(
+    column: $table.googleEtag,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -22820,6 +24739,11 @@ class $$CalendarEventsTableOrderingComposer
     column: $table.syncedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$CalendarEventsTableAnnotationComposer
@@ -22841,6 +24765,11 @@ class $$CalendarEventsTableAnnotationComposer
 
   GeneratedColumn<String> get calendarId => $composableBuilder(
     column: $table.calendarId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get googleEtag => $composableBuilder(
+    column: $table.googleEtag,
     builder: (column) => column,
   );
 
@@ -22887,6 +24816,9 @@ class $$CalendarEventsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get syncedAt =>
       $composableBuilder(column: $table.syncedAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 }
 
 class $$CalendarEventsTableTableManager
@@ -22923,8 +24855,9 @@ class $$CalendarEventsTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
-                Value<String> googleEventId = const Value.absent(),
+                Value<String?> googleEventId = const Value.absent(),
                 Value<String> calendarId = const Value.absent(),
+                Value<String?> googleEtag = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 Value<String> description = const Value.absent(),
                 Value<String> location = const Value.absent(),
@@ -22937,11 +24870,13 @@ class $$CalendarEventsTableTableManager
                 Value<String?> htmlLink = const Value.absent(),
                 Value<String> attendeesJson = const Value.absent(),
                 Value<DateTime> syncedAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CalendarEventsCompanion(
                 id: id,
                 googleEventId: googleEventId,
                 calendarId: calendarId,
+                googleEtag: googleEtag,
                 title: title,
                 description: description,
                 location: location,
@@ -22954,13 +24889,15 @@ class $$CalendarEventsTableTableManager
                 htmlLink: htmlLink,
                 attendeesJson: attendeesJson,
                 syncedAt: syncedAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
               ({
                 required String id,
-                required String googleEventId,
+                Value<String?> googleEventId = const Value.absent(),
                 Value<String> calendarId = const Value.absent(),
+                Value<String?> googleEtag = const Value.absent(),
                 required String title,
                 Value<String> description = const Value.absent(),
                 Value<String> location = const Value.absent(),
@@ -22973,11 +24910,13 @@ class $$CalendarEventsTableTableManager
                 Value<String?> htmlLink = const Value.absent(),
                 Value<String> attendeesJson = const Value.absent(),
                 required DateTime syncedAt,
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CalendarEventsCompanion.insert(
                 id: id,
                 googleEventId: googleEventId,
                 calendarId: calendarId,
+                googleEtag: googleEtag,
                 title: title,
                 description: description,
                 location: location,
@@ -22990,6 +24929,7 @@ class $$CalendarEventsTableTableManager
                 htmlLink: htmlLink,
                 attendeesJson: attendeesJson,
                 syncedAt: syncedAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -23037,6 +24977,7 @@ typedef $$ActivityEventsTableCreateCompanionBuilder =
       required String dedupeKey,
       Value<String> metadataJson,
       required DateTime createdAt,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 typedef $$ActivityEventsTableUpdateCompanionBuilder =
@@ -23050,6 +24991,7 @@ typedef $$ActivityEventsTableUpdateCompanionBuilder =
       Value<String> dedupeKey,
       Value<String> metadataJson,
       Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 
@@ -23104,6 +25046,11 @@ class $$ActivityEventsTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -23161,6 +25108,11 @@ class $$ActivityEventsTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ActivityEventsTableAnnotationComposer
@@ -23206,6 +25158,9 @@ class $$ActivityEventsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 }
 
 class $$ActivityEventsTableTableManager
@@ -23250,6 +25205,7 @@ class $$ActivityEventsTableTableManager
                 Value<String> dedupeKey = const Value.absent(),
                 Value<String> metadataJson = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ActivityEventsCompanion(
                 id: id,
@@ -23261,6 +25217,7 @@ class $$ActivityEventsTableTableManager
                 dedupeKey: dedupeKey,
                 metadataJson: metadataJson,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -23274,6 +25231,7 @@ class $$ActivityEventsTableTableManager
                 required String dedupeKey,
                 Value<String> metadataJson = const Value.absent(),
                 required DateTime createdAt,
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ActivityEventsCompanion.insert(
                 id: id,
@@ -23285,6 +25243,7 @@ class $$ActivityEventsTableTableManager
                 dedupeKey: dedupeKey,
                 metadataJson: metadataJson,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -23329,6 +25288,7 @@ typedef $$FoodPresetsTableCreateCompanionBuilder =
       Value<String> defaultPortion,
       Value<int> sortOrder,
       required DateTime createdAt,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 typedef $$FoodPresetsTableUpdateCompanionBuilder =
@@ -23339,6 +25299,7 @@ typedef $$FoodPresetsTableUpdateCompanionBuilder =
       Value<String> defaultPortion,
       Value<int> sortOrder,
       Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 
@@ -23401,6 +25362,11 @@ class $$FoodPresetsTableFilterComposer
 
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -23468,6 +25434,11 @@ class $$FoodPresetsTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$FoodPresetsTableAnnotationComposer
@@ -23500,6 +25471,9 @@ class $$FoodPresetsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
   Expression<T> dailyFoodLogsRefs<T extends Object>(
     Expression<T> Function($$DailyFoodLogsTableAnnotationComposer a) f,
@@ -23561,6 +25535,7 @@ class $$FoodPresetsTableTableManager
                 Value<String> defaultPortion = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FoodPresetsCompanion(
                 id: id,
@@ -23569,6 +25544,7 @@ class $$FoodPresetsTableTableManager
                 defaultPortion: defaultPortion,
                 sortOrder: sortOrder,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -23579,6 +25555,7 @@ class $$FoodPresetsTableTableManager
                 Value<String> defaultPortion = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 required DateTime createdAt,
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => FoodPresetsCompanion.insert(
                 id: id,
@@ -23587,6 +25564,7 @@ class $$FoodPresetsTableTableManager
                 defaultPortion: defaultPortion,
                 sortOrder: sortOrder,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -23657,6 +25635,7 @@ typedef $$DailyFoodLogsTableCreateCompanionBuilder =
       required String foodName,
       Value<String> quantityNote,
       required DateTime createdAt,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 typedef $$DailyFoodLogsTableUpdateCompanionBuilder =
@@ -23668,6 +25647,7 @@ typedef $$DailyFoodLogsTableUpdateCompanionBuilder =
       Value<String> foodName,
       Value<String> quantityNote,
       Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 
@@ -23737,6 +25717,11 @@ class $$DailyFoodLogsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$FoodPresetsTableFilterComposer get foodPresetId {
     final $$FoodPresetsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -23800,6 +25785,11 @@ class $$DailyFoodLogsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$FoodPresetsTableOrderingComposer get foodPresetId {
     final $$FoodPresetsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -23854,6 +25844,9 @@ class $$DailyFoodLogsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
   $$FoodPresetsTableAnnotationComposer get foodPresetId {
     final $$FoodPresetsTableAnnotationComposer composer = $composerBuilder(
@@ -23914,6 +25907,7 @@ class $$DailyFoodLogsTableTableManager
                 Value<String> foodName = const Value.absent(),
                 Value<String> quantityNote = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DailyFoodLogsCompanion(
                 id: id,
@@ -23923,6 +25917,7 @@ class $$DailyFoodLogsTableTableManager
                 foodName: foodName,
                 quantityNote: quantityNote,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -23934,6 +25929,7 @@ class $$DailyFoodLogsTableTableManager
                 required String foodName,
                 Value<String> quantityNote = const Value.absent(),
                 required DateTime createdAt,
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DailyFoodLogsCompanion.insert(
                 id: id,
@@ -23943,6 +25939,7 @@ class $$DailyFoodLogsTableTableManager
                 foodName: foodName,
                 quantityNote: quantityNote,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -24019,7 +26016,9 @@ typedef $$ClothingItemsTableCreateCompanionBuilder =
       Value<String> colorName,
       Value<String> description,
       Value<String?> imagePath,
+      Value<String?> imageDriveFileId,
       required DateTime createdAt,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 typedef $$ClothingItemsTableUpdateCompanionBuilder =
@@ -24031,7 +26030,9 @@ typedef $$ClothingItemsTableUpdateCompanionBuilder =
       Value<String> colorName,
       Value<String> description,
       Value<String?> imagePath,
+      Value<String?> imageDriveFileId,
       Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 
@@ -24109,8 +26110,18 @@ class $$ClothingItemsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get imageDriveFileId => $composableBuilder(
+    column: $table.imageDriveFileId,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -24184,8 +26195,18 @@ class $$ClothingItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get imageDriveFileId => $composableBuilder(
+    column: $table.imageDriveFileId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
   );
 }
@@ -24226,8 +26247,16 @@ class $$ClothingItemsTableAnnotationComposer
   GeneratedColumn<String> get imagePath =>
       $composableBuilder(column: $table.imagePath, builder: (column) => column);
 
+  GeneratedColumn<String> get imageDriveFileId => $composableBuilder(
+    column: $table.imageDriveFileId,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
   Expression<T> dailyClothingLogsRefs<T extends Object>(
     Expression<T> Function($$DailyClothingLogsTableAnnotationComposer a) f,
@@ -24291,7 +26320,9 @@ class $$ClothingItemsTableTableManager
                 Value<String> colorName = const Value.absent(),
                 Value<String> description = const Value.absent(),
                 Value<String?> imagePath = const Value.absent(),
+                Value<String?> imageDriveFileId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ClothingItemsCompanion(
                 id: id,
@@ -24301,7 +26332,9 @@ class $$ClothingItemsTableTableManager
                 colorName: colorName,
                 description: description,
                 imagePath: imagePath,
+                imageDriveFileId: imageDriveFileId,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -24313,7 +26346,9 @@ class $$ClothingItemsTableTableManager
                 Value<String> colorName = const Value.absent(),
                 Value<String> description = const Value.absent(),
                 Value<String?> imagePath = const Value.absent(),
+                Value<String?> imageDriveFileId = const Value.absent(),
                 required DateTime createdAt,
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ClothingItemsCompanion.insert(
                 id: id,
@@ -24323,7 +26358,9 @@ class $$ClothingItemsTableTableManager
                 colorName: colorName,
                 description: description,
                 imagePath: imagePath,
+                imageDriveFileId: imageDriveFileId,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -24392,6 +26429,7 @@ typedef $$DailyClothingLogsTableCreateCompanionBuilder =
       required String clothingItemId,
       required String collection,
       required DateTime createdAt,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 typedef $$DailyClothingLogsTableUpdateCompanionBuilder =
@@ -24401,6 +26439,7 @@ typedef $$DailyClothingLogsTableUpdateCompanionBuilder =
       Value<String> clothingItemId,
       Value<String> collection,
       Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 
@@ -24465,6 +26504,11 @@ class $$DailyClothingLogsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$ClothingItemsTableFilterComposer get clothingItemId {
     final $$ClothingItemsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -24518,6 +26562,11 @@ class $$DailyClothingLogsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ClothingItemsTableOrderingComposer get clothingItemId {
     final $$ClothingItemsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -24564,6 +26613,9 @@ class $$DailyClothingLogsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
   $$ClothingItemsTableAnnotationComposer get clothingItemId {
     final $$ClothingItemsTableAnnotationComposer composer = $composerBuilder(
@@ -24627,6 +26679,7 @@ class $$DailyClothingLogsTableTableManager
                 Value<String> clothingItemId = const Value.absent(),
                 Value<String> collection = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DailyClothingLogsCompanion(
                 id: id,
@@ -24634,6 +26687,7 @@ class $$DailyClothingLogsTableTableManager
                 clothingItemId: clothingItemId,
                 collection: collection,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -24643,6 +26697,7 @@ class $$DailyClothingLogsTableTableManager
                 required String clothingItemId,
                 required String collection,
                 required DateTime createdAt,
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => DailyClothingLogsCompanion.insert(
                 id: id,
@@ -24650,6 +26705,7 @@ class $$DailyClothingLogsTableTableManager
                 clothingItemId: clothingItemId,
                 collection: collection,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -24722,6 +26778,7 @@ typedef $$ContactTagsTableCreateCompanionBuilder =
       required String id,
       required String name,
       required DateTime createdAt,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 typedef $$ContactTagsTableUpdateCompanionBuilder =
@@ -24729,6 +26786,7 @@ typedef $$ContactTagsTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> name,
       Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 
@@ -24781,6 +26839,11 @@ class $$ContactTagsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
   Expression<bool> contactTagLinksRefs(
     Expression<bool> Function($$ContactTagLinksTableFilterComposer f) f,
   ) {
@@ -24830,6 +26893,11 @@ class $$ContactTagsTableOrderingComposer
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$ContactTagsTableAnnotationComposer
@@ -24849,6 +26917,9 @@ class $$ContactTagsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
   Expression<T> contactTagLinksRefs<T extends Object>(
     Expression<T> Function($$ContactTagLinksTableAnnotationComposer a) f,
@@ -24907,11 +26978,13 @@ class $$ContactTagsTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ContactTagsCompanion(
                 id: id,
                 name: name,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -24919,11 +26992,13 @@ class $$ContactTagsTableTableManager
                 required String id,
                 required String name,
                 required DateTime createdAt,
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ContactTagsCompanion.insert(
                 id: id,
                 name: name,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -24989,12 +27064,14 @@ typedef $$ContactTagLinksTableCreateCompanionBuilder =
     ContactTagLinksCompanion Function({
       required String contactId,
       required String tagId,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 typedef $$ContactTagLinksTableUpdateCompanionBuilder =
     ContactTagLinksCompanion Function({
       Value<String> contactId,
       Value<String> tagId,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 
@@ -25051,6 +27128,11 @@ class $$ContactTagLinksTableFilterComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$ContactsTableFilterComposer get contactId {
     final $$ContactsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -25107,6 +27189,11 @@ class $$ContactTagLinksTableOrderingComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ContactsTableOrderingComposer get contactId {
     final $$ContactsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -25163,6 +27250,9 @@ class $$ContactTagLinksTableAnnotationComposer
     super.$addJoinBuilderToRootComposer,
     super.$removeJoinBuilderFromRootComposer,
   });
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+
   $$ContactsTableAnnotationComposer get contactId {
     final $$ContactsTableAnnotationComposer composer = $composerBuilder(
       composer: this,
@@ -25242,20 +27332,24 @@ class $$ContactTagLinksTableTableManager
               ({
                 Value<String> contactId = const Value.absent(),
                 Value<String> tagId = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ContactTagLinksCompanion(
                 contactId: contactId,
                 tagId: tagId,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
               ({
                 required String contactId,
                 required String tagId,
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ContactTagLinksCompanion.insert(
                 contactId: contactId,
                 tagId: tagId,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -25341,6 +27435,7 @@ typedef $$ContactRelationshipsTableCreateCompanionBuilder =
       required String toContactId,
       required String relationshipLabel,
       required DateTime createdAt,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 typedef $$ContactRelationshipsTableUpdateCompanionBuilder =
@@ -25350,6 +27445,7 @@ typedef $$ContactRelationshipsTableUpdateCompanionBuilder =
       Value<String> toContactId,
       Value<String> relationshipLabel,
       Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 
@@ -25425,6 +27521,11 @@ class $$ContactRelationshipsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$ContactsTableFilterComposer get fromContactId {
     final $$ContactsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -25496,6 +27597,11 @@ class $$ContactRelationshipsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ContactsTableOrderingComposer get fromContactId {
     final $$ContactsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -25562,6 +27668,9 @@ class $$ContactRelationshipsTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
   $$ContactsTableAnnotationComposer get fromContactId {
     final $$ContactsTableAnnotationComposer composer = $composerBuilder(
@@ -25651,6 +27760,7 @@ class $$ContactRelationshipsTableTableManager
                 Value<String> toContactId = const Value.absent(),
                 Value<String> relationshipLabel = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ContactRelationshipsCompanion(
                 id: id,
@@ -25658,6 +27768,7 @@ class $$ContactRelationshipsTableTableManager
                 toContactId: toContactId,
                 relationshipLabel: relationshipLabel,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -25667,6 +27778,7 @@ class $$ContactRelationshipsTableTableManager
                 required String toContactId,
                 required String relationshipLabel,
                 required DateTime createdAt,
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ContactRelationshipsCompanion.insert(
                 id: id,
@@ -25674,6 +27786,7 @@ class $$ContactRelationshipsTableTableManager
                 toContactId: toContactId,
                 relationshipLabel: relationshipLabel,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -25765,6 +27878,7 @@ typedef $$JournalContactLinksTableCreateCompanionBuilder =
       required String dateKey,
       required String contactId,
       required DateTime createdAt,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 typedef $$JournalContactLinksTableUpdateCompanionBuilder =
@@ -25773,6 +27887,7 @@ typedef $$JournalContactLinksTableUpdateCompanionBuilder =
       Value<String> dateKey,
       Value<String> contactId,
       Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
       Value<int> rowid,
     });
 
@@ -25831,6 +27946,11 @@ class $$JournalContactLinksTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
   $$ContactsTableFilterComposer get contactId {
     final $$ContactsTableFilterComposer composer = $composerBuilder(
       composer: this,
@@ -25879,6 +27999,11 @@ class $$JournalContactLinksTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   $$ContactsTableOrderingComposer get contactId {
     final $$ContactsTableOrderingComposer composer = $composerBuilder(
       composer: this,
@@ -25920,6 +28045,9 @@ class $$JournalContactLinksTableAnnotationComposer
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 
   $$ContactsTableAnnotationComposer get contactId {
     final $$ContactsTableAnnotationComposer composer = $composerBuilder(
@@ -25985,12 +28113,14 @@ class $$JournalContactLinksTableTableManager
                 Value<String> dateKey = const Value.absent(),
                 Value<String> contactId = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => JournalContactLinksCompanion(
                 id: id,
                 dateKey: dateKey,
                 contactId: contactId,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           createCompanionCallback:
@@ -25999,12 +28129,14 @@ class $$JournalContactLinksTableTableManager
                 required String dateKey,
                 required String contactId,
                 required DateTime createdAt,
+                Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => JournalContactLinksCompanion.insert(
                 id: id,
                 dateKey: dateKey,
                 contactId: contactId,
                 createdAt: createdAt,
+                updatedAt: updatedAt,
                 rowid: rowid,
               ),
           withReferenceMapper: (p0) => p0
@@ -26081,8 +28213,12 @@ typedef $$LearningResourcesTableCreateCompanionBuilder =
       required String normalizedUrl,
       Value<String> title,
       Value<String> notes,
+      Value<String> rawCaptureText,
+      Value<String> takeaway,
+      Value<String> sourceType,
       Value<String> category,
       Value<String> tagsJson,
+      Value<String?> contactId,
       Value<String?> thumbnailUrl,
       Value<String> sourceDomain,
       required String dateKey,
@@ -26097,8 +28233,12 @@ typedef $$LearningResourcesTableUpdateCompanionBuilder =
       Value<String> normalizedUrl,
       Value<String> title,
       Value<String> notes,
+      Value<String> rawCaptureText,
+      Value<String> takeaway,
+      Value<String> sourceType,
       Value<String> category,
       Value<String> tagsJson,
+      Value<String?> contactId,
       Value<String?> thumbnailUrl,
       Value<String> sourceDomain,
       Value<String> dateKey,
@@ -26141,6 +28281,21 @@ class $$LearningResourcesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get rawCaptureText => $composableBuilder(
+    column: $table.rawCaptureText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get takeaway => $composableBuilder(
+    column: $table.takeaway,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceType => $composableBuilder(
+    column: $table.sourceType,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get category => $composableBuilder(
     column: $table.category,
     builder: (column) => ColumnFilters(column),
@@ -26148,6 +28303,11 @@ class $$LearningResourcesTableFilterComposer
 
   ColumnFilters<String> get tagsJson => $composableBuilder(
     column: $table.tagsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get contactId => $composableBuilder(
+    column: $table.contactId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -26211,6 +28371,21 @@ class $$LearningResourcesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get rawCaptureText => $composableBuilder(
+    column: $table.rawCaptureText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get takeaway => $composableBuilder(
+    column: $table.takeaway,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceType => $composableBuilder(
+    column: $table.sourceType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get category => $composableBuilder(
     column: $table.category,
     builder: (column) => ColumnOrderings(column),
@@ -26218,6 +28393,11 @@ class $$LearningResourcesTableOrderingComposer
 
   ColumnOrderings<String> get tagsJson => $composableBuilder(
     column: $table.tagsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get contactId => $composableBuilder(
+    column: $table.contactId,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -26273,11 +28453,27 @@ class $$LearningResourcesTableAnnotationComposer
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
 
+  GeneratedColumn<String> get rawCaptureText => $composableBuilder(
+    column: $table.rawCaptureText,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get takeaway =>
+      $composableBuilder(column: $table.takeaway, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceType => $composableBuilder(
+    column: $table.sourceType,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get category =>
       $composableBuilder(column: $table.category, builder: (column) => column);
 
   GeneratedColumn<String> get tagsJson =>
       $composableBuilder(column: $table.tagsJson, builder: (column) => column);
+
+  GeneratedColumn<String> get contactId =>
+      $composableBuilder(column: $table.contactId, builder: (column) => column);
 
   GeneratedColumn<String> get thumbnailUrl => $composableBuilder(
     column: $table.thumbnailUrl,
@@ -26344,8 +28540,12 @@ class $$LearningResourcesTableTableManager
                 Value<String> normalizedUrl = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 Value<String> notes = const Value.absent(),
+                Value<String> rawCaptureText = const Value.absent(),
+                Value<String> takeaway = const Value.absent(),
+                Value<String> sourceType = const Value.absent(),
                 Value<String> category = const Value.absent(),
                 Value<String> tagsJson = const Value.absent(),
+                Value<String?> contactId = const Value.absent(),
                 Value<String?> thumbnailUrl = const Value.absent(),
                 Value<String> sourceDomain = const Value.absent(),
                 Value<String> dateKey = const Value.absent(),
@@ -26358,8 +28558,12 @@ class $$LearningResourcesTableTableManager
                 normalizedUrl: normalizedUrl,
                 title: title,
                 notes: notes,
+                rawCaptureText: rawCaptureText,
+                takeaway: takeaway,
+                sourceType: sourceType,
                 category: category,
                 tagsJson: tagsJson,
+                contactId: contactId,
                 thumbnailUrl: thumbnailUrl,
                 sourceDomain: sourceDomain,
                 dateKey: dateKey,
@@ -26374,8 +28578,12 @@ class $$LearningResourcesTableTableManager
                 required String normalizedUrl,
                 Value<String> title = const Value.absent(),
                 Value<String> notes = const Value.absent(),
+                Value<String> rawCaptureText = const Value.absent(),
+                Value<String> takeaway = const Value.absent(),
+                Value<String> sourceType = const Value.absent(),
                 Value<String> category = const Value.absent(),
                 Value<String> tagsJson = const Value.absent(),
+                Value<String?> contactId = const Value.absent(),
                 Value<String?> thumbnailUrl = const Value.absent(),
                 Value<String> sourceDomain = const Value.absent(),
                 required String dateKey,
@@ -26388,8 +28596,12 @@ class $$LearningResourcesTableTableManager
                 normalizedUrl: normalizedUrl,
                 title: title,
                 notes: notes,
+                rawCaptureText: rawCaptureText,
+                takeaway: takeaway,
+                sourceType: sourceType,
                 category: category,
                 tagsJson: tagsJson,
+                contactId: contactId,
                 thumbnailUrl: thumbnailUrl,
                 sourceDomain: sourceDomain,
                 dateKey: dateKey,
