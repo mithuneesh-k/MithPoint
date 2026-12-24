@@ -66,7 +66,34 @@ class TimezoneService {
 
   String formatDisplayDate(String dateKey) {
     final dt = parseDateKey(dateKey);
-    return DateFormat('EEE, d MMM yyyy').format(dt);
+    return DateFormat('EEE, dd-MM-yyyy').format(dt);
+  }
+
+  String formatDdMmYyyy(DateTime dt) {
+    return DateFormat('dd-MM-yyyy').format(toLocal(dt));
+  }
+
+  String normalizeDdMmYyyy(String raw) {
+    final s = raw.trim();
+    if (s.isEmpty) return '';
+    if (RegExp(r'^\d{2}-\d{2}-\d{4}$').hasMatch(s)) return s;
+    final ymd = RegExp(r'^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$').firstMatch(s);
+    if (ymd != null) {
+      final y = int.parse(ymd.group(1)!);
+      final m = int.parse(ymd.group(2)!);
+      final d = int.parse(ymd.group(3)!);
+      if (y <= 0) {
+        return '${d.toString().padLeft(2, '0')}-${m.toString().padLeft(2, '0')}';
+      }
+      return '${d.toString().padLeft(2, '0')}-${m.toString().padLeft(2, '0')}-${y.toString().padLeft(4, '0')}';
+    }
+    final zeroMd = RegExp(r'^(?:0+|--)[-/]?(\d{1,2})[-/](\d{1,2})$').firstMatch(s);
+    if (zeroMd != null) {
+      final m = int.parse(zeroMd.group(1)!);
+      final d = int.parse(zeroMd.group(2)!);
+      return '${d.toString().padLeft(2, '0')}-${m.toString().padLeft(2, '0')}';
+    }
+    return s;
   }
 
   String formatTime(DateTime dt) {

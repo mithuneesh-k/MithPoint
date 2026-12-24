@@ -643,7 +643,7 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                                 style: const TextStyle(
                                     fontWeight: FontWeight.w600)),
                             subtitle: Text(
-                              '${cat?.name ?? tx.type} • ${DateFormat('d MMM, h:mm a').format(TimezoneService.instance.toLocal(tx.occurredAt))}${tx.locationName.isNotEmpty ? ' • ${tx.locationName}' : ''}',
+                              '${cat?.name ?? tx.type} • ${DateFormat('dd-MM-yyyy, h:mm a').format(TimezoneService.instance.toLocal(tx.occurredAt))}${tx.locationName.isNotEmpty ? ' • ${tx.locationName}' : ''}',
                             ),
                             trailing: Row(
                               mainAxisSize: MainAxisSize.min,

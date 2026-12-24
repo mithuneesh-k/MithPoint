@@ -750,7 +750,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                                   },
                                   icon: const Icon(Icons.calendar_today_rounded,
                                       size: 16),
-                                  label: Text(DateFormat('d MMM yyyy')
+                                  label: Text(DateFormat('dd-MM-yyyy')
                                       .format(_occurredAt)),
                                 ),
                               ),

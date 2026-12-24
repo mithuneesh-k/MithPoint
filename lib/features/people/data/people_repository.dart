@@ -181,6 +181,8 @@ class PeopleRepository {
     String? birthday,
     String organisation = '',
     String jobTitle = '',
+    String school = '',
+    String college = '',
     String relationshipCategory = '',
     String relationshipStrength = '',
     String howWeMet = '',
@@ -233,6 +235,8 @@ class PeopleRepository {
                 birthday: Value(birthday?.trim().isEmpty == true ? null : birthday),
                 organisation: Value(organisation.trim()),
                 jobTitle: Value(jobTitle.trim()),
+                school: Value(school.trim()),
+                college: Value(college.trim()),
                 relationshipCategory: Value(relationshipCategory.trim()),
                 relationshipStrength: Value(relationshipStrength.trim()),
                 howWeMet: Value(howWeMet.trim()),
@@ -272,6 +276,8 @@ class PeopleRepository {
             birthday: Value(birthday?.trim().isEmpty == true ? null : birthday),
             organisation: Value(organisation.trim()),
             jobTitle: Value(jobTitle.trim()),
+            school: Value(school.trim()),
+            college: Value(college.trim()),
             relationshipCategory: Value(relationshipCategory.trim()),
             relationshipStrength: Value(relationshipStrength.trim()),
             howWeMet: Value(howWeMet.trim()),
@@ -697,8 +703,8 @@ class PeopleRepository {
         final bdayDate = p.birthdays?.firstOrNull?.date;
         final bdayStr = bdayDate != null && bdayDate.month != null && bdayDate.day != null
             ? ((bdayDate.year != null && bdayDate.year! > 0)
-                ? '${bdayDate.year}-${bdayDate.month.toString().padLeft(2, '0')}-${bdayDate.day.toString().padLeft(2, '0')}'
-                : '${bdayDate.month.toString().padLeft(2, '0')}-${bdayDate.day.toString().padLeft(2, '0')}')
+                ? '${bdayDate.day.toString().padLeft(2, '0')}-${bdayDate.month.toString().padLeft(2, '0')}-${bdayDate.year}'
+                : '${bdayDate.day.toString().padLeft(2, '0')}-${bdayDate.month.toString().padLeft(2, '0')}')
             : null;
 
         final urlsMap = <String, String>{};

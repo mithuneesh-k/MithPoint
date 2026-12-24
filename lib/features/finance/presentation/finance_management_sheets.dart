@@ -614,7 +614,7 @@ class _BudgetsManagerSheetState extends ConsumerState<BudgetsManagerSheet> {
                       }
                     },
                     child: Text(
-                      '${DateFormat('d MMM').format(start)} – ${DateFormat('d MMM').format(end)}',
+                      '${DateFormat('dd-MM-yyyy').format(start)} – ${DateFormat('dd-MM-yyyy').format(end)}',
                     ),
                   ),
                 ],
