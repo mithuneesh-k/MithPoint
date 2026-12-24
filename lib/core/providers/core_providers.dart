@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../database/app_database.dart';
 import '../events/activity_repository.dart';
 import '../services/backup_service.dart';
+import '../services/mithdb_sync_service.dart';
 import '../services/preferences_service.dart';
 import '../services/security_service.dart';
 import '../services/timezone_service.dart';
@@ -35,6 +36,13 @@ final backupServiceProvider = Provider<BackupService>((ref) {
   return BackupService(
     db: ref.watch(appDatabaseProvider),
     prefs: ref.watch(preferencesServiceProvider),
+  );
+});
+
+final mithDbSyncServiceProvider = Provider<MithDbSyncService>((ref) {
+  return MithDbSyncService(
+    db: ref.watch(appDatabaseProvider),
+    prefs: ref.watch(sharedPreferencesProvider),
   );
 });
 
