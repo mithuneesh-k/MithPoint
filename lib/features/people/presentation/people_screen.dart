@@ -23,6 +23,8 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
   String _search = '';
   String? _selectedTagId;
   bool _syncingGoogle = false;
+  bool _selectionMode = false;
+  final Set<String> _selectedIds = {};
 
   @override
   Widget build(BuildContext context) {
@@ -31,9 +33,36 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('People'),
+        title: Text(_selectionMode
+            ? '${_selectedIds.length} selected'
+            : 'People'),
+        leading: _selectionMode
+            ? IconButton(
+                icon: const Icon(Icons.close_rounded),
+                onPressed: () => setState(() {
+                  _selectionMode = false;
+                  _selectedIds.clear();
+                }),
+              )
+            : null,
         actions: [
-          if (_syncingGoogle)
+          if (_selectionMode)
+            IconButton(
+              tooltip: 'Delete Selected',
+              icon: Icon(Icons.delete_outline_rounded, color: cs.error),
+              onPressed: _selectedIds.isEmpty
+                  ? null
+                  : () async {
+                      await repo.deleteContactsBatch(_selectedIds.toList());
+                      if (mounted) {
+                        setState(() {
+                          _selectionMode = false;
+                          _selectedIds.clear();
+                        });
+                      }
+                    },
+            )
+          else if (_syncingGoogle)
             const Padding(
               padding: EdgeInsets.all(14),
               child: SizedBox(
@@ -67,6 +96,11 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                   }
                 } else if (v == 'tags') {
                   _manageTagsSheet(context, repo);
+                } else if (v == 'select') {
+                  setState(() {
+                    _selectionMode = true;
+                    _selectedIds.clear();
+                  });
                 }
               },
               itemBuilder: (_) => const [
@@ -78,6 +112,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                     value: 'google_disconnect',
                     child: Text('Disconnect Google Contacts')),
                 PopupMenuItem(value: 'tags', child: Text('Manage Tags')),
+                PopupMenuItem(value: 'select', child: Text('Select & Delete')),
               ],
             ),
         ],
@@ -153,12 +188,63 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                   );
                 }
 
+                final metRecently = contacts
+                    .where((c) =>
+                        c.lastContacted != null &&
+                        DateTime.now()
+                                .toUtc()
+                                .difference(c.lastContacted!)
+                                .inDays <=
+                            14)
+                    .length;
+                final needToMeet = contacts
+                    .where((c) =>
+                        c.relationshipStrength == '5' ||
+                        c.relationshipStrength == '4' ||
+                        c.relationshipStrength.toLowerCase() == 'strong')
+                    .where((c) =>
+                        c.lastContacted == null ||
+                        DateTime.now()
+                                .toUtc()
+                                .difference(c.lastContacted!)
+                                .inDays >
+                            30)
+                    .length;
+                final couldMeet = contacts.length - metRecently;
+
                 return ListView.separated(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-                  itemCount: contacts.length,
+                  itemCount: contacts.length + 1,
                   separatorBuilder: (_, __) => const SizedBox(height: 8),
-                  itemBuilder: (context, i) {
-                    final c = contacts[i];
+                  itemBuilder: (context, idx) {
+                    if (idx == 0) {
+                      return Card(
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceAround,
+                            children: [
+                              _OverviewStat(
+                                label: 'Met Recently',
+                                value: '$metRecently',
+                                color: const Color(0xFF16A36A),
+                              ),
+                              _OverviewStat(
+                                label: 'Need to Meet',
+                                value: '$needToMeet',
+                                color: const Color(0xFFEF6C00),
+                              ),
+                              _OverviewStat(
+                                label: 'Could Meet',
+                                value: '$couldMeet',
+                                color: cs.primary,
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }
+                    final c = contacts[idx - 1];
                     final phones =
                         PeopleRepository.decodeStringList(c.phonesJson);
                     final emails =
@@ -170,16 +256,44 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                       if (phones.isNotEmpty) phones.first,
                       if (phones.isEmpty && emails.isNotEmpty) emails.first,
                     ].join(' • ');
+                    final isChecked = _selectedIds.contains(c.id);
 
                     return Card(
                       child: ListTile(
-                        onTap: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                ContactProfileScreen(contactId: c.id),
-                          ),
-                        ),
-                        leading: CircleAvatar(
+                        onLongPress: () => setState(() {
+                          _selectionMode = true;
+                          _selectedIds.add(c.id);
+                        }),
+                        onTap: () {
+                          if (_selectionMode) {
+                            setState(() {
+                              if (isChecked) {
+                                _selectedIds.remove(c.id);
+                              } else {
+                                _selectedIds.add(c.id);
+                              }
+                            });
+                            return;
+                          }
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) =>
+                                  ContactProfileScreen(contactId: c.id),
+                            ),
+                          );
+                        },
+                        leading: _selectionMode
+                            ? Checkbox(
+                                value: isChecked,
+                                onChanged: (v) => setState(() {
+                                  if (v == true) {
+                                    _selectedIds.add(c.id);
+                                  } else {
+                                    _selectedIds.remove(c.id);
+                                  }
+                                }),
+                              )
+                            : CircleAvatar(
                           backgroundImage: c.photoPath != null &&
                                   File(c.photoPath!).existsSync()
                               ? FileImage(File(c.photoPath!))
@@ -442,6 +556,40 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
         ),
       ),
       ),
+    );
+  }
+}
+
+class _OverviewStat extends StatelessWidget {
+  const _OverviewStat({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          value,
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            color: color,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          label,
+          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600),
+        ),
+      ],
     );
   }
 }

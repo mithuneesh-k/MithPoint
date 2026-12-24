@@ -155,7 +155,7 @@ class AppDatabase extends _$AppDatabase {
   set suppressWriteNotifications(bool v) => _notifier.suppress = v;
 
   @override
-  int get schemaVersion => 9;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration {
@@ -304,6 +304,23 @@ class AppDatabase extends _$AppDatabase {
           await m.createTable(libraryCollectionItems);
           await m.createTable(appTags);
           await m.createTable(entityTags);
+        }
+        if (from < 10) {
+          await m.addColumn(contacts, contacts.firstName);
+          await m.addColumn(contacts, contacts.lastName);
+          await m.addColumn(contacts, contacts.phoneticName);
+          await m.addColumn(contacts, contacts.nicknamesJson);
+          await m.addColumn(contacts, contacts.gender);
+          await m.addColumn(contacts, contacts.nationality);
+          await m.addColumn(contacts, contacts.language);
+          await m.addColumn(contacts, contacts.importantDatesJson);
+          await m.addColumn(contacts, contacts.strengths);
+          await m.addColumn(contacts, contacts.weaknesses);
+          await m.addColumn(contacts, contacts.valuesText);
+          await m.addColumn(contacts, contacts.goals);
+          await m.addColumn(contacts, contacts.favoriteTopics);
+          await m.addColumn(contacts, contacts.dislikes);
+          await m.addColumn(contacts, contacts.funFacts);
         }
       },
       beforeOpen: (details) async {

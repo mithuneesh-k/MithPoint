@@ -8,6 +8,7 @@ import '../../features/finance/presentation/finance_screen.dart';
 import '../../features/fitness_stub/fitness_module.dart';
 import '../../features/focus/data/focus_repository.dart';
 import '../../features/focus/data/focus_timer_controller.dart';
+import '../../features/focus/presentation/focus_screen.dart';
 import '../../features/habits/data/category_repository.dart';
 import '../../features/habits/data/habits_repository.dart';
 import '../../features/habits/presentation/habits_screen.dart';
@@ -193,6 +194,15 @@ final moduleRegistryProvider = Provider<MithModuleRegistry>((ref) {
     routeKey: 'library',
     supportsQuickCapture: true,
     builder: (_) => const LibraryScreen(),
+  ));
+  reg.registerModule(MithModuleDefinition(
+    id: 'focus',
+    name: 'Focus Timer',
+    description: 'Pomodoro, countdown, stopwatch & daily logs',
+    icon: Icons.timer_outlined,
+    selectedIcon: Icons.timer_rounded,
+    routeKey: 'focus',
+    builder: (_) => const FocusScreen(),
   ));
   // Phase 7 extension validation module (no core AppShell/HomeScreen rewrite needed)
   registerFitnessExtensionModule(reg);

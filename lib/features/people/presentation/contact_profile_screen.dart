@@ -329,15 +329,10 @@ class ContactProfileScreen extends ConsumerWidget {
                     children: [
                       Row(
                         children: [
-                          const Text('Follow-ups & CRM Log',
+                          const Text('Follow-ups',
                               style: TextStyle(
                                   fontWeight: FontWeight.w700, fontSize: 15.5)),
                           const Spacer(),
-                          TextButton.icon(
-                            onPressed: () => _logInteractionDialog(context, repo, c.id),
-                            icon: const Icon(Icons.add_comment_outlined, size: 16),
-                            label: const Text('Log'),
-                          ),
                           TextButton.icon(
                             onPressed: () => _addFollowupDialog(context, repo, c.id),
                             icon: const Icon(Icons.alarm_add_outlined, size: 16),

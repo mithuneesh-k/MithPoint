@@ -110,7 +110,18 @@ class GoogleTasksRepository {
       final headers = await account.authHeaders;
       final api = gtasks.TasksApi(_TasksAuthClient(headers));
 
-      // 1. Push local tasks without googleTaskId
+      // 1. Discover all Google Task Lists
+      final listsResp = await api.tasklists.list();
+      final rawLists = listsResp.items ?? const <gtasks.TaskList>[];
+      final discoveredLists = rawLists
+          .where((l) => l.id != null && l.id!.isNotEmpty)
+          .map((l) => {'id': l.id!, 'title': (l.title ?? 'Tasks').trim()})
+          .toList();
+      final activeListId = discoveredLists.isNotEmpty
+          ? discoveredLists.first['id']!
+          : '@default';
+
+      // 2. Push local tasks without googleTaskId
       final localUnsynced = await (db.select(db.tasks)
             ..where((t) => t.googleTaskId.isNull()))
           .get();
@@ -132,58 +143,73 @@ class GoogleTasksRepository {
         }
       }
 
-      // 2. Pull tasks from @default list
-      final resp = await api.tasks.list('@default', showCompleted: true, maxResults: 100);
-      final items = resp.items ?? const <gtasks.Task>[];
+      // 3. Pull tasks from all discovered lists (or @default)
+      final listsToPull = discoveredLists.isNotEmpty
+          ? discoveredLists
+          : [
+              {'id': activeListId, 'title': 'My Tasks'}
+            ];
       var count = 0;
       final now = DateTime.now().toUtc();
 
-      for (final item in items) {
-        final gId = item.id;
-        final title = (item.title ?? '').trim();
-        if (gId == null || title.isEmpty) continue;
+      for (final tl in listsToPull) {
+        final listId = tl['id']!;
+        final resp = await api.tasks
+            .list(listId, showCompleted: true, maxResults: 100);
+        final items = resp.items ?? const <gtasks.Task>[];
 
-        final existing = await (db.select(db.tasks)
-              ..where((t) => t.googleTaskId.equals(gId)))
-            .getSingleOrNull();
+        for (final item in items) {
+          final gId = item.id;
+          final title = (item.title ?? '').trim();
+          if (gId == null || title.isEmpty) continue;
 
-        final isDone = item.status == 'completed';
-        final dueDt = item.due != null ? DateTime.tryParse(item.due!)?.toUtc() : null;
-        final dueKey = dueDt != null ? TimezoneService.instance.dateKeyFor(dueDt) : null;
+          final existing = await (db.select(db.tasks)
+                ..where((t) => t.googleTaskId.equals(gId)))
+              .getSingleOrNull();
 
-        if (existing == null) {
-          await db.into(db.tasks).insert(
-                TasksCompanion.insert(
-                  id: _uuid.v4(),
-                  title: title,
-                  description: Value(item.notes ?? ''),
-                  isCompleted: Value(isDone),
-                  completedAt: Value(isDone ? now : null),
-                  dueDate: Value(dueDt),
-                  dueDateKey: Value(dueKey),
-                  googleTaskId: Value(gId),
-                  googleEtag: Value(item.etag),
-                  createdAt: now,
-                  updatedAt: now,
-                ),
-              );
-        } else {
-          await (db.update(db.tasks)..where((t) => t.id.equals(existing.id))).write(
-            TasksCompanion(
-              title: Value(title),
-              description: Value(item.notes ?? existing.description),
-              isCompleted: Value(isDone),
-              dueDate: Value(dueDt),
-              dueDateKey: Value(dueKey),
-              googleEtag: Value(item.etag),
-              updatedAt: Value(now),
-            ),
-          );
+          final isDone = item.status == 'completed';
+          final dueDt =
+              item.due != null ? DateTime.tryParse(item.due!)?.toUtc() : null;
+          final dueKey =
+              dueDt != null ? TimezoneService.instance.dateKeyFor(dueDt) : null;
+
+          if (existing == null) {
+            await db.into(db.tasks).insert(
+                  TasksCompanion.insert(
+                    id: _uuid.v4(),
+                    title: title,
+                    description: Value(item.notes ?? ''),
+                    isCompleted: Value(isDone),
+                    completedAt: Value(isDone ? now : null),
+                    dueDate: Value(dueDt),
+                    dueDateKey: Value(dueKey),
+                    googleTaskId: Value(gId),
+                    googleTaskListId: Value(listId),
+                    googleEtag: Value(item.etag),
+                    createdAt: now,
+                    updatedAt: now,
+                  ),
+                );
+          } else {
+            await (db.update(db.tasks)..where((t) => t.id.equals(existing.id)))
+                .write(
+              TasksCompanion(
+                title: Value(title),
+                description: Value(item.notes ?? existing.description),
+                isCompleted: Value(isDone),
+                dueDate: Value(dueDt),
+                dueDateKey: Value(dueKey),
+                googleTaskListId: Value(listId),
+                googleEtag: Value(item.etag),
+                updatedAt: Value(now),
+              ),
+            );
+          }
+          count++;
         }
-        count++;
       }
 
-      return 'Synced $count Google Tasks from ${account.email}.';
+      return 'Synced $count Google Tasks across ${listsToPull.length} lists.';
     } catch (e) {
       return 'Google Tasks sync unavailable: $e';
     }

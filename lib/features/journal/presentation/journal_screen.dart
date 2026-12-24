@@ -22,8 +22,10 @@ import '../../export/presentation/export_centre_screen.dart';
 import '../../ai/presentation/ai_assistant_sheet.dart';
 import '../../finance/presentation/transaction_form_sheet.dart';
 import '../../habits/data/habits_repository.dart';
+import '../../knowledge/presentation/knowledge_screen.dart';
 import '../../learnings/presentation/learning_library_screen.dart';
 import '../../learnings/presentation/save_learning_screen.dart';
+import '../../library/presentation/library_screen.dart';
 import '../../lifestyle/presentation/clothing_sheets.dart';
 import '../../lifestyle/presentation/food_sheets.dart';
 import '../../people/presentation/contact_profile_screen.dart';
@@ -1263,6 +1265,10 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                         learnings: next,
                       ),
                     ),
+                    const SizedBox(height: 12),
+
+                    // J2. KNOWLEDGE & LIBRARY FEED FOR THIS DAY
+                    _DailyKnowledgeLibraryFeed(dateKey: dateKey),
                     const SizedBox(height: 12),
 
                     // K. TODAY'S PLAYLIST (Final Section after Learnings)
@@ -2681,6 +2687,100 @@ class _TodaysPlaylistCard extends StatelessWidget {
                         ),
                       ),
                   ],
+                );
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DailyKnowledgeLibraryFeed extends ConsumerWidget {
+  const _DailyKnowledgeLibraryFeed({required this.dateKey});
+  final String dateKey;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final kRepo = ref.watch(knowledgeRepositoryProvider);
+    final lRepo = ref.watch(libraryRepositoryProvider);
+    final cs = Theme.of(context).colorScheme;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(Icons.auto_stories_outlined, size: 18, color: cs.primary),
+                const SizedBox(width: 8),
+                const Text(
+                  'Knowledge & Library Feed',
+                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                ),
+                const Spacer(),
+                TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const KnowledgeScreen()),
+                  ),
+                  child: const Text('Knowledge'),
+                ),
+                TextButton(
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const LibraryScreen()),
+                  ),
+                  child: const Text('Library'),
+                ),
+              ],
+            ),
+            StreamBuilder<List<KnowledgeNote>>(
+              stream: kRepo.watchNotes(),
+              builder: (context, kSnap) {
+                final notes = (kSnap.data ?? const [])
+                    .where((n) =>
+                        n.createdAt.toIso8601String().startsWith(dateKey) ||
+                        n.updatedAt.toIso8601String().startsWith(dateKey))
+                    .toList();
+                return StreamBuilder<List<LibraryItem>>(
+                  stream: lRepo.watchItems(),
+                  builder: (context, lSnap) {
+                    final libs = (lSnap.data ?? const [])
+                        .where((i) =>
+                            i.consumedDateKey == dateKey ||
+                            i.updatedAt.toIso8601String().startsWith(dateKey))
+                        .toList();
+                    if (notes.isEmpty && libs.isEmpty) {
+                      return Text(
+                        'No Knowledge notes or Library resources logged for $dateKey yet.',
+                        style: TextStyle(
+                            fontSize: 12.5, color: cs.onSurfaceVariant),
+                      );
+                    }
+                    return Column(
+                      children: [
+                        for (final n in notes)
+                          ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.note_outlined, size: 18),
+                            title: Text(n.title),
+                            subtitle: Text('Knowledge • ${n.topicName}'),
+                          ),
+                        for (final i in libs)
+                          ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading: const Icon(Icons.bookmark_outline, size: 18),
+                            title: Text(i.title),
+                            subtitle:
+                                Text('Library • ${i.mediaType} (${i.status})'),
+                          ),
+                      ],
+                    );
+                  },
                 );
               },
             ),

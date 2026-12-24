@@ -57,7 +57,11 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   @override
   void initState() {
     super.initState();
-    _view = widget.initialView;
+    final savedDefault = ref.read(preferencesServiceProvider).defaultCalendarView;
+    _view = CalendarViewMode.values.firstWhere(
+      (v) => v.name == savedDefault,
+      orElse: () => widget.initialView,
+    );
     _filter = widget.initialFilter;
   }
 
@@ -106,28 +110,58 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             icon: const Icon(Icons.chevron_right_rounded),
             onPressed: () => _stepDate(1),
           ),
-          PopupMenuButton<CalendarViewMode>(
+          PopupMenuButton<String>(
             tooltip: 'Calendar View',
             icon: const Icon(Icons.view_week_outlined),
-            initialValue: _view,
-            onSelected: (v) => setState(() => _view = v),
-            itemBuilder: (_) => CalendarViewMode.values
-                .map(
-                  (m) => PopupMenuItem(
-                    value: m,
-                    child: Row(
-                      children: [
-                        if (m == _view)
-                          Icon(Icons.check_rounded, size: 18, color: cs.primary)
-                        else
-                          const SizedBox(width: 18),
-                        const SizedBox(width: 8),
-                        Text(m.label),
-                      ],
-                    ),
+            onSelected: (v) async {
+              if (v == 'set_default') {
+                await ref
+                    .read(preferencesServiceProvider)
+                    .setDefaultCalendarView(_view.name);
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                        content: Text('${_view.label} set as default view.')),
+                  );
+                }
+              } else {
+                final mode = CalendarViewMode.values
+                    .firstWhere((m) => m.name == v, orElse: () => _view);
+                setState(() => _view = mode);
+              }
+            },
+            itemBuilder: (_) => [
+              for (final m in CalendarViewMode.values)
+                PopupMenuItem(
+                  value: m.name,
+                  child: Row(
+                    children: [
+                      if (m == _view)
+                        Icon(Icons.check_rounded, size: 18, color: cs.primary)
+                      else
+                        const SizedBox(width: 18),
+                      const SizedBox(width: 8),
+                      Text(m.label),
+                    ],
                   ),
-                )
-                .toList(),
+                ),
+              const PopupMenuDivider(),
+              const PopupMenuItem(
+                value: 'set_default',
+                child: Row(
+                  children: [
+                    Icon(Icons.star_outline_rounded, size: 18),
+                    SizedBox(width: 8),
+                    Text('Set current as default'),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          IconButton(
+            tooltip: 'New Event',
+            icon: const Icon(Icons.add_rounded),
+            onPressed: () => _openEventFormSheet(context),
           ),
           IconButton(
             tooltip: _streakMode ? 'Normal View' : 'Streak Mode',
@@ -464,6 +498,121 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     );
   }
 
+  Future<void> _openEventFormSheet(
+    BuildContext context, {
+    CalendarEvent? existing,
+  }) async {
+    final calRepo = ref.read(calendarRepositoryProvider);
+    final tz = TimezoneService.instance;
+    final selectedDay = tz.parseDateKey(ref.read(selectedDateKeyProvider));
+    final titleCtrl = TextEditingController(text: existing?.title ?? '');
+    final descCtrl = TextEditingController(text: existing?.description ?? '');
+    final locCtrl = TextEditingController(text: existing?.location ?? '');
+    var start = existing?.startTime.toLocal() ??
+        DateTime(selectedDay.year, selectedDay.month, selectedDay.day, 9, 0);
+    var end = existing?.endTime.toLocal() ?? start.add(const Duration(hours: 1));
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => Padding(
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 16,
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Text(
+                      existing == null ? 'New Event' : 'Edit Event',
+                      style: Theme.of(ctx)
+                          .textTheme
+                          .titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    const Spacer(),
+                    if (existing != null)
+                      IconButton(
+                        tooltip: 'Delete Event',
+                        icon: const Icon(Icons.delete_outline_rounded),
+                        onPressed: () async {
+                          await calRepo.deleteEventAndPush(existing);
+                          if (ctx.mounted) Navigator.pop(ctx);
+                        },
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: titleCtrl,
+                  decoration: const InputDecoration(labelText: 'Event Title'),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: locCtrl,
+                  decoration: const InputDecoration(labelText: 'Location'),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: descCtrl,
+                  minLines: 2,
+                  maxLines: 3,
+                  decoration: const InputDecoration(labelText: 'Description'),
+                ),
+                const SizedBox(height: 10),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.schedule_rounded),
+                  title: Text(DateFormat('EEE, d MMM • h:mm a').format(start)),
+                  onTap: () async {
+                    final t = await showTimePicker(
+                      context: ctx,
+                      initialTime: TimeOfDay.fromDateTime(start),
+                    );
+                    if (t != null) {
+                      setSheet(() {
+                        start = DateTime(
+                            start.year, start.month, start.day, t.hour, t.minute);
+                        end = start.add(const Duration(hours: 1));
+                      });
+                    }
+                  },
+                ),
+                const SizedBox(height: 12),
+                FilledButton(
+                  onPressed: () async {
+                    if (titleCtrl.text.trim().isEmpty) return;
+                    await calRepo.saveLocalEventAndPush(
+                      id: existing?.id,
+                      title: titleCtrl.text,
+                      description: descCtrl.text,
+                      location: locCtrl.text,
+                      startTime: start,
+                      endTime: end,
+                      calendarId: existing?.calendarId ?? 'primary',
+                    );
+                    if (ctx.mounted) Navigator.pop(ctx);
+                  },
+                  child: const Text('Save Event'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    titleCtrl.dispose();
+    descCtrl.dispose();
+    locCtrl.dispose();
+  }
+
   Future<void> _openDayDetailSheet(
     BuildContext context,
     DateTime day,
@@ -483,8 +632,26 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
           children: [
             _DaySummaryBanner(day: day, bundle: bundle, filter: filter),
-            const SizedBox(height: 10),
-            if (items.isEmpty)
+            const SizedBox(height: 8),
+            for (final ev in bundle.calendarEvents)
+              Card(
+                margin: const EdgeInsets.only(bottom: 6),
+                child: ListTile(
+                  leading: const Icon(Icons.event_rounded),
+                  title: Text(ev.title,
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                  subtitle: Text(ev.isAllDay
+                      ? 'All day'
+                      : DateFormat('h:mm a').format(ev.startTime.toLocal())),
+                  trailing: const Icon(Icons.edit_outlined, size: 18),
+                  onTap: () {
+                    Navigator.pop(ctx);
+                    _openEventFormSheet(context, existing: ev);
+                  },
+                ),
+              ),
+            const SizedBox(height: 4),
+            if (items.isEmpty && bundle.calendarEvents.isEmpty)
               Card(
                 child: EmptyState(
                   icon: Icons.event_available_rounded,

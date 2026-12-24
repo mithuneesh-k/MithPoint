@@ -39,6 +39,13 @@ class PreferencesService {
   static const _keyDisabledModules = 'disabled_module_ids';
   static const _keyCustomModuleLabels = 'custom_module_labels';
   static const _keyDefaultLandingModule = 'default_landing_module';
+  static const _keyDefaultCalendarView = 'default_calendar_view';
+  static const _keyGoogleSyncEnabled = 'google_sync_enabled';
+  static const _keyCalendarSyncMode = 'calendar_sync_mode'; // two_way, pull_only, push_only, off
+  static const _keyContactsSyncMode = 'contacts_sync_mode';
+  static const _keyTasksSyncMode = 'tasks_sync_mode';
+  static const _keyGoogleTaskLists = 'google_task_lists';
+  static const _keySelectedTaskListId = 'selected_task_list_id';
 
   static const List<String> defaultLearningSources = [
     'College',
@@ -413,6 +420,75 @@ class PreferencesService {
 
   Future<void> setDefaultLandingModule(String moduleId) async {
     await _prefs.setString(_keyDefaultLandingModule, moduleId);
+  }
+
+  String get defaultCalendarView =>
+      _prefs.getString(_keyDefaultCalendarView) ?? 'month';
+
+  Future<void> setDefaultCalendarView(String view) async {
+    await _prefs.setString(_keyDefaultCalendarView, view);
+  }
+
+  bool get googleSyncEnabled => _prefs.getBool(_keyGoogleSyncEnabled) ?? true;
+
+  Future<void> setGoogleSyncEnabled(bool v) async {
+    await _prefs.setBool(_keyGoogleSyncEnabled, v);
+  }
+
+  String get calendarSyncMode =>
+      _prefs.getString(_keyCalendarSyncMode) ?? 'two_way';
+
+  Future<void> setCalendarSyncMode(String mode) async {
+    await _prefs.setString(_keyCalendarSyncMode, mode);
+  }
+
+  String get contactsSyncMode =>
+      _prefs.getString(_keyContactsSyncMode) ?? 'pull_only';
+
+  Future<void> setContactsSyncMode(String mode) async {
+    await _prefs.setString(_keyContactsSyncMode, mode);
+  }
+
+  String get tasksSyncMode => _prefs.getString(_keyTasksSyncMode) ?? 'two_way';
+
+  Future<void> setTasksSyncMode(String mode) async {
+    await _prefs.setString(_keyTasksSyncMode, mode);
+  }
+
+  List<Map<String, String>> get googleTaskLists {
+    final raw = _prefs.getStringList(_keyGoogleTaskLists);
+    if (raw == null || raw.isEmpty) {
+      return const [
+        {'id': '@default', 'title': 'My Tasks'}
+      ];
+    }
+    final out = <Map<String, String>>[];
+    for (final s in raw) {
+      try {
+        final m = jsonDecode(s);
+        if (m is Map) {
+          out.add({
+            'id': m['id']?.toString() ?? '@default',
+            'title': m['title']?.toString() ?? 'Tasks',
+          });
+        }
+      } catch (_) {}
+    }
+    return out;
+  }
+
+  Future<void> setGoogleTaskLists(List<Map<String, String>> lists) async {
+    await _prefs.setStringList(
+      _keyGoogleTaskLists,
+      lists.map(jsonEncode).toList(),
+    );
+  }
+
+  String get selectedTaskListId =>
+      _prefs.getString(_keySelectedTaskListId) ?? '@default';
+
+  Future<void> setSelectedTaskListId(String id) async {
+    await _prefs.setString(_keySelectedTaskListId, id);
   }
 
   Map<String, dynamic> exportForBackup() {
