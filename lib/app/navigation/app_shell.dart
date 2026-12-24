@@ -262,62 +262,9 @@ class _AppShellState extends ConsumerState<AppShell> {
           )
         : null;
 
-    final bodyWithSyncBadge = Stack(
-      children: [
-        IndexedStack(
-          index: stackIndex,
-          children: pages,
-        ),
-        StreamBuilder<MithDbSyncResult>(
-          stream: syncSvc.statusStream,
-          initialData: syncSvc.currentStatus,
-          builder: (context, snap) {
-            final st = snap.data;
-            if (st == null ||
-                (st.state != MithDbSyncState.syncing &&
-                    st.state != MithDbSyncState.error)) {
-              return const SizedBox.shrink();
-            }
-            final (icon, color, text) = st.state == MithDbSyncState.syncing
-                ? (Icons.sync_rounded, cs.primary, 'Syncing')
-                : (Icons.warning_amber_rounded, cs.error, 'Sync issue');
-            return Positioned(
-              top: MediaQuery.paddingOf(context).top + 6,
-              left: 0,
-              right: 0,
-              child: IgnorePointer(
-                child: Center(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 10, vertical: 3),
-                    decoration: BoxDecoration(
-                      color: cs.surface.withValues(alpha: 0.94),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                          color: color.withValues(alpha: 0.35)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(icon, size: 13, color: color),
-                        const SizedBox(width: 4),
-                        Text(
-                          text,
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                            color: color,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-      ],
+    final Widget bodyWithSyncBadge = IndexedStack(
+      index: stackIndex,
+      children: pages,
     );
 
     if (isWide) {
