@@ -14,8 +14,84 @@ import 'tables/habits_tables.dart';
 import 'tables/journal_tables.dart';
 import 'tables/learning_tables.dart';
 import 'tables/lifestyle_tables.dart';
+import 'tables/mithos_tables.dart';
 
 part 'app_database.g.dart';
+
+class _DbWriteNotifier {
+  bool suppress = false;
+  void Function()? onWrite;
+}
+
+class _SyncNotifyingExecutor extends QueryExecutor {
+  _SyncNotifyingExecutor(this._inner, this._notifier);
+  final QueryExecutor _inner;
+  final _DbWriteNotifier _notifier;
+
+  void _notify() {
+    if (!_notifier.suppress) {
+      _notifier.onWrite?.call();
+    }
+  }
+
+  @override
+  SqlDialect get dialect => _inner.dialect;
+
+  @override
+  Future<bool> ensureOpen(QueryExecutorUser user) => _inner.ensureOpen(user);
+
+  @override
+  TransactionExecutor beginTransaction() => _inner.beginTransaction();
+
+  @override
+  QueryExecutor beginExclusive() => _inner.beginExclusive();
+
+  @override
+  Future<void> runBatched(BatchedStatements statements) async {
+    await _inner.runBatched(statements);
+    _notify();
+  }
+
+  @override
+  Future<void> runCustom(String statement, [List<Object?>? args]) async {
+    await _inner.runCustom(statement, args);
+    final upper = statement.trimLeft().toUpperCase();
+    if (upper.startsWith('INSERT') ||
+        upper.startsWith('UPDATE') ||
+        upper.startsWith('DELETE')) {
+      _notify();
+    }
+  }
+
+  @override
+  Future<int> runDelete(String statement, List<Object?> args) async {
+    final res = await _inner.runDelete(statement, args);
+    if (res > 0) _notify();
+    return res;
+  }
+
+  @override
+  Future<int> runInsert(String statement, List<Object?> args) async {
+    final res = await _inner.runInsert(statement, args);
+    _notify();
+    return res;
+  }
+
+  @override
+  Future<List<Map<String, Object?>>> runSelect(
+      String statement, List<Object?> args) =>
+      _inner.runSelect(statement, args);
+
+  @override
+  Future<int> runUpdate(String statement, List<Object?> args) async {
+    final res = await _inner.runUpdate(statement, args);
+    if (res > 0) _notify();
+    return res;
+  }
+
+  @override
+  Future<void> close() => _inner.close();
+}
 
 @DriftDatabase(
   tables: [
@@ -44,13 +120,31 @@ part 'app_database.g.dart';
     ContactRelationships,
     JournalContactLinks,
     LearningResources,
+    KnowledgeCategories,
+    LibraryItems,
+    MithquestItems,
   ],
 )
 class AppDatabase extends _$AppDatabase {
-  AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
+  AppDatabase._internal(QueryExecutor executor, this._notifier)
+      : super(executor);
+
+  factory AppDatabase([QueryExecutor? executor]) {
+    final notifier = _DbWriteNotifier();
+    return AppDatabase._internal(
+      _SyncNotifyingExecutor(executor ?? _openConnection(), notifier),
+      notifier,
+    );
+  }
+
+  final _DbWriteNotifier _notifier;
+
+  set onLocalWrite(void Function()? cb) => _notifier.onWrite = cb;
+  bool get suppressWriteNotifications => _notifier.suppress;
+  set suppressWriteNotifications(bool v) => _notifier.suppress = v;
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration {
@@ -174,6 +268,17 @@ class AppDatabase extends _$AppDatabase {
             'UPDATE habit_completions SET updated_at = COALESCE(completed_at, unixepoch())',
           );
         }
+        if (from < 7) {
+          await m.addColumn(contacts, contacts.socialLinksJson);
+          await m.addColumn(contacts, contacts.firstMet);
+          await m.addColumn(contacts, contacts.interests);
+          await m.addColumn(contacts, contacts.career);
+
+          await m.createTable(knowledgeCategories);
+          await m.createTable(libraryItems);
+          await m.createTable(mithquestItems);
+          await _seedMithOsPresets();
+        }
       },
       beforeOpen: (details) async {
         await customStatement('PRAGMA foreign_keys = ON;');
@@ -184,7 +289,8 @@ class AppDatabase extends _$AppDatabase {
             title TEXT NOT NULL,
             artist TEXT NOT NULL DEFAULT '',
             url TEXT NOT NULL DEFAULT '',
-            created_at INTEGER NOT NULL
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL DEFAULT 0
           )
         ''');
         await customStatement('''
@@ -193,9 +299,23 @@ class AppDatabase extends _$AppDatabase {
             name TEXT NOT NULL,
             artist TEXT NOT NULL DEFAULT '',
             url TEXT NOT NULL DEFAULT '',
-            created_at INTEGER NOT NULL
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL DEFAULT 0
           )
         ''');
+        // Ensure updated_at exists on legacy playlist tables from v5/v6
+        for (final pt in ['journal_playlist', 'playlist_presets']) {
+          final info = await customSelect('PRAGMA table_info($pt)').get();
+          final cols = info.map((r) => r.read<String>('name')).toSet();
+          if (!cols.contains('updated_at')) {
+            await customStatement(
+              'ALTER TABLE $pt ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0',
+            );
+            await customStatement(
+              'UPDATE $pt SET updated_at = COALESCE(created_at, unixepoch())',
+            );
+          }
+        }
         await _ensureSyncTriggers();
       },
     );
@@ -262,6 +382,134 @@ class AppDatabase extends _$AppDatabase {
     for (final tpl in templates) {
       await into(journalTemplates).insert(tpl, mode: InsertMode.insertOrIgnore);
     }
+
+    await _seedMithOsPresets();
+  }
+
+  Future<void> _seedMithOsPresets() async {
+    final now = DateTime.now().toUtc();
+
+    // 1. Knowledge Categories (mirrors Personal/MithOS/01 Knowledge)
+    const kCats = <(String id, String name, String parent, String icon, String color, int order)>[
+      ('kcat_ai', 'AI', 'Technology', 'smart_toy', '#1565C0', 1),
+      ('kcat_dsa', 'DSA', 'Technology', 'account_tree', '#283593', 2),
+      ('kcat_dbms', 'DBMS', 'Technology', 'storage', '#0277BD', 3),
+      ('kcat_fullstack', 'Full Stack', 'Technology', 'code', '#00838F', 4),
+      ('kcat_tech', 'Technology', '', 'memory', '#1976D2', 5),
+      ('kcat_finance', 'Finance', '', 'savings', '#2E7D32', 6),
+      ('kcat_health', 'Health', '', 'favorite', '#C62828', 7),
+      ('kcat_language', 'Language', '', 'translate', '#6A1B9A', 8),
+      ('kcat_personal', 'Personal', '', 'person', '#00796B', 9),
+      ('kcat_productivity', 'Productivity', '', 'bolt', '#EF6C00', 10),
+      ('kcat_psychology', 'Psychology', '', 'psychology', '#AD1457', 11),
+      ('kcat_spirituality', 'Spirituality', '', 'self_improvement', '#5E35B1', 12),
+    ];
+    for (final k in kCats) {
+      await into(knowledgeCategories).insert(
+        KnowledgeCategoriesCompanion.insert(
+          id: k.$1,
+          name: k.$2,
+          parentName: Value(k.$3),
+          iconName: Value(k.$4),
+          colorHex: Value(k.$5),
+          sortOrder: Value(k.$6),
+          createdAt: now,
+          updatedAt: Value(now),
+        ),
+        mode: InsertMode.insertOrIgnore,
+      );
+    }
+
+    // 2. People Tags (mirrors Personal/MithOS/05 People)
+    const pTags = <(String id, String name)>[
+      ('ctag_college', 'College'),
+      ('ctag_family', 'Family'),
+      ('ctag_friends', 'Friends'),
+      ('ctag_professional', 'Professional'),
+      ('ctag_relatives', 'Relatives'),
+      ('ctag_classmates', 'Classmates'),
+      ('ctag_professors', 'Professors'),
+      ('ctag_seniors', 'Seniors'),
+      ('ctag_codestreak', 'CodeStreak'),
+      ('ctag_bms', 'BMS'),
+      ('ctag_vvk', 'VVK'),
+      ('ctag_cousins', 'Cousins'),
+    ];
+    for (final t in pTags) {
+      await into(contactTags).insert(
+        ContactTagsCompanion.insert(
+          id: t.$1,
+          name: t.$2,
+          createdAt: now,
+          updatedAt: Value(now),
+        ),
+        mode: InsertMode.insertOrIgnore,
+      );
+    }
+
+    // 3. Journal Templates (mirrors Personal/MithOS/07 Misc/Templates)
+    await into(journalTemplates).insert(
+      JournalTemplatesCompanion.insert(
+        id: 'tpl_mithos_daily',
+        name: 'MithOS Daily Note',
+        description: const Value(
+            'Mirrors Obsidian Daily Note Template: Highlights, Learnings, Wins, Challenges, Tomorrow Focus.'),
+        titleTemplate: const Value('{{date}} - Daily Note'),
+        bodyTemplate: const Value(
+          '## Highlights\n- \n\n## Learnings / Thoughts\n- \n\n## Wins\n- \n\n## Challenges\n- \n\n## Tomorrow Focus\n- ',
+        ),
+        defaultMood: const Value(7),
+        defaultTagsJson: const Value('["daily"]'),
+        isBuiltIn: const Value(true),
+        createdAt: now,
+        updatedAt: Value(now),
+      ),
+      mode: InsertMode.insertOrIgnore,
+    );
+    await into(journalTemplates).insert(
+      JournalTemplatesCompanion.insert(
+        id: 'tpl_mithos_weekly',
+        name: 'MithOS Weekly Review',
+        description: const Value(
+            'End-of-week consolidation of wins, challenges, lessons learned, and people.'),
+        titleTemplate: const Value('Weekly Review - {{date}}'),
+        bodyTemplate: const Value(
+          '## Wins\n- \n\n## Challenges\n- \n\n## Lessons Learned\n- \n\n## People & Projects\n- ',
+        ),
+        defaultMood: const Value(7),
+        defaultTagsJson: const Value('["weekly-review"]'),
+        isBuiltIn: const Value(true),
+        createdAt: now,
+        updatedAt: Value(now),
+      ),
+      mode: InsertMode.insertOrIgnore,
+    );
+
+    // 4. Extra Life Categories from Everyday Utilities / Knowledge
+    await into(lifeCategories).insert(
+      LifeCategoriesCompanion.insert(
+        id: 'lcat_spirituality',
+        name: 'Spirituality',
+        iconName: const Value('self_improvement'),
+        colorHex: const Value('#5E35B1'),
+        sortOrder: const Value(9),
+        createdAt: now,
+        updatedAt: now,
+      ),
+      mode: InsertMode.insertOrIgnore,
+    );
+    await into(lifeCategories).insert(
+      LifeCategoriesCompanion.insert(
+        id: 'lcat_language',
+        name: 'Language',
+        iconName: const Value('translate'),
+        colorHex: const Value('#6A1B9A'),
+        sortOrder: const Value(10),
+        createdAt: now,
+        updatedAt: now,
+      ),
+      mode: InsertMode.insertOrIgnore,
+    );
   }
 
   Future<void> seedDefaultFinanceCategories() async {
@@ -470,6 +718,11 @@ class AppDatabase extends _$AppDatabase {
       'clothing_items',
       'daily_clothing_logs',
       'activity_events',
+      'knowledge_categories',
+      'library_items',
+      'mithquest_items',
+      'journal_playlist',
+      'playlist_presets',
     ];
 
     for (final t in syncedIdTables) {
@@ -491,6 +744,16 @@ class AppDatabase extends _$AppDatabase {
         END;
       ''');
     }
+
+    // Composite PK trigger for contact_tag_links
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS trg_contact_tag_links_delete_tombstone
+      AFTER DELETE ON contact_tag_links
+      BEGIN
+        INSERT OR REPLACE INTO sync_tombstones (table_name, record_id, deleted_at)
+        VALUES ('contact_tag_links', OLD.contact_id || '::' || OLD.tag_id, unixepoch());
+      END;
+    ''');
   }
 
   static Future<File> databaseFile() async {

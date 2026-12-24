@@ -19,6 +19,10 @@ class Contacts extends Table {
   TextColumn get howWeMet => text().withDefault(const Constant(''))();
   DateTimeColumn get lastContacted => dateTime().nullable()();
   TextColumn get notes => text().withDefault(const Constant(''))();
+  TextColumn get socialLinksJson => text().withDefault(const Constant('{}'))();
+  TextColumn get firstMet => text().withDefault(const Constant(''))();
+  TextColumn get interests => text().withDefault(const Constant(''))();
+  TextColumn get career => text().withDefault(const Constant(''))();
   TextColumn get source =>
       text().withDefault(const Constant('local'))(); // local, google, vcf
   TextColumn get googleResourceName => text().nullable()();
