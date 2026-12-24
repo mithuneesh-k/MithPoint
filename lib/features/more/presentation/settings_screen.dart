@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../manage/presentation/manage_screen.dart';
 import 'navigation_studio_page.dart';
 import 'settings_subpages.dart';
 
@@ -27,21 +26,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
         page: const SettingsAppearancePage(),
       ),
       (
-        icon: Icons.tune_rounded,
-        title: 'Navigation Studio',
-        subtitle:
-            'Custom bottom bar, top shortcuts, module visibility & label rename',
-        keywords:
-            'navigation studio bottom bar top shortcuts modules extensions labels',
-        page: const NavigationStudioPage(),
-      ),
-      (
         icon: Icons.dock_rounded,
-        title: 'Navigation Bar & Home Layout',
+        title: 'Navigation Studio & Home Layout',
         subtitle:
-            'Floating pill bar, label mode, visible tabs, tab order & home sections',
-        keywords: 'navigation bar pill labels tabs order home sections',
-        page: const SettingsNavigationHomePage(),
+            'Customise bottom bar, top shortcuts, modules, labels & home sections',
+        keywords: 'navigation studio bar pill labels tabs order home sections',
+        page: const NavigationStudioPage(),
       ),
       (
         icon: Icons.auto_awesome_rounded,
@@ -58,34 +48,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
         page: const SettingsRegionPage(),
       ),
       (
-        icon: Icons.menu_book_rounded,
-        title: 'Journal & Activity Feed',
-        subtitle: 'Toggle automatic finance, habit, focus & calendar cards',
-        keywords: 'journal automatic activity finance habits focus calendar',
-        page: const SettingsJournalPage(),
-      ),
-      (
         icon: Icons.lock_outline_rounded,
         title: 'Privacy & Security',
-        subtitle: 'App lock PIN & biometric unlock',
-        keywords: 'privacy security pin biometric lock',
+        subtitle: 'App lock PIN, MithOS password & biometric unlock',
+        keywords: 'privacy security pin password biometric lock',
         page: const SettingsPrivacyPage(),
       ),
       (
-        icon: Icons.system_update_rounded,
-        title: 'Data, Backups & Updates',
-        subtitle: 'Check GitHub releases, import/export A–Z & ZIP backups',
-        keywords: 'backup restore zip import export update apk github release',
+        icon: Icons.cloud_sync_outlined,
+        title: 'MithDB Cloud Sync, Backups & Updates',
+        subtitle: 'NeonDB cloud sync, ZIP backups & GitHub APK updates',
+        keywords: 'backup restore sync cloud update apk github release',
         page: const SettingsDataUpdatesPage(),
-      ),
-      (
-        icon: Icons.tune_rounded,
-        title: 'Libraries & Presets',
-        subtitle:
-            'Finance categories, habits, food presets, wardrobe & contact tags',
-        keywords:
-            'libraries presets categories food clothing habits contacts tags',
-        page: const ManageScreen(),
       ),
     ];
 

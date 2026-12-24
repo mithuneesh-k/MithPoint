@@ -273,65 +273,43 @@ class _AppShellState extends ConsumerState<AppShell> {
           initialData: syncSvc.currentStatus,
           builder: (context, snap) {
             final st = snap.data;
-            if (st == null || st.state == MithDbSyncState.idle) {
+            if (st == null ||
+                (st.state != MithDbSyncState.syncing &&
+                    st.state != MithDbSyncState.error)) {
               return const SizedBox.shrink();
             }
-            final (icon, color, text) = switch (st.state) {
-              MithDbSyncState.syncing || MithDbSyncState.waking => (
-                  Icons.sync_rounded,
-                  cs.primary,
-                  'Syncing'
-                ),
-              MithDbSyncState.synced => (
-                  Icons.cloud_done_rounded,
-                  const Color(0xFF16A36A),
-                  'Synced'
-                ),
-              MithDbSyncState.offline => (
-                  Icons.cloud_off_rounded,
-                  const Color(0xFF64748B),
-                  'Offline'
-                ),
-              MithDbSyncState.error => (
-                  Icons.warning_amber_rounded,
-                  cs.error,
-                  'Sync issue'
-                ),
-              MithDbSyncState.idle => (Icons.cloud_done, cs.primary, ''),
-            };
+            final (icon, color, text) = st.state == MithDbSyncState.syncing
+                ? (Icons.sync_rounded, cs.primary, 'Syncing')
+                : (Icons.warning_amber_rounded, cs.error, 'Sync issue');
             return Positioned(
               top: MediaQuery.paddingOf(context).top + 6,
               left: 0,
               right: 0,
               child: IgnorePointer(
                 child: Center(
-                  child: AnimatedOpacity(
-                    duration: const Duration(milliseconds: 250),
-                    opacity: st.state == MithDbSyncState.synced ? 0.0 : 0.9,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 3),
-                      decoration: BoxDecoration(
-                        color: cs.surface.withValues(alpha: 0.92),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                            color: color.withValues(alpha: 0.35)),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(icon, size: 13, color: color),
-                          const SizedBox(width: 4),
-                          Text(
-                            text,
-                            style: TextStyle(
-                              fontSize: 11,
-                              fontWeight: FontWeight.w600,
-                              color: color,
-                            ),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 10, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: cs.surface.withValues(alpha: 0.94),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                          color: color.withValues(alpha: 0.35)),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(icon, size: 13, color: color),
+                        const SizedBox(width: 4),
+                        Text(
+                          text,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: color,
                           ),
-                        ],
-                      ),
+                        ),
+                      ],
                     ),
                   ),
                 ),

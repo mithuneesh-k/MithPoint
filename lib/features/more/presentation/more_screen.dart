@@ -1,18 +1,10 @@
 import 'package:flutter/material.dart';
 
-import '../../calendar/presentation/calendar_screen.dart';
 import '../../data_management/presentation/data_management_screen.dart';
-import '../../focus/presentation/focus_screen.dart';
-import '../../knowledge/presentation/knowledge_screen.dart';
-import '../../learnings/presentation/learning_library_screen.dart';
-import '../../library/presentation/library_screen.dart';
 import '../../manage/presentation/manage_screen.dart';
-import '../../people/presentation/people_screen.dart';
-import '../../reports/presentation/reports_screen.dart';
 import '../../search/presentation/global_search_screen.dart';
-import '../../tasks/presentation/tasks_screen.dart';
+import 'account_sync_page.dart';
 import 'modules_page.dart';
-import 'navigation_studio_page.dart';
 import 'settings_screen.dart';
 
 class MoreScreen extends StatefulWidget {
@@ -31,91 +23,43 @@ class _MoreScreenState extends State<MoreScreen> {
     final allItems = [
       (
         icon: Icons.apps_rounded,
-        title: 'All Modules (Launcher)',
+        title: 'All Modules',
         subtitle:
-            'View and launch every MithPoint module & extension in one grid',
+            'Home, Journal, Habits, Finance, People, Calendar, Tasks, Knowledge, Library, Focus & Insights',
         page: const ModulesPage(),
       ),
       (
-        icon: Icons.dock_rounded,
-        title: 'Navigation Studio',
-        subtitle: 'Customise bottom bar, top shortcuts, modules & labels',
-        page: const NavigationStudioPage(),
-      ),
-      (
-        icon: Icons.auto_stories_rounded,
-        title: 'Knowledge',
+        icon: Icons.account_circle_outlined,
+        title: 'Account & Google Sync',
         subtitle:
-            'Daily learning tracker, permanent knowledge notes & Markdown',
-        page: const KnowledgeScreen(),
+            'Connect Google account & choose Two-Way or One-Way sync for Calendar, Contacts & Tasks',
+        page: const AccountSyncPage(),
       ),
       (
-        icon: Icons.library_books_rounded,
-        title: 'Library',
-        subtitle: 'Books, YouTube videos, websites, courses, docs & collections',
-        page: const LibraryScreen(),
+        icon: Icons.tune_rounded,
+        title: 'Manage & Presets',
+        subtitle:
+            'Central hub for Finance categories, Habits, Food, Clothing & Tags',
+        page: const ManageScreen(),
       ),
       (
-        icon: Icons.task_alt_rounded,
-        title: 'Tasks',
-        subtitle: 'Google Tasks sync & daily action items',
-        page: const TasksScreen(),
+        icon: Icons.import_export_rounded,
+        title: 'Data Management & Backups',
+        subtitle: 'Import & export A–Z records (JSON, CSV, ICS, VCF, MD, TXT)',
+        page: const DataManagementScreen(),
+      ),
+      (
+        icon: Icons.search_rounded,
+        title: 'Global Search',
+        subtitle: 'Search across transactions, habits, journal, people & knowledge',
+        page: const GlobalSearchScreen(),
       ),
       (
         icon: Icons.settings_rounded,
         title: 'Settings',
         subtitle:
-            'Theme, navigation bar, AI assistant, privacy, backups & updates',
+            'Appearance, Navigation Studio, AI assistant, region, privacy & cloud sync',
         page: const SettingsScreen(),
-      ),
-      (
-        icon: Icons.tune_rounded,
-        title: 'Manage & Libraries',
-        subtitle:
-            'Central hub for Finance, Habits, Food, Clothing, People & Settings',
-        page: const ManageScreen(),
-      ),
-      (
-        icon: Icons.people_rounded,
-        title: 'People (Contacts)',
-        subtitle: 'Personal CRM, VCF import, relationships & history',
-        page: const PeopleScreen(),
-      ),
-      (
-        icon: Icons.bookmarks_rounded,
-        title: 'Learning Library',
-        subtitle: 'Saved YouTube, article & web learning links',
-        page: const LearningLibraryScreen(),
-      ),
-      (
-        icon: Icons.timer_rounded,
-        title: 'Focus Timer',
-        subtitle: 'Pomodoro, custom countdown, stopwatch & reports',
-        page: const FocusScreen(),
-      ),
-      (
-        icon: Icons.event_rounded,
-        title: 'Google Calendar',
-        subtitle: 'Agenda, week & month views, optional OAuth sync',
-        page: const CalendarScreen(),
-      ),
-      (
-        icon: Icons.import_export_rounded,
-        title: 'Data Management',
-        subtitle: 'Import & export A–Z records (JSON, CSV, ICS, VCF, MD, TXT)',
-        page: const DataManagementScreen(),
-      ),
-      (
-        icon: Icons.insights_rounded,
-        title: 'Reports',
-        subtitle: 'Cross-module finance, habits, focus & mood analytics',
-        page: const ReportsScreen(),
-      ),
-      (
-        icon: Icons.search_rounded,
-        title: 'Global Search',
-        subtitle: 'Search across transactions, habits, journal & focus',
-        page: const GlobalSearchScreen(),
       ),
     ];
 

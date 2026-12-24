@@ -61,54 +61,59 @@ class HomeScreen extends ConsumerWidget {
           ],
         ),
         actions: [
-          IconButton(
-            tooltip: 'Quick Capture',
-            icon: const Icon(Icons.bolt_rounded),
-            onPressed: () => showQuickCaptureSheet(context, ref),
-          ),
-          IconButton(
-            tooltip: 'All Modules',
-            icon: const Icon(Icons.apps_rounded),
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const ModulesPage()),
-              );
-            },
-          ),
-          IconButton(
-            tooltip: 'MithPoint AI',
-            icon: const Icon(Icons.auto_awesome_rounded),
-            onPressed: () {
-              showModalBottomSheet(
-                context: context,
-                isScrollControlled: true,
-                builder: (_) => AiAssistantSheet(
-                  title: 'MithPoint AI Coach',
-                  contextData: 'Date: $dateKey',
-                  defaultPrompt:
-                      'Give me a quick motivating plan for my day.',
-                ),
-              );
-            },
-          ),
-          IconButton(
-            tooltip: 'Life Calendar',
-            icon: const Icon(Icons.calendar_month_rounded),
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const CalendarScreen()),
-              );
-            },
-          ),
-          IconButton(
-            tooltip: 'Global Search',
-            icon: const Icon(Icons.search_rounded),
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const GlobalSearchScreen()),
-              );
-            },
-          ),
+          if (ref.watch(topBarShortcutsProvider).contains('quick_capture'))
+            IconButton(
+              tooltip: 'Quick Capture',
+              icon: const Icon(Icons.bolt_rounded),
+              onPressed: () => showQuickCaptureSheet(context, ref),
+            ),
+          if (ref.watch(topBarShortcutsProvider).contains('ai'))
+            IconButton(
+              tooltip: 'MithPoint AI',
+              icon: const Icon(Icons.auto_awesome_rounded),
+              onPressed: () {
+                showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (_) => AiAssistantSheet(
+                    title: 'MithPoint AI Coach',
+                    contextData: 'Date: $dateKey',
+                    defaultPrompt:
+                        'Give me a quick motivating plan for my day.',
+                  ),
+                );
+              },
+            ),
+          if (ref.watch(topBarShortcutsProvider).contains('calendar'))
+            IconButton(
+              tooltip: 'Life Calendar',
+              icon: const Icon(Icons.calendar_month_rounded),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const CalendarScreen()),
+                );
+              },
+            ),
+          if (ref.watch(topBarShortcutsProvider).contains('people'))
+            IconButton(
+              tooltip: 'People',
+              icon: const Icon(Icons.people_outline_rounded),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const PeopleScreen()),
+                );
+              },
+            ),
+          if (ref.watch(topBarShortcutsProvider).contains('search'))
+            IconButton(
+              tooltip: 'Global Search',
+              icon: const Icon(Icons.search_rounded),
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const GlobalSearchScreen()),
+                );
+              },
+            ),
           IconButton(
             tooltip: 'More & Settings',
             icon: const Icon(Icons.menu_rounded),
