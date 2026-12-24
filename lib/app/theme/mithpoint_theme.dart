@@ -9,26 +9,15 @@ class MithPointTheme {
     bool compactDensity = false,
   }) {
     final isDark = colorScheme.brightness == Brightness.dark;
-    // Jotsy Glossy M3 Expressive Surfaces: soft tonal canvas + crisp frosted card surface
     final scaffoldBg = isDark
-        ? (amoledDark
-            ? Colors.black
-            : Color.alphaBlend(
-                colorScheme.primary.withValues(alpha: 0.03),
-                colorScheme.surface,
-              ))
-        : Color.alphaBlend(
-            colorScheme.primary.withValues(alpha: 0.025),
-            colorScheme.surface,
-          );
+        ? (amoledDark ? Colors.black : const Color(0xFF0B1120))
+        : const Color(0xFFF5F7FB);
     final cardColor = isDark
-        ? (amoledDark
-            ? const Color(0xFF0C121C)
-            : colorScheme.surfaceContainerLow.withValues(alpha: 0.92))
-        : Colors.white.withValues(alpha: 0.92);
+        ? (amoledDark ? const Color(0xFF101828) : const Color(0xFF141D2F))
+        : Colors.white;
     final borderColor = isDark
-        ? colorScheme.outlineVariant.withValues(alpha: amoledDark ? 0.32 : 0.24)
-        : colorScheme.primary.withValues(alpha: 0.12);
+        ? colorScheme.outlineVariant.withValues(alpha: amoledDark ? 0.35 : 0.25)
+        : const Color(0xFFE2E8F0);
 
     return ThemeData(
       useMaterial3: true,
@@ -70,9 +59,26 @@ class MithPointTheme {
         surfaceTintColor: Colors.transparent,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(cardRadius),
-          side: BorderSide(color: borderColor, width: 0.8),
+          side: BorderSide(color: borderColor, width: 1.0),
         ),
         margin: EdgeInsets.zero,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+        ),
       ),
       navigationBarTheme: NavigationBarThemeData(
         elevation: 0,
@@ -97,21 +103,6 @@ class MithPointTheme {
         ),
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-      ),
-      filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-          ),
-        ),
-      ),
-      outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-          ),
-          side: BorderSide(color: borderColor, width: 1),
-        ),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
