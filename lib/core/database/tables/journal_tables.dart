@@ -41,6 +41,21 @@ class JournalAttachments extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+class JournalRevisions extends Table {
+  TextColumn get id => text()();
+  TextColumn get entryId =>
+      text().references(JournalEntries, #id, onDelete: KeyAction.cascade)();
+  TextColumn get contentMarkdown => text().withDefault(const Constant(''))();
+  IntColumn get mood => integer().nullable()();
+  IntColumn get energy => integer().nullable()();
+  IntColumn get revisionNumber => integer().withDefault(const Constant(1))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 class JournalTemplates extends Table {
   TextColumn get id => text()();
   TextColumn get name => text().withLength(min: 1, max: 100)();

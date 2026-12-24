@@ -63,6 +63,18 @@ class MithDbSyncService {
   DateTime? _lastAttemptAt;
   Timer? _debounceTimer;
   Timer? _coldStartRetryTimer;
+  final StreamController<MithDbSyncResult> _statusCtrl =
+      StreamController<MithDbSyncResult>.broadcast();
+  MithDbSyncResult _currentStatus =
+      const MithDbSyncResult(state: MithDbSyncState.idle);
+
+  Stream<MithDbSyncResult> get statusStream => _statusCtrl.stream;
+  MithDbSyncResult get currentStatus => _currentStatus;
+
+  void _emit(MithDbSyncResult res) {
+    _currentStatus = res;
+    if (!_statusCtrl.isClosed) _statusCtrl.add(res);
+  }
 
   /// Schedule a debounced background sync after any local database write.
   void scheduleSync() {
@@ -117,6 +129,13 @@ class MithDbSyncService {
     'mithquest_items',
     'journal_playlist',
     'playlist_presets',
+    'journal_revisions',
+    'person_interactions',
+    'person_followups',
+    'knowledge_notes',
+    'learning_sources',
+    'library_collections',
+    'app_tags',
   ];
 
   static const Set<String> _boolColumns = {
@@ -269,6 +288,10 @@ class MithDbSyncService {
 
     _isSyncing = true;
     _lastAttemptAt = DateTime.now();
+    _emit(const MithDbSyncResult(
+      state: MithDbSyncState.syncing,
+      message: 'Syncing...',
+    ));
 
     try {
       final lastPulledAt = prefs.getString(_kLastPulledAtKey);
@@ -320,19 +343,23 @@ class MithDbSyncService {
       await prefs.setString(_kLastPulledAtKey, syncStamp);
       await prefs.setString(_kLastPushedAtKey, syncStamp);
 
-      return MithDbSyncResult(
+      final res = MithDbSyncResult(
         state: MithDbSyncState.synced,
         message: 'Synced $pushedCount up, $pulledCount down.',
         pushedCount: pushedCount,
         pulledCount: pulledCount,
         syncedAt: DateTime.tryParse(syncStamp),
       );
+      _emit(res);
+      return res;
     } on SocketException {
-      return MithDbSyncResult(
+      final res = MithDbSyncResult(
         state: MithDbSyncState.offline,
-        message: 'Offline — changes saved locally in Drift.',
+        message: 'Offline — saved locally.',
         syncedAt: lastSyncedAt,
       );
+      _emit(res);
+      return res;
     } on TimeoutException {
       _coldStartRetryTimer?.cancel();
       _coldStartRetryTimer = Timer(const Duration(seconds: 10), () async {
@@ -340,17 +367,21 @@ class MithDbSyncService {
           await syncNow(force: true);
         }
       });
-      return MithDbSyncResult(
+      final res = MithDbSyncResult(
         state: MithDbSyncState.offline,
-        message: 'Server waking up — retrying automatically in 10s.',
+        message: 'Server waking up — retrying in 10s.',
         syncedAt: lastSyncedAt,
       );
+      _emit(res);
+      return res;
     } catch (e) {
-      return MithDbSyncResult(
+      final res = MithDbSyncResult(
         state: MithDbSyncState.error,
         message: 'Sync error: $e',
         syncedAt: lastSyncedAt,
       );
+      _emit(res);
+      return res;
     } finally {
       _isSyncing = false;
     }

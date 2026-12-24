@@ -89,3 +89,37 @@ class JournalContactLinks extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+@TableIndex(name: 'idx_person_interactions_contact', columns: {#contactId})
+class PersonInteractions extends Table {
+  TextColumn get id => text()();
+  TextColumn get contactId =>
+      text().references(Contacts, #id, onDelete: KeyAction.cascade)();
+  TextColumn get interactionType =>
+      text().withDefault(const Constant('meeting'))();
+  DateTimeColumn get occurredAt => dateTime()();
+  TextColumn get dateKey => text().withLength(min: 10, max: 10)();
+  TextColumn get description => text().withDefault(const Constant(''))();
+  TextColumn get journalEntryId => text().nullable()();
+  TextColumn get calendarEventId => text().nullable()();
+  TextColumn get tagsJson => text().withDefault(const Constant('[]'))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class PersonFollowups extends Table {
+  TextColumn get id => text()();
+  TextColumn get contactId =>
+      text().references(Contacts, #id, onDelete: KeyAction.cascade)();
+  DateTimeColumn get dueDate => dateTime()();
+  TextColumn get note => text().withDefault(const Constant(''))();
+  BoolColumn get isCompleted => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}

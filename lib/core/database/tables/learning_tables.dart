@@ -37,3 +37,37 @@ class KnowledgeCategories extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+class KnowledgeNotes extends Table {
+  TextColumn get id => text()();
+  TextColumn get title => text().withLength(min: 1, max: 200)();
+  TextColumn get contentMarkdown => text().withDefault(const Constant(''))();
+  TextColumn get topicName => text().withDefault(const Constant('General'))();
+  TextColumn get tagsJson => text().withDefault(const Constant('[]'))();
+  BoolColumn get isPublished => boolean().withDefault(const Constant(true))();
+  IntColumn get revision => integer().withDefault(const Constant(1))();
+  TextColumn get externalUrl => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class LearningSources extends Table {
+  TextColumn get id => text()();
+  TextColumn get learningId => text().nullable()();
+  TextColumn get knowledgeNoteId => text().nullable()();
+  TextColumn get libraryItemId => text().nullable()();
+  TextColumn get contactId => text().nullable()();
+  TextColumn get sourceType => text().withDefault(const Constant('general'))();
+  TextColumn get pageRange => text().withDefault(const Constant(''))();
+  IntColumn get timestampSeconds => integer().nullable()();
+  TextColumn get sectionRef => text().withDefault(const Constant(''))();
+  TextColumn get contextNote => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
