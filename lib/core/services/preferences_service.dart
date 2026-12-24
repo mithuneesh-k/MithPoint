@@ -33,6 +33,8 @@ class PreferencesService {
   static const _keyLearningSubjects = 'learning_subjects';
   static const _keyLearningBooks = 'learning_books';
   static const _keyTransactionPresets = 'transaction_presets';
+  static const _keyCalendarSources = 'calendar_sources';
+  static const _keyHiddenCalendarIds = 'hidden_calendar_ids';
 
   static const List<String> defaultLearningSources = [
     'College',
@@ -328,6 +330,39 @@ class PreferencesService {
       _keyTransactionPresets,
       list.map(jsonEncode).toList(),
     );
+  }
+
+  List<Map<String, String>> get calendarSources {
+    final raw = _prefs.getStringList(_keyCalendarSources);
+    if (raw == null) return const [];
+    final out = <Map<String, String>>[];
+    for (final s in raw) {
+      try {
+        final m = jsonDecode(s);
+        if (m is Map) {
+          out.add({
+            'id': m['id']?.toString() ?? '',
+            'summary': m['summary']?.toString() ?? 'Calendar',
+            'colorHex': m['colorHex']?.toString() ?? '#1565C0',
+          });
+        }
+      } catch (_) {}
+    }
+    return out;
+  }
+
+  Future<void> setCalendarSources(List<Map<String, String>> sources) async {
+    await _prefs.setStringList(
+      _keyCalendarSources,
+      sources.map(jsonEncode).toList(),
+    );
+  }
+
+  Set<String> get hiddenCalendarIds =>
+      (_prefs.getStringList(_keyHiddenCalendarIds) ?? const []).toSet();
+
+  Future<void> setHiddenCalendarIds(Set<String> ids) async {
+    await _prefs.setStringList(_keyHiddenCalendarIds, ids.toList());
   }
 
   Map<String, dynamic> exportForBackup() {

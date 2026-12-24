@@ -52,6 +52,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   late CalendarFilter _filter;
   String _search = '';
   bool _syncing = false;
+  bool _streakMode = false;
 
   @override
   void initState() {
@@ -127,6 +128,19 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   ),
                 )
                 .toList(),
+          ),
+          IconButton(
+            tooltip: _streakMode ? 'Normal View' : 'Streak Mode',
+            icon: Icon(
+              Icons.local_fire_department_rounded,
+              color: _streakMode ? const Color(0xFFEF6C00) : null,
+            ),
+            onPressed: () => setState(() => _streakMode = !_streakMode),
+          ),
+          IconButton(
+            tooltip: 'Calendars Visibility',
+            icon: const Icon(Icons.layers_outlined),
+            onPressed: () => _openCalendarVisibilitySheet(context),
           ),
           IconButton(
             tooltip: 'Google Calendar Sync',
@@ -237,7 +251,19 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                                         final habs = (habitSnap.data ?? const []);
                                         final habMap = {for (final h in habs) h.id: h};
                                         final foc = (focusSnap.data ?? const []);
-                                        final cals = (calSnap.data ?? const []);
+                                        final hiddenCals =
+                                            ref.watch(hiddenCalendarIdsProvider);
+                                        final calSources =
+                                            ref.watch(calendarSourcesProvider);
+                                        final calColorMap = {
+                                          for (final s in calSources)
+                                            (s['id'] ?? ''): _parseHexColor(
+                                                s['colorHex'] ?? '#1565C0'),
+                                        };
+                                        final cals = (calSnap.data ?? const [])
+                                            .where((e) => !hiddenCals
+                                                .contains(e.calendarId))
+                                            .toList();
                                         final data = _CalendarDataIndex.build(
                                           transactions: q.isEmpty
                                               ? txs
@@ -315,10 +341,20 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                                               selectedDateKey: selectedDateKey,
                                               data: data,
                                               filter: _filter,
-                                              onSelectDay: (dk) => ref
-                                                  .read(selectedDateKeyProvider
-                                                      .notifier)
-                                                  .state = dk,
+                                              streakMode: _streakMode,
+                                              calColorMap: calColorMap,
+                                              onSelectDay: (dk) {
+                                                ref
+                                                    .read(selectedDateKeyProvider
+                                                        .notifier)
+                                                    .state = dk;
+                                                _openDayDetailSheet(
+                                                  context,
+                                                  tz.parseDateKey(dk),
+                                                  data.bundleFor(dk),
+                                                  _filter,
+                                                );
+                                              },
                                             ),
                                         };
                                       },
@@ -349,6 +385,123 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         CalendarFilter.mood => Icons.sentiment_satisfied_rounded,
         CalendarFilter.calendar => Icons.event_outlined,
       };
+
+  static Color _parseHexColor(String hex) {
+    final clean = hex.replaceAll('#', '');
+    if (clean.length == 6) {
+      return Color(int.parse('FF$clean', radix: 16));
+    }
+    return const Color(0xFF1565C0);
+  }
+
+  Future<void> _openCalendarVisibilitySheet(BuildContext context) async {
+    await showModalBottomSheet(
+      context: context,
+      builder: (ctx) => Consumer(
+        builder: (ctx, ref, _) {
+          final sources = ref.watch(calendarSourcesProvider);
+          final hidden = ref.watch(hiddenCalendarIdsProvider);
+          final prefs = ref.read(preferencesServiceProvider);
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Visible Calendars',
+                  style: Theme.of(ctx)
+                      .textTheme
+                      .titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 6),
+                if (sources.isEmpty)
+                  const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                    child: Text(
+                      'Sync Google Calendar to load your account calendars here.',
+                    ),
+                  )
+                else
+                  Flexible(
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: sources.length,
+                      itemBuilder: (_, i) {
+                        final s = sources[i];
+                        final id = s['id'] ?? '';
+                        final name = s['summary'] ?? id;
+                        final color = _parseHexColor(s['colorHex'] ?? '#1565C0');
+                        final visible = !hidden.contains(id);
+                        return CheckboxListTile(
+                          value: visible,
+                          secondary: CircleAvatar(
+                            radius: 8,
+                            backgroundColor: color,
+                          ),
+                          title: Text(name),
+                          onChanged: (v) async {
+                            final next = Set<String>.from(hidden);
+                            if (v == true) {
+                              next.remove(id);
+                            } else {
+                              next.add(id);
+                            }
+                            await prefs.setHiddenCalendarIds(next);
+                            ref.read(hiddenCalendarIdsProvider.notifier).state =
+                                next;
+                          },
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _openDayDetailSheet(
+    BuildContext context,
+    DateTime day,
+    _DayBundle bundle,
+    CalendarFilter filter,
+  ) async {
+    final items = _buildTimelineItems(context, bundle, filter);
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => DraggableScrollableSheet(
+        expand: false,
+        initialChildSize: 0.55,
+        maxChildSize: 0.9,
+        builder: (_, controller) => ListView(
+          controller: controller,
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+          children: [
+            _DaySummaryBanner(day: day, bundle: bundle, filter: filter),
+            const SizedBox(height: 10),
+            if (items.isEmpty)
+              Card(
+                child: EmptyState(
+                  icon: Icons.event_available_rounded,
+                  title: 'No activity on ${DateFormat('d MMM').format(day)}',
+                  subtitle: 'Tap another day or adjust your filters.',
+                ),
+              )
+            else
+              for (final item in items) ...[
+                item,
+                const SizedBox(height: 8),
+              ],
+          ],
+        ),
+      ),
+    );
+  }
 
   Future<void> _openSyncSheet(BuildContext context) async {
     final calRepo = ref.read(calendarRepositoryProvider);
@@ -449,6 +602,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         ? await repo.signInAndSync()
         : await repo.syncEvents();
     ref.read(calendarSyncStatusProvider.notifier).state = result;
+    ref.read(calendarSourcesProvider.notifier).state =
+        ref.read(preferencesServiceProvider).calendarSources;
     if (mounted) setState(() => _syncing = false);
   }
 }
@@ -857,6 +1012,8 @@ class _MonthView extends StatelessWidget {
     required this.selectedDateKey,
     required this.data,
     required this.filter,
+    required this.streakMode,
+    required this.calColorMap,
     required this.onSelectDay,
   });
 
@@ -864,7 +1021,23 @@ class _MonthView extends StatelessWidget {
   final String selectedDateKey;
   final _CalendarDataIndex data;
   final CalendarFilter filter;
+  final bool streakMode;
+  final Map<String, Color> calColorMap;
   final ValueChanged<String> onSelectDay;
+
+  static IconData _moodIcon(int mood) {
+    if (mood >= 8) return Icons.sentiment_very_satisfied_rounded;
+    if (mood >= 6) return Icons.sentiment_satisfied_rounded;
+    if (mood >= 4) return Icons.sentiment_neutral_rounded;
+    return Icons.sentiment_dissatisfied_rounded;
+  }
+
+  static Color _moodColor(int mood) {
+    if (mood >= 8) return const Color(0xFF2E7D32);
+    if (mood >= 6) return const Color(0xFF1565C0);
+    if (mood >= 4) return const Color(0xFFF59E0B);
+    return const Color(0xFFC62828);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -877,38 +1050,37 @@ class _MonthView extends StatelessWidget {
     final totalCells = leadingBlanks + daysInMonth;
     final rows = (totalCells / 7).ceil();
     final todayKey = tz.todayKey();
-    final selectedBundle = data.bundleFor(selectedDateKey);
-    final items = _buildTimelineItems(context, selectedBundle, filter);
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
+    return Column(
       children: [
-        Card(
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+          child: Row(
+            children: const ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+                .map((l) => Expanded(
+                      child: Center(
+                        child: Text(
+                          l,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF64748B),
+                          ),
+                        ),
+                      ),
+                    ))
+                .toList(),
+          ),
+        ),
+        Expanded(
           child: Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
             child: Column(
               children: [
-                Row(
-                  children: const ['M', 'T', 'W', 'T', 'F', 'S', 'S']
-                      .map((l) => Expanded(
-                            child: Center(
-                              child: Text(
-                                l,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: Color(0xFF64748B),
-                                ),
-                              ),
-                            ),
-                          ))
-                      .toList(),
-                ),
-                const SizedBox(height: 8),
                 for (var r = 0; r < rows; r++)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 4),
+                  Expanded(
                     child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         for (var c = 0; c < 7; c++)
                           Expanded(
@@ -916,7 +1088,15 @@ class _MonthView extends StatelessWidget {
                               builder: (context) {
                                 final idx = r * 7 + c - leadingBlanks + 1;
                                 if (idx < 1 || idx > daysInMonth) {
-                                  return const SizedBox(height: 52);
+                                  return Container(
+                                    decoration: BoxDecoration(
+                                      border: Border.all(
+                                        color: cs.outlineVariant
+                                            .withValues(alpha: 0.25),
+                                        width: 0.5,
+                                      ),
+                                    ),
+                                  );
                                 }
                                 final d = DateTime(
                                     selectedDay.year, selectedDay.month, idx);
@@ -924,58 +1104,178 @@ class _MonthView extends StatelessWidget {
                                 final isSelected = dk == selectedDateKey;
                                 final isToday = dk == todayKey;
                                 final b = data.bundleFor(dk);
+                                final mood = b.journal?.mood;
+                                final streakScore = b.completions.length +
+                                    (b.journal != null ? 1 : 0);
+
+                                Color cellBg = Colors.transparent;
+                                if (streakMode && streakScore > 0) {
+                                  final alpha =
+                                      (0.12 + (streakScore * 0.08)).clamp(0.12, 0.45);
+                                  cellBg = const Color(0xFF2E7D32)
+                                      .withValues(alpha: alpha);
+                                } else if (isSelected) {
+                                  cellBg =
+                                      cs.primaryContainer.withValues(alpha: 0.35);
+                                }
+
+                                final pills = <({String label, Color color})>[];
+                                if (_showModule(
+                                    filter, CalendarFilter.calendar)) {
+                                  for (final ev in b.calendarEvents) {
+                                    pills.add((
+                                      label: ev.title,
+                                      color: calColorMap[ev.calendarId] ??
+                                          const Color(0xFF00897B),
+                                    ));
+                                  }
+                                }
+                                if (_showModule(filter, CalendarFilter.habits) &&
+                                    b.completions.isNotEmpty) {
+                                  pills.add((
+                                    label: '${b.completions.length} habits',
+                                    color: const Color(0xFF2E7D32),
+                                  ));
+                                }
+                                if (_showModule(
+                                        filter, CalendarFilter.finance) &&
+                                    b.transactions.isNotEmpty) {
+                                  pills.add((
+                                    label: b.netMinor >= 0
+                                        ? '+${(b.netMinor / 100).toStringAsFixed(0)}'
+                                        : '-${(b.netMinor.abs() / 100).toStringAsFixed(0)}',
+                                    color: b.netMinor >= 0
+                                        ? const Color(0xFF2E7D32)
+                                        : cs.error,
+                                  ));
+                                }
+                                if (_showModule(filter, CalendarFilter.focus) &&
+                                    b.focusMinutes > 0) {
+                                  pills.add((
+                                    label: '${b.focusMinutes}m focus',
+                                    color: const Color(0xFF6A1B9A),
+                                  ));
+                                }
+
                                 return InkWell(
-                                  borderRadius: BorderRadius.circular(12),
                                   onTap: () => onSelectDay(dk),
                                   child: Container(
-                                    height: 54,
-                                    margin: const EdgeInsets.all(1.5),
-                                    padding: const EdgeInsets.symmetric(
-                                        vertical: 4, horizontal: 2),
                                     decoration: BoxDecoration(
-                                      color: isSelected
-                                          ? cs.primary
-                                          : isToday
-                                              ? cs.primaryContainer
-                                                  .withValues(alpha: 0.65)
-                                              : Colors.transparent,
-                                      borderRadius: BorderRadius.circular(12),
+                                      color: cellBg,
+                                      border: Border.all(
+                                        color: isSelected
+                                            ? cs.primary
+                                            : cs.outlineVariant
+                                                .withValues(alpha: 0.35),
+                                        width: isSelected ? 1.2 : 0.5,
+                                      ),
                                     ),
+                                    padding: const EdgeInsets.all(2),
                                     child: Column(
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.spaceBetween,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
                                       children: [
-                                        Text(
-                                          '$idx',
-                                          style: TextStyle(
-                                            fontSize: 13,
-                                            fontWeight: FontWeight.w700,
-                                            color: isSelected
-                                                ? Colors.white
-                                                : cs.onSurface,
+                                        Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                      horizontal: 5, vertical: 1),
+                                              decoration: BoxDecoration(
+                                                color: isToday
+                                                    ? cs.primary
+                                                    : Colors.transparent,
+                                                borderRadius:
+                                                    BorderRadius.circular(10),
+                                              ),
+                                              child: Text(
+                                                '$idx',
+                                                style: TextStyle(
+                                                  fontSize: 11,
+                                                  fontWeight: FontWeight.w700,
+                                                  color: isToday
+                                                      ? Colors.white
+                                                      : cs.onSurface,
+                                                ),
+                                              ),
+                                            ),
+                                            if (streakMode && streakScore > 0)
+                                              Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  const Icon(
+                                                    Icons
+                                                        .local_fire_department_rounded,
+                                                    size: 11,
+                                                    color: Color(0xFFEF6C00),
+                                                  ),
+                                                  Text(
+                                                    '$streakScore',
+                                                    style: const TextStyle(
+                                                      fontSize: 9,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: Color(0xFFEF6C00),
+                                                    ),
+                                                  ),
+                                                ],
+                                              )
+                                            else if (mood != null)
+                                              Icon(
+                                                _moodIcon(mood),
+                                                size: 13,
+                                                color: _moodColor(mood),
+                                              ),
+                                          ],
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Expanded(
+                                          child: ListView.builder(
+                                            physics:
+                                                const NeverScrollableScrollPhysics(),
+                                            padding: EdgeInsets.zero,
+                                            itemCount:
+                                                pills.length > 3 ? 3 : pills.length,
+                                            itemBuilder: (_, pi) {
+                                              final p = pills[pi];
+                                              return Container(
+                                                margin: const EdgeInsets.only(
+                                                    bottom: 1.5),
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                        horizontal: 3,
+                                                        vertical: 1),
+                                                decoration: BoxDecoration(
+                                                  color: p.color,
+                                                  borderRadius:
+                                                      BorderRadius.circular(3),
+                                                ),
+                                                child: Text(
+                                                  p.label,
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: const TextStyle(
+                                                    fontSize: 8.5,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: Colors.white,
+                                                  ),
+                                                ),
+                                              );
+                                            },
                                           ),
                                         ),
-                                        if (_showModule(
-                                                filter, CalendarFilter.finance) &&
-                                            b.transactions.isNotEmpty)
+                                        if (pills.length > 3)
                                           Text(
-                                            b.netMinor >= 0
-                                                ? '+${(b.netMinor / 100).toStringAsFixed(0)}'
-                                                : '-${(b.netMinor.abs() / 100).toStringAsFixed(0)}',
-                                            maxLines: 1,
-                                            overflow: TextOverflow.ellipsis,
+                                            '+${pills.length - 3}',
                                             style: TextStyle(
-                                              fontSize: 9.5,
+                                              fontSize: 8.5,
                                               fontWeight: FontWeight.w700,
-                                              color: isSelected
-                                                  ? Colors.white
-                                                  : (b.netMinor >= 0
-                                                      ? const Color(0xFF2E7D32)
-                                                      : cs.error),
+                                              color: cs.primary,
                                             ),
-                                          )
-                                        else
-                                          _DotStrip(bundle: b, filter: filter),
+                                          ),
                                       ],
                                     ),
                                   ),
@@ -990,23 +1290,6 @@ class _MonthView extends StatelessWidget {
             ),
           ),
         ),
-        const SizedBox(height: 12),
-        _DaySummaryBanner(
-            day: selectedDay, bundle: selectedBundle, filter: filter),
-        const SizedBox(height: 10),
-        if (items.isEmpty)
-          Card(
-            child: EmptyState(
-              icon: Icons.event_available_rounded,
-              title: 'No ${filter == CalendarFilter.all ? 'activity' : filter.label.toLowerCase()} on ${DateFormat('d MMM').format(selectedDay)}',
-              subtitle: 'Select another day or change the filter above.',
-            ),
-          )
-        else
-          for (final item in items) ...[
-            item,
-            const SizedBox(height: 8),
-          ],
       ],
     );
   }
