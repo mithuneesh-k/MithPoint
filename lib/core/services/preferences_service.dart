@@ -35,6 +35,10 @@ class PreferencesService {
   static const _keyTransactionPresets = 'transaction_presets';
   static const _keyCalendarSources = 'calendar_sources';
   static const _keyHiddenCalendarIds = 'hidden_calendar_ids';
+  static const _keyTopBarShortcuts = 'top_bar_shortcuts';
+  static const _keyDisabledModules = 'disabled_module_ids';
+  static const _keyCustomModuleLabels = 'custom_module_labels';
+  static const _keyDefaultLandingModule = 'default_landing_module';
 
   static const List<String> defaultLearningSources = [
     'College',
@@ -363,6 +367,52 @@ class PreferencesService {
 
   Future<void> setHiddenCalendarIds(Set<String> ids) async {
     await _prefs.setStringList(_keyHiddenCalendarIds, ids.toList());
+  }
+
+  static const List<String> defaultTopBarShortcuts = [
+    'search',
+    'quick_capture',
+    'people',
+    'calendar',
+    'ai',
+  ];
+
+  List<String> get topBarShortcuts {
+    return _prefs.getStringList(_keyTopBarShortcuts) ?? defaultTopBarShortcuts;
+  }
+
+  Future<void> setTopBarShortcuts(List<String> ids) async {
+    await _prefs.setStringList(_keyTopBarShortcuts, ids);
+  }
+
+  Set<String> get disabledModuleIds =>
+      (_prefs.getStringList(_keyDisabledModules) ?? const ['fitness']).toSet();
+
+  Future<void> setDisabledModuleIds(Set<String> ids) async {
+    await _prefs.setStringList(_keyDisabledModules, ids.toList());
+  }
+
+  Map<String, String> get customModuleLabels {
+    final raw = _prefs.getString(_keyCustomModuleLabels);
+    if (raw == null || raw.isEmpty) return const {};
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map) {
+        return decoded.map((k, v) => MapEntry(k.toString(), v.toString()));
+      }
+    } catch (_) {}
+    return const {};
+  }
+
+  Future<void> setCustomModuleLabels(Map<String, String> labels) async {
+    await _prefs.setString(_keyCustomModuleLabels, jsonEncode(labels));
+  }
+
+  String get defaultLandingModule =>
+      _prefs.getString(_keyDefaultLandingModule) ?? 'home';
+
+  Future<void> setDefaultLandingModule(String moduleId) async {
+    await _prefs.setString(_keyDefaultLandingModule, moduleId);
   }
 
   Map<String, dynamic> exportForBackup() {
