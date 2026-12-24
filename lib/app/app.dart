@@ -1,11 +1,16 @@
+import 'dart:convert';
+
 import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/database/app_database.dart';
 import '../core/providers/core_providers.dart';
+import '../core/providers/module_providers.dart';
 import '../features/learnings/data/learning_repository.dart';
 import '../features/learnings/presentation/save_learning_screen.dart';
+import '../features/people/presentation/contact_profile_screen.dart';
 import 'navigation/app_shell.dart';
 import 'theme/mithpoint_theme.dart';
 
@@ -80,12 +85,110 @@ class _MithPointAppState extends ConsumerState<MithPointApp>
     final url = LearningRepository.extractUrlFromText(sharedText);
     if (url == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _navKey.currentState?.push(
-        MaterialPageRoute(
-          builder: (_) => SaveLearningScreen(initialUrl: url),
+      final ctx = _navKey.currentContext;
+      if (ctx == null) return;
+      showModalBottomSheet(
+        context: ctx,
+        builder: (sheetCtx) => SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.lightbulb_outline_rounded),
+                title: const Text('Save to Learnings'),
+                subtitle: Text(url, maxLines: 1, overflow: TextOverflow.ellipsis),
+                onTap: () {
+                  Navigator.pop(sheetCtx);
+                  _navKey.currentState?.push(
+                    MaterialPageRoute(
+                        builder: (_) => SaveLearningScreen(initialUrl: url)),
+                  );
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.person_add_alt_1_outlined),
+                title: const Text('Save Link to Person'),
+                subtitle: const Text('Attach URL to a Contact profile'),
+                onTap: () {
+                  Navigator.pop(sheetCtx);
+                  _pickPersonForSharedUrl(ctx, url);
+                },
+              ),
+            ],
+          ),
         ),
       );
     });
+  }
+
+  Future<void> _pickPersonForSharedUrl(BuildContext context, String url) async {
+    final repo = ref.read(peopleRepositoryProvider);
+    final contacts = await repo.getAllActiveContacts();
+    if (!context.mounted) return;
+    final labelCtrl = TextEditingController(text: 'Link');
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Save Link to Person'),
+        content: SizedBox(
+          width: double.maxFinite,
+          height: 320,
+          child: Column(
+            children: [
+              TextField(
+                controller: labelCtrl,
+                decoration:
+                    const InputDecoration(labelText: 'Link Label (e.g. Instagram)'),
+              ),
+              const SizedBox(height: 8),
+              Expanded(
+                child: ListView.builder(
+                  itemCount: contacts.length,
+                  itemBuilder: (_, i) {
+                    final c = contacts[i];
+                    return ListTile(
+                      title: Text(c.fullName),
+                      onTap: () async {
+                        Map<String, String> existingLinks = {};
+                        try {
+                          final d = jsonDecode(c.socialLinksJson);
+                          if (d is Map) {
+                            existingLinks = d.map((k, v) =>
+                                MapEntry(k.toString(), v.toString()));
+                          }
+                        } catch (_) {}
+                        final key = labelCtrl.text.trim().isEmpty
+                            ? 'Link'
+                            : labelCtrl.text.trim();
+                        existingLinks[key] = url;
+                        await (ref.read(appDatabaseProvider).update(
+                                ref.read(appDatabaseProvider).contacts)
+                              ..where((t) => t.id.equals(c.id)))
+                            .write(
+                          ContactsCompanion(
+                            socialLinksJson:
+                                Value(jsonEncode(existingLinks)),
+                            updatedAt: Value(DateTime.now().toUtc()),
+                          ),
+                        );
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        _navKey.currentState?.push(
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                ContactProfileScreen(contactId: c.id),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    labelCtrl.dispose();
   }
 
   @override

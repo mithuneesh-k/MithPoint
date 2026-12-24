@@ -166,14 +166,34 @@ class PeopleRepository {
   Future<String> saveContact({
     String? id,
     required String fullName,
+    String firstName = '',
+    String lastName = '',
+    String phoneticName = '',
+    List<String> nicknames = const [],
+    String gender = '',
+    String nationality = '',
+    String language = '',
     String? photoPath,
     List<String> phones = const [],
     List<String> emails = const [],
     List<String> addresses = const [],
+    Map<String, String> socialLinks = const {},
     String? birthday,
     String organisation = '',
     String jobTitle = '',
     String relationshipCategory = '',
+    String relationshipStrength = '',
+    String howWeMet = '',
+    String firstMet = '',
+    String interests = '',
+    String strengths = '',
+    String weaknesses = '',
+    String valuesText = '',
+    String career = '',
+    String goals = '',
+    String favoriteTopics = '',
+    String dislikes = '',
+    String funFacts = '',
     String notes = '',
     String source = 'local',
     List<String> tagIds = const [],
@@ -186,6 +206,10 @@ class PeopleRepository {
         emails.map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
     final cleanAddresses =
         addresses.map((a) => a.trim()).where((a) => a.isNotEmpty).toList();
+    final cleanNicknames =
+        nicknames.map((n) => n.trim()).where((n) => n.isNotEmpty).toList();
+    final primaryNickname =
+        cleanNicknames.isNotEmpty ? cleanNicknames.first : '';
 
     await db.transaction(() async {
       if (id == null) {
@@ -193,14 +217,35 @@ class PeopleRepository {
               ContactsCompanion.insert(
                 id: contactId,
                 fullName: fullName.trim(),
+                firstName: Value(firstName.trim()),
+                lastName: Value(lastName.trim()),
+                phoneticName: Value(phoneticName.trim()),
+                nickname: Value(primaryNickname),
+                nicknamesJson: Value(jsonEncode(cleanNicknames)),
+                gender: Value(gender.trim()),
+                nationality: Value(nationality.trim()),
+                language: Value(language.trim()),
                 photoPath: Value(photoPath),
                 phonesJson: Value(jsonEncode(cleanPhones)),
                 emailsJson: Value(jsonEncode(cleanEmails)),
                 addressesJson: Value(jsonEncode(cleanAddresses)),
+                socialLinksJson: Value(jsonEncode(socialLinks)),
                 birthday: Value(birthday?.trim().isEmpty == true ? null : birthday),
                 organisation: Value(organisation.trim()),
                 jobTitle: Value(jobTitle.trim()),
                 relationshipCategory: Value(relationshipCategory.trim()),
+                relationshipStrength: Value(relationshipStrength.trim()),
+                howWeMet: Value(howWeMet.trim()),
+                firstMet: Value(firstMet.trim()),
+                interests: Value(interests.trim()),
+                strengths: Value(strengths.trim()),
+                weaknesses: Value(weaknesses.trim()),
+                valuesText: Value(valuesText.trim()),
+                career: Value(career.trim()),
+                goals: Value(goals.trim()),
+                favoriteTopics: Value(favoriteTopics.trim()),
+                dislikes: Value(dislikes.trim()),
+                funFacts: Value(funFacts.trim()),
                 notes: Value(notes.trim()),
                 source: Value(source),
                 createdAt: now,
@@ -211,14 +256,35 @@ class PeopleRepository {
         await (db.update(db.contacts)..where((c) => c.id.equals(id))).write(
           ContactsCompanion(
             fullName: Value(fullName.trim()),
+            firstName: Value(firstName.trim()),
+            lastName: Value(lastName.trim()),
+            phoneticName: Value(phoneticName.trim()),
+            nickname: Value(primaryNickname),
+            nicknamesJson: Value(jsonEncode(cleanNicknames)),
+            gender: Value(gender.trim()),
+            nationality: Value(nationality.trim()),
+            language: Value(language.trim()),
             photoPath: Value(photoPath),
             phonesJson: Value(jsonEncode(cleanPhones)),
             emailsJson: Value(jsonEncode(cleanEmails)),
             addressesJson: Value(jsonEncode(cleanAddresses)),
+            socialLinksJson: Value(jsonEncode(socialLinks)),
             birthday: Value(birthday?.trim().isEmpty == true ? null : birthday),
             organisation: Value(organisation.trim()),
             jobTitle: Value(jobTitle.trim()),
             relationshipCategory: Value(relationshipCategory.trim()),
+            relationshipStrength: Value(relationshipStrength.trim()),
+            howWeMet: Value(howWeMet.trim()),
+            firstMet: Value(firstMet.trim()),
+            interests: Value(interests.trim()),
+            strengths: Value(strengths.trim()),
+            weaknesses: Value(weaknesses.trim()),
+            valuesText: Value(valuesText.trim()),
+            career: Value(career.trim()),
+            goals: Value(goals.trim()),
+            favoriteTopics: Value(favoriteTopics.trim()),
+            dislikes: Value(dislikes.trim()),
+            funFacts: Value(funFacts.trim()),
             notes: Value(notes.trim()),
             updatedAt: Value(now),
           ),
@@ -245,6 +311,13 @@ class PeopleRepository {
   /// Safe deletion: archives or deletes contact without deleting transactions or journal entries.
   Future<void> deleteContactSafely(String id) async {
     await (db.delete(db.contacts)..where((c) => c.id.equals(id))).go();
+  }
+
+  Future<void> deleteContactsBatch(List<String> ids) async {
+    if (ids.isEmpty) return;
+    await db.transaction(() async {
+      await (db.delete(db.contacts)..where((c) => c.id.isIn(ids))).go();
+    });
   }
 
   // ---- Tags ----
@@ -623,7 +696,9 @@ class PeopleRepository {
         final bio = p.biographies?.firstOrNull?.value ?? '';
         final bdayDate = p.birthdays?.firstOrNull?.date;
         final bdayStr = bdayDate != null && bdayDate.month != null && bdayDate.day != null
-            ? '${bdayDate.year ?? 0}-${bdayDate.month.toString().padLeft(2, '0')}-${bdayDate.day.toString().padLeft(2, '0')}'
+            ? ((bdayDate.year != null && bdayDate.year! > 0)
+                ? '${bdayDate.year}-${bdayDate.month.toString().padLeft(2, '0')}-${bdayDate.day.toString().padLeft(2, '0')}'
+                : '${bdayDate.month.toString().padLeft(2, '0')}-${bdayDate.day.toString().padLeft(2, '0')}')
             : null;
 
         final urlsMap = <String, String>{};

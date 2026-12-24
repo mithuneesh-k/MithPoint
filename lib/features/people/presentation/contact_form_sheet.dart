@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -21,24 +22,74 @@ class ContactFormSheet extends ConsumerStatefulWidget {
 class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _nameCtrl;
+  late TextEditingController _firstNameCtrl;
+  late TextEditingController _lastNameCtrl;
+  late TextEditingController _phoneticCtrl;
+  final List<TextEditingController> _nicknameCtrls = [];
+  late TextEditingController _genderCtrl;
+  late TextEditingController _nationalityCtrl;
+  late TextEditingController _languageCtrl;
+
   final List<TextEditingController> _phoneCtrls = [];
   final List<TextEditingController> _emailCtrls = [];
   final List<TextEditingController> _addressCtrls = [];
+  final List<({TextEditingController label, TextEditingController url})>
+      _linkCtrls = [];
+
   late TextEditingController _bdayCtrl;
   late TextEditingController _orgCtrl;
   late TextEditingController _titleCtrl;
   late TextEditingController _relCatCtrl;
+  late TextEditingController _howWeMetCtrl;
+  late TextEditingController _firstMetCtrl;
+  late TextEditingController _interestsCtrl;
+  late TextEditingController _strengthsCtrl;
+  late TextEditingController _weaknessesCtrl;
+  late TextEditingController _valuesCtrl;
+  late TextEditingController _careerCtrl;
+  late TextEditingController _goalsCtrl;
+  late TextEditingController _topicsCtrl;
+  late TextEditingController _dislikesCtrl;
+  late TextEditingController _funFactsCtrl;
   late TextEditingController _notesCtrl;
+
+  String _strengthLevel = '3';
   String? _photoPath;
   final Set<String> _selectedTagIds = {};
   bool _saving = false;
+
+  static const _strengthOptions = <(String value, String label)>[
+    ('1', '1 — Acquaintance'),
+    ('2', '2 — Weak'),
+    ('3', '3 — Casual / Medium'),
+    ('4', '4 — Close'),
+    ('5', '5 — Strong / Inner Circle'),
+  ];
 
   @override
   void initState() {
     super.initState();
     final e = widget.existing;
-    _nameCtrl = TextEditingController(
-        text: e?.fullName ?? widget.initialName ?? '');
+    _nameCtrl =
+        TextEditingController(text: e?.fullName ?? widget.initialName ?? '');
+    _firstNameCtrl = TextEditingController(text: e?.firstName ?? '');
+    _lastNameCtrl = TextEditingController(text: e?.lastName ?? '');
+    _phoneticCtrl = TextEditingController(text: e?.phoneticName ?? '');
+    _genderCtrl = TextEditingController(text: e?.gender ?? '');
+    _nationalityCtrl = TextEditingController(text: e?.nationality ?? '');
+    _languageCtrl = TextEditingController(text: e?.language ?? '');
+
+    final nicks = e != null
+        ? PeopleRepository.decodeStringList(e.nicknamesJson)
+        : const <String>[];
+    for (final n in nicks) {
+      _nicknameCtrls.add(TextEditingController(text: n));
+    }
+    if (_nicknameCtrls.isEmpty && e != null && e.nickname.isNotEmpty) {
+      _nicknameCtrls.add(TextEditingController(text: e.nickname));
+    }
+    if (_nicknameCtrls.isEmpty) _nicknameCtrls.add(TextEditingController());
+
     final phones = e != null
         ? PeopleRepository.decodeStringList(e.phonesJson)
         : const <String>[];
@@ -63,12 +114,54 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
     }
     if (_addressCtrls.isEmpty) _addressCtrls.add(TextEditingController());
 
+    if (e != null && e.socialLinksJson.isNotEmpty && e.socialLinksJson != '{}') {
+      try {
+        final decoded = jsonDecode(e.socialLinksJson);
+        if (decoded is Map) {
+          decoded.forEach((k, v) {
+            _linkCtrls.add((
+              label: TextEditingController(text: k.toString()),
+              url: TextEditingController(text: v.toString()),
+            ));
+          });
+        }
+      } catch (_) {}
+    }
+    if (_linkCtrls.isEmpty) {
+      _linkCtrls.add((
+        label: TextEditingController(text: 'Instagram'),
+        url: TextEditingController(),
+      ));
+    }
+
     _bdayCtrl = TextEditingController(text: e?.birthday ?? '');
     _orgCtrl = TextEditingController(text: e?.organisation ?? '');
     _titleCtrl = TextEditingController(text: e?.jobTitle ?? '');
     _relCatCtrl = TextEditingController(text: e?.relationshipCategory ?? '');
+    _howWeMetCtrl = TextEditingController(text: e?.howWeMet ?? '');
+    _firstMetCtrl = TextEditingController(text: e?.firstMet ?? '');
+    _interestsCtrl = TextEditingController(text: e?.interests ?? '');
+    _strengthsCtrl = TextEditingController(text: e?.strengths ?? '');
+    _weaknessesCtrl = TextEditingController(text: e?.weaknesses ?? '');
+    _valuesCtrl = TextEditingController(text: e?.valuesText ?? '');
+    _careerCtrl = TextEditingController(text: e?.career ?? '');
+    _goalsCtrl = TextEditingController(text: e?.goals ?? '');
+    _topicsCtrl = TextEditingController(text: e?.favoriteTopics ?? '');
+    _dislikesCtrl = TextEditingController(text: e?.dislikes ?? '');
+    _funFactsCtrl = TextEditingController(text: e?.funFacts ?? '');
     _notesCtrl = TextEditingController(text: e?.notes ?? '');
     _photoPath = e?.photoPath;
+
+    final rawStr = (e?.relationshipStrength ?? '').toLowerCase();
+    if ({'1', '2', '3', '4', '5'}.contains(rawStr)) {
+      _strengthLevel = rawStr;
+    } else if (rawStr == 'strong') {
+      _strengthLevel = '5';
+    } else if (rawStr == 'weak') {
+      _strengthLevel = '2';
+    } else {
+      _strengthLevel = '3';
+    }
 
     if (e != null) {
       Future.microtask(() async {
@@ -84,6 +177,15 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
   @override
   void dispose() {
     _nameCtrl.dispose();
+    _firstNameCtrl.dispose();
+    _lastNameCtrl.dispose();
+    _phoneticCtrl.dispose();
+    _genderCtrl.dispose();
+    _nationalityCtrl.dispose();
+    _languageCtrl.dispose();
+    for (final c in _nicknameCtrls) {
+      c.dispose();
+    }
     for (final c in _phoneCtrls) {
       c.dispose();
     }
@@ -93,10 +195,25 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
     for (final c in _addressCtrls) {
       c.dispose();
     }
+    for (final l in _linkCtrls) {
+      l.label.dispose();
+      l.url.dispose();
+    }
     _bdayCtrl.dispose();
     _orgCtrl.dispose();
     _titleCtrl.dispose();
     _relCatCtrl.dispose();
+    _howWeMetCtrl.dispose();
+    _firstMetCtrl.dispose();
+    _interestsCtrl.dispose();
+    _strengthsCtrl.dispose();
+    _weaknessesCtrl.dispose();
+    _valuesCtrl.dispose();
+    _careerCtrl.dispose();
+    _goalsCtrl.dispose();
+    _topicsCtrl.dispose();
+    _dislikesCtrl.dispose();
+    _funFactsCtrl.dispose();
     _notesCtrl.dispose();
     super.dispose();
   }
@@ -160,6 +277,63 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                   ),
                 ],
               ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _firstNameCtrl,
+                      decoration: const InputDecoration(labelText: 'First Name'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _lastNameCtrl,
+                      decoration: const InputDecoration(labelText: 'Last Name'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: _phoneticCtrl,
+                decoration: const InputDecoration(labelText: 'Phonetic Name'),
+              ),
+              const SizedBox(height: 10),
+              _buildMultiFieldSection(
+                label: 'Nickname',
+                icon: Icons.badge_outlined,
+                controllers: _nicknameCtrls,
+                keyboardType: TextInputType.name,
+                onAdd: () =>
+                    setState(() => _nicknameCtrls.add(TextEditingController())),
+              ),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _genderCtrl,
+                      decoration: const InputDecoration(labelText: 'Gender'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _nationalityCtrl,
+                      decoration:
+                          const InputDecoration(labelText: 'Nationality'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _languageCtrl,
+                      decoration: const InputDecoration(labelText: 'Language'),
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 12),
               _buildMultiFieldSection(
                 label: 'Phone',
@@ -169,7 +343,6 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                 onAdd: () =>
                     setState(() => _phoneCtrls.add(TextEditingController())),
               ),
-              const SizedBox(height: 10),
               _buildMultiFieldSection(
                 label: 'Email',
                 icon: Icons.email_outlined,
@@ -178,7 +351,6 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                 onAdd: () =>
                     setState(() => _emailCtrls.add(TextEditingController())),
               ),
-              const SizedBox(height: 10),
               _buildMultiFieldSection(
                 label: 'Address',
                 icon: Icons.location_on_outlined,
@@ -187,7 +359,54 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                 onAdd: () =>
                     setState(() => _addressCtrls.add(TextEditingController())),
               ),
-              const SizedBox(height: 10),
+              // Multiple URL / Social Links
+              for (var i = 0; i < _linkCtrls.length; i++)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 105,
+                        child: TextFormField(
+                          controller: _linkCtrls[i].label,
+                          decoration: const InputDecoration(labelText: 'Site'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: TextFormField(
+                          controller: _linkCtrls[i].url,
+                          keyboardType: TextInputType.url,
+                          decoration:
+                              const InputDecoration(labelText: 'Profile / URL'),
+                        ),
+                      ),
+                      if (_linkCtrls.length > 1)
+                        IconButton(
+                          icon: const Icon(Icons.close_rounded, size: 18),
+                          onPressed: () {
+                            setState(() {
+                              final rem = _linkCtrls.removeAt(i);
+                              rem.label.dispose();
+                              rem.url.dispose();
+                            });
+                          },
+                        ),
+                    ],
+                  ),
+                ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton.icon(
+                  onPressed: () => setState(() => _linkCtrls.add((
+                        label: TextEditingController(text: 'Website'),
+                        url: TextEditingController(),
+                      ))),
+                  icon: const Icon(Icons.add_link_rounded, size: 16),
+                  label: const Text('Add Link / URL'),
+                ),
+              ),
+              const SizedBox(height: 8),
               Row(
                 children: [
                   Expanded(
@@ -214,7 +433,7 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                       controller: _relCatCtrl,
                       decoration: const InputDecoration(
                         labelText: 'Relationship Category',
-                        hintText: 'Friend, Family, Classmate',
+                        hintText: 'Friend, Family, College',
                       ),
                     ),
                   ),
@@ -224,53 +443,114 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                       controller: _bdayCtrl,
                       decoration: const InputDecoration(
                         labelText: 'Birthday',
-                        hintText: 'YYYY-MM-DD',
+                        hintText: 'YYYY-MM-DD or MM-DD',
                       ),
                     ),
                   ),
                 ],
               ),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                initialValue: _strengthLevel,
+                decoration:
+                    const InputDecoration(labelText: 'Relationship Strength'),
+                items: _strengthOptions
+                    .map((s) => DropdownMenuItem(value: s.$1, child: Text(s.$2)))
+                    .toList(),
+                onChanged: (v) => setState(() => _strengthLevel = v ?? '3'),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      controller: _howWeMetCtrl,
+                      decoration:
+                          const InputDecoration(labelText: 'How We Met'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _firstMetCtrl,
+                      decoration:
+                          const InputDecoration(labelText: 'First Met Date'),
+                    ),
+                  ),
+                ],
+              ),
               const SizedBox(height: 12),
-              StreamBuilder<List<ContactTag>>(
-                stream: repo.watchAllTags(),
-                builder: (context, snap) {
-                  final tags = snap.data ?? const [];
-                  return Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const Text('Tags',
-                              style: TextStyle(fontWeight: FontWeight.w600)),
-                          const Spacer(),
-                          TextButton.icon(
-                            onPressed: () => _addTagDialog(context, repo),
-                            icon: const Icon(Icons.add_rounded, size: 16),
-                            label: const Text('New Tag'),
-                          ),
-                        ],
-                      ),
-                      Wrap(
-                        spacing: 6,
-                        children: tags.map((t) {
-                          return FilterChip(
-                            label: Text(t.name),
-                            selected: _selectedTagIds.contains(t.id),
-                            onSelected: (v) {
-                              setState(() {
-                                if (v) {
-                                  _selectedTagIds.add(t.id);
-                                } else {
-                                  _selectedTagIds.remove(t.id);
-                                }
-                              });
-                            },
-                          );
-                        }).toList(),
-                      ),
-                    ],
-                  );
-                },
+              // Searchable Tags Picker (no cluttered inline chip dump)
+              ListTile(
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  side: BorderSide(
+                      color: Theme.of(context).colorScheme.outlineVariant),
+                ),
+                leading: const Icon(Icons.label_outline_rounded),
+                title: const Text('Tags'),
+                subtitle: Text(_selectedTagIds.isEmpty
+                    ? 'Tap to search & assign tags'
+                    : '${_selectedTagIds.length} tag(s) selected'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () => _openSearchableTagsPicker(context, repo),
+              ),
+              const SizedBox(height: 10),
+              ExpansionTile(
+                title: const Text('Personality & Context (MithOS)'),
+                tilePadding: EdgeInsets.zero,
+                children: [
+                  TextFormField(
+                    controller: _interestsCtrl,
+                    decoration: const InputDecoration(
+                        labelText: 'Interests & Hobbies (e.g. Marvel, Chess)'),
+                  ),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: _topicsCtrl,
+                    decoration:
+                        const InputDecoration(labelText: 'Favorite Topics'),
+                  ),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: _strengthsCtrl,
+                    decoration: const InputDecoration(labelText: 'Strengths'),
+                  ),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: _weaknessesCtrl,
+                    decoration: const InputDecoration(labelText: 'Weaknesses'),
+                  ),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: _valuesCtrl,
+                    decoration:
+                        const InputDecoration(labelText: 'Values & Beliefs'),
+                  ),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: _careerCtrl,
+                    decoration:
+                        const InputDecoration(labelText: 'Career / Studies'),
+                  ),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: _goalsCtrl,
+                    decoration: const InputDecoration(labelText: 'Goals'),
+                  ),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: _dislikesCtrl,
+                    decoration:
+                        const InputDecoration(labelText: 'Things They Dislike'),
+                  ),
+                  const SizedBox(height: 8),
+                  TextFormField(
+                    controller: _funFactsCtrl,
+                    decoration: const InputDecoration(labelText: 'Fun Facts'),
+                  ),
+                  const SizedBox(height: 8),
+                ],
               ),
               const SizedBox(height: 10),
               TextFormField(
@@ -295,7 +575,94 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
     );
   }
 
-  Future<void> _addTagDialog(BuildContext context, PeopleRepository repo) async {
+  Future<void> _openSearchableTagsPicker(
+      BuildContext context, PeopleRepository repo) async {
+    var search = '';
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => Padding(
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 12,
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+          ),
+          child: SizedBox(
+            height: 420,
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    const Text('Select Tags',
+                        style: TextStyle(
+                            fontWeight: FontWeight.w700, fontSize: 17)),
+                    const Spacer(),
+                    TextButton.icon(
+                      onPressed: () => _addTagDialog(ctx, repo, setSheet),
+                      icon: const Icon(Icons.add_rounded, size: 16),
+                      label: const Text('New Tag'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  decoration: const InputDecoration(
+                    prefixIcon: Icon(Icons.search_rounded),
+                    hintText: 'Search tags...',
+                  ),
+                  onChanged: (v) => setSheet(() => search = v),
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: StreamBuilder<List<ContactTag>>(
+                    stream: repo.watchAllTags(),
+                    builder: (_, snap) {
+                      final tags = (snap.data ?? const [])
+                          .where((t) =>
+                              search.trim().isEmpty ||
+                              t.name
+                                  .toLowerCase()
+                                  .contains(search.trim().toLowerCase()))
+                          .toList();
+                      return ListView.builder(
+                        itemCount: tags.length,
+                        itemBuilder: (_, i) {
+                          final t = tags[i];
+                          final checked = _selectedTagIds.contains(t.id);
+                          return CheckboxListTile(
+                            value: checked,
+                            title: Text('#${t.name}'),
+                            onChanged: (v) {
+                              setSheet(() {
+                                if (v == true) {
+                                  _selectedTagIds.add(t.id);
+                                } else {
+                                  _selectedTagIds.remove(t.id);
+                                }
+                              });
+                              setState(() {});
+                            },
+                          );
+                        },
+                      );
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _addTagDialog(
+    BuildContext context,
+    PeopleRepository repo,
+    StateSetter setSheet,
+  ) async {
     final ctrl = TextEditingController();
     await showDialog(
       context: context,
@@ -313,7 +680,8 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
             onPressed: () async {
               if (ctrl.text.trim().isEmpty) return;
               final id = await repo.getOrCreateTag(ctrl.text);
-              setState(() => _selectedTagIds.add(id));
+              setSheet(() => _selectedTagIds.add(id));
+              setState(() {});
               if (ctx.mounted) Navigator.pop(ctx);
             },
             child: const Text('Create'),
@@ -321,6 +689,7 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
         ],
       ),
     );
+    ctrl.dispose();
   }
 
   Widget _buildMultiFieldSection({
@@ -390,18 +759,48 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
         .map((c) => c.text.trim())
         .where((e) => e.isNotEmpty)
         .toList();
+    final nicknames = _nicknameCtrls
+        .map((c) => c.text.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    final links = <String, String>{};
+    for (final l in _linkCtrls) {
+      final k = l.label.text.trim();
+      final v = l.url.text.trim();
+      if (k.isNotEmpty && v.isNotEmpty) links[k] = v;
+    }
 
     final savedId = await ref.read(peopleRepositoryProvider).saveContact(
           id: widget.existing?.id,
           fullName: _nameCtrl.text,
+          firstName: _firstNameCtrl.text,
+          lastName: _lastNameCtrl.text,
+          phoneticName: _phoneticCtrl.text,
+          nicknames: nicknames,
+          gender: _genderCtrl.text,
+          nationality: _nationalityCtrl.text,
+          language: _languageCtrl.text,
           photoPath: _photoPath,
           phones: phones,
           emails: emails,
           addresses: addresses,
+          socialLinks: links,
           birthday: _bdayCtrl.text,
           organisation: _orgCtrl.text,
           jobTitle: _titleCtrl.text,
           relationshipCategory: _relCatCtrl.text,
+          relationshipStrength: _strengthLevel,
+          howWeMet: _howWeMetCtrl.text,
+          firstMet: _firstMetCtrl.text,
+          interests: _interestsCtrl.text,
+          strengths: _strengthsCtrl.text,
+          weaknesses: _weaknessesCtrl.text,
+          valuesText: _valuesCtrl.text,
+          career: _careerCtrl.text,
+          goals: _goalsCtrl.text,
+          favoriteTopics: _topicsCtrl.text,
+          dislikes: _dislikesCtrl.text,
+          funFacts: _funFactsCtrl.text,
           notes: _notesCtrl.text,
           tagIds: _selectedTagIds.toList(),
         );
