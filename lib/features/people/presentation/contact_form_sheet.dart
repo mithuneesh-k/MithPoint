@@ -21,8 +21,9 @@ class ContactFormSheet extends ConsumerStatefulWidget {
 class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
   final _formKey = GlobalKey<FormState>();
   late TextEditingController _nameCtrl;
-  late TextEditingController _phonesCtrl;
-  late TextEditingController _emailsCtrl;
+  final List<TextEditingController> _phoneCtrls = [];
+  final List<TextEditingController> _emailCtrls = [];
+  final List<TextEditingController> _addressCtrls = [];
   late TextEditingController _bdayCtrl;
   late TextEditingController _orgCtrl;
   late TextEditingController _titleCtrl;
@@ -38,16 +39,30 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
     final e = widget.existing;
     _nameCtrl = TextEditingController(
         text: e?.fullName ?? widget.initialName ?? '');
-    _phonesCtrl = TextEditingController(
-      text: e != null
-          ? PeopleRepository.decodeStringList(e.phonesJson).join(', ')
-          : '',
-    );
-    _emailsCtrl = TextEditingController(
-      text: e != null
-          ? PeopleRepository.decodeStringList(e.emailsJson).join(', ')
-          : '',
-    );
+    final phones = e != null
+        ? PeopleRepository.decodeStringList(e.phonesJson)
+        : const <String>[];
+    for (final p in phones) {
+      _phoneCtrls.add(TextEditingController(text: p));
+    }
+    if (_phoneCtrls.isEmpty) _phoneCtrls.add(TextEditingController());
+
+    final emails = e != null
+        ? PeopleRepository.decodeStringList(e.emailsJson)
+        : const <String>[];
+    for (final em in emails) {
+      _emailCtrls.add(TextEditingController(text: em));
+    }
+    if (_emailCtrls.isEmpty) _emailCtrls.add(TextEditingController());
+
+    final addrs = e != null
+        ? PeopleRepository.decodeStringList(e.addressesJson)
+        : const <String>[];
+    for (final a in addrs) {
+      _addressCtrls.add(TextEditingController(text: a));
+    }
+    if (_addressCtrls.isEmpty) _addressCtrls.add(TextEditingController());
+
     _bdayCtrl = TextEditingController(text: e?.birthday ?? '');
     _orgCtrl = TextEditingController(text: e?.organisation ?? '');
     _titleCtrl = TextEditingController(text: e?.jobTitle ?? '');
@@ -69,8 +84,15 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
   @override
   void dispose() {
     _nameCtrl.dispose();
-    _phonesCtrl.dispose();
-    _emailsCtrl.dispose();
+    for (final c in _phoneCtrls) {
+      c.dispose();
+    }
+    for (final c in _emailCtrls) {
+      c.dispose();
+    }
+    for (final c in _addressCtrls) {
+      c.dispose();
+    }
     _bdayCtrl.dispose();
     _orgCtrl.dispose();
     _titleCtrl.dispose();
@@ -139,18 +161,31 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                 ],
               ),
               const SizedBox(height: 12),
-              TextFormField(
-                controller: _phonesCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Phone Numbers (comma-separated)',
-                ),
+              _buildMultiFieldSection(
+                label: 'Phone',
+                icon: Icons.phone_outlined,
+                controllers: _phoneCtrls,
+                keyboardType: TextInputType.phone,
+                onAdd: () =>
+                    setState(() => _phoneCtrls.add(TextEditingController())),
               ),
               const SizedBox(height: 10),
-              TextFormField(
-                controller: _emailsCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Email Addresses (comma-separated)',
-                ),
+              _buildMultiFieldSection(
+                label: 'Email',
+                icon: Icons.email_outlined,
+                controllers: _emailCtrls,
+                keyboardType: TextInputType.emailAddress,
+                onAdd: () =>
+                    setState(() => _emailCtrls.add(TextEditingController())),
+              ),
+              const SizedBox(height: 10),
+              _buildMultiFieldSection(
+                label: 'Address',
+                icon: Icons.location_on_outlined,
+                controllers: _addressCtrls,
+                keyboardType: TextInputType.streetAddress,
+                onAdd: () =>
+                    setState(() => _addressCtrls.add(TextEditingController())),
               ),
               const SizedBox(height: 10),
               Row(
@@ -288,17 +323,71 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
     );
   }
 
+  Widget _buildMultiFieldSection({
+    required String label,
+    required IconData icon,
+    required List<TextEditingController> controllers,
+    required TextInputType keyboardType,
+    required VoidCallback onAdd,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var i = 0; i < controllers.length; i++)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextFormField(
+                    controller: controllers[i],
+                    keyboardType: keyboardType,
+                    decoration: InputDecoration(
+                      prefixIcon: Icon(icon, size: 18),
+                      labelText: controllers.length == 1
+                          ? label
+                          : '$label ${i + 1}',
+                    ),
+                  ),
+                ),
+                if (controllers.length > 1)
+                  IconButton(
+                    icon: const Icon(Icons.close_rounded, size: 18),
+                    onPressed: () {
+                      setState(() {
+                        final removed = controllers.removeAt(i);
+                        removed.dispose();
+                      });
+                    },
+                  ),
+              ],
+            ),
+          ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton.icon(
+            onPressed: onAdd,
+            icon: const Icon(Icons.add_rounded, size: 16),
+            label: Text('Add $label'),
+          ),
+        ),
+      ],
+    );
+  }
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
-    final phones = _phonesCtrl.text
-        .split(',')
-        .map((e) => e.trim())
+    final phones = _phoneCtrls
+        .map((c) => c.text.trim())
         .where((e) => e.isNotEmpty)
         .toList();
-    final emails = _emailsCtrl.text
-        .split(',')
-        .map((e) => e.trim())
+    final emails = _emailCtrls
+        .map((c) => c.text.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
+    final addresses = _addressCtrls
+        .map((c) => c.text.trim())
         .where((e) => e.isNotEmpty)
         .toList();
 
@@ -308,6 +397,7 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
           photoPath: _photoPath,
           phones: phones,
           emails: emails,
+          addresses: addresses,
           birthday: _bdayCtrl.text,
           organisation: _orgCtrl.text,
           jobTitle: _titleCtrl.text,

@@ -144,7 +144,7 @@ class AppDatabase extends _$AppDatabase {
   set suppressWriteNotifications(bool v) => _notifier.suppress = v;
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration {
@@ -278,6 +278,9 @@ class AppDatabase extends _$AppDatabase {
           await m.createTable(libraryItems);
           await m.createTable(mithquestItems);
           await _seedMithOsPresets();
+        }
+        if (from < 8) {
+          await m.addColumn(contacts, contacts.addressesJson);
         }
       },
       beforeOpen: (details) async {

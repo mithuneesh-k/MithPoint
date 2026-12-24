@@ -169,6 +169,7 @@ class PeopleRepository {
     String? photoPath,
     List<String> phones = const [],
     List<String> emails = const [],
+    List<String> addresses = const [],
     String? birthday,
     String organisation = '',
     String jobTitle = '',
@@ -183,6 +184,8 @@ class PeopleRepository {
         phones.map((p) => p.trim()).where((p) => p.isNotEmpty).toList();
     final cleanEmails =
         emails.map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    final cleanAddresses =
+        addresses.map((a) => a.trim()).where((a) => a.isNotEmpty).toList();
 
     await db.transaction(() async {
       if (id == null) {
@@ -193,6 +196,7 @@ class PeopleRepository {
                 photoPath: Value(photoPath),
                 phonesJson: Value(jsonEncode(cleanPhones)),
                 emailsJson: Value(jsonEncode(cleanEmails)),
+                addressesJson: Value(jsonEncode(cleanAddresses)),
                 birthday: Value(birthday?.trim().isEmpty == true ? null : birthday),
                 organisation: Value(organisation.trim()),
                 jobTitle: Value(jobTitle.trim()),
@@ -210,6 +214,7 @@ class PeopleRepository {
             photoPath: Value(photoPath),
             phonesJson: Value(jsonEncode(cleanPhones)),
             emailsJson: Value(jsonEncode(cleanEmails)),
+            addressesJson: Value(jsonEncode(cleanAddresses)),
             birthday: Value(birthday?.trim().isEmpty == true ? null : birthday),
             organisation: Value(organisation.trim()),
             jobTitle: Value(jobTitle.trim()),

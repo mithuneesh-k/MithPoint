@@ -2096,6 +2096,18 @@ class $ContactsTable extends Contacts with TableInfo<$ContactsTable, Contact> {
     requiredDuringInsert: false,
     defaultValue: const Constant('[]'),
   );
+  static const VerificationMeta _addressesJsonMeta = const VerificationMeta(
+    'addressesJson',
+  );
+  @override
+  late final GeneratedColumn<String> addressesJson = GeneratedColumn<String>(
+    'addresses_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
   static const VerificationMeta _birthdayMeta = const VerificationMeta(
     'birthday',
   );
@@ -2313,6 +2325,7 @@ class $ContactsTable extends Contacts with TableInfo<$ContactsTable, Contact> {
     photoDriveFileId,
     phonesJson,
     emailsJson,
+    addressesJson,
     birthday,
     organisation,
     jobTitle,
@@ -2388,6 +2401,15 @@ class $ContactsTable extends Contacts with TableInfo<$ContactsTable, Contact> {
       context.handle(
         _emailsJsonMeta,
         emailsJson.isAcceptableOrUnknown(data['emails_json']!, _emailsJsonMeta),
+      );
+    }
+    if (data.containsKey('addresses_json')) {
+      context.handle(
+        _addressesJsonMeta,
+        addressesJson.isAcceptableOrUnknown(
+          data['addresses_json']!,
+          _addressesJsonMeta,
+        ),
       );
     }
     if (data.containsKey('birthday')) {
@@ -2557,6 +2579,10 @@ class $ContactsTable extends Contacts with TableInfo<$ContactsTable, Contact> {
         DriftSqlType.string,
         data['${effectivePrefix}emails_json'],
       )!,
+      addressesJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}addresses_json'],
+      )!,
       birthday: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}birthday'],
@@ -2646,6 +2672,7 @@ class Contact extends DataClass implements Insertable<Contact> {
   final String? photoDriveFileId;
   final String phonesJson;
   final String emailsJson;
+  final String addressesJson;
   final String? birthday;
   final String organisation;
   final String jobTitle;
@@ -2672,6 +2699,7 @@ class Contact extends DataClass implements Insertable<Contact> {
     this.photoDriveFileId,
     required this.phonesJson,
     required this.emailsJson,
+    required this.addressesJson,
     this.birthday,
     required this.organisation,
     required this.jobTitle,
@@ -2705,6 +2733,7 @@ class Contact extends DataClass implements Insertable<Contact> {
     }
     map['phones_json'] = Variable<String>(phonesJson);
     map['emails_json'] = Variable<String>(emailsJson);
+    map['addresses_json'] = Variable<String>(addressesJson);
     if (!nullToAbsent || birthday != null) {
       map['birthday'] = Variable<String>(birthday);
     }
@@ -2747,6 +2776,7 @@ class Contact extends DataClass implements Insertable<Contact> {
           : Value(photoDriveFileId),
       phonesJson: Value(phonesJson),
       emailsJson: Value(emailsJson),
+      addressesJson: Value(addressesJson),
       birthday: birthday == null && nullToAbsent
           ? const Value.absent()
           : Value(birthday),
@@ -2789,6 +2819,7 @@ class Contact extends DataClass implements Insertable<Contact> {
       photoDriveFileId: serializer.fromJson<String?>(json['photoDriveFileId']),
       phonesJson: serializer.fromJson<String>(json['phonesJson']),
       emailsJson: serializer.fromJson<String>(json['emailsJson']),
+      addressesJson: serializer.fromJson<String>(json['addressesJson']),
       birthday: serializer.fromJson<String?>(json['birthday']),
       organisation: serializer.fromJson<String>(json['organisation']),
       jobTitle: serializer.fromJson<String>(json['jobTitle']),
@@ -2826,6 +2857,7 @@ class Contact extends DataClass implements Insertable<Contact> {
       'photoDriveFileId': serializer.toJson<String?>(photoDriveFileId),
       'phonesJson': serializer.toJson<String>(phonesJson),
       'emailsJson': serializer.toJson<String>(emailsJson),
+      'addressesJson': serializer.toJson<String>(addressesJson),
       'birthday': serializer.toJson<String?>(birthday),
       'organisation': serializer.toJson<String>(organisation),
       'jobTitle': serializer.toJson<String>(jobTitle),
@@ -2855,6 +2887,7 @@ class Contact extends DataClass implements Insertable<Contact> {
     Value<String?> photoDriveFileId = const Value.absent(),
     String? phonesJson,
     String? emailsJson,
+    String? addressesJson,
     Value<String?> birthday = const Value.absent(),
     String? organisation,
     String? jobTitle,
@@ -2883,6 +2916,7 @@ class Contact extends DataClass implements Insertable<Contact> {
         : this.photoDriveFileId,
     phonesJson: phonesJson ?? this.phonesJson,
     emailsJson: emailsJson ?? this.emailsJson,
+    addressesJson: addressesJson ?? this.addressesJson,
     birthday: birthday.present ? birthday.value : this.birthday,
     organisation: organisation ?? this.organisation,
     jobTitle: jobTitle ?? this.jobTitle,
@@ -2921,6 +2955,9 @@ class Contact extends DataClass implements Insertable<Contact> {
       emailsJson: data.emailsJson.present
           ? data.emailsJson.value
           : this.emailsJson,
+      addressesJson: data.addressesJson.present
+          ? data.addressesJson.value
+          : this.addressesJson,
       birthday: data.birthday.present ? data.birthday.value : this.birthday,
       organisation: data.organisation.present
           ? data.organisation.value
@@ -2968,6 +3005,7 @@ class Contact extends DataClass implements Insertable<Contact> {
           ..write('photoDriveFileId: $photoDriveFileId, ')
           ..write('phonesJson: $phonesJson, ')
           ..write('emailsJson: $emailsJson, ')
+          ..write('addressesJson: $addressesJson, ')
           ..write('birthday: $birthday, ')
           ..write('organisation: $organisation, ')
           ..write('jobTitle: $jobTitle, ')
@@ -2999,6 +3037,7 @@ class Contact extends DataClass implements Insertable<Contact> {
     photoDriveFileId,
     phonesJson,
     emailsJson,
+    addressesJson,
     birthday,
     organisation,
     jobTitle,
@@ -3029,6 +3068,7 @@ class Contact extends DataClass implements Insertable<Contact> {
           other.photoDriveFileId == this.photoDriveFileId &&
           other.phonesJson == this.phonesJson &&
           other.emailsJson == this.emailsJson &&
+          other.addressesJson == this.addressesJson &&
           other.birthday == this.birthday &&
           other.organisation == this.organisation &&
           other.jobTitle == this.jobTitle &&
@@ -3057,6 +3097,7 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
   final Value<String?> photoDriveFileId;
   final Value<String> phonesJson;
   final Value<String> emailsJson;
+  final Value<String> addressesJson;
   final Value<String?> birthday;
   final Value<String> organisation;
   final Value<String> jobTitle;
@@ -3084,6 +3125,7 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
     this.photoDriveFileId = const Value.absent(),
     this.phonesJson = const Value.absent(),
     this.emailsJson = const Value.absent(),
+    this.addressesJson = const Value.absent(),
     this.birthday = const Value.absent(),
     this.organisation = const Value.absent(),
     this.jobTitle = const Value.absent(),
@@ -3112,6 +3154,7 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
     this.photoDriveFileId = const Value.absent(),
     this.phonesJson = const Value.absent(),
     this.emailsJson = const Value.absent(),
+    this.addressesJson = const Value.absent(),
     this.birthday = const Value.absent(),
     this.organisation = const Value.absent(),
     this.jobTitle = const Value.absent(),
@@ -3143,6 +3186,7 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
     Expression<String>? photoDriveFileId,
     Expression<String>? phonesJson,
     Expression<String>? emailsJson,
+    Expression<String>? addressesJson,
     Expression<String>? birthday,
     Expression<String>? organisation,
     Expression<String>? jobTitle,
@@ -3171,6 +3215,7 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
       if (photoDriveFileId != null) 'photo_drive_file_id': photoDriveFileId,
       if (phonesJson != null) 'phones_json': phonesJson,
       if (emailsJson != null) 'emails_json': emailsJson,
+      if (addressesJson != null) 'addresses_json': addressesJson,
       if (birthday != null) 'birthday': birthday,
       if (organisation != null) 'organisation': organisation,
       if (jobTitle != null) 'job_title': jobTitle,
@@ -3204,6 +3249,7 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
     Value<String?>? photoDriveFileId,
     Value<String>? phonesJson,
     Value<String>? emailsJson,
+    Value<String>? addressesJson,
     Value<String?>? birthday,
     Value<String>? organisation,
     Value<String>? jobTitle,
@@ -3232,6 +3278,7 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
       photoDriveFileId: photoDriveFileId ?? this.photoDriveFileId,
       phonesJson: phonesJson ?? this.phonesJson,
       emailsJson: emailsJson ?? this.emailsJson,
+      addressesJson: addressesJson ?? this.addressesJson,
       birthday: birthday ?? this.birthday,
       organisation: organisation ?? this.organisation,
       jobTitle: jobTitle ?? this.jobTitle,
@@ -3277,6 +3324,9 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
     }
     if (emailsJson.present) {
       map['emails_json'] = Variable<String>(emailsJson.value);
+    }
+    if (addressesJson.present) {
+      map['addresses_json'] = Variable<String>(addressesJson.value);
     }
     if (birthday.present) {
       map['birthday'] = Variable<String>(birthday.value);
@@ -3352,6 +3402,7 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
           ..write('photoDriveFileId: $photoDriveFileId, ')
           ..write('phonesJson: $phonesJson, ')
           ..write('emailsJson: $emailsJson, ')
+          ..write('addressesJson: $addressesJson, ')
           ..write('birthday: $birthday, ')
           ..write('organisation: $organisation, ')
           ..write('jobTitle: $jobTitle, ')
@@ -20589,6 +20640,7 @@ typedef $$ContactsTableCreateCompanionBuilder = ContactsCompanion Function({
   Value<String?> photoDriveFileId,
   Value<String> phonesJson,
   Value<String> emailsJson,
+  Value<String> addressesJson,
   Value<String?> birthday,
   Value<String> organisation,
   Value<String> jobTitle,
@@ -20617,6 +20669,7 @@ typedef $$ContactsTableUpdateCompanionBuilder = ContactsCompanion Function({
   Value<String?> photoDriveFileId,
   Value<String> phonesJson,
   Value<String> emailsJson,
+  Value<String> addressesJson,
   Value<String?> birthday,
   Value<String> organisation,
   Value<String> jobTitle,
@@ -20746,6 +20799,11 @@ class $$ContactsTableFilterComposer
 
   ColumnFilters<String> get emailsJson => $composableBuilder(
     column: $table.emailsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get addressesJson => $composableBuilder(
+    column: $table.addressesJson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -20959,6 +21017,11 @@ class $$ContactsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get addressesJson => $composableBuilder(
+    column: $table.addressesJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get birthday => $composableBuilder(
     column: $table.birthday,
     builder: (column) => ColumnOrderings(column),
@@ -21083,6 +21146,11 @@ class $$ContactsTableAnnotationComposer
 
   GeneratedColumn<String> get emailsJson => $composableBuilder(
     column: $table.emailsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get addressesJson => $composableBuilder(
+    column: $table.addressesJson,
     builder: (column) => column,
   );
 
@@ -21272,6 +21340,7 @@ class $$ContactsTableTableManager
                 Value<String?> photoDriveFileId = const Value.absent(),
                 Value<String> phonesJson = const Value.absent(),
                 Value<String> emailsJson = const Value.absent(),
+                Value<String> addressesJson = const Value.absent(),
                 Value<String?> birthday = const Value.absent(),
                 Value<String> organisation = const Value.absent(),
                 Value<String> jobTitle = const Value.absent(),
@@ -21299,6 +21368,7 @@ class $$ContactsTableTableManager
                 photoDriveFileId: photoDriveFileId,
                 phonesJson: phonesJson,
                 emailsJson: emailsJson,
+                addressesJson: addressesJson,
                 birthday: birthday,
                 organisation: organisation,
                 jobTitle: jobTitle,
@@ -21328,6 +21398,7 @@ class $$ContactsTableTableManager
                 Value<String?> photoDriveFileId = const Value.absent(),
                 Value<String> phonesJson = const Value.absent(),
                 Value<String> emailsJson = const Value.absent(),
+                Value<String> addressesJson = const Value.absent(),
                 Value<String?> birthday = const Value.absent(),
                 Value<String> organisation = const Value.absent(),
                 Value<String> jobTitle = const Value.absent(),
@@ -21355,6 +21426,7 @@ class $$ContactsTableTableManager
                 photoDriveFileId: photoDriveFileId,
                 phonesJson: phonesJson,
                 emailsJson: emailsJson,
+                addressesJson: addressesJson,
                 birthday: birthday,
                 organisation: organisation,
                 jobTitle: jobTitle,
