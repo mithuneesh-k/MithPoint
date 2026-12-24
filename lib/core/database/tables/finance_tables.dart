@@ -30,6 +30,7 @@ class FinanceCategories extends Table {
   BoolColumn get isHidden => boolean().withDefault(const Constant(false))();
   BoolColumn get isBuiltIn => boolean().withDefault(const Constant(false))();
   DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -45,6 +46,7 @@ class SavingsGoals extends Table {
   TextColumn get iconName => text().withDefault(const Constant('savings'))();
   BoolColumn get isCompleted => boolean().withDefault(const Constant(false))();
   DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -91,6 +93,7 @@ class Budgets extends Table {
   TextColumn get categoryId => text().nullable().references(FinanceCategories, #id, onDelete: KeyAction.cascade)();
   TextColumn get colorHex => text().withDefault(const Constant('#5E35B1'))();
   DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 
   @override
   Set<Column> get primaryKey => {id};

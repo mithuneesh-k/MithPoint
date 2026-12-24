@@ -1,0 +1,478 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:drift/drift.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:google_sign_in/google_sign_in.dart';
+import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../database/app_database.dart';
+
+enum MithDbSyncState { idle, waking, syncing, synced, offline, error }
+
+class MithDbSyncResult {
+  const MithDbSyncResult({
+    required this.state,
+    this.message,
+    this.pushedCount = 0,
+    this.pulledCount = 0,
+    this.syncedAt,
+  });
+
+  final MithDbSyncState state;
+  final String? message;
+  final int pushedCount;
+  final int pulledCount;
+  final DateTime? syncedAt;
+}
+
+/// Offline-first delta sync service between local Drift SQLite and MithDB (Render + NeonDB).
+///
+/// Designed for Render Free + NeonDB Free:
+/// - Never blocks local reads/writes (Drift remains primary).
+/// - Uses a 60s timeout + `/health` wake-up ping to absorb Render's 15-min cold start.
+/// - No background polling; syncs only on app open, debounced saves, or manual trigger.
+class MithDbSyncService {
+  MithDbSyncService({
+    required this.db,
+    required this.prefs,
+    FlutterSecureStorage? secureStorage,
+    http.Client? httpClient,
+  })  : _secureStorage = secureStorage ?? const FlutterSecureStorage(),
+        _http = httpClient ?? http.Client();
+
+  final AppDatabase db;
+  final SharedPreferences prefs;
+  final FlutterSecureStorage _secureStorage;
+  final http.Client _http;
+
+  static const String defaultBaseUrl = 'https://mithos-backend.onrender.com';
+  static const String googleServerClientId =
+      '827695084593-hm07gk6963qqs879fd612t2cecdbve6g.apps.googleusercontent.com';
+
+  static const _kBaseUrlKey = 'mithdb_api_base_url';
+  static const _kJwtKey = 'mithdb_jwt_token';
+  static const _kEmailKey = 'mithdb_user_email';
+  static const _kLastPulledAtKey = 'mithdb_last_pulled_at';
+  static const _kLastPushedAtKey = 'mithdb_last_pushed_at';
+  static const _syncTimeout = Duration(seconds: 60);
+
+  bool _isSyncing = false;
+  DateTime? _lastAttemptAt;
+
+  /// Syncable SQLite tables matching `mithos-backend/app/routers/sync.py`.
+  static const List<String> syncTables = [
+    'contacts',
+    'contact_tags',
+    'contact_relationships',
+    'journal_contact_links',
+    'journal_entries',
+    'journal_attachments',
+    'journal_templates',
+    'financial_accounts',
+    'finance_categories',
+    'savings_goals',
+    'transactions',
+    'budgets',
+    'habits',
+    'habit_completions',
+    'tasks',
+    'life_categories',
+    'focus_sessions',
+    'calendar_events',
+    'learning_resources',
+    'food_presets',
+    'daily_food_logs',
+    'clothing_items',
+    'daily_clothing_logs',
+    'activity_events',
+  ];
+
+  static const Set<String> _boolColumns = {
+    'is_archived',
+    'is_daily_reflection',
+    'is_built_in',
+    'is_default',
+    'is_income',
+    'is_hidden',
+    'is_completed',
+    'is_subscription',
+    'is_system_water',
+    'is_all_day',
+    'has_reminder',
+  };
+
+  static const Set<String> _jsonColumns = {
+    'phones_json',
+    'emails_json',
+    'highlights_json',
+    'learnings_json',
+    'tags_json',
+    'default_tags_json',
+    'attendees_json',
+    'metadata_json',
+  };
+
+  static const Set<String> _dateTimeColumns = {
+    'created_at',
+    'updated_at',
+    'deleted_at',
+    'occurred_at',
+    'next_occurrence_at',
+    'target_date',
+    'start_date',
+    'end_date',
+    'completed_at',
+    'due_date',
+    'started_at',
+    'ended_at',
+    'start_time',
+    'end_time',
+    'synced_at',
+    'last_contacted',
+  };
+
+  String get baseUrl {
+    final saved = prefs.getString(_kBaseUrlKey);
+    if (saved == null || saved.trim().isEmpty) return defaultBaseUrl;
+    return saved;
+  }
+
+  String? get connectedEmail => prefs.getString(_kEmailKey);
+
+  Future<bool> hasSession() async {
+    final jwt = await _secureStorage.read(key: _kJwtKey);
+    return jwt != null && jwt.isNotEmpty;
+  }
+
+  Future<void> signOut() async {
+    await _secureStorage.delete(key: _kJwtKey);
+    await prefs.remove(_kEmailKey);
+  }
+
+  Future<void> setBaseUrl(String url) async {
+    final normalized = url.trim().replaceAll(RegExp(r'/+$'), '');
+    await prefs.setString(_kBaseUrlKey, normalized);
+  }
+
+  DateTime? get lastSyncedAt {
+    final raw = prefs.getString(_kLastPulledAtKey);
+    return raw == null ? null : DateTime.tryParse(raw);
+  }
+
+  /// Fire-and-forget wake-up ping so Render Free starts booting in the background.
+  Future<void> wakeServer() async {
+    final url = baseUrl;
+    if (url.isEmpty) return;
+    try {
+      await _http.get(Uri.parse('$url/health')).timeout(_syncTimeout);
+    } catch (_) {
+      // Offline or still booting — safe to ignore.
+    }
+  }
+
+  /// Exchange a Google ID token for a 30-day MithDB JWT.
+  Future<bool> authenticateWithGoogle(GoogleSignInAccount account) async {
+    final url = baseUrl;
+    if (url.isEmpty) return false;
+
+    final auth = await account.authentication;
+    final idToken = auth.idToken;
+    if (idToken == null || idToken.isEmpty) return false;
+
+    final resp = await _http
+        .post(
+          Uri.parse('$url/v1/auth/google'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'id_token': idToken}),
+        )
+        .timeout(_syncTimeout);
+
+    if (resp.statusCode != 200) return false;
+    final body = jsonDecode(resp.body) as Map<String, dynamic>;
+    final token = body['access_token'] as String?;
+    if (token == null || token.isEmpty) return false;
+
+    await _secureStorage.write(key: _kJwtKey, value: token);
+    await prefs.setString(_kEmailKey, account.email);
+    return true;
+  }
+
+  /// Run a safe offline-first delta sync. Never throws on network/offline errors.
+  Future<MithDbSyncResult> syncNow({bool force = false}) async {
+    final url = baseUrl;
+    if (url.isEmpty) {
+      return const MithDbSyncResult(
+        state: MithDbSyncState.idle,
+        message: 'MithDB server URL not configured.',
+      );
+    }
+
+    if (_isSyncing) {
+      return const MithDbSyncResult(
+        state: MithDbSyncState.syncing,
+        message: 'Sync already in progress.',
+      );
+    }
+
+    // Cooldown protects NeonDB Free 100 CU-hours/mo cap from rapid-fire retries.
+    if (!force &&
+        _lastAttemptAt != null &&
+        DateTime.now().difference(_lastAttemptAt!) < const Duration(seconds: 15)) {
+      return MithDbSyncResult(
+        state: MithDbSyncState.idle,
+        message: 'Sync skipped (cooldown).',
+        syncedAt: lastSyncedAt,
+      );
+    }
+
+    final jwt = await _secureStorage.read(key: _kJwtKey);
+    if (jwt == null || jwt.isEmpty) {
+      return const MithDbSyncResult(
+        state: MithDbSyncState.error,
+        message: 'Sign in with Google to authorize MithDB sync.',
+      );
+    }
+
+    _isSyncing = true;
+    _lastAttemptAt = DateTime.now();
+
+    try {
+      final lastPulledAt = prefs.getString(_kLastPulledAtKey);
+      final lastPushedAt = prefs.getString(_kLastPushedAtKey);
+
+      final changes = await _collectLocalChanges(sinceIso: lastPushedAt);
+
+      final resp = await _http
+          .post(
+            Uri.parse('$url/v1/sync'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $jwt',
+            },
+            body: jsonEncode({
+              'last_pulled_at': lastPulledAt,
+              'changes': changes,
+            }),
+          )
+          .timeout(_syncTimeout);
+
+      if (resp.statusCode == 401) {
+        await _secureStorage.delete(key: _kJwtKey);
+        return const MithDbSyncResult(
+          state: MithDbSyncState.error,
+          message: 'MithDB session expired. Please sign in again.',
+        );
+      }
+
+      if (resp.statusCode != 200) {
+        return MithDbSyncResult(
+          state: MithDbSyncState.error,
+          message: 'Sync failed (${resp.statusCode}): ${resp.body}',
+        );
+      }
+
+      final data = jsonDecode(resp.body) as Map<String, dynamic>;
+      final serverTime = data['server_time'] as String?;
+      final remoteChanges =
+          (data['changes'] as Map<String, dynamic>?) ?? const {};
+      final appliedCounts =
+          (data['applied_counts'] as Map<String, dynamic>?) ?? const {};
+
+      final pulledCount = await _applyRemoteChanges(remoteChanges);
+      final pushedCount = appliedCounts.values
+          .fold<int>(0, (sum, v) => sum + ((v as num?)?.toInt() ?? 0));
+
+      final syncStamp = serverTime ?? DateTime.now().toUtc().toIso8601String();
+      await prefs.setString(_kLastPulledAtKey, syncStamp);
+      await prefs.setString(_kLastPushedAtKey, syncStamp);
+
+      return MithDbSyncResult(
+        state: MithDbSyncState.synced,
+        message: 'Synced $pushedCount up, $pulledCount down.',
+        pushedCount: pushedCount,
+        pulledCount: pulledCount,
+        syncedAt: DateTime.tryParse(syncStamp),
+      );
+    } on SocketException {
+      return MithDbSyncResult(
+        state: MithDbSyncState.offline,
+        message: 'Offline — changes saved locally in Drift.',
+        syncedAt: lastSyncedAt,
+      );
+    } on TimeoutException {
+      return MithDbSyncResult(
+        state: MithDbSyncState.offline,
+        message: 'Server waking up — will retry on next sync.',
+        syncedAt: lastSyncedAt,
+      );
+    } catch (e) {
+      return MithDbSyncResult(
+        state: MithDbSyncState.error,
+        message: 'Sync error: $e',
+        syncedAt: lastSyncedAt,
+      );
+    } finally {
+      _isSyncing = false;
+    }
+  }
+
+  Future<Map<String, List<Map<String, dynamic>>>> _collectLocalChanges({
+    required String? sinceIso,
+  }) async {
+    final result = <String, List<Map<String, dynamic>>>{};
+    final sinceEpochSec = sinceIso == null
+        ? null
+        : (DateTime.tryParse(sinceIso)?.millisecondsSinceEpoch ?? 0) ~/ 1000;
+
+    for (final table in syncTables) {
+      final tableInfo = await db.customSelect('PRAGMA table_info($table)').get();
+      if (tableInfo.isEmpty) continue;
+      final colNames = tableInfo.map((r) => r.read<String>('name')).toSet();
+
+      final rows = (sinceEpochSec != null && colNames.contains('updated_at'))
+          ? await db
+              .customSelect(
+                'SELECT * FROM $table WHERE updated_at > ?',
+                variables: [Variable.withInt(sinceEpochSec)],
+              )
+              .get()
+          : await db.customSelect('SELECT * FROM $table').get();
+
+      if (rows.isNotEmpty) {
+        result[table] = rows.map((r) => _sqliteRowToApi(r.data)).toList();
+      }
+    }
+
+    // Include local deletions captured by SQLite AFTER DELETE triggers.
+    final tombstonesExist = await db
+        .customSelect(
+          "SELECT name FROM sqlite_master WHERE type='table' AND name='sync_tombstones'",
+        )
+        .get();
+    if (tombstonesExist.isNotEmpty) {
+      final tombstones = sinceEpochSec != null
+          ? await db
+              .customSelect(
+                'SELECT table_name, record_id, deleted_at FROM sync_tombstones WHERE deleted_at > ?',
+                variables: [Variable.withInt(sinceEpochSec)],
+              )
+              .get()
+          : await db
+              .customSelect(
+                'SELECT table_name, record_id, deleted_at FROM sync_tombstones',
+              )
+              .get();
+
+      for (final row in tombstones) {
+        final table = row.read<String>('table_name');
+        final recordId = row.read<String>('record_id');
+        final deletedEpoch = row.read<int>('deleted_at');
+        if (!syncTables.contains(table)) continue;
+        final iso =
+            DateTime.fromMillisecondsSinceEpoch(deletedEpoch * 1000, isUtc: true)
+                .toIso8601String();
+        result.putIfAbsent(table, () => []).add({
+          'id': recordId,
+          'deleted_at': iso,
+          'updated_at': iso,
+        });
+      }
+    }
+
+    return result;
+  }
+
+  Future<int> _applyRemoteChanges(Map<String, dynamic> remoteChanges) async {
+    if (remoteChanges.isEmpty) return 0;
+    var totalApplied = 0;
+
+    await db.transaction(() async {
+      for (final table in syncTables) {
+        final rawRows = remoteChanges[table] as List<dynamic>?;
+        if (rawRows == null || rawRows.isEmpty) continue;
+
+        final tableInfo = await db.customSelect('PRAGMA table_info($table)').get();
+        if (tableInfo.isEmpty) continue;
+        final localCols = tableInfo.map((r) => r.read<String>('name')).toSet();
+
+        for (final item in rawRows) {
+          final row = item as Map<String, dynamic>;
+          final deletedAt = row['deleted_at'];
+          final id = row['id'];
+          if (id == null) continue;
+
+          if (deletedAt != null) {
+            await db.customStatement(
+              'DELETE FROM $table WHERE id = ?',
+              [id],
+            );
+            await db.customStatement(
+              'DELETE FROM sync_tombstones WHERE table_name = ? AND record_id = ?',
+              [table, id],
+            );
+            totalApplied++;
+            continue;
+          }
+
+          final cols = row.keys.where(localCols.contains).toList();
+          if (cols.isEmpty) continue;
+
+          final placeholders = List.filled(cols.length, '?').join(', ');
+          final values = cols.map((c) => _apiValueToSqlite(c, row[c])).toList();
+
+          await db.customStatement(
+            'INSERT OR REPLACE INTO $table (${cols.join(', ')}) VALUES ($placeholders)',
+            values,
+          );
+          totalApplied++;
+        }
+      }
+    });
+
+    return totalApplied;
+  }
+
+  Map<String, dynamic> _sqliteRowToApi(Map<String, dynamic> raw) {
+    final out = <String, dynamic>{};
+    for (final entry in raw.entries) {
+      final col = entry.key;
+      final val = entry.value;
+      if (val == null) {
+        out[col] = null;
+      } else if (_boolColumns.contains(col)) {
+        out[col] = val == 1 || val == true;
+      } else if (_jsonColumns.contains(col) && val is String) {
+        try {
+          out[col] = jsonDecode(val);
+        } catch (_) {
+          out[col] = val;
+        }
+      } else if (_dateTimeColumns.contains(col) && val is int) {
+        out[col] =
+            DateTime.fromMillisecondsSinceEpoch(val * 1000, isUtc: true)
+                .toIso8601String();
+      } else {
+        out[col] = val;
+      }
+    }
+    return out;
+  }
+
+  Object? _apiValueToSqlite(String col, dynamic val) {
+    if (val == null) return null;
+    if (_boolColumns.contains(col)) {
+      return (val == true || val == 1) ? 1 : 0;
+    }
+    if (_jsonColumns.contains(col) && val is! String) {
+      return jsonEncode(val);
+    }
+    if (_dateTimeColumns.contains(col) && val is String) {
+      final dt = DateTime.tryParse(val);
+      return dt == null ? null : dt.millisecondsSinceEpoch ~/ 1000;
+    }
+    return val as Object;
+  }
+}

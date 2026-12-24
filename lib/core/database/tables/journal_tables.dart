@@ -30,10 +30,12 @@ class JournalAttachments extends Table {
   TextColumn get id => text()();
   TextColumn get entryId => text().references(JournalEntries, #id, onDelete: KeyAction.cascade)();
   TextColumn get filePath => text()();
+  TextColumn get driveFileId => text().nullable()();
   TextColumn get fileName => text()();
   TextColumn get mimeType => text().withDefault(const Constant('application/octet-stream'))();
   IntColumn get fileSizeBytes => integer().withDefault(const Constant(0))();
   DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -49,6 +51,7 @@ class JournalTemplates extends Table {
   TextColumn get defaultTagsJson => text().withDefault(const Constant('[]'))();
   BoolColumn get isBuiltIn => boolean().withDefault(const Constant(false))();
   DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 
   @override
   Set<Column> get primaryKey => {id};

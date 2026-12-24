@@ -8,6 +8,7 @@ class FoodPresets extends Table {
   TextColumn get defaultPortion => text().withDefault(const Constant(''))();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
   DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -23,6 +24,7 @@ class DailyFoodLogs extends Table {
   TextColumn get foodName => text()();
   TextColumn get quantityNote => text().withDefault(const Constant(''))();
   DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -36,7 +38,9 @@ class ClothingItems extends Table {
   TextColumn get colorName => text().withDefault(const Constant(''))();
   TextColumn get description => text().withDefault(const Constant(''))();
   TextColumn get imagePath => text().nullable()();
+  TextColumn get imageDriveFileId => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -55,6 +59,7 @@ class DailyClothingLogs extends Table {
       text().references(ClothingItems, #id, onDelete: KeyAction.cascade)();
   TextColumn get collection => text()(); // tops, bottoms
   DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 
   @override
   Set<Column> get primaryKey => {id};

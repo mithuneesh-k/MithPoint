@@ -50,7 +50,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? _openConnection());
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration {
@@ -111,6 +111,69 @@ class AppDatabase extends _$AppDatabase {
           await m.createTable(lifeCategories);
           await seedDefaultLifeCategories();
         }
+        if (from < 6) {
+          await m.addColumn(contacts, contacts.nickname);
+          await m.addColumn(contacts, contacts.photoDriveFileId);
+          await m.addColumn(contacts, contacts.relationshipStrength);
+          await m.addColumn(contacts, contacts.howWeMet);
+          await m.addColumn(contacts, contacts.lastContacted);
+
+          await m.addColumn(journalAttachments, journalAttachments.driveFileId);
+
+          await m.addColumn(learningResources, learningResources.rawCaptureText);
+          await m.addColumn(learningResources, learningResources.takeaway);
+          await m.addColumn(learningResources, learningResources.sourceType);
+          await m.addColumn(learningResources, learningResources.contactId);
+
+          await m.addColumn(tasks, tasks.googleTaskId);
+          await m.addColumn(tasks, tasks.googleTaskListId);
+          await m.addColumn(tasks, tasks.googleEtag);
+
+          await m.addColumn(clothingItems, clothingItems.imageDriveFileId);
+
+          // Recreate calendar_events so google_event_id becomes nullable and new columns are added.
+          await m.alterTable(TableMigration(calendarEvents));
+
+          // Add updated_at safely to tables that previously lacked it.
+          const tablesWithCreatedAt = [
+            'contact_tags',
+            'contact_relationships',
+            'journal_contact_links',
+            'journal_attachments',
+            'journal_templates',
+            'finance_categories',
+            'savings_goals',
+            'budgets',
+            'focus_sessions',
+            'food_presets',
+            'daily_food_logs',
+            'clothing_items',
+            'daily_clothing_logs',
+            'activity_events',
+          ];
+          for (final t in tablesWithCreatedAt) {
+            await customStatement(
+              'ALTER TABLE $t ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0',
+            );
+            await customStatement(
+              'UPDATE $t SET updated_at = COALESCE(created_at, unixepoch())',
+            );
+          }
+
+          await customStatement(
+            'ALTER TABLE contact_tag_links ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0',
+          );
+          await customStatement(
+            'UPDATE contact_tag_links SET updated_at = unixepoch()',
+          );
+
+          await customStatement(
+            'ALTER TABLE habit_completions ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0',
+          );
+          await customStatement(
+            'UPDATE habit_completions SET updated_at = COALESCE(completed_at, unixepoch())',
+          );
+        }
       },
       beforeOpen: (details) async {
         await customStatement('PRAGMA foreign_keys = ON;');
@@ -133,6 +196,7 @@ class AppDatabase extends _$AppDatabase {
             created_at INTEGER NOT NULL
           )
         ''');
+        await _ensureSyncTriggers();
       },
     );
   }
@@ -368,6 +432,64 @@ class AppDatabase extends _$AppDatabase {
         ),
         mode: InsertMode.insertOrIgnore,
       );
+    }
+  }
+
+  Future<void> _ensureSyncTriggers() async {
+    await customStatement('''
+      CREATE TABLE IF NOT EXISTS sync_tombstones (
+        table_name TEXT NOT NULL,
+        record_id TEXT NOT NULL,
+        deleted_at INTEGER NOT NULL,
+        PRIMARY KEY (table_name, record_id)
+      )
+    ''');
+
+    const syncedIdTables = [
+      'contacts',
+      'contact_tags',
+      'contact_relationships',
+      'journal_contact_links',
+      'journal_entries',
+      'journal_attachments',
+      'journal_templates',
+      'financial_accounts',
+      'finance_categories',
+      'savings_goals',
+      'transactions',
+      'budgets',
+      'habits',
+      'habit_completions',
+      'tasks',
+      'life_categories',
+      'focus_sessions',
+      'calendar_events',
+      'learning_resources',
+      'food_presets',
+      'daily_food_logs',
+      'clothing_items',
+      'daily_clothing_logs',
+      'activity_events',
+    ];
+
+    for (final t in syncedIdTables) {
+      await customStatement('''
+        CREATE TRIGGER IF NOT EXISTS trg_${t}_delete_tombstone
+        AFTER DELETE ON $t
+        BEGIN
+          INSERT OR REPLACE INTO sync_tombstones (table_name, record_id, deleted_at)
+          VALUES ('$t', OLD.id, unixepoch());
+        END;
+      ''');
+
+      await customStatement('''
+        CREATE TRIGGER IF NOT EXISTS trg_${t}_touch_updated_at
+        AFTER UPDATE ON $t
+        WHEN NEW.updated_at = OLD.updated_at
+        BEGIN
+          UPDATE $t SET updated_at = unixepoch() WHERE id = NEW.id;
+        END;
+      ''');
     }
   }
 

@@ -15,6 +15,7 @@ class FocusSessions extends Table {
   TextColumn get dateKey => text().withLength(min: 10, max: 10)(); // YYYY-MM-DD
   TextColumn get status => text().withDefault(const Constant('completed'))(); // completed, cancelled
   DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 
   @override
   Set<Column> get primaryKey => {id};

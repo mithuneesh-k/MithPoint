@@ -8,8 +8,12 @@ class LearningResources extends Table {
   TextColumn get normalizedUrl => text()();
   TextColumn get title => text().withDefault(const Constant(''))();
   TextColumn get notes => text().withDefault(const Constant(''))();
+  TextColumn get rawCaptureText => text().withDefault(const Constant(''))();
+  TextColumn get takeaway => text().withDefault(const Constant(''))();
+  TextColumn get sourceType => text().withDefault(const Constant('general'))();
   TextColumn get category => text().withDefault(const Constant('General'))();
   TextColumn get tagsJson => text().withDefault(const Constant('[]'))();
+  TextColumn get contactId => text().nullable()();
   TextColumn get thumbnailUrl => text().nullable()();
   TextColumn get sourceDomain => text().withDefault(const Constant(''))();
   TextColumn get dateKey => text().withLength(min: 10, max: 10)();

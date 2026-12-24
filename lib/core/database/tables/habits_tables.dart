@@ -34,6 +34,7 @@ class HabitCompletions extends Table {
   IntColumn get count => integer().withDefault(const Constant(1))();
   IntColumn get progressValue => integer().withDefault(const Constant(1))();
   TextColumn get note => text().withDefault(const Constant(''))();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 
   @override
   Set<Column> get primaryKey => {id};
@@ -51,6 +52,10 @@ class Tasks extends Table {
   DateTimeColumn get dueDate => dateTime().nullable()();
   TextColumn get dueDateKey => text().nullable()();
   IntColumn get priority => integer().withDefault(const Constant(1))(); // 0=low, 1=medium, 2=high
+  TextColumn get googleTaskId => text().nullable()();
+  TextColumn get googleTaskListId =>
+      text().withDefault(const Constant('@default'))();
+  TextColumn get googleEtag => text().nullable()();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 

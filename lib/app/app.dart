@@ -26,6 +26,17 @@ class _MithPointAppState extends ConsumerState<MithPointApp> {
     super.initState();
     _locked = ref.read(preferencesServiceProvider).appLockEnabled;
     _initShareHandling();
+    _initMithDbSync();
+  }
+
+  void _initMithDbSync() {
+    Future.microtask(() async {
+      final syncSvc = ref.read(mithDbSyncServiceProvider);
+      await syncSvc.wakeServer();
+      if (await syncSvc.hasSession()) {
+        await syncSvc.syncNow();
+      }
+    });
   }
 
   void _initShareHandling() {
