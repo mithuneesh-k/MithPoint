@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../app/theme/mithpoint_theme.dart';
@@ -8,6 +9,7 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/services/ai_service.dart';
 import '../../../core/services/app_icon_service.dart';
 import '../../../core/services/app_update_service.dart';
+import '../../../core/services/mithdb_sync_service.dart';
 import '../../../core/services/preferences_service.dart';
 import '../../../core/services/timezone_service.dart';
 import '../../ai/presentation/ai_assistant_sheet.dart';
@@ -922,16 +924,94 @@ class SettingsDataUpdatesPage extends ConsumerStatefulWidget {
 class _SettingsDataUpdatesPageState
     extends ConsumerState<SettingsDataUpdatesPage> {
   bool _busyBackup = false;
+  bool _busySync = false;
   bool _checkingUpdate = false;
+  bool _hasMithDbSession = false;
+  String? _syncStatusMsg;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_refreshSyncSession);
+  }
+
+  Future<void> _refreshSyncSession() async {
+    final has = await ref.read(mithDbSyncServiceProvider).hasSession();
+    if (mounted) setState(() => _hasMithDbSession = has);
+  }
 
   @override
   Widget build(BuildContext context) {
     final prefs = ref.watch(preferencesServiceProvider);
+    final syncSvc = ref.watch(mithDbSyncServiceProvider);
+    final lastSynced = syncSvc.lastSyncedAt;
     return Scaffold(
       appBar: AppBar(title: const Text('Data, Backups & Updates')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
         children: [
+          const SettingsSectionTitle('MithDB Cloud Sync'),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: Icon(
+                    _hasMithDbSession
+                        ? Icons.cloud_done_rounded
+                        : Icons.cloud_off_rounded,
+                    color: _hasMithDbSession ? Colors.green : null,
+                  ),
+                  title: Text(
+                    _hasMithDbSession
+                        ? 'Connected (${syncSvc.connectedEmail ?? 'Google'})'
+                        : 'Connect Google for MithDB Sync',
+                  ),
+                  subtitle: Text(
+                    _syncStatusMsg ??
+                        (lastSynced != null
+                            ? 'Last synced: ${lastSynced.toLocal().toString().split('.').first}'
+                            : 'Offline-first delta sync with Render + NeonDB'),
+                  ),
+                  trailing: _busySync
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.chevron_right_rounded),
+                  onTap: _busySync
+                      ? null
+                      : () => _hasMithDbSession
+                          ? _runCloudSync(force: true)
+                          : _connectMithDbGoogle(),
+                ),
+                if (_hasMithDbSession) ...[
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.sync_rounded),
+                    title: const Text('Sync Now'),
+                    subtitle: Text(syncSvc.baseUrl),
+                    onTap: _busySync ? null : () => _runCloudSync(force: true),
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.logout_rounded),
+                    title: const Text('Disconnect MithDB Session'),
+                    onTap: _busySync ? null : _disconnectMithDb,
+                  ),
+                ],
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.dns_rounded),
+                  title: const Text('MithDB Server URL'),
+                  subtitle: Text(syncSvc.baseUrl),
+                  trailing: const Icon(Icons.edit_rounded, size: 18),
+                  onTap: _editSyncUrl,
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
           const SettingsSectionTitle('App Updates'),
           Card(
             child: ListTile(
@@ -1089,5 +1169,98 @@ class _SettingsDataUpdatesPageState
     } finally {
       if (mounted) setState(() => _busyBackup = false);
     }
+  }
+
+  Future<void> _connectMithDbGoogle() async {
+    setState(() {
+      _busySync = true;
+      _syncStatusMsg = 'Signing in with Google & waking server...';
+    });
+    try {
+      final googleSignIn = GoogleSignIn(
+        serverClientId: MithDbSyncService.googleServerClientId,
+        scopes: const ['email'],
+      );
+      final account = await googleSignIn.signIn();
+      if (account == null) {
+        if (mounted) setState(() => _syncStatusMsg = 'Sign-in cancelled.');
+        return;
+      }
+      final syncSvc = ref.read(mithDbSyncServiceProvider);
+      await syncSvc.wakeServer();
+      final ok = await syncSvc.authenticateWithGoogle(account);
+      if (!ok) {
+        if (mounted) {
+          setState(() => _syncStatusMsg =
+              'Auth failed — verify ALLOWED_EMAIL & GOOGLE_CLIENT_IDS on Render.');
+        }
+        return;
+      }
+      await _refreshSyncSession();
+      await _runCloudSync(force: true);
+    } catch (e) {
+      if (mounted) setState(() => _syncStatusMsg = 'Connection error: $e');
+    } finally {
+      if (mounted) setState(() => _busySync = false);
+    }
+  }
+
+  Future<void> _runCloudSync({bool force = false}) async {
+    setState(() {
+      _busySync = true;
+      _syncStatusMsg = 'Syncing deltas with MithDB...';
+    });
+    try {
+      final res =
+          await ref.read(mithDbSyncServiceProvider).syncNow(force: force);
+      if (mounted) {
+        setState(() => _syncStatusMsg = res.message ?? res.state.name);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(res.message ?? 'Sync finished.')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _busySync = false);
+    }
+  }
+
+  Future<void> _disconnectMithDb() async {
+    await ref.read(mithDbSyncServiceProvider).signOut();
+    await _refreshSyncSession();
+    if (mounted) {
+      setState(() => _syncStatusMsg = 'Disconnected from MithDB.');
+    }
+  }
+
+  Future<void> _editSyncUrl() async {
+    final syncSvc = ref.read(mithDbSyncServiceProvider);
+    final ctrl = TextEditingController(text: syncSvc.baseUrl);
+    final saved = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('MithDB Server URL'),
+        content: TextField(
+          controller: ctrl,
+          decoration: const InputDecoration(
+            hintText: 'https://mithos-backend.onrender.com',
+          ),
+          keyboardType: TextInputType.url,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (saved == null || saved.isEmpty) return;
+    await syncSvc.setBaseUrl(saved);
+    if (mounted) setState(() {});
   }
 }
