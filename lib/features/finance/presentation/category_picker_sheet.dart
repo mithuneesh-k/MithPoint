@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/providers/module_providers.dart';
 import '../../../core/utils/category_icons.dart';
+import '../../../core/widgets/icon_color_picker.dart';
 import '../data/finance_repository.dart';
 
 class CategoryPickerSheet extends ConsumerStatefulWidget {
@@ -322,41 +323,12 @@ class _CategoryPickerSheetState extends ConsumerState<CategoryPickerSheet> {
                   ],
                   onChanged: (v) => setState(() => parentId = v),
                 ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: CategoryIcons.selectableIconNames.map((name) {
-                    return ChoiceChip(
-                      label: Icon(CategoryIcons.forName(name), size: 18),
-                      selected: iconName == name,
-                      onSelected: (_) => setState(() => iconName = name),
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 6,
-                  children: CategoryIcons.selectableColors.map((hex) {
-                    final color = CategoryIcons.parseHex(hex, Colors.blue);
-                    return GestureDetector(
-                      onTap: () => setState(() => colorHex = hex),
-                      child: Container(
-                        width: 24,
-                        height: 24,
-                        decoration: BoxDecoration(
-                          color: color,
-                          shape: BoxShape.circle,
-                          border: colorHex == hex
-                              ? Border.all(
-                                  color: Theme.of(ctx).colorScheme.onSurface,
-                                  width: 2.5,
-                                )
-                              : null,
-                        ),
-                      ),
-                    );
-                  }).toList(),
+                const SizedBox(height: 14),
+                IconAndColorSelectorRow(
+                  iconName: iconName,
+                  colorHex: colorHex,
+                  onIconChanged: (v) => setState(() => iconName = v),
+                  onColorChanged: (v) => setState(() => colorHex = v),
                 ),
               ],
             ),

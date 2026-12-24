@@ -2,6 +2,7 @@ import 'dart:math';
 
 import 'package:csv/csv.dart';
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
@@ -41,10 +42,12 @@ class FinanceRepository {
   FinanceRepository({
     required this.db,
     required this.activityRepo,
+    this.onImmediateSync,
   });
 
   final AppDatabase db;
   final ActivityRepository activityRepo;
+  final VoidCallback? onImmediateSync;
   static const _uuid = Uuid();
 
   Stream<List<FinancialAccount>> watchAccounts({bool includeArchived = false}) {
@@ -220,6 +223,7 @@ class FinanceRepository {
       );
     });
 
+    onImmediateSync?.call();
     return id;
   }
 
@@ -291,6 +295,7 @@ class FinanceRepository {
         },
       );
     });
+    onImmediateSync?.call();
   }
 
   Future<void> deleteTransaction(String id) async {
@@ -300,6 +305,7 @@ class FinanceRepository {
       await activityRepo.deleteByReference(ActivityEventType.financeIncome, id);
       await activityRepo.deleteByReference(ActivityEventType.financeTransfer, id);
     });
+    onImmediateSync?.call();
   }
 
   Future<int> processDueRecurringTransactions() async {
@@ -470,6 +476,7 @@ class FinanceRepository {
             createdAt: DateTime.now().toUtc(),
           ),
         );
+    onImmediateSync?.call();
     return id;
   }
 
@@ -478,6 +485,8 @@ class FinanceRepository {
     required String name,
     String? iconName,
     String? colorHex,
+    String? parentCategoryId,
+    bool updateParent = false,
   }) async {
     await (db.update(db.financeCategories)..where((c) => c.id.equals(id)))
         .write(
@@ -485,8 +494,12 @@ class FinanceRepository {
         name: Value(name.trim()),
         iconName: iconName != null ? Value(iconName) : const Value.absent(),
         colorHex: colorHex != null ? Value(colorHex) : const Value.absent(),
+        parentCategoryId: updateParent
+            ? Value(parentCategoryId)
+            : const Value.absent(),
       ),
     );
+    onImmediateSync?.call();
   }
 
   Future<void> setCategoryHidden(String id, bool hidden) async {

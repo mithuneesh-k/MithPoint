@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/providers/module_providers.dart';
-import '../../../core/utils/category_icons.dart';
+import '../../../core/widgets/icon_color_picker.dart';
 import 'dynamic_category_picker.dart';
 
 class HabitFormSheet extends ConsumerStatefulWidget {
@@ -32,14 +32,7 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
   bool _saving = false;
 
   static const _dayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
-  static const _colors = [
-    '#1565C0',
-    '#0288D1',
-    '#2E7D32',
-    '#6A1B9A',
-    '#E65100',
-    '#C62828',
-  ];
+  static const _unitPresets = ['minutes', 'pages', 'reps', 'km', 'ml', 'steps'];
 
   @override
   void initState() {
@@ -53,7 +46,7 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
     _unitCtrl = TextEditingController(text: e?.unit ?? 'minutes');
     _scheduleType = e?.scheduleType ?? 'daily';
     _daysMask = e?.scheduleDaysMask ?? 127;
-    _colorHex = e?.colorHex ?? '#1565C0';
+    _colorHex = e?.colorHex ?? '#2563EB';
     _iconName = e?.iconName ?? 'check_circle';
     _isActive = !(e?.isArchived ?? false);
     _reminderMinutes = e?.reminderTimeMinutes;
@@ -88,12 +81,40 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                widget.existing == null ? 'New Habit' : 'Edit Habit',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w700),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.existing == null ? 'New Habit' : 'Edit Habit',
+                      style: Theme.of(context)
+                          .textTheme
+                          .titleLarge
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                  if (!isSystemWater)
+                    SegmentedButton<String>(
+                      style: SegmentedButton.styleFrom(
+                        visualDensity: VisualDensity.compact,
+                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                      ),
+                      showSelectedIcon: false,
+                      segments: const [
+                        ButtonSegment(
+                          value: 'binary',
+                          label: Text('Binary', style: TextStyle(fontSize: 12)),
+                        ),
+                        ButtonSegment(
+                          value: 'measurable',
+                          label: Text('Target', style: TextStyle(fontSize: 12)),
+                        ),
+                      ],
+                      selected: {_habitType},
+                      onSelectionChanged: (s) =>
+                          setState(() => _habitType = s.first),
+                    ),
+                ],
               ),
               const SizedBox(height: 14),
               TextFormField(
@@ -106,33 +127,18 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
                 validator: (v) =>
                     (v == null || v.trim().isEmpty) ? 'Enter habit name' : null,
               ),
-              const SizedBox(height: 12),
-              if (!isSystemWater) ...[
-                SegmentedButton<String>(
-                  segments: const [
-                    ButtonSegment(
-                      value: 'binary',
-                      label: Text('Binary (Done / Not)'),
-                    ),
-                    ButtonSegment(
-                      value: 'measurable',
-                      label: Text('Measurable Target'),
-                    ),
-                  ],
-                  selected: {_habitType},
-                  onSelectionChanged: (s) =>
-                      setState(() => _habitType = s.first),
-                ),
-                const SizedBox(height: 12),
-              ],
               if (_habitType == 'measurable') ...[
+                const SizedBox(height: 12),
                 Row(
                   children: [
                     Expanded(
                       child: TextFormField(
                         controller: _targetCtrl,
                         keyboardType: TextInputType.number,
-                        decoration: const InputDecoration(labelText: 'Target'),
+                        decoration: const InputDecoration(
+                          labelText: 'Target',
+                          isDense: true,
+                        ),
                         validator: (v) {
                           final n = int.tryParse((v ?? '').trim());
                           if (n == null || n <= 0) return 'Invalid target';
@@ -148,17 +154,37 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
                         decoration: const InputDecoration(
                           labelText: 'Unit',
                           hintText: 'ml, minutes, reps',
+                          isDense: true,
                         ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 12),
+                if (!isSystemWater) ...[
+                  const SizedBox(height: 6),
+                  SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: _unitPresets.map((u) {
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: ActionChip(
+                            label: Text(u, style: const TextStyle(fontSize: 12)),
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => setState(() => _unitCtrl.text = u),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+                ],
               ],
+              const SizedBox(height: 12),
               TextFormField(
                 controller: _descCtrl,
                 decoration: const InputDecoration(
                   labelText: 'Description (Optional)',
+                  isDense: true,
                 ),
               ),
               const SizedBox(height: 12),
@@ -167,50 +193,19 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
                 onSelected: (name) => setState(() => _catCtrl.text = name),
               ),
               const SizedBox(height: 12),
-              SizedBox(
-                height: 112,
-                child: SingleChildScrollView(
-                  child: Wrap(
-                    spacing: 6,
-                    runSpacing: 4,
-                    children: CategoryIcons.selectableIconNames.map((name) {
-                      final selected = _iconName == name;
-                      return ChoiceChip(
-                        label: Icon(CategoryIcons.forName(name), size: 18),
-                        selected: selected,
-                        onSelected: (_) => setState(() => _iconName = name),
-                      );
-                    }).toList(),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  const Text('Colour', style: TextStyle(fontSize: 13)),
-                  const Spacer(),
-                  for (final hex in _colors)
-                    GestureDetector(
-                      onTap: () => setState(() => _colorHex = hex),
-                      child: Container(
-                        width: 26,
-                        height: 26,
-                        margin: const EdgeInsets.only(left: 6),
-                        decoration: BoxDecoration(
-                          color: Color(int.parse('0xFF${hex.substring(1)}')),
-                          shape: BoxShape.circle,
-                          border: _colorHex == hex
-                              ? Border.all(color: cs.onSurface, width: 2.5)
-                              : null,
-                        ),
-                      ),
-                    ),
-                ],
+              IconAndColorSelectorRow(
+                iconName: _iconName,
+                colorHex: _colorHex,
+                onIconChanged: (v) => setState(() => _iconName = v),
+                onColorChanged: (v) => setState(() => _colorHex = v),
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
                 value: _scheduleType,
-                decoration: const InputDecoration(labelText: 'Schedule'),
+                decoration: const InputDecoration(
+                  labelText: 'Schedule',
+                  isDense: true,
+                ),
                 items: const [
                   DropdownMenuItem(value: 'daily', child: Text('Daily')),
                   DropdownMenuItem(value: 'weekly', child: Text('Weekly')),
@@ -247,7 +242,8 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
               const SizedBox(height: 8),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: const Icon(Icons.notifications_active_outlined),
+                leading: Icon(Icons.notifications_active_outlined,
+                    color: cs.primary),
                 title: const Text('Daily Reminder'),
                 subtitle: Text(_reminderMinutes == null
                     ? 'Off'

@@ -30,21 +30,29 @@ import '../registry/module_registry.dart';
 import 'core_providers.dart';
 
 final financeRepositoryProvider = Provider<FinanceRepository>((ref) {
+  final syncSvc = ref.watch(mithDbSyncServiceProvider);
   return FinanceRepository(
     db: ref.watch(appDatabaseProvider),
     activityRepo: ref.watch(activityRepositoryProvider),
+    onImmediateSync: syncSvc.triggerImmediateSync,
   );
 });
 
 final habitsRepositoryProvider = Provider<HabitsRepository>((ref) {
+  final syncSvc = ref.watch(mithDbSyncServiceProvider);
   return HabitsRepository(
     db: ref.watch(appDatabaseProvider),
     activityRepo: ref.watch(activityRepositoryProvider),
+    onImmediateSync: syncSvc.triggerImmediateSync,
   );
 });
 
 final categoryRepositoryProvider = Provider<CategoryRepository>((ref) {
-  return CategoryRepository(ref.watch(appDatabaseProvider));
+  final syncSvc = ref.watch(mithDbSyncServiceProvider);
+  return CategoryRepository(
+    ref.watch(appDatabaseProvider),
+    onImmediateSync: syncSvc.triggerImmediateSync,
+  );
 });
 
 final journalRepositoryProvider = Provider<JournalRepository>((ref) {
