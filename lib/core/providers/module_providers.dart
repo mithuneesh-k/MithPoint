@@ -24,6 +24,7 @@ import '../../features/people/data/people_repository.dart';
 import '../../features/people/presentation/people_screen.dart';
 import '../../features/reports/presentation/reports_screen.dart';
 import '../../features/tasks/data/google_tasks_repository.dart';
+import '../../features/tasks/presentation/tasks_screen.dart';
 import '../registry/module_registry.dart';
 import 'core_providers.dart';
 
@@ -153,6 +154,16 @@ final moduleRegistryProvider = Provider<MithModuleRegistry>((ref) {
     selectedIcon: Icons.calendar_month_rounded,
     routeKey: 'calendar',
     builder: (_) => const CalendarScreen(),
+  ));
+  reg.registerModule(MithModuleDefinition(
+    id: 'tasks',
+    name: 'Tasks',
+    description: 'Google Tasks two-way sync & checklists',
+    icon: Icons.task_alt_outlined,
+    selectedIcon: Icons.task_alt_rounded,
+    routeKey: 'tasks',
+    supportsQuickCapture: true,
+    builder: (_) => const TasksScreen(),
   ));
   reg.registerModule(MithModuleDefinition(
     id: 'insights',
