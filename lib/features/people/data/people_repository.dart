@@ -515,13 +515,14 @@ class PeopleRepository {
       final resp = await api.people.connections.list(
         'people/me',
         personFields:
-            'names,phoneNumbers,emailAddresses,addresses,organizations,birthdays,biographies',
+            'names,phoneNumbers,emailAddresses,addresses,organizations,birthdays,biographies,relations,nicknames,urls',
         pageSize: 500,
       );
 
       final conns = resp.connections ?? const [];
       var synced = 0;
       final now = DateTime.now().toUtc();
+      final pendingRelations = <({String fromId, String targetName, String label})>[];
 
       for (final p in conns) {
         final resName = p.resourceName;
@@ -529,6 +530,7 @@ class PeopleRepository {
         final fullName = p.names?.firstOrNull?.displayName?.trim() ?? '';
         if (fullName.isEmpty) continue;
 
+        final nickname = p.nicknames?.firstOrNull?.value?.trim() ?? '';
         final phones = (p.phoneNumbers ?? const [])
             .map((e) => e.value ?? '')
             .where((s) => s.isNotEmpty)
@@ -549,22 +551,54 @@ class PeopleRepository {
             ? '${bdayDate.year ?? 0}-${bdayDate.month.toString().padLeft(2, '0')}-${bdayDate.day.toString().padLeft(2, '0')}'
             : null;
 
+        final urlsMap = <String, String>{};
+        for (final u in (p.urls ?? const [])) {
+          final val = (u.value ?? '').trim();
+          if (val.isEmpty) continue;
+          final key = (u.formattedType ?? u.type ?? 'website').trim().toLowerCase();
+          urlsMap[key] = val;
+        }
+
+        // Infer relationshipCategory from Google Contacts relations if available
+        final gRelations = p.relations ?? const [];
+        var inferredRelCat = '';
+        for (final r in gRelations) {
+          final label = (r.formattedType ?? r.type ?? '').trim();
+          if (label.isNotEmpty && inferredRelCat.isEmpty) {
+            final lower = label.toLowerCase();
+            if ({'father', 'mother', 'brother', 'sister', 'parent', 'child', 'spouse', 'partner'}
+                .contains(lower)) {
+              inferredRelCat = 'Family';
+            } else if ({'cousin', 'uncle', 'aunt', 'grandparent', 'relative'}
+                .contains(lower)) {
+              inferredRelCat = 'Relatives';
+            } else {
+              inferredRelCat = label;
+            }
+          }
+        }
+
         final existing = await (db.select(db.contacts)
               ..where((c) => c.googleResourceName.equals(resName)))
             .getSingleOrNull();
 
+        late final String contactId;
         if (existing == null) {
+          contactId = _uuid.v4();
           await db.into(db.contacts).insert(
                 ContactsCompanion.insert(
-                  id: _uuid.v4(),
+                  id: contactId,
                   fullName: fullName,
+                  nickname: Value(nickname),
                   phonesJson: Value(jsonEncode(phones)),
                   emailsJson: Value(jsonEncode(emails)),
                   addressesJson: Value(jsonEncode(addresses)),
                   birthday: Value(bdayStr),
                   organisation: Value(org),
                   jobTitle: Value(jobTitle),
+                  relationshipCategory: Value(inferredRelCat),
                   notes: Value(bio),
+                  socialLinksJson: Value(jsonEncode(urlsMap)),
                   source: const Value('google'),
                   googleResourceName: Value(resName),
                   googleEtag: Value(p.etag),
@@ -573,25 +607,80 @@ class PeopleRepository {
                 ),
               );
         } else {
+          contactId = existing.id;
+          // Non-destructive update: preserve MithDB CRM fields if already set.
           await (db.update(db.contacts)
                 ..where((c) => c.id.equals(existing.id)))
               .write(
             ContactsCompanion(
               fullName: Value(fullName),
+              nickname: Value(
+                  existing.nickname.isNotEmpty ? existing.nickname : nickname),
               phonesJson: Value(jsonEncode(phones)),
               emailsJson: Value(jsonEncode(emails)),
               addressesJson: Value(jsonEncode(addresses)),
-              birthday: Value(bdayStr),
-              organisation: Value(org),
-              jobTitle: Value(jobTitle),
-              notes: Value(bio.isNotEmpty ? bio : existing.notes),
+              birthday: Value(bdayStr ?? existing.birthday),
+              organisation:
+                  Value(org.isNotEmpty ? org : existing.organisation),
+              jobTitle:
+                  Value(jobTitle.isNotEmpty ? jobTitle : existing.jobTitle),
+              relationshipCategory: Value(
+                  existing.relationshipCategory.isNotEmpty
+                      ? existing.relationshipCategory
+                      : inferredRelCat),
+              notes: Value(existing.notes.isNotEmpty ? existing.notes : bio),
+              socialLinksJson: Value(
+                  existing.socialLinksJson != '{}' &&
+                          existing.socialLinksJson.isNotEmpty
+                      ? existing.socialLinksJson
+                      : jsonEncode(urlsMap)),
               googleEtag: Value(p.etag),
               updatedAt: Value(now),
             ),
           );
         }
+
+        for (final r in gRelations) {
+          final targetName = (r.person ?? '').trim();
+          final label = (r.formattedType ?? r.type ?? '').trim();
+          if (targetName.isNotEmpty && label.isNotEmpty) {
+            pendingRelations.add((
+              fromId: contactId,
+              targetName: targetName,
+              label: label,
+            ));
+          }
+        }
         synced++;
       }
+
+      // Link Google Contacts `relations` into `contact_relationships` when target exists.
+      if (pendingRelations.isNotEmpty) {
+        final allContacts = await db.select(db.contacts).get();
+        final byLowerName = {
+          for (final c in allContacts) c.fullName.trim().toLowerCase(): c.id,
+        };
+        final existingRels = await db.select(db.contactRelationships).get();
+        final existingKeys = existingRels
+            .map((r) =>
+                '${r.fromContactId}::${r.toContactId}::${r.relationshipLabel.toLowerCase()}')
+            .toSet();
+
+        for (final rel in pendingRelations) {
+          final targetId = byLowerName[rel.targetName.toLowerCase()];
+          if (targetId == null || targetId == rel.fromId) continue;
+          final key =
+              '${rel.fromId}::$targetId::${rel.label.toLowerCase()}';
+          if (existingKeys.contains(key)) continue;
+          await addRelationship(
+            fromContactId: rel.fromId,
+            toContactId: targetId,
+            relationshipLabel: rel.label,
+          );
+          existingKeys.add(key);
+        }
+      }
+
       return 'Synced $synced Google Contacts from ${account.email}.';
     } catch (e) {
       return 'Google Contacts sync unavailable: $e';
