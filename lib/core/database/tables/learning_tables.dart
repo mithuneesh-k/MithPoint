@@ -23,3 +23,17 @@ class LearningResources extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+class KnowledgeCategories extends Table {
+  TextColumn get id => text()();
+  TextColumn get name => text().withLength(min: 1, max: 80)();
+  TextColumn get parentName => text().withDefault(const Constant(''))();
+  TextColumn get iconName => text().withDefault(const Constant('school'))();
+  TextColumn get colorHex => text().withDefault(const Constant('#1565C0'))();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
