@@ -5,7 +5,9 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers/core_providers.dart';
+import '../../core/providers/module_providers.dart';
 import '../../core/services/app_update_service.dart';
+import '../../core/services/mithdb_sync_service.dart';
 import '../../core/services/timezone_service.dart';
 import '../../features/calendar/presentation/calendar_screen.dart';
 import '../../features/finance/presentation/finance_screen.dart';
@@ -98,12 +100,21 @@ class _AppShellState extends ConsumerState<AppShell> {
     final floating = ref.watch(navBarFloatingProvider);
     final labelMode = ref.watch(navLabelModeProvider);
     final tabOrder = ref.watch(navTabOrderProvider);
+    final disabledModules = ref.watch(disabledModuleIdsProvider);
+    final customLabels = ref.watch(customModuleLabelsProvider);
+    final registry = ref.watch(moduleRegistryProvider);
     final journalFabVisible = ref.watch(journalFabVisibleProvider);
+    final syncSvc = ref.watch(mithDbSyncServiceProvider);
     final cs = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isWide = MediaQuery.sizeOf(context).width >= 720;
 
     var tabs = tabOrder
-        .where((k) => k != 'more' && (!journalFabVisible || k != 'journal'))
+        .where((k) =>
+            k != 'more' &&
+            !disabledModules.contains(k) &&
+            registry.getModule(k) != null &&
+            (!journalFabVisible || isWide || k != 'journal'))
         .toList();
     if (tabs.isEmpty) {
       tabs = ['home', 'finance', 'habits'];
@@ -118,28 +129,29 @@ class _AppShellState extends ConsumerState<AppShell> {
     final isJournalActive = _activeTabKey == 'journal';
 
     final pages = stackKeys.map((key) {
-      return switch (key) {
-        'home' => HomeScreen(
-            onNavigateTab: (i) {
-              const legacyOrder = ['home', 'finance', 'habits', 'journal'];
-              final targetKey =
-                  (i >= 0 && i < legacyOrder.length) ? legacyOrder[i] : 'home';
-              setState(() => _activeTabKey = targetKey);
-            },
+      if (key == 'home') {
+        return HomeScreen(
+          onNavigateTab: (i) {
+            const legacyOrder = ['home', 'finance', 'habits', 'journal'];
+            final targetKey =
+                (i >= 0 && i < legacyOrder.length) ? legacyOrder[i] : 'home';
+            setState(() => _activeTabKey = targetKey);
+          },
+        );
+      }
+      if (key == 'journal') {
+        return JournalScreen(
+          onOpenHabits: () => setState(() => _activeTabKey = 'habits'),
+          onOpenFocus: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const FocusScreen()),
           ),
-        'finance' => const FinanceScreen(),
-        'habits' => const HabitsScreen(),
-        'journal' => JournalScreen(
-            onOpenHabits: () => setState(() => _activeTabKey = 'habits'),
-            onOpenFocus: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const FocusScreen()),
-            ),
-            onOpenCalendar: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const CalendarScreen()),
-            ),
+          onOpenCalendar: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const CalendarScreen()),
           ),
-        _ => const MoreScreen(),
-      };
+        );
+      }
+      final mod = registry.getModule(key);
+      return mod != null ? mod.builder(context) : const MoreScreen();
     }).toList();
 
     final labelBehavior = switch (labelMode) {
@@ -149,28 +161,13 @@ class _AppShellState extends ConsumerState<AppShell> {
     };
 
     final destinations = tabs.map((key) {
-      return switch (key) {
-        'home' => const NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home_rounded),
-            label: 'Home',
-          ),
-        'finance' => const NavigationDestination(
-            icon: Icon(Icons.account_balance_wallet_outlined),
-            selectedIcon: Icon(Icons.account_balance_wallet_rounded),
-            label: 'Finance',
-          ),
-        'habits' => const NavigationDestination(
-            icon: Icon(Icons.check_circle_outline_rounded),
-            selectedIcon: Icon(Icons.check_circle_rounded),
-            label: 'Habits',
-          ),
-        _ => const NavigationDestination(
-            icon: Icon(Icons.edit_note_outlined),
-            selectedIcon: Icon(Icons.edit_note_rounded),
-            label: 'Today',
-          ),
-      };
+      final mod = registry.getModule(key);
+      return NavigationDestination(
+        icon: Icon(mod?.icon ?? Icons.apps_rounded),
+        selectedIcon: Icon(mod?.selectedIcon ?? Icons.apps_rounded),
+        label: customLabels[key] ??
+            (key == 'journal' ? 'Today' : (mod?.name ?? key)),
+      );
     }).toList();
 
     final barHeight = labelMode == 'hide' ? 60.0 : 70.0;
@@ -265,12 +262,122 @@ class _AppShellState extends ConsumerState<AppShell> {
           )
         : null;
 
+    final bodyWithSyncBadge = Stack(
+      children: [
+        IndexedStack(
+          index: stackIndex,
+          children: pages,
+        ),
+        StreamBuilder<MithDbSyncResult>(
+          stream: syncSvc.statusStream,
+          initialData: syncSvc.currentStatus,
+          builder: (context, snap) {
+            final st = snap.data;
+            if (st == null || st.state == MithDbSyncState.idle) {
+              return const SizedBox.shrink();
+            }
+            final (icon, color, text) = switch (st.state) {
+              MithDbSyncState.syncing || MithDbSyncState.waking => (
+                  Icons.sync_rounded,
+                  cs.primary,
+                  'Syncing'
+                ),
+              MithDbSyncState.synced => (
+                  Icons.cloud_done_rounded,
+                  const Color(0xFF16A36A),
+                  'Synced'
+                ),
+              MithDbSyncState.offline => (
+                  Icons.cloud_off_rounded,
+                  const Color(0xFF64748B),
+                  'Offline'
+                ),
+              MithDbSyncState.error => (
+                  Icons.warning_amber_rounded,
+                  cs.error,
+                  'Sync issue'
+                ),
+              MithDbSyncState.idle => (Icons.cloud_done, cs.primary, ''),
+            };
+            return Positioned(
+              top: MediaQuery.paddingOf(context).top + 6,
+              left: 0,
+              right: 0,
+              child: IgnorePointer(
+                child: Center(
+                  child: AnimatedOpacity(
+                    duration: const Duration(milliseconds: 250),
+                    opacity: st.state == MithDbSyncState.synced ? 0.0 : 0.9,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 10, vertical: 3),
+                      decoration: BoxDecoration(
+                        color: cs.surface.withValues(alpha: 0.92),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                            color: color.withValues(alpha: 0.35)),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(icon, size: 13, color: color),
+                          const SizedBox(width: 4),
+                          Text(
+                            text,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: color,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ],
+    );
+
+    if (isWide) {
+      return Scaffold(
+        body: Row(
+          children: [
+            NavigationRail(
+              selectedIndex: navSelectedIndex,
+              labelType: labelMode == 'hide'
+                  ? NavigationRailLabelType.none
+                  : NavigationRailLabelType.all,
+              onDestinationSelected: (i) =>
+                  setState(() => _activeTabKey = tabs[i]),
+              destinations: [
+                for (final key in tabs)
+                  NavigationRailDestination(
+                    icon: Icon(
+                        registry.getModule(key)?.icon ?? Icons.apps_rounded),
+                    selectedIcon: Icon(
+                        registry.getModule(key)?.selectedIcon ??
+                            Icons.apps_rounded),
+                    label: Text(customLabels[key] ??
+                        (key == 'journal'
+                            ? 'Today'
+                            : (registry.getModule(key)?.name ?? key))),
+                  ),
+              ],
+            ),
+            const VerticalDivider(width: 1),
+            Expanded(child: bodyWithSyncBadge),
+          ],
+        ),
+      );
+    }
+
     return Scaffold(
       extendBody: floating,
-      body: IndexedStack(
-        index: stackIndex,
-        children: pages,
-      ),
+      body: bodyWithSyncBadge,
       bottomNavigationBar: floating
           ? SafeArea(
               minimum: const EdgeInsets.fromLTRB(16, 0, 16, 12),

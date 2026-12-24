@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../manage/presentation/manage_screen.dart';
+import 'navigation_studio_page.dart';
 import 'settings_subpages.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -24,6 +25,15 @@ class _SettingsScreenState extends State<SettingsScreen> {
             'Dark mode, AMOLED, dynamic colors, accent palette, corner style & app icon',
         keywords: 'theme dark light amoled dynamic color icon radius density',
         page: const SettingsAppearancePage(),
+      ),
+      (
+        icon: Icons.tune_rounded,
+        title: 'Navigation Studio',
+        subtitle:
+            'Custom bottom bar, top shortcuts, module visibility & label rename',
+        keywords:
+            'navigation studio bottom bar top shortcuts modules extensions labels',
+        page: const NavigationStudioPage(),
       ),
       (
         icon: Icons.dock_rounded,
