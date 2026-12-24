@@ -155,7 +155,7 @@ class AppDatabase extends _$AppDatabase {
   set suppressWriteNotifications(bool v) => _notifier.suppress = v;
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration {
@@ -321,6 +321,10 @@ class AppDatabase extends _$AppDatabase {
           await m.addColumn(contacts, contacts.favoriteTopics);
           await m.addColumn(contacts, contacts.dislikes);
           await m.addColumn(contacts, contacts.funFacts);
+        }
+        if (from < 11) {
+          await seedDefaultFinanceCategories();
+          await seedDefaultLifeCategories();
         }
       },
       beforeOpen: (details) async {
@@ -558,28 +562,87 @@ class AppDatabase extends _$AppDatabase {
   Future<void> seedDefaultFinanceCategories() async {
     final now = DateTime.now().toUtc();
     final categories = <FinanceCategoriesCompanion>[
+      // Expense categories + subcategories
       _cat('cat_food', 'Food', false, 'restaurant', '#E65100', 1, now),
       _cat('cat_groceries', 'Groceries', false, 'shopping_basket', '#EF6C00', 2, now,
           parentId: 'cat_food'),
       _cat('cat_dining', 'Dining', false, 'local_dining', '#F57C00', 3, now,
           parentId: 'cat_food'),
-      _cat('cat_transport', 'Transportation', false, 'directions_car', '#1565C0', 4, now),
-      _cat('cat_education', 'Education', false, 'school', '#283593', 5, now),
-      _cat('cat_entertainment', 'Entertainment', false, 'movie', '#AD1457', 6, now),
-      _cat('cat_shopping', 'Shopping', false, 'shopping_bag', '#6A1B9A', 7, now),
-      _cat('cat_health', 'Healthcare', false, 'favorite', '#C62828', 8, now),
-      _cat('cat_personal', 'Personal care', false, 'spa', '#00838F', 9, now),
-      _cat('cat_bills', 'Bills', false, 'receipt_long', '#455A64', 10, now),
-      _cat('cat_subscriptions', 'Subscriptions', false, 'autorenew', '#5E35B1', 11, now),
-      _cat('cat_housing', 'Housing', false, 'home', '#4E342E', 12, now),
-      _cat('cat_travel', 'Travel', false, 'flight', '#0277BD', 13, now),
-      _cat('cat_gifts', 'Gifts', false, 'card_giftcard', '#D81B60', 14, now),
-      _cat('cat_other_exp', 'Other', false, 'category', '#546E7A', 15, now),
-      _cat('cat_salary', 'Salary', true, 'work', '#2E7D32', 16, now),
-      _cat('cat_freelance', 'Freelance income', true, 'laptop_mac', '#00796B', 17, now),
-      _cat('cat_business', 'Business income', true, 'storefront', '#1B5E20', 18, now),
-      _cat('cat_gifts_inc', 'Gifts received', true, 'redeem', '#388E3C', 19, now),
-      _cat('cat_other_inc', 'Other income', true, 'attach_money', '#43A047', 20, now),
+      _cat('cat_coffee', 'Coffee & Tea', false, 'coffee', '#6D4C41', 4, now,
+          parentId: 'cat_food'),
+      _cat('cat_snacks', 'Snacks', false, 'fastfood', '#F9A825', 5, now,
+          parentId: 'cat_food'),
+      _cat('cat_delivery', 'Food Delivery', false, 'delivery_dining', '#D84315', 6, now,
+          parentId: 'cat_food'),
+
+      _cat('cat_transport', 'Transportation', false, 'directions_car', '#1565C0', 7, now),
+      _cat('cat_fuel', 'Fuel', false, 'local_gas_station', '#0277BD', 8, now,
+          parentId: 'cat_transport'),
+      _cat('cat_transit', 'Public Transit', false, 'directions_bus', '#1976D2', 9, now,
+          parentId: 'cat_transport'),
+      _cat('cat_cab', 'Cab & Ride', false, 'local_taxi', '#0288D1', 10, now,
+          parentId: 'cat_transport'),
+      _cat('cat_vehicle_maint', 'Vehicle Maintenance', false, 'build', '#455A64', 11, now,
+          parentId: 'cat_transport'),
+
+      _cat('cat_education', 'Education', false, 'school', '#283593', 12, now),
+      _cat('cat_books_courses', 'Books & Courses', false, 'menu_book', '#3949AB', 13, now,
+          parentId: 'cat_education'),
+      _cat('cat_tuition', 'Tuition & Fees', false, 'assignment', '#1A237E', 14, now,
+          parentId: 'cat_education'),
+
+      _cat('cat_entertainment', 'Entertainment', false, 'movie', '#AD1457', 15, now),
+      _cat('cat_games', 'Games', false, 'sports_esports', '#8E24AA', 16, now,
+          parentId: 'cat_entertainment'),
+      _cat('cat_outings', 'Events & Outings', false, 'celebration', '#D81B60', 17, now,
+          parentId: 'cat_entertainment'),
+
+      _cat('cat_shopping', 'Shopping', false, 'shopping_bag', '#6A1B9A', 18, now),
+      _cat('cat_clothing', 'Clothing', false, 'checkroom', '#7B1FA2', 19, now,
+          parentId: 'cat_shopping'),
+      _cat('cat_electronics', 'Electronics', false, 'laptop_mac', '#4527A0', 20, now,
+          parentId: 'cat_shopping'),
+      _cat('cat_home_supplies', 'Home Supplies', false, 'chair', '#5E35B1', 21, now,
+          parentId: 'cat_shopping'),
+
+      _cat('cat_health', 'Healthcare', false, 'favorite', '#C62828', 22, now),
+      _cat('cat_medicine', 'Medicine', false, 'medication', '#E53935', 23, now,
+          parentId: 'cat_health'),
+      _cat('cat_doctor', 'Doctor & Lab', false, 'local_hospital', '#B71C1C', 24, now,
+          parentId: 'cat_health'),
+      _cat('cat_gym', 'Gym & Fitness', false, 'fitness_center', '#2E7D32', 25, now,
+          parentId: 'cat_health'),
+
+      _cat('cat_personal', 'Personal care', false, 'spa', '#00838F', 26, now),
+      _cat('cat_bills', 'Bills', false, 'receipt_long', '#455A64', 27, now),
+      _cat('cat_electricity', 'Electricity', false, 'electric_bolt', '#F9A825', 28, now,
+          parentId: 'cat_bills'),
+      _cat('cat_internet', 'Internet & WiFi', false, 'wifi', '#0288D1', 29, now,
+          parentId: 'cat_bills'),
+      _cat('cat_mobile', 'Mobile & Recharge', false, 'phone_android', '#0097A7', 30, now,
+          parentId: 'cat_bills'),
+
+      _cat('cat_subscriptions', 'Subscriptions', false, 'autorenew', '#5E35B1', 31, now),
+      _cat('cat_housing', 'Housing', false, 'home', '#4E342E', 32, now),
+      _cat('cat_rent', 'Rent', false, 'home', '#5D4037', 33, now,
+          parentId: 'cat_housing'),
+      _cat('cat_travel', 'Travel', false, 'flight', '#0277BD', 34, now),
+      _cat('cat_gifts', 'Gifts', false, 'card_giftcard', '#D81B60', 35, now),
+      _cat('cat_family', 'Family & Pets', false, 'family_restroom', '#00796B', 36, now),
+      _cat('cat_investments', 'Investments', false, 'trending_up', '#16A36A', 37, now),
+      _cat('cat_taxes', 'Taxes & Fees', false, 'percent', '#37474F', 38, now),
+      _cat('cat_charity', 'Charity & Donations', false, 'volunteer_activism', '#EC407A', 39, now),
+      _cat('cat_other_exp', 'Other', false, 'category', '#546E7A', 40, now),
+
+      // Income categories
+      _cat('cat_salary', 'Salary', true, 'work', '#2E7D32', 41, now),
+      _cat('cat_freelance', 'Freelance income', true, 'laptop_mac', '#00796B', 42, now),
+      _cat('cat_business', 'Business income', true, 'storefront', '#1B5E20', 43, now),
+      _cat('cat_dividends', 'Dividends & Interest', true, 'trending_up', '#16A36A', 44, now),
+      _cat('cat_refunds', 'Refunds & Cashback', true, 'autorenew', '#0288D1', 45, now),
+      _cat('cat_bonus', 'Bonus', true, 'star', '#F9A825', 46, now),
+      _cat('cat_gifts_inc', 'Gifts received', true, 'redeem', '#388E3C', 47, now),
+      _cat('cat_other_inc', 'Other income', true, 'attach_money', '#43A047', 48, now),
     ];
 
     for (final cat in categories) {
@@ -591,13 +654,26 @@ class AppDatabase extends _$AppDatabase {
     final now = DateTime.now().toUtc();
     final defaults = <(String id, String name, String icon, String color, int order, String? finId)>[
       ('lcat_health', 'Health', 'favorite', '#C62828', 1, 'cat_health'),
-      ('lcat_fitness', 'Fitness', 'fitness_center', '#2E7D32', 2, null),
-      ('lcat_learning', 'Learning', 'school', '#283593', 3, 'cat_education'),
-      ('lcat_career', 'Career', 'work', '#1565C0', 4, null),
-      ('lcat_mindfulness', 'Mindfulness', 'self_improvement', '#6A1B9A', 5, 'cat_personal'),
-      ('lcat_finance', 'Finance', 'savings', '#00796B', 6, null),
-      ('lcat_personal', 'Personal', 'spa', '#00838F', 7, 'cat_personal'),
-      ('lcat_general', 'General', 'category', '#546E7A', 8, null),
+      ('lcat_fitness', 'Fitness', 'fitness_center', '#2E7D32', 2, 'cat_gym'),
+      ('lcat_nutrition', 'Nutrition', 'restaurant', '#E65100', 3, 'cat_food'),
+      ('lcat_sleep', 'Sleep', 'bedtime', '#3949AB', 4, null),
+      ('lcat_learning', 'Learning', 'school', '#283593', 5, 'cat_education'),
+      ('lcat_coding', 'Coding', 'code', '#2563EB', 6, null),
+      ('lcat_reading', 'Reading', 'menu_book', '#0288D1', 7, 'cat_books_courses'),
+      ('lcat_career', 'Career', 'work', '#1565C0', 8, null),
+      ('lcat_projects', 'Projects', 'rocket_launch', '#5E35B1', 9, null),
+      ('lcat_mindfulness', 'Mindfulness', 'self_improvement', '#6A1B9A', 10, 'cat_personal'),
+      ('lcat_journaling', 'Journaling', 'edit_note', '#00897B', 11, null),
+      ('lcat_finance', 'Finance', 'savings', '#00796B', 12, null),
+      ('lcat_social', 'Social', 'groups', '#D81B60', 13, null),
+      ('lcat_family', 'Family', 'family_restroom', '#00838F', 14, 'cat_family'),
+      ('lcat_creativity', 'Creativity', 'palette', '#8E24AA', 15, null),
+      ('lcat_hobbies', 'Hobbies', 'sports_esports', '#AD1457', 16, 'cat_entertainment'),
+      ('lcat_home', 'Home', 'home', '#4E342E', 17, 'cat_housing'),
+      ('lcat_travel', 'Travel', 'flight', '#0277BD', 18, 'cat_travel'),
+      ('lcat_detox', 'Digital Detox', 'phonelink_off', '#558B2F', 19, null),
+      ('lcat_personal', 'Personal', 'spa', '#00838F', 20, 'cat_personal'),
+      ('lcat_general', 'General', 'category', '#546E7A', 21, null),
     ];
 
     for (final d in defaults) {
