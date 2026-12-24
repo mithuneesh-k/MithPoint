@@ -17,11 +17,14 @@ class Contacts extends Table {
   TextColumn get phonesJson => text().withDefault(const Constant('[]'))();
   TextColumn get emailsJson => text().withDefault(const Constant('[]'))();
   TextColumn get addressesJson => text().withDefault(const Constant('[]'))();
-  TextColumn get birthday => text().nullable()(); // YYYY-MM-DD or MM-DD
+  TextColumn get birthday => text().nullable()(); // DD-MM-YYYY or DD-MM
   TextColumn get importantDatesJson =>
       text().withDefault(const Constant('[]'))();
   TextColumn get organisation => text().withDefault(const Constant(''))();
   TextColumn get jobTitle => text().withDefault(const Constant(''))();
+  TextColumn get school => text().withDefault(const Constant(''))();
+  TextColumn get college => text().withDefault(const Constant(''))();
+  TextColumn get customFieldsJson => text().withDefault(const Constant('{}'))();
   TextColumn get relationshipCategory =>
       text().withDefault(const Constant(''))();
   TextColumn get relationshipStrength =>

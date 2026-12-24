@@ -2237,6 +2237,40 @@ class $ContactsTable extends Contacts with TableInfo<$ContactsTable, Contact> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _schoolMeta = const VerificationMeta('school');
+  @override
+  late final GeneratedColumn<String> school = GeneratedColumn<String>(
+    'school',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _collegeMeta = const VerificationMeta(
+    'college',
+  );
+  @override
+  late final GeneratedColumn<String> college = GeneratedColumn<String>(
+    'college',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _customFieldsJsonMeta = const VerificationMeta(
+    'customFieldsJson',
+  );
+  @override
+  late final GeneratedColumn<String> customFieldsJson = GeneratedColumn<String>(
+    'custom_fields_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
   static const VerificationMeta _relationshipCategoryMeta =
       const VerificationMeta('relationshipCategory');
   @override
@@ -2513,6 +2547,9 @@ class $ContactsTable extends Contacts with TableInfo<$ContactsTable, Contact> {
     importantDatesJson,
     organisation,
     jobTitle,
+    school,
+    college,
+    customFieldsJson,
     relationshipCategory,
     relationshipStrength,
     howWeMet,
@@ -2682,6 +2719,27 @@ class $ContactsTable extends Contacts with TableInfo<$ContactsTable, Contact> {
       context.handle(
         _jobTitleMeta,
         jobTitle.isAcceptableOrUnknown(data['job_title']!, _jobTitleMeta),
+      );
+    }
+    if (data.containsKey('school')) {
+      context.handle(
+        _schoolMeta,
+        school.isAcceptableOrUnknown(data['school']!, _schoolMeta),
+      );
+    }
+    if (data.containsKey('college')) {
+      context.handle(
+        _collegeMeta,
+        college.isAcceptableOrUnknown(data['college']!, _collegeMeta),
+      );
+    }
+    if (data.containsKey('custom_fields_json')) {
+      context.handle(
+        _customFieldsJsonMeta,
+        customFieldsJson.isAcceptableOrUnknown(
+          data['custom_fields_json']!,
+          _customFieldsJsonMeta,
+        ),
       );
     }
     if (data.containsKey('relationship_category')) {
@@ -2923,6 +2981,18 @@ class $ContactsTable extends Contacts with TableInfo<$ContactsTable, Contact> {
         DriftSqlType.string,
         data['${effectivePrefix}job_title'],
       )!,
+      school: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}school'],
+      )!,
+      college: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}college'],
+      )!,
+      customFieldsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}custom_fields_json'],
+      )!,
       relationshipCategory: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}relationship_category'],
@@ -3040,6 +3110,9 @@ class Contact extends DataClass implements Insertable<Contact> {
   final String importantDatesJson;
   final String organisation;
   final String jobTitle;
+  final String school;
+  final String college;
+  final String customFieldsJson;
   final String relationshipCategory;
   final String relationshipStrength;
   final String howWeMet;
@@ -3082,6 +3155,9 @@ class Contact extends DataClass implements Insertable<Contact> {
     required this.importantDatesJson,
     required this.organisation,
     required this.jobTitle,
+    required this.school,
+    required this.college,
+    required this.customFieldsJson,
     required this.relationshipCategory,
     required this.relationshipStrength,
     required this.howWeMet,
@@ -3133,6 +3209,9 @@ class Contact extends DataClass implements Insertable<Contact> {
     map['important_dates_json'] = Variable<String>(importantDatesJson);
     map['organisation'] = Variable<String>(organisation);
     map['job_title'] = Variable<String>(jobTitle);
+    map['school'] = Variable<String>(school);
+    map['college'] = Variable<String>(college);
+    map['custom_fields_json'] = Variable<String>(customFieldsJson);
     map['relationship_category'] = Variable<String>(relationshipCategory);
     map['relationship_strength'] = Variable<String>(relationshipStrength);
     map['how_we_met'] = Variable<String>(howWeMet);
@@ -3191,6 +3270,9 @@ class Contact extends DataClass implements Insertable<Contact> {
       importantDatesJson: Value(importantDatesJson),
       organisation: Value(organisation),
       jobTitle: Value(jobTitle),
+      school: Value(school),
+      college: Value(college),
+      customFieldsJson: Value(customFieldsJson),
       relationshipCategory: Value(relationshipCategory),
       relationshipStrength: Value(relationshipStrength),
       howWeMet: Value(howWeMet),
@@ -3249,6 +3331,9 @@ class Contact extends DataClass implements Insertable<Contact> {
       ),
       organisation: serializer.fromJson<String>(json['organisation']),
       jobTitle: serializer.fromJson<String>(json['jobTitle']),
+      school: serializer.fromJson<String>(json['school']),
+      college: serializer.fromJson<String>(json['college']),
+      customFieldsJson: serializer.fromJson<String>(json['customFieldsJson']),
       relationshipCategory: serializer.fromJson<String>(
         json['relationshipCategory'],
       ),
@@ -3302,6 +3387,9 @@ class Contact extends DataClass implements Insertable<Contact> {
       'importantDatesJson': serializer.toJson<String>(importantDatesJson),
       'organisation': serializer.toJson<String>(organisation),
       'jobTitle': serializer.toJson<String>(jobTitle),
+      'school': serializer.toJson<String>(school),
+      'college': serializer.toJson<String>(college),
+      'customFieldsJson': serializer.toJson<String>(customFieldsJson),
       'relationshipCategory': serializer.toJson<String>(relationshipCategory),
       'relationshipStrength': serializer.toJson<String>(relationshipStrength),
       'howWeMet': serializer.toJson<String>(howWeMet),
@@ -3347,6 +3435,9 @@ class Contact extends DataClass implements Insertable<Contact> {
     String? importantDatesJson,
     String? organisation,
     String? jobTitle,
+    String? school,
+    String? college,
+    String? customFieldsJson,
     String? relationshipCategory,
     String? relationshipStrength,
     String? howWeMet,
@@ -3391,6 +3482,9 @@ class Contact extends DataClass implements Insertable<Contact> {
     importantDatesJson: importantDatesJson ?? this.importantDatesJson,
     organisation: organisation ?? this.organisation,
     jobTitle: jobTitle ?? this.jobTitle,
+    school: school ?? this.school,
+    college: college ?? this.college,
+    customFieldsJson: customFieldsJson ?? this.customFieldsJson,
     relationshipCategory: relationshipCategory ?? this.relationshipCategory,
     relationshipStrength: relationshipStrength ?? this.relationshipStrength,
     howWeMet: howWeMet ?? this.howWeMet,
@@ -3457,6 +3551,11 @@ class Contact extends DataClass implements Insertable<Contact> {
           ? data.organisation.value
           : this.organisation,
       jobTitle: data.jobTitle.present ? data.jobTitle.value : this.jobTitle,
+      school: data.school.present ? data.school.value : this.school,
+      college: data.college.present ? data.college.value : this.college,
+      customFieldsJson: data.customFieldsJson.present
+          ? data.customFieldsJson.value
+          : this.customFieldsJson,
       relationshipCategory: data.relationshipCategory.present
           ? data.relationshipCategory.value
           : this.relationshipCategory,
@@ -3524,6 +3623,9 @@ class Contact extends DataClass implements Insertable<Contact> {
           ..write('importantDatesJson: $importantDatesJson, ')
           ..write('organisation: $organisation, ')
           ..write('jobTitle: $jobTitle, ')
+          ..write('school: $school, ')
+          ..write('college: $college, ')
+          ..write('customFieldsJson: $customFieldsJson, ')
           ..write('relationshipCategory: $relationshipCategory, ')
           ..write('relationshipStrength: $relationshipStrength, ')
           ..write('howWeMet: $howWeMet, ')
@@ -3571,6 +3673,9 @@ class Contact extends DataClass implements Insertable<Contact> {
     importantDatesJson,
     organisation,
     jobTitle,
+    school,
+    college,
+    customFieldsJson,
     relationshipCategory,
     relationshipStrength,
     howWeMet,
@@ -3617,6 +3722,9 @@ class Contact extends DataClass implements Insertable<Contact> {
           other.importantDatesJson == this.importantDatesJson &&
           other.organisation == this.organisation &&
           other.jobTitle == this.jobTitle &&
+          other.school == this.school &&
+          other.college == this.college &&
+          other.customFieldsJson == this.customFieldsJson &&
           other.relationshipCategory == this.relationshipCategory &&
           other.relationshipStrength == this.relationshipStrength &&
           other.howWeMet == this.howWeMet &&
@@ -3661,6 +3769,9 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
   final Value<String> importantDatesJson;
   final Value<String> organisation;
   final Value<String> jobTitle;
+  final Value<String> school;
+  final Value<String> college;
+  final Value<String> customFieldsJson;
   final Value<String> relationshipCategory;
   final Value<String> relationshipStrength;
   final Value<String> howWeMet;
@@ -3704,6 +3815,9 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
     this.importantDatesJson = const Value.absent(),
     this.organisation = const Value.absent(),
     this.jobTitle = const Value.absent(),
+    this.school = const Value.absent(),
+    this.college = const Value.absent(),
+    this.customFieldsJson = const Value.absent(),
     this.relationshipCategory = const Value.absent(),
     this.relationshipStrength = const Value.absent(),
     this.howWeMet = const Value.absent(),
@@ -3748,6 +3862,9 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
     this.importantDatesJson = const Value.absent(),
     this.organisation = const Value.absent(),
     this.jobTitle = const Value.absent(),
+    this.school = const Value.absent(),
+    this.college = const Value.absent(),
+    this.customFieldsJson = const Value.absent(),
     this.relationshipCategory = const Value.absent(),
     this.relationshipStrength = const Value.absent(),
     this.howWeMet = const Value.absent(),
@@ -3795,6 +3912,9 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
     Expression<String>? importantDatesJson,
     Expression<String>? organisation,
     Expression<String>? jobTitle,
+    Expression<String>? school,
+    Expression<String>? college,
+    Expression<String>? customFieldsJson,
     Expression<String>? relationshipCategory,
     Expression<String>? relationshipStrength,
     Expression<String>? howWeMet,
@@ -3840,6 +3960,9 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
         'important_dates_json': importantDatesJson,
       if (organisation != null) 'organisation': organisation,
       if (jobTitle != null) 'job_title': jobTitle,
+      if (school != null) 'school': school,
+      if (college != null) 'college': college,
+      if (customFieldsJson != null) 'custom_fields_json': customFieldsJson,
       if (relationshipCategory != null)
         'relationship_category': relationshipCategory,
       if (relationshipStrength != null)
@@ -3889,6 +4012,9 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
     Value<String>? importantDatesJson,
     Value<String>? organisation,
     Value<String>? jobTitle,
+    Value<String>? school,
+    Value<String>? college,
+    Value<String>? customFieldsJson,
     Value<String>? relationshipCategory,
     Value<String>? relationshipStrength,
     Value<String>? howWeMet,
@@ -3933,6 +4059,9 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
       importantDatesJson: importantDatesJson ?? this.importantDatesJson,
       organisation: organisation ?? this.organisation,
       jobTitle: jobTitle ?? this.jobTitle,
+      school: school ?? this.school,
+      college: college ?? this.college,
+      customFieldsJson: customFieldsJson ?? this.customFieldsJson,
       relationshipCategory: relationshipCategory ?? this.relationshipCategory,
       relationshipStrength: relationshipStrength ?? this.relationshipStrength,
       howWeMet: howWeMet ?? this.howWeMet,
@@ -4018,6 +4147,15 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
     }
     if (jobTitle.present) {
       map['job_title'] = Variable<String>(jobTitle.value);
+    }
+    if (school.present) {
+      map['school'] = Variable<String>(school.value);
+    }
+    if (college.present) {
+      map['college'] = Variable<String>(college.value);
+    }
+    if (customFieldsJson.present) {
+      map['custom_fields_json'] = Variable<String>(customFieldsJson.value);
     }
     if (relationshipCategory.present) {
       map['relationship_category'] = Variable<String>(
@@ -4117,6 +4255,9 @@ class ContactsCompanion extends UpdateCompanion<Contact> {
           ..write('importantDatesJson: $importantDatesJson, ')
           ..write('organisation: $organisation, ')
           ..write('jobTitle: $jobTitle, ')
+          ..write('school: $school, ')
+          ..write('college: $college, ')
+          ..write('customFieldsJson: $customFieldsJson, ')
           ..write('relationshipCategory: $relationshipCategory, ')
           ..write('relationshipStrength: $relationshipStrength, ')
           ..write('howWeMet: $howWeMet, ')
@@ -26458,6 +26599,9 @@ typedef $$ContactsTableCreateCompanionBuilder = ContactsCompanion Function({
   Value<String> importantDatesJson,
   Value<String> organisation,
   Value<String> jobTitle,
+  Value<String> school,
+  Value<String> college,
+  Value<String> customFieldsJson,
   Value<String> relationshipCategory,
   Value<String> relationshipStrength,
   Value<String> howWeMet,
@@ -26502,6 +26646,9 @@ typedef $$ContactsTableUpdateCompanionBuilder = ContactsCompanion Function({
   Value<String> importantDatesJson,
   Value<String> organisation,
   Value<String> jobTitle,
+  Value<String> school,
+  Value<String> college,
+  Value<String> customFieldsJson,
   Value<String> relationshipCategory,
   Value<String> relationshipStrength,
   Value<String> howWeMet,
@@ -26736,6 +26883,21 @@ class $$ContactsTableFilterComposer
 
   ColumnFilters<String> get jobTitle => $composableBuilder(
     column: $table.jobTitle,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get school => $composableBuilder(
+    column: $table.school,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get college => $composableBuilder(
+    column: $table.college,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get customFieldsJson => $composableBuilder(
+    column: $table.customFieldsJson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -27079,6 +27241,21 @@ class $$ContactsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get school => $composableBuilder(
+    column: $table.school,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get college => $composableBuilder(
+    column: $table.college,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get customFieldsJson => $composableBuilder(
+    column: $table.customFieldsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get relationshipCategory => $composableBuilder(
     column: $table.relationshipCategory,
     builder: (column) => ColumnOrderings(column),
@@ -27273,6 +27450,17 @@ class $$ContactsTableAnnotationComposer
 
   GeneratedColumn<String> get jobTitle =>
       $composableBuilder(column: $table.jobTitle, builder: (column) => column);
+
+  GeneratedColumn<String> get school =>
+      $composableBuilder(column: $table.school, builder: (column) => column);
+
+  GeneratedColumn<String> get college =>
+      $composableBuilder(column: $table.college, builder: (column) => column);
+
+  GeneratedColumn<String> get customFieldsJson => $composableBuilder(
+    column: $table.customFieldsJson,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get relationshipCategory => $composableBuilder(
     column: $table.relationshipCategory,
@@ -27541,6 +27729,9 @@ class $$ContactsTableTableManager
                 Value<String> importantDatesJson = const Value.absent(),
                 Value<String> organisation = const Value.absent(),
                 Value<String> jobTitle = const Value.absent(),
+                Value<String> school = const Value.absent(),
+                Value<String> college = const Value.absent(),
+                Value<String> customFieldsJson = const Value.absent(),
                 Value<String> relationshipCategory = const Value.absent(),
                 Value<String> relationshipStrength = const Value.absent(),
                 Value<String> howWeMet = const Value.absent(),
@@ -27584,6 +27775,9 @@ class $$ContactsTableTableManager
                 importantDatesJson: importantDatesJson,
                 organisation: organisation,
                 jobTitle: jobTitle,
+                school: school,
+                college: college,
+                customFieldsJson: customFieldsJson,
                 relationshipCategory: relationshipCategory,
                 relationshipStrength: relationshipStrength,
                 howWeMet: howWeMet,
@@ -27629,6 +27823,9 @@ class $$ContactsTableTableManager
                 Value<String> importantDatesJson = const Value.absent(),
                 Value<String> organisation = const Value.absent(),
                 Value<String> jobTitle = const Value.absent(),
+                Value<String> school = const Value.absent(),
+                Value<String> college = const Value.absent(),
+                Value<String> customFieldsJson = const Value.absent(),
                 Value<String> relationshipCategory = const Value.absent(),
                 Value<String> relationshipStrength = const Value.absent(),
                 Value<String> howWeMet = const Value.absent(),
@@ -27672,6 +27869,9 @@ class $$ContactsTableTableManager
                 importantDatesJson: importantDatesJson,
                 organisation: organisation,
                 jobTitle: jobTitle,
+                school: school,
+                college: college,
+                customFieldsJson: customFieldsJson,
                 relationshipCategory: relationshipCategory,
                 relationshipStrength: relationshipStrength,
                 howWeMet: howWeMet,
