@@ -153,7 +153,7 @@ class CalendarRepository {
           await db.into(db.calendarEvents).insert(
                 CalendarEventsCompanion.insert(
                   id: localId,
-                  googleEventId: gId,
+                  googleEventId: Value(gId),
                   calendarId: const Value('primary'),
                   title: title,
                   description: Value(desc),

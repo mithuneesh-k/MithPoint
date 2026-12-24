@@ -488,7 +488,7 @@ END:VCARD''';
           await db.into(db.calendarEvents).insertOnConflictUpdate(
                 CalendarEventsCompanion.insert(
                   id: id,
-                  googleEventId: 'ics_$id',
+                  googleEventId: Value('ics_$id'),
                   calendarId: const Value('ics_import'),
                   title: title,
                   description: Value((ev['description'] as String?) ?? ''),
@@ -738,7 +738,7 @@ END:VCARD''';
           await db.into(db.calendarEvents).insert(
                 CalendarEventsCompanion.insert(
                   id: evId,
-                  googleEventId: 'csv_$evId',
+                  googleEventId: Value('csv_$evId'),
                   title: title,
                   startTime: start.toUtc(),
                   endTime: start.add(const Duration(hours: 1)).toUtc(),
