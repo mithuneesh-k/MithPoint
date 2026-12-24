@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/providers/module_providers.dart';
 import '../../../core/utils/category_icons.dart';
+import '../../../core/widgets/icon_color_picker.dart';
 import '../data/finance_repository.dart';
 
 class AccountsManagerSheet extends ConsumerStatefulWidget {
@@ -989,41 +990,12 @@ class _CategoriesManagerSheetState extends ConsumerState<CategoriesManagerSheet>
                   controller: ctrl,
                   decoration: const InputDecoration(labelText: 'Category Name'),
                 ),
-                const SizedBox(height: 12),
-                const Text('Icon', style: TextStyle(fontWeight: FontWeight.w600)),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: CategoryIcons.selectableIconNames.map((name) {
-                    return ChoiceChip(
-                      label: Icon(CategoryIcons.forName(name), size: 18),
-                      selected: iconName == name,
-                      onSelected: (_) => setState(() => iconName = name),
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 12),
-                const Text('Color',
-                    style: TextStyle(fontWeight: FontWeight.w600)),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: CategoryIcons.selectableColors.map((hex) {
-                    final color = CategoryIcons.parseHex(hex, Colors.blue);
-                    return GestureDetector(
-                      onTap: () => setState(() => colorHex = hex),
-                      child: CircleAvatar(
-                        radius: 14,
-                        backgroundColor: color,
-                        child: colorHex == hex
-                            ? const Icon(Icons.check,
-                                size: 14, color: Colors.white)
-                            : null,
-                      ),
-                    );
-                  }).toList(),
+                const SizedBox(height: 14),
+                IconAndColorSelectorRow(
+                  iconName: iconName,
+                  colorHex: colorHex,
+                  onIconChanged: (v) => setState(() => iconName = v),
+                  onColorChanged: (v) => setState(() => colorHex = v),
                 ),
               ],
             ),
@@ -1100,41 +1072,12 @@ class _CategoriesManagerSheetState extends ConsumerState<CategoriesManagerSheet>
                   ],
                   onChanged: (v) => setState(() => parentId = v),
                 ),
-                const SizedBox(height: 12),
-                const Text('Icon', style: TextStyle(fontWeight: FontWeight.w600)),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: CategoryIcons.selectableIconNames.map((name) {
-                    return ChoiceChip(
-                      label: Icon(CategoryIcons.forName(name), size: 18),
-                      selected: iconName == name,
-                      onSelected: (_) => setState(() => iconName = name),
-                    );
-                  }).toList(),
-                ),
-                const SizedBox(height: 12),
-                const Text('Color',
-                    style: TextStyle(fontWeight: FontWeight.w600)),
-                const SizedBox(height: 6),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: CategoryIcons.selectableColors.map((hex) {
-                    final color = CategoryIcons.parseHex(hex, Colors.blue);
-                    return GestureDetector(
-                      onTap: () => setState(() => colorHex = hex),
-                      child: CircleAvatar(
-                        radius: 14,
-                        backgroundColor: color,
-                        child: colorHex == hex
-                            ? const Icon(Icons.check,
-                                size: 14, color: Colors.white)
-                            : null,
-                      ),
-                    );
-                  }).toList(),
+                const SizedBox(height: 14),
+                IconAndColorSelectorRow(
+                  iconName: iconName,
+                  colorHex: colorHex,
+                  onIconChanged: (v) => setState(() => iconName = v),
+                  onColorChanged: (v) => setState(() => colorHex = v),
                 ),
               ],
             ),
