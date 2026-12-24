@@ -16,7 +16,8 @@ class MithPointApp extends ConsumerStatefulWidget {
   ConsumerState<MithPointApp> createState() => _MithPointAppState();
 }
 
-class _MithPointAppState extends ConsumerState<MithPointApp> {
+class _MithPointAppState extends ConsumerState<MithPointApp>
+    with WidgetsBindingObserver {
   late bool _locked;
   final GlobalKey<NavigatorState> _navKey = GlobalKey<NavigatorState>();
   static const _shareChannel = MethodChannel('com.mithpoint.mithpoint/share');
@@ -24,9 +25,28 @@ class _MithPointAppState extends ConsumerState<MithPointApp> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _locked = ref.read(preferencesServiceProvider).appLockEnabled;
     _initShareHandling();
     _initMithDbSync();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      Future.microtask(() async {
+        final syncSvc = ref.read(mithDbSyncServiceProvider);
+        if (await syncSvc.hasSession()) {
+          await syncSvc.syncNow();
+        }
+      });
+    }
   }
 
   void _initMithDbSync() {

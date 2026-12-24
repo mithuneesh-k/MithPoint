@@ -40,10 +40,13 @@ final backupServiceProvider = Provider<BackupService>((ref) {
 });
 
 final mithDbSyncServiceProvider = Provider<MithDbSyncService>((ref) {
-  return MithDbSyncService(
-    db: ref.watch(appDatabaseProvider),
+  final db = ref.watch(appDatabaseProvider);
+  final svc = MithDbSyncService(
+    db: db,
     prefs: ref.watch(sharedPreferencesProvider),
   );
+  db.onLocalWrite = svc.scheduleSync;
+  return svc;
 });
 
 final selectedDateKeyProvider = StateProvider<String>((ref) {

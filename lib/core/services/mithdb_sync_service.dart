@@ -61,6 +61,17 @@ class MithDbSyncService {
 
   bool _isSyncing = false;
   DateTime? _lastAttemptAt;
+  Timer? _debounceTimer;
+
+  /// Schedule a debounced background sync after any local database write.
+  void scheduleSync() {
+    _debounceTimer?.cancel();
+    _debounceTimer = Timer(const Duration(seconds: 2), () async {
+      if (_isSyncing) return;
+      if (!await hasSession()) return;
+      await syncNow();
+    });
+  }
 
   /// Syncable SQLite tables matching `mithos-backend/app/routers/sync.py`.
   static const List<String> syncTables = [
@@ -88,6 +99,11 @@ class MithDbSyncService {
     'clothing_items',
     'daily_clothing_logs',
     'activity_events',
+    'knowledge_categories',
+    'library_items',
+    'mithquest_items',
+    'journal_playlist',
+    'playlist_presets',
   ];
 
   static const Set<String> _boolColumns = {
@@ -113,6 +129,7 @@ class MithDbSyncService {
     'default_tags_json',
     'attendees_json',
     'metadata_json',
+    'social_links_json',
   };
 
   static const Set<String> _dateTimeColumns = {
@@ -346,6 +363,24 @@ class MithDbSyncService {
       }
     }
 
+    // Include contact_tag_links (composite PK)
+    final tagLinksInfo =
+        await db.customSelect('PRAGMA table_info(contact_tag_links)').get();
+    if (tagLinksInfo.isNotEmpty) {
+      final linkRows = sinceEpochSec != null
+          ? await db
+              .customSelect(
+                'SELECT * FROM contact_tag_links WHERE updated_at > ?',
+                variables: [Variable.withInt(sinceEpochSec)],
+              )
+              .get()
+          : await db.customSelect('SELECT * FROM contact_tag_links').get();
+      if (linkRows.isNotEmpty) {
+        result['contact_tag_links'] =
+            linkRows.map((r) => _sqliteRowToApi(r.data)).toList();
+      }
+    }
+
     // Include local deletions captured by SQLite AFTER DELETE triggers.
     final tombstonesExist = await db
         .customSelect(
@@ -370,10 +405,22 @@ class MithDbSyncService {
         final table = row.read<String>('table_name');
         final recordId = row.read<String>('record_id');
         final deletedEpoch = row.read<int>('deleted_at');
-        if (!syncTables.contains(table)) continue;
         final iso =
             DateTime.fromMillisecondsSinceEpoch(deletedEpoch * 1000, isUtc: true)
                 .toIso8601String();
+        if (table == 'contact_tag_links') {
+          final parts = recordId.split('::');
+          if (parts.length == 2) {
+            result.putIfAbsent(table, () => []).add({
+              'contact_id': parts[0],
+              'tag_id': parts[1],
+              'deleted_at': iso,
+              'updated_at': iso,
+            });
+          }
+          continue;
+        }
+        if (!syncTables.contains(table)) continue;
         result.putIfAbsent(table, () => []).add({
           'id': recordId,
           'deleted_at': iso,
@@ -389,48 +436,83 @@ class MithDbSyncService {
     if (remoteChanges.isEmpty) return 0;
     var totalApplied = 0;
 
-    await db.transaction(() async {
-      for (final table in syncTables) {
-        final rawRows = remoteChanges[table] as List<dynamic>?;
-        if (rawRows == null || rawRows.isEmpty) continue;
+    db.suppressWriteNotifications = true;
+    try {
+      await db.transaction(() async {
+        for (final table in syncTables) {
+          final rawRows = remoteChanges[table] as List<dynamic>?;
+          if (rawRows == null || rawRows.isEmpty) continue;
 
-        final tableInfo = await db.customSelect('PRAGMA table_info($table)').get();
-        if (tableInfo.isEmpty) continue;
-        final localCols = tableInfo.map((r) => r.read<String>('name')).toSet();
+          final tableInfo =
+              await db.customSelect('PRAGMA table_info($table)').get();
+          if (tableInfo.isEmpty) continue;
+          final localCols = tableInfo.map((r) => r.read<String>('name')).toSet();
 
-        for (final item in rawRows) {
-          final row = item as Map<String, dynamic>;
-          final deletedAt = row['deleted_at'];
-          final id = row['id'];
-          if (id == null) continue;
+          for (final item in rawRows) {
+            final row = item as Map<String, dynamic>;
+            final deletedAt = row['deleted_at'];
+            final id = row['id'];
+            if (id == null) continue;
 
-          if (deletedAt != null) {
+            if (deletedAt != null) {
+              await db.customStatement(
+                'DELETE FROM $table WHERE id = ?',
+                [id],
+              );
+              await db.customStatement(
+                'DELETE FROM sync_tombstones WHERE table_name = ? AND record_id = ?',
+                [table, id],
+              );
+              totalApplied++;
+              continue;
+            }
+
+            final cols = row.keys.where(localCols.contains).toList();
+            if (cols.isEmpty) continue;
+
+            final placeholders = List.filled(cols.length, '?').join(', ');
+            final values = cols.map((c) => _apiValueToSqlite(c, row[c])).toList();
+
             await db.customStatement(
-              'DELETE FROM $table WHERE id = ?',
-              [id],
-            );
-            await db.customStatement(
-              'DELETE FROM sync_tombstones WHERE table_name = ? AND record_id = ?',
-              [table, id],
+              'INSERT OR REPLACE INTO $table (${cols.join(', ')}) VALUES ($placeholders)',
+              values,
             );
             totalApplied++;
-            continue;
           }
-
-          final cols = row.keys.where(localCols.contains).toList();
-          if (cols.isEmpty) continue;
-
-          final placeholders = List.filled(cols.length, '?').join(', ');
-          final values = cols.map((c) => _apiValueToSqlite(c, row[c])).toList();
-
-          await db.customStatement(
-            'INSERT OR REPLACE INTO $table (${cols.join(', ')}) VALUES ($placeholders)',
-            values,
-          );
-          totalApplied++;
         }
-      }
-    });
+
+        // Apply remote contact_tag_links
+        final rawTagLinks = remoteChanges['contact_tag_links'] as List<dynamic>?;
+        if (rawTagLinks != null && rawTagLinks.isNotEmpty) {
+          for (final item in rawTagLinks) {
+            final row = item as Map<String, dynamic>;
+            final cId = row['contact_id'];
+            final tId = row['tag_id'];
+            if (cId == null || tId == null) continue;
+            if (row['deleted_at'] != null) {
+              await db.customStatement(
+                'DELETE FROM contact_tag_links WHERE contact_id = ? AND tag_id = ?',
+                [cId, tId],
+              );
+              await db.customStatement(
+                'DELETE FROM sync_tombstones WHERE table_name = ? AND record_id = ?',
+                ['contact_tag_links', '$cId::$tId'],
+              );
+            } else {
+              final updatedAt = _apiValueToSqlite('updated_at', row['updated_at']) ??
+                  (DateTime.now().millisecondsSinceEpoch ~/ 1000);
+              await db.customStatement(
+                'INSERT OR REPLACE INTO contact_tag_links (contact_id, tag_id, updated_at) VALUES (?, ?, ?)',
+                [cId, tId, updatedAt],
+              );
+            }
+            totalApplied++;
+          }
+        }
+      });
+    } finally {
+      db.suppressWriteNotifications = false;
+    }
 
     return totalApplied;
   }
