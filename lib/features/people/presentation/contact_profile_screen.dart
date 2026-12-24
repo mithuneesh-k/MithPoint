@@ -320,6 +320,87 @@ class ContactProfileScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 12),
 
+              // Chronological Interactions & Follow-ups
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Text('Follow-ups & CRM Log',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.w700, fontSize: 15.5)),
+                          const Spacer(),
+                          TextButton.icon(
+                            onPressed: () => _logInteractionDialog(context, repo, c.id),
+                            icon: const Icon(Icons.add_comment_outlined, size: 16),
+                            label: const Text('Log'),
+                          ),
+                          TextButton.icon(
+                            onPressed: () => _addFollowupDialog(context, repo, c.id),
+                            icon: const Icon(Icons.alarm_add_outlined, size: 16),
+                            label: const Text('Follow-up'),
+                          ),
+                        ],
+                      ),
+                      StreamBuilder<List<PersonFollowup>>(
+                        stream: repo.watchFollowupsForContact(c.id),
+                        builder: (context, fSnap) {
+                          final fups = fSnap.data ?? const [];
+                          if (fups.isEmpty) return const SizedBox.shrink();
+                          return Column(
+                            children: [
+                              for (final f in fups)
+                                CheckboxListTile(
+                                  dense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                  value: f.isCompleted,
+                                  onChanged: (_) => repo.toggleFollowup(f),
+                                  title: Text(
+                                    f.note,
+                                    style: TextStyle(
+                                      decoration: f.isCompleted
+                                          ? TextDecoration.lineThrough
+                                          : null,
+                                    ),
+                                  ),
+                                  subtitle: Text(
+                                    'Due ${f.dueDate.toLocal().toString().split(' ').first}',
+                                  ),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
+                      StreamBuilder<List<PersonInteraction>>(
+                        stream: repo.watchInteractionsForContact(c.id),
+                        builder: (context, iSnap) {
+                          final logs = iSnap.data ?? const [];
+                          if (logs.isEmpty) return const SizedBox.shrink();
+                          return Column(
+                            children: [
+                              for (final log in logs)
+                                ListTile(
+                                  dense: true,
+                                  contentPadding: EdgeInsets.zero,
+                                  leading: Icon(Icons.forum_outlined,
+                                      size: 18, color: cs.primary),
+                                  title: Text(log.description),
+                                  subtitle: Text(
+                                      '${log.interactionType} • ${log.dateKey}'),
+                                ),
+                            ],
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+
               // Chronological Interactions
               Card(
                 child: Padding(
@@ -492,5 +573,124 @@ class ContactProfileScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _logInteractionDialog(
+    BuildContext context,
+    PeopleRepository repo,
+    String contactId,
+  ) async {
+    var type = 'meeting';
+    final descCtrl = TextEditingController();
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: const Text('Log Interaction'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonFormField<String>(
+                initialValue: type,
+                decoration: const InputDecoration(labelText: 'Type'),
+                items: const [
+                  DropdownMenuItem(value: 'meeting', child: Text('Meeting')),
+                  DropdownMenuItem(value: 'call', child: Text('Call')),
+                  DropdownMenuItem(value: 'chat', child: Text('Conversation')),
+                  DropdownMenuItem(value: 'project', child: Text('Project')),
+                  DropdownMenuItem(value: 'shared', child: Text('Shared Info')),
+                ],
+                onChanged: (v) => setState(() => type = v ?? 'meeting'),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: descCtrl,
+                minLines: 2,
+                maxLines: 4,
+                decoration: const InputDecoration(labelText: 'What happened?'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel')),
+            FilledButton(
+              onPressed: () async {
+                if (descCtrl.text.trim().isEmpty) return;
+                final now = DateTime.now().toUtc();
+                final dk = now.toIso8601String().split('T').first;
+                await repo.addInteraction(
+                  contactId: contactId,
+                  interactionType: type,
+                  occurredAt: now,
+                  dateKey: dk,
+                  description: descCtrl.text,
+                );
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+    descCtrl.dispose();
+  }
+
+  Future<void> _addFollowupDialog(
+    BuildContext context,
+    PeopleRepository repo,
+    String contactId,
+  ) async {
+    final noteCtrl = TextEditingController();
+    var daysAhead = 3;
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: const Text('Add Follow-up Reminder'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: noteCtrl,
+                decoration: const InputDecoration(labelText: 'Reminder Note'),
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<int>(
+                initialValue: daysAhead,
+                decoration: const InputDecoration(labelText: 'Due In'),
+                items: const [
+                  DropdownMenuItem(value: 1, child: Text('Tomorrow')),
+                  DropdownMenuItem(value: 3, child: Text('3 Days')),
+                  DropdownMenuItem(value: 7, child: Text('1 Week')),
+                  DropdownMenuItem(value: 30, child: Text('1 Month')),
+                ],
+                onChanged: (v) => setState(() => daysAhead = v ?? 3),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel')),
+            FilledButton(
+              onPressed: () async {
+                if (noteCtrl.text.trim().isEmpty) return;
+                await repo.addFollowup(
+                  contactId: contactId,
+                  dueDate: DateTime.now().toUtc().add(Duration(days: daysAhead)),
+                  note: noteCtrl.text,
+                );
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+    noteCtrl.dispose();
   }
 }

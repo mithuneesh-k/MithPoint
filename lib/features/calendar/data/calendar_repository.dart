@@ -115,70 +115,89 @@ class CalendarRepository {
       final calIdsToSync = <String>[];
 
       for (final cal in calendars) {
-        final cid = cal.id;
-        if (cid == null || cid.isEmpty) continue;
+        final rawCid = cal.id;
+        if (rawCid == null || rawCid.isEmpty) continue;
+        final isPrimary =
+            cal.primary == true || rawCid.toLowerCase() == user.email.toLowerCase();
+        final cid = isPrimary ? 'primary' : rawCid;
         calIdsToSync.add(cid);
         sources.add({
           'id': cid,
           'summary': (cal.summaryOverride ?? cal.summary ?? cid).trim(),
-          'colorHex': cal.backgroundColor ?? '#1565C0',
+          'colorHex': cal.backgroundColor ?? '#2563EB',
         });
       }
       if (calIdsToSync.isEmpty) {
         calIdsToSync.add('primary');
-        sources.add({'id': 'primary', 'summary': 'Primary', 'colorHex': '#1565C0'});
+        sources.add({'id': 'primary', 'summary': 'Primary', 'colorHex': '#2563EB'});
       }
       await prefs?.setCalendarSources(sources);
 
       var syncedCount = 0;
 
-      for (final calId in calIdsToSync) {
-        final eventsResp = await api.events.list(
-          calId,
-          timeMin: timeMin,
-          timeMax: timeMax,
-          singleEvents: true,
-          orderBy: 'startTime',
-          maxResults: 250,
-        );
+      // Single ACID transaction for all calendars + deduplication cleanup.
+      await db.transaction(() async {
+        // Remove any legacy duplicate rows sharing the same (title, start_time).
+        await db.customStatement('''
+          DELETE FROM calendar_events
+          WHERE id NOT IN (
+            SELECT MIN(id) FROM calendar_events GROUP BY title, start_time
+          )
+        ''');
 
-        final items = eventsResp.items ?? const [];
+        for (final calId in calIdsToSync) {
+          final eventsResp = await api.events.list(
+            calId,
+            timeMin: timeMin,
+            timeMax: timeMax,
+            singleEvents: true,
+            orderBy: 'startTime',
+            maxResults: 250,
+          );
 
-        for (final item in items) {
-          final rawGId = item.id;
-          if (rawGId == null) continue;
-          final gId = calId == 'primary' ? rawGId : '$calId::$rawGId';
+          final items = eventsResp.items ?? const [];
 
-          final isAllDay =
-              item.start?.date != null && item.start?.dateTime == null;
-          final startDt = (item.start?.dateTime ?? item.start?.date)?.toUtc();
-          final endDt =
-              (item.end?.dateTime ?? item.end?.date)?.toUtc() ?? startDt;
-          if (startDt == null || endDt == null) continue;
+          for (final item in items) {
+            final rawGId = item.id;
+            if (rawGId == null) continue;
+            final gId = calId == 'primary' ? rawGId : '$calId::$rawGId';
 
-          final dateKey = TimezoneService.instance.dateKeyFor(startDt);
-          final title = (item.summary ?? '(No title)').trim();
-          final desc = item.description ?? '';
-          final loc = item.location ?? '';
-          final reminders = item.reminders?.overrides;
-          final hasReminder = reminders != null && reminders.isNotEmpty;
-          final reminderMin = hasReminder ? reminders.first.minutes : null;
-          final attendees = (item.attendees ?? const [])
-              .map((a) => {
-                    'email': a.email ?? '',
-                    'displayName': a.displayName ?? '',
-                  })
-              .where((m) => (m['email'] as String).isNotEmpty)
-              .toList();
-          final attendeesJson = jsonEncode(attendees);
+            final isAllDay =
+                item.start?.date != null && item.start?.dateTime == null;
+            final startDt = (item.start?.dateTime ?? item.start?.date)?.toUtc();
+            final endDt =
+                (item.end?.dateTime ?? item.end?.date)?.toUtc() ?? startDt;
+            if (startDt == null || endDt == null) continue;
 
-          final existing = await (db.select(db.calendarEvents)
-                ..where((c) => c.googleEventId.equals(gId)))
-              .getSingleOrNull();
+            final dateKey = TimezoneService.instance.dateKeyFor(startDt);
+            final title = (item.summary ?? '(No title)').trim();
+            final desc = item.description ?? '';
+            final loc = item.location ?? '';
+            final reminders = item.reminders?.overrides;
+            final hasReminder = reminders != null && reminders.isNotEmpty;
+            final reminderMin = hasReminder ? reminders.first.minutes : null;
+            final attendees = (item.attendees ?? const [])
+                .map((a) => {
+                      'email': a.email ?? '',
+                      'displayName': a.displayName ?? '',
+                    })
+                .where((m) => (m['email'] as String).isNotEmpty)
+                .toList();
+            final attendeesJson = jsonEncode(attendees);
 
-          final localId = existing?.id ?? _uuid.v4();
+            // Match by canonical gId, rawGId, email-prefixed gId, or (title + startTime)
+            final emailPrefixedId = '${user.email}::$rawGId';
+            final existing = await (db.select(db.calendarEvents)
+                  ..where((c) =>
+                      c.googleEventId.equals(gId) |
+                      c.googleEventId.equals(rawGId) |
+                      c.googleEventId.equals(emailPrefixedId) |
+                      (c.title.equals(title) & c.startTime.equals(startDt)))
+                  ..limit(1))
+                .getSingleOrNull();
 
-          await db.transaction(() async {
+            final localId = existing?.id ?? _uuid.v4();
+
             await db.into(db.calendarEvents).insert(
                   CalendarEventsCompanion.insert(
                     id: localId,
@@ -197,24 +216,7 @@ class CalendarRepository {
                     attendeesJson: Value(attendeesJson),
                     syncedAt: now,
                   ),
-                  onConflict: DoUpdate(
-                    (old) => CalendarEventsCompanion(
-                      calendarId: Value(calId),
-                      title: Value(title),
-                      description: Value(desc),
-                      location: Value(loc),
-                      startTime: Value(startDt),
-                      endTime: Value(endDt),
-                      isAllDay: Value(isAllDay),
-                      dateKey: Value(dateKey),
-                      hasReminder: Value(hasReminder),
-                      reminderMinutes: Value(reminderMin),
-                      htmlLink: Value(item.htmlLink),
-                      attendeesJson: Value(attendeesJson),
-                      syncedAt: Value(now),
-                    ),
-                    target: [db.calendarEvents.googleEventId],
-                  ),
+                  mode: InsertMode.insertOrReplace,
                 );
 
             await activityRepo.recordEvent(
@@ -224,10 +226,10 @@ class CalendarRepository {
               referenceId: localId,
               metadata: {'googleEventId': gId, 'title': title},
             );
-          });
-          syncedCount++;
+            syncedCount++;
+          }
         }
-      }
+      });
 
       return CalendarSyncStatus(
         isSignedIn: true,

@@ -3,11 +3,16 @@ import 'package:flutter/material.dart';
 import '../../calendar/presentation/calendar_screen.dart';
 import '../../data_management/presentation/data_management_screen.dart';
 import '../../focus/presentation/focus_screen.dart';
+import '../../knowledge/presentation/knowledge_screen.dart';
 import '../../learnings/presentation/learning_library_screen.dart';
+import '../../library/presentation/library_screen.dart';
 import '../../manage/presentation/manage_screen.dart';
 import '../../people/presentation/people_screen.dart';
 import '../../reports/presentation/reports_screen.dart';
 import '../../search/presentation/global_search_screen.dart';
+import '../../tasks/presentation/tasks_screen.dart';
+import 'modules_page.dart';
+import 'navigation_studio_page.dart';
 import 'settings_screen.dart';
 
 class MoreScreen extends StatefulWidget {
@@ -24,6 +29,38 @@ class _MoreScreenState extends State<MoreScreen> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final allItems = [
+      (
+        icon: Icons.apps_rounded,
+        title: 'All Modules (Launcher)',
+        subtitle:
+            'View and launch every MithPoint module & extension in one grid',
+        page: const ModulesPage(),
+      ),
+      (
+        icon: Icons.dock_rounded,
+        title: 'Navigation Studio',
+        subtitle: 'Customise bottom bar, top shortcuts, modules & labels',
+        page: const NavigationStudioPage(),
+      ),
+      (
+        icon: Icons.auto_stories_rounded,
+        title: 'Knowledge',
+        subtitle:
+            'Daily learning tracker, permanent knowledge notes & Markdown',
+        page: const KnowledgeScreen(),
+      ),
+      (
+        icon: Icons.library_books_rounded,
+        title: 'Library',
+        subtitle: 'Books, YouTube videos, websites, courses, docs & collections',
+        page: const LibraryScreen(),
+      ),
+      (
+        icon: Icons.task_alt_rounded,
+        title: 'Tasks',
+        subtitle: 'Google Tasks sync & daily action items',
+        page: const TasksScreen(),
+      ),
       (
         icon: Icons.settings_rounded,
         title: 'Settings',
