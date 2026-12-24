@@ -60,6 +60,7 @@ class MithDbSyncService {
   static const _syncTimeout = Duration(seconds: 60);
 
   bool _isSyncing = false;
+  bool _pendingImmediateSync = false;
   DateTime? _lastAttemptAt;
   Timer? _debounceTimer;
   Timer? _coldStartRetryTimer;
@@ -96,6 +97,18 @@ class MithDbSyncService {
       if (!await hasSession()) return;
       await syncNow();
     });
+  }
+
+  /// Immediately sync local changes to NeonDB, bypassing the 15s cooldown.
+  /// If a sync is already in flight, queues a follow-up sync right after it completes.
+  Future<void> triggerImmediateSync() async {
+    _debounceTimer?.cancel();
+    if (_isSyncing) {
+      _pendingImmediateSync = true;
+      return;
+    }
+    if (!await hasSession()) return;
+    await syncNow(force: true);
   }
 
   /// Syncable SQLite tables matching `mithos-backend/app/routers/sync.py`.
@@ -386,6 +399,10 @@ class MithDbSyncService {
       return res;
     } finally {
       _isSyncing = false;
+      if (_pendingImmediateSync) {
+        _pendingImmediateSync = false;
+        unawaited(syncNow(force: true));
+      }
     }
   }
 
@@ -405,8 +422,8 @@ class MithDbSyncService {
       final rows = (sinceEpochSec != null && colNames.contains('updated_at'))
           ? await db
               .customSelect(
-                'SELECT * FROM $table WHERE updated_at > ?',
-                variables: [Variable.withInt(sinceEpochSec)],
+                'SELECT * FROM $table WHERE updated_at >= ?',
+                variables: [Variable.withInt(sinceEpochSec > 0 ? sinceEpochSec - 1 : 0)],
               )
               .get()
           : await db.customSelect('SELECT * FROM $table').get();

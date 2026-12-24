@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
@@ -61,9 +62,10 @@ class CategoryZoneAnalytics {
 }
 
 class CategoryRepository {
-  CategoryRepository(this.db);
+  CategoryRepository(this.db, {this.onImmediateSync});
 
   final AppDatabase db;
+  final VoidCallback? onImmediateSync;
   static const _uuid = Uuid();
 
   static const List<String> paletteColors = [
@@ -132,6 +134,7 @@ class CategoryRepository {
             updatedAt: now,
           ),
         );
+    onImmediateSync?.call();
     return trimmed;
   }
 
@@ -191,6 +194,12 @@ class CategoryRepository {
         ));
       }
     });
+    onImmediateSync?.call();
+  }
+
+  Future<void> deleteCategory(String id) async {
+    await (db.delete(db.lifeCategories)..where((c) => c.id.equals(id))).go();
+    onImmediateSync?.call();
   }
 
   /// Syncs any category names used in Habits, Tasks, Learning, or Focus into

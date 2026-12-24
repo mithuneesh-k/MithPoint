@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
@@ -53,10 +54,12 @@ class HabitsRepository {
   HabitsRepository({
     required this.db,
     required this.activityRepo,
+    this.onImmediateSync,
   });
 
   final AppDatabase db;
   final ActivityRepository activityRepo;
+  final VoidCallback? onImmediateSync;
   static const _uuid = Uuid();
   static const String waterHabitId = 'habit_water_target';
 
@@ -175,6 +178,7 @@ class HabitsRepository {
       );
     }
     await WidgetSyncService.instance.refreshStreakWidget();
+    onImmediateSync?.call();
     return id;
   }
 
@@ -221,6 +225,7 @@ class HabitsRepository {
       await NotificationService.instance.cancelHabitReminder(id);
     }
     await WidgetSyncService.instance.refreshStreakWidget();
+    onImmediateSync?.call();
   }
 
   Future<void> setHabitActive(String id, bool active) async {
@@ -262,6 +267,7 @@ class HabitsRepository {
     });
     await NotificationService.instance.cancelHabitReminder(id);
     await WidgetSyncService.instance.refreshStreakWidget();
+    onImmediateSync?.call();
   }
 
   /// Toggles a binary habit on [dateKey].
@@ -306,6 +312,7 @@ class HabitsRepository {
         );
       });
       await WidgetSyncService.instance.refreshStreakWidget();
+      onImmediateSync?.call();
       return false;
     } else {
       final compId = _uuid.v4();
@@ -329,6 +336,7 @@ class HabitsRepository {
         );
       });
       await WidgetSyncService.instance.refreshStreakWidget();
+      onImmediateSync?.call();
       return true;
     }
   }
