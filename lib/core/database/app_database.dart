@@ -15,6 +15,7 @@ import 'tables/journal_tables.dart';
 import 'tables/learning_tables.dart';
 import 'tables/lifestyle_tables.dart';
 import 'tables/mithos_tables.dart';
+import 'tables/sync_tables.dart';
 
 part 'app_database.g.dart';
 
@@ -123,6 +124,16 @@ class _SyncNotifyingExecutor extends QueryExecutor {
     KnowledgeCategories,
     LibraryItems,
     MithquestItems,
+    SyncOutbox,
+    JournalRevisions,
+    PersonInteractions,
+    PersonFollowups,
+    KnowledgeNotes,
+    LearningSources,
+    LibraryCollections,
+    LibraryCollectionItems,
+    AppTags,
+    EntityTags,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -144,7 +155,7 @@ class AppDatabase extends _$AppDatabase {
   set suppressWriteNotifications(bool v) => _notifier.suppress = v;
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration {
@@ -281,6 +292,18 @@ class AppDatabase extends _$AppDatabase {
         }
         if (from < 8) {
           await m.addColumn(contacts, contacts.addressesJson);
+        }
+        if (from < 9) {
+          await m.createTable(syncOutbox);
+          await m.createTable(journalRevisions);
+          await m.createTable(personInteractions);
+          await m.createTable(personFollowups);
+          await m.createTable(knowledgeNotes);
+          await m.createTable(learningSources);
+          await m.createTable(libraryCollections);
+          await m.createTable(libraryCollectionItems);
+          await m.createTable(appTags);
+          await m.createTable(entityTags);
         }
       },
       beforeOpen: (details) async {
@@ -726,6 +749,13 @@ class AppDatabase extends _$AppDatabase {
       'mithquest_items',
       'journal_playlist',
       'playlist_presets',
+      'journal_revisions',
+      'person_interactions',
+      'person_followups',
+      'knowledge_notes',
+      'learning_sources',
+      'library_collections',
+      'app_tags',
     ];
 
     for (final t in syncedIdTables) {

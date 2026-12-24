@@ -125,3 +125,19 @@ final calendarSourcesProvider =
     StateProvider<List<Map<String, String>>>((ref) {
   return ref.watch(preferencesServiceProvider).calendarSources;
 });
+
+final topBarShortcutsProvider = StateProvider<List<String>>((ref) {
+  return ref.watch(preferencesServiceProvider).topBarShortcuts;
+});
+
+final disabledModuleIdsProvider = StateProvider<Set<String>>((ref) {
+  return ref.watch(preferencesServiceProvider).disabledModuleIds;
+});
+
+final customModuleLabelsProvider = StateProvider<Map<String, String>>((ref) {
+  return ref.watch(preferencesServiceProvider).customModuleLabels;
+});
+
+final defaultLandingModuleProvider = StateProvider<String>((ref) {
+  return ref.watch(preferencesServiceProvider).defaultLandingModule;
+});

@@ -1105,7 +1105,7 @@ class _MonthView extends StatelessWidget {
                                 final isToday = dk == todayKey;
                                 final b = data.bundleFor(dk);
                                 final mood = b.journal?.mood;
-                                final streakScore = b.completions.length +
+                                final streakScore = b.habitCompletions.length +
                                     (b.journal != null ? 1 : 0);
 
                                 Color cellBg = Colors.transparent;
@@ -1131,9 +1131,9 @@ class _MonthView extends StatelessWidget {
                                   }
                                 }
                                 if (_showModule(filter, CalendarFilter.habits) &&
-                                    b.completions.isNotEmpty) {
+                                    b.habitCompletions.isNotEmpty) {
                                   pills.add((
-                                    label: '${b.completions.length} habits',
+                                    label: '${b.habitCompletions.length} habits',
                                     color: const Color(0xFF2E7D32),
                                   ));
                                 }
