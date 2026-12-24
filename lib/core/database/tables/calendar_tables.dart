@@ -4,8 +4,9 @@ import 'package:drift/drift.dart';
 @TableIndex(name: 'idx_calendar_events_google_id', columns: {#googleEventId}, unique: true)
 class CalendarEvents extends Table {
   TextColumn get id => text()();
-  TextColumn get googleEventId => text()();
+  TextColumn get googleEventId => text().nullable()();
   TextColumn get calendarId => text().withDefault(const Constant('primary'))();
+  TextColumn get googleEtag => text().nullable()();
   TextColumn get title => text()();
   TextColumn get description => text().withDefault(const Constant(''))();
   TextColumn get location => text().withDefault(const Constant(''))();
@@ -18,6 +19,7 @@ class CalendarEvents extends Table {
   TextColumn get htmlLink => text().nullable()();
   TextColumn get attendeesJson => text().withDefault(const Constant('[]'))();
   DateTimeColumn get syncedAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 
   @override
   Set<Column> get primaryKey => {id};
