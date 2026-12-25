@@ -252,6 +252,8 @@ class MithDbSyncService {
     return raw == null ? null : DateTime.tryParse(raw);
   }
 
+  Future<String?> readJwt() => _secureStorage.read(key: _kJwtKey);
+
   /// Poll `/api/v1/events/since` in foreground for live MithHQ ↔ MithPoint freshness.
   void startForegroundFreshnessPolling() {
     _freshnessTimer?.cancel();
