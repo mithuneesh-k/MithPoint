@@ -40,7 +40,7 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
     final e = widget.existing;
     _nameCtrl = TextEditingController(text: e?.name ?? '');
     _descCtrl = TextEditingController(text: e?.description ?? '');
-    _catCtrl = TextEditingController(text: e?.categoryName ?? 'Health');
+    _catCtrl = TextEditingController(text: e?.categoryName ?? 'Body');
     _habitType = e?.habitType ?? 'binary';
     _targetCtrl = TextEditingController(text: '${e?.targetValue ?? 30}');
     _unitCtrl = TextEditingController(text: e?.unit ?? 'minutes');
@@ -200,41 +200,87 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
                 onColorChanged: (v) => setState(() => _colorHex = v),
               ),
               const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                value: _scheduleType,
-                decoration: const InputDecoration(
-                  labelText: 'Schedule',
-                  isDense: true,
-                ),
-                items: const [
-                  DropdownMenuItem(value: 'daily', child: Text('Daily')),
-                  DropdownMenuItem(value: 'weekly', child: Text('Weekly')),
-                  DropdownMenuItem(value: 'custom', child: Text('Custom Days')),
+              Row(
+                children: [
+                  const Text('Schedule',
+                      style:
+                          TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                  const Spacer(),
+                  ChoiceChip(
+                    label: const Text('Every Day'),
+                    selected: _scheduleType == 'daily',
+                    visualDensity: VisualDensity.compact,
+                    onSelected: (_) => setState(() {
+                      _scheduleType = 'daily';
+                      _daysMask = 127;
+                    }),
+                  ),
+                  const SizedBox(width: 6),
+                  ChoiceChip(
+                    label: const Text('Weekdays'),
+                    selected: _scheduleType == 'weekly' && _daysMask == 31,
+                    visualDensity: VisualDensity.compact,
+                    onSelected: (_) => setState(() {
+                      _scheduleType = 'weekly';
+                      _daysMask = 31;
+                    }),
+                  ),
+                  const SizedBox(width: 6),
+                  ChoiceChip(
+                    label: const Text('Custom'),
+                    selected: _scheduleType == 'custom' ||
+                        (_scheduleType != 'daily' && _daysMask != 31),
+                    visualDensity: VisualDensity.compact,
+                    onSelected: (_) => setState(() => _scheduleType = 'custom'),
+                  ),
                 ],
-                onChanged: (v) => setState(() {
-                  _scheduleType = v ?? 'daily';
-                  if (_scheduleType == 'daily') _daysMask = 127;
-                }),
               ),
               if (_scheduleType != 'daily') ...[
                 const SizedBox(height: 10),
-                Wrap(
-                  spacing: 6,
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: List.generate(7, (idx) {
                     final bit = 1 << idx;
                     final selected = (_daysMask & bit) != 0;
-                    return FilterChip(
-                      label: Text(_dayLabels[idx]),
-                      selected: selected,
-                      onSelected: (v) {
+                    return GestureDetector(
+                      onTap: () {
                         setState(() {
-                          if (v) {
-                            _daysMask |= bit;
-                          } else {
+                          if (selected) {
                             _daysMask &= ~bit;
+                          } else {
+                            _daysMask |= bit;
+                          }
+                          if (_daysMask == 127) {
+                            _scheduleType = 'daily';
+                          } else {
+                            _scheduleType = 'custom';
                           }
                         });
                       },
+                      child: Container(
+                        width: 38,
+                        height: 38,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? cs.primary
+                              : cs.surfaceContainerLow,
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: selected
+                                ? cs.primary
+                                : cs.outlineVariant,
+                          ),
+                        ),
+                        child: Text(
+                          _dayLabels[idx],
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: selected ? Colors.white : cs.onSurface,
+                          ),
+                        ),
+                      ),
                     );
                   }),
                 ),

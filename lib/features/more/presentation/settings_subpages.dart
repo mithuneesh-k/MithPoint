@@ -561,7 +561,7 @@ class _SettingsAiPageState extends ConsumerState<SettingsAiPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('AI Assistant (BYOK)')),
+      appBar: AppBar(title: const Text('Mitty (AI Assistant)')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
         children: [
@@ -958,19 +958,19 @@ class _SettingsDataUpdatesPageState
                   leading: Icon(
                     _hasMithDbSession
                         ? Icons.cloud_done_rounded
-                        : Icons.cloud_off_rounded,
+                        : Icons.lock_outline_rounded,
                     color: _hasMithDbSession ? Colors.green : null,
                   ),
                   title: Text(
                     _hasMithDbSession
-                        ? 'Connected (${syncSvc.connectedEmail ?? 'Google'})'
-                        : 'Connect Google for MithDB Sync',
+                        ? 'MithDB Unlocked (${syncSvc.connectedEmail ?? 'MithOS'})'
+                        : 'Unlock MithDB with MithOS Password',
                   ),
                   subtitle: Text(
                     _syncStatusMsg ??
                         (lastSynced != null
-                            ? 'Last synced: ${lastSynced.toLocal().toString().split('.').first}'
-                            : 'Offline-first delta sync with Render + NeonDB'),
+                            ? 'Last synced: ${lastSynced.toLocal().toString().split('.').first} • Weekly lock active'
+                            : 'Required once per week (resets every Monday)'),
                   ),
                   trailing: _busySync
                       ? const SizedBox(
@@ -983,18 +983,8 @@ class _SettingsDataUpdatesPageState
                       ? null
                       : () => _hasMithDbSession
                           ? _runCloudSync(force: true)
-                          : _connectMithDbGoogle(),
+                          : _connectMithDbPassword(),
                 ),
-                if (!_hasMithDbSession) ...[
-                  const Divider(height: 1),
-                  ListTile(
-                    leading: const Icon(Icons.key_rounded),
-                    title: const Text('Unlock with MithOS Password'),
-                    subtitle: const Text('Same password as MithHQ web client'),
-                    trailing: const Icon(Icons.chevron_right_rounded),
-                    onTap: _busySync ? null : _connectMithDbPassword,
-                  ),
-                ],
                 if (_hasMithDbSession) ...[
                   const Divider(height: 1),
                   ListTile(

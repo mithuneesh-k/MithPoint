@@ -1,17 +1,16 @@
 import 'package:flutter/material.dart';
 
 import '../../core/registry/module_registry.dart';
+import '../fitness/presentation/fitness_screen.dart';
 
-/// Phase 7 Architectural Validation Module:
-/// Demonstrates that a future module (e.g. Fitness / Exercise / Nutrition / Sleep)
-/// can register its routes, Navigation Studio presence, Home widget, and Quick
-/// Capture action through `MithModuleRegistry` without rewriting AppShell or HomeScreen.
+/// Fitness Module — registered via `MithModuleRegistry` with full workout
+/// tracking, Body pillar metrics, and Mitty AI coaching.
 void registerFitnessExtensionModule(MithModuleRegistry registry) {
   registry.registerModule(
     MithModuleDefinition(
       id: 'fitness',
       name: 'Fitness',
-      description: 'Extensible workout, exercise & sleep module slot',
+      description: 'Workouts, Body pillar tracking & Mitty AI coaching',
       icon: Icons.fitness_center_outlined,
       selectedIcon: Icons.fitness_center_rounded,
       routeKey: 'fitness',
@@ -19,10 +18,10 @@ void registerFitnessExtensionModule(MithModuleRegistry registry) {
       supportsTopShortcut: true,
       supportsQuickCapture: true,
       supportsSearch: true,
-      version: '0.1.0-ext',
-      enabledByDefault: false,
+      version: '1.0.0',
+      enabledByDefault: true,
       isExtension: true,
-      builder: (_) => const FitnessExtensionScreen(),
+      builder: (_) => const FitnessScreen(),
     ),
   );
 
@@ -30,20 +29,19 @@ void registerFitnessExtensionModule(MithModuleRegistry registry) {
     HomeWidgetDefinition(
       id: 'fitness_summary',
       moduleId: 'fitness',
-      title: 'Fitness Summary',
-      description: 'Registered dynamically by the Fitness extension module',
+      title: 'Fitness & Body Pillar',
+      description: 'Quick access to workouts and Mitty Fitness Coach',
       icon: Icons.fitness_center_rounded,
       defaultOrder: 90,
-      enabledByDefault: false,
+      enabledByDefault: true,
       builder: (context) => Card(
         child: ListTile(
           leading: const Icon(Icons.fitness_center_rounded),
-          title: const Text('Fitness Extension Ready'),
-          subtitle: const Text(
-            'Registered via HomeWidgetRegistry without modifying HomeScreen.',
-          ),
+          title: const Text('Fitness & Body'),
+          subtitle: const Text('Log workouts & ask Mitty for training plans'),
+          trailing: const Icon(Icons.chevron_right_rounded),
           onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const FitnessExtensionScreen()),
+            MaterialPageRoute(builder: (_) => const FitnessScreen()),
           ),
         ),
       ),
@@ -58,7 +56,7 @@ void registerFitnessExtensionModule(MithModuleRegistry registry) {
       icon: Icons.fitness_center_rounded,
       onTrigger: (context) async {
         await Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => const FitnessExtensionScreen()),
+          MaterialPageRoute(builder: (_) => const FitnessScreen()),
         );
       },
     ),
@@ -70,20 +68,6 @@ class FitnessExtensionScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Fitness (Extension Slot)')),
-      body: const Center(
-        child: Padding(
-          padding: EdgeInsets.all(24),
-          child: Text(
-            'This module was registered dynamically via MithModuleRegistry, '
-            'proving future Fitness, Exercise, Nutrition, and Sleep modules '
-            'plug into Navigation Studio, Home, and Quick Capture without '
-            'rebuilding MithPoint core.',
-            textAlign: TextAlign.center,
-          ),
-        ),
-      ),
-    );
+    return const FitnessScreen();
   }
 }

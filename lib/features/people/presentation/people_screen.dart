@@ -22,6 +22,7 @@ class PeopleScreen extends ConsumerStatefulWidget {
 class _PeopleScreenState extends ConsumerState<PeopleScreen> {
   String _search = '';
   String? _selectedTagId;
+  String _relationFilter = 'all'; // all, met_recently, need_to_meet
   bool _syncingGoogle = false;
   bool _selectionMode = false;
   final Set<String> _selectedIds = {};
@@ -188,16 +189,14 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                   );
                 }
 
-                final metRecently = contacts
-                    .where((c) =>
-                        c.lastContacted != null &&
-                        DateTime.now()
-                                .toUtc()
-                                .difference(c.lastContacted!)
-                                .inDays <=
-                            14)
-                    .length;
-                final needToMeet = contacts
+                final metRecentlyList = contacts.where((c) =>
+                    c.lastContacted != null &&
+                    DateTime.now()
+                            .toUtc()
+                            .difference(c.lastContacted!)
+                            .inDays <=
+                        14).toList();
+                final needToMeetList = contacts
                     .where((c) =>
                         c.relationshipStrength == '5' ||
                         c.relationshipStrength == '4' ||
@@ -209,42 +208,62 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                                 .difference(c.lastContacted!)
                                 .inDays >
                             30)
-                    .length;
-                final couldMeet = contacts.length - metRecently;
+                    .toList();
 
-                return ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-                  itemCount: contacts.length + 1,
-                  separatorBuilder: (_, __) => const SizedBox(height: 8),
-                  itemBuilder: (context, idx) {
-                    if (idx == 0) {
-                      return Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(14),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceAround,
-                            children: [
-                              _OverviewStat(
-                                label: 'Met Recently',
-                                value: '$metRecently',
-                                color: const Color(0xFF16A36A),
-                              ),
-                              _OverviewStat(
-                                label: 'Need to Meet',
-                                value: '$needToMeet',
-                                color: const Color(0xFFEF6C00),
-                              ),
-                              _OverviewStat(
-                                label: 'Could Meet',
-                                value: '$couldMeet',
-                                color: cs.primary,
-                              ),
-                            ],
+                final visibleContacts = switch (_relationFilter) {
+                  'met_recently' => metRecentlyList,
+                  'need_to_meet' => needToMeetList,
+                  _ => contacts,
+                };
+
+                return Column(
+                  children: [
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
+                      child: Row(
+                        children: [
+                          ChoiceChip(
+                            label: Text('All (${contacts.length})'),
+                            selected: _relationFilter == 'all',
+                            visualDensity: VisualDensity.compact,
+                            onSelected: (_) =>
+                                setState(() => _relationFilter = 'all'),
                           ),
-                        ),
-                      );
-                    }
-                    final c = contacts[idx - 1];
+                          const SizedBox(width: 6),
+                          ChoiceChip(
+                            avatar: const Icon(Icons.check_circle_outline,
+                                size: 15, color: Color(0xFF16A36A)),
+                            label: Text('Met Recently (${metRecentlyList.length})'),
+                            selected: _relationFilter == 'met_recently',
+                            visualDensity: VisualDensity.compact,
+                            onSelected: (_) => setState(() => _relationFilter =
+                                _relationFilter == 'met_recently'
+                                    ? 'all'
+                                    : 'met_recently'),
+                          ),
+                          const SizedBox(width: 6),
+                          ChoiceChip(
+                            avatar: const Icon(Icons.schedule_rounded,
+                                size: 15, color: Color(0xFFEF6C00)),
+                            label: Text('Need to Meet (${needToMeetList.length})'),
+                            selected: _relationFilter == 'need_to_meet',
+                            visualDensity: VisualDensity.compact,
+                            onSelected: (_) => setState(() => _relationFilter =
+                                _relationFilter == 'need_to_meet'
+                                    ? 'all'
+                                    : 'need_to_meet'),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Expanded(
+                      child: ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+                        itemCount: visibleContacts.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 8),
+                        itemBuilder: (context, idx) {
+                          final c = visibleContacts[idx];
                     final phones =
                         PeopleRepository.decodeStringList(c.phonesJson);
                     final emails =
@@ -317,7 +336,10 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                         ),
                       ),
                     );
-                  },
+                        },
+                      ),
+                    ),
+                  ],
                 );
               },
             ),

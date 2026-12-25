@@ -57,6 +57,8 @@ class MithDbSyncService {
   static const _kEmailKey = 'mithdb_user_email';
   static const _kLastPulledAtKey = 'mithdb_last_pulled_at';
   static const _kLastPushedAtKey = 'mithdb_last_pushed_at';
+  static const _kPasswordVerifiedKey = 'mithdb_password_verified';
+  static const _kTokenWeekKey = 'mithdb_token_week_key';
   static const _syncTimeout = Duration(seconds: 60);
 
   bool _isSyncing = false;
@@ -208,13 +210,33 @@ class MithDbSyncService {
 
   String? get connectedEmail => prefs.getString(_kEmailKey);
 
+  String _currentWeekKey() {
+    final now = DateTime.now();
+    final monday = now.subtract(Duration(days: now.weekday - 1));
+    final y = monday.year.toString().padLeft(4, '0');
+    final m = monday.month.toString().padLeft(2, '0');
+    final d = monday.day.toString().padLeft(2, '0');
+    return '$y-$m-$d';
+  }
+
   Future<bool> hasSession() async {
     final jwt = await _secureStorage.read(key: _kJwtKey);
-    return jwt != null && jwt.isNotEmpty;
+    if (jwt == null || jwt.isEmpty) return false;
+    final pwVerified = prefs.getBool(_kPasswordVerifiedKey) ?? false;
+    final savedWeek = prefs.getString(_kTokenWeekKey);
+    if (!pwVerified || savedWeek != _currentWeekKey()) {
+      // Weekly security reset or missing password verification: clear token.
+      await _secureStorage.delete(key: _kJwtKey);
+      await prefs.setBool(_kPasswordVerifiedKey, false);
+      return false;
+    }
+    return true;
   }
 
   Future<void> signOut() async {
     await _secureStorage.delete(key: _kJwtKey);
+    await prefs.setBool(_kPasswordVerifiedKey, false);
+    await prefs.remove(_kTokenWeekKey);
     await prefs.remove(_kEmailKey);
   }
 
@@ -286,6 +308,8 @@ class MithDbSyncService {
     if (token == null || token.isEmpty) return false;
 
     await _secureStorage.write(key: _kJwtKey, value: token);
+    await prefs.setBool(_kPasswordVerifiedKey, true);
+    await prefs.setString(_kTokenWeekKey, _currentWeekKey());
     if (email != null && email.isNotEmpty) {
       await prefs.setString(_kEmailKey, email);
     }
@@ -339,11 +363,18 @@ class MithDbSyncService {
       );
     }
 
+    if (!await hasSession()) {
+      return const MithDbSyncResult(
+        state: MithDbSyncState.idle,
+        message: 'Enter MithOS password to unlock MithDB sync.',
+      );
+    }
+
     final jwt = await _secureStorage.read(key: _kJwtKey);
     if (jwt == null || jwt.isEmpty) {
       return const MithDbSyncResult(
-        state: MithDbSyncState.error,
-        message: 'Sign in with Google to authorize MithDB sync.',
+        state: MithDbSyncState.idle,
+        message: 'Enter MithOS password to unlock MithDB sync.',
       );
     }
 

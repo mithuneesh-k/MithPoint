@@ -37,42 +37,104 @@ class NotificationService {
     required String habitId,
     required String habitName,
     required int minutesFromMidnight,
+    int scheduleDaysMask = 127,
   }) async {
     await initialize();
-    final id = habitId.hashCode & 0x7FFFFFFF;
+    if (!_initialized) return;
+    await requestPermissions();
+    await cancelHabitReminder(habitId);
+
     final hour = minutesFromMidnight ~/ 60;
     final minute = minutesFromMidnight % 60;
     final now = tz.TZDateTime.now(tz.local);
-    var scheduled =
-        tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
-    if (scheduled.isBefore(now)) {
-      scheduled = scheduled.add(const Duration(days: 1));
-    }
 
     const details = NotificationDetails(
       android: AndroidNotificationDetails(
         'habit_reminders',
         'Habit Reminders',
-        channelDescription: 'Daily reminders for your scheduled habits',
+        channelDescription: 'Scheduled reminders for your MithPoint habits',
         importance: Importance.high,
         priority: Priority.high,
       ),
     );
 
-    await _plugin.zonedSchedule(
-      id: id,
-      title: 'Habit Reminder',
-      body: 'Time for: $habitName',
-      scheduledDate: scheduled,
-      notificationDetails: details,
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      matchDateTimeComponents: DateTimeComponents.time,
-    );
+    if (scheduleDaysMask == 127 || scheduleDaysMask == 0) {
+      var scheduled =
+          tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
+      if (scheduled.isBefore(now)) {
+        scheduled = scheduled.add(const Duration(days: 1));
+      }
+      await _scheduleWithFallback(
+        id: habitId.hashCode & 0x7FFFFFFF,
+        title: 'Habit Reminder',
+        body: 'Time for: $habitName',
+        scheduled: scheduled,
+        details: details,
+        match: DateTimeComponents.time,
+      );
+      return;
+    }
+
+    // Schedule per selected weekday (bit 0 = Monday .. bit 6 = Sunday)
+    for (var dayIdx = 0; dayIdx < 7; dayIdx++) {
+      if ((scheduleDaysMask & (1 << dayIdx)) == 0) continue;
+      final targetWeekday = dayIdx + 1; // DateTime.monday == 1
+      var scheduled =
+          tz.TZDateTime(tz.local, now.year, now.month, now.day, hour, minute);
+      while (scheduled.weekday != targetWeekday || scheduled.isBefore(now)) {
+        scheduled = scheduled.add(const Duration(days: 1));
+      }
+      await _scheduleWithFallback(
+        id: ((habitId.hashCode ^ (dayIdx + 1)) & 0x7FFFFFFF),
+        title: 'Habit Reminder',
+        body: 'Time for: $habitName',
+        scheduled: scheduled,
+        details: details,
+        match: DateTimeComponents.dayOfWeekAndTime,
+      );
+    }
+  }
+
+  Future<void> _scheduleWithFallback({
+    required int id,
+    required String title,
+    required String body,
+    required tz.TZDateTime scheduled,
+    required NotificationDetails details,
+    required DateTimeComponents match,
+  }) async {
+    try {
+      await _plugin.zonedSchedule(
+        id: id,
+        title: title,
+        body: body,
+        scheduledDate: scheduled,
+        notificationDetails: details,
+        androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
+        matchDateTimeComponents: match,
+      );
+    } catch (_) {
+      try {
+        await _plugin.zonedSchedule(
+          id: id,
+          title: title,
+          body: body,
+          scheduledDate: scheduled,
+          notificationDetails: details,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+          matchDateTimeComponents: match,
+        );
+      } catch (_) {}
+    }
   }
 
   Future<void> cancelHabitReminder(String habitId) async {
     await initialize();
+    if (!_initialized) return;
     await _plugin.cancel(id: habitId.hashCode & 0x7FFFFFFF);
+    for (var dayIdx = 0; dayIdx < 7; dayIdx++) {
+      await _plugin.cancel(id: ((habitId.hashCode ^ (dayIdx + 1)) & 0x7FFFFFFF));
+    }
   }
 
   Future<void> scheduleFocusCompletion({
