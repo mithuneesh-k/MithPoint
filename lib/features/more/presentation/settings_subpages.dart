@@ -843,36 +843,124 @@ class _SettingsPrivacyPageState extends ConsumerState<SettingsPrivacyPage> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
         children: [
-          const SettingsSectionTitle('App Lock'),
+          const SettingsSectionTitle('MithOS Security Gate'),
           Card(
             child: Column(
               children: [
                 SwitchListTile(
                   secondary: const Icon(Icons.lock_outline_rounded),
-                  title: const Text('App Lock'),
-                  subtitle: const Text('Require PIN or biometric on launch'),
+                  title: const Text('App Lock on Launch'),
+                  subtitle: const Text(
+                      'Require MithOS password, personal details, or biometrics'),
                   value: prefs.appLockEnabled,
                   onChanged: (v) async {
-                    if (v) {
-                      final pinSet = await _promptSetPin(context);
-                      if (!pinSet) return;
-                    }
                     await prefs.setAppLockEnabled(v);
                     setState(() {});
                   },
                 ),
-                if (prefs.appLockEnabled)
-                  SwitchListTile(
-                    secondary: const Icon(Icons.fingerprint_rounded),
-                    title: const Text('Biometric Unlock'),
-                    value: prefs.biometricEnabled,
-                    onChanged: (v) async {
-                      await prefs.setBiometricEnabled(v);
-                      setState(() {});
-                    },
-                  ),
+                const Divider(height: 1),
+                SwitchListTile(
+                  secondary: const Icon(Icons.fingerprint_rounded),
+                  title: const Text('Biometric Unlock'),
+                  subtitle: const Text('Fingerprint or device face unlock'),
+                  value: prefs.biometricEnabled,
+                  onChanged: (v) async {
+                    await prefs.setBiometricEnabled(v);
+                    setState(() {});
+                  },
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.quiz_outlined),
+                  title: const Text('Personal Security Questions'),
+                  subtitle: const Text(
+                      'Configure personal verification details for unlock'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => _configureSecurityQuestions(context),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.pin_outlined),
+                  title: const Text('Set / Change Quick PIN'),
+                  subtitle: const Text('Optional 4–6 digit offline PIN'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => _promptSetPin(context),
+                ),
               ],
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _configureSecurityQuestions(BuildContext context) async {
+    final sec = ref.read(securityServiceProvider);
+    final existing = await sec.getSecurityQuestions();
+    if (!context.mounted) return;
+    final q1Ctrl = TextEditingController(text: existing.question1);
+    final a1Ctrl = TextEditingController();
+    final q2Ctrl = TextEditingController(text: existing.question2);
+    final a2Ctrl = TextEditingController();
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Personal Security Questions'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: q1Ctrl,
+                decoration: const InputDecoration(labelText: 'Question 1'),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: a1Ctrl,
+                decoration: const InputDecoration(labelText: 'Answer 1'),
+              ),
+              const SizedBox(height: 14),
+              TextField(
+                controller: q2Ctrl,
+                decoration: const InputDecoration(labelText: 'Question 2'),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: a2Ctrl,
+                decoration: const InputDecoration(labelText: 'Answer 2'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              if (q1Ctrl.text.trim().isEmpty ||
+                  a1Ctrl.text.trim().isEmpty ||
+                  q2Ctrl.text.trim().isEmpty ||
+                  a2Ctrl.text.trim().isEmpty) {
+                return;
+              }
+              await sec.setSecurityQuestions(
+                question1: q1Ctrl.text,
+                answer1: a1Ctrl.text,
+                question2: q2Ctrl.text,
+                answer2: a2Ctrl.text,
+              );
+              if (ctx.mounted) {
+                Navigator.pop(ctx);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                      content: Text('Personal security questions saved')),
+                );
+              }
+            },
+            child: const Text('Save'),
           ),
         ],
       ),

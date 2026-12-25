@@ -66,6 +66,8 @@ class MithDbSyncService {
   DateTime? _lastAttemptAt;
   Timer? _debounceTimer;
   Timer? _coldStartRetryTimer;
+  Timer? _freshnessTimer;
+  String? _lastEventCursor;
   final StreamController<MithDbSyncResult> _statusCtrl =
       StreamController<MithDbSyncResult>.broadcast();
   MithDbSyncResult _currentStatus =
@@ -250,6 +252,39 @@ class MithDbSyncService {
     return raw == null ? null : DateTime.tryParse(raw);
   }
 
+  /// Poll `/api/v1/events/since` in foreground for live MithHQ ↔ MithPoint freshness.
+  void startForegroundFreshnessPolling() {
+    _freshnessTimer?.cancel();
+    _freshnessTimer = Timer.periodic(const Duration(seconds: 25), (_) async {
+      if (_isSyncing || !await hasSession()) return;
+      final url = baseUrl;
+      final jwt = await _secureStorage.read(key: _kJwtKey);
+      if (url.isEmpty || jwt == null || jwt.isEmpty) return;
+      try {
+        final uri = _lastEventCursor != null
+            ? Uri.parse('$url/api/v1/events/since?since=${Uri.encodeComponent(_lastEventCursor!)}')
+            : Uri.parse('$url/api/v1/events/since?limit=1');
+        final resp = await _http
+            .get(uri, headers: {'Authorization': 'Bearer $jwt'})
+            .timeout(const Duration(seconds: 15));
+        if (resp.statusCode != 200) return;
+        final body = jsonDecode(resp.body) as Map<String, dynamic>;
+        final events = (body['events'] as List<dynamic>?) ?? const [];
+        final srvTime = body['server_time'] as String?;
+        final hadCursor = _lastEventCursor != null;
+        if (srvTime != null) _lastEventCursor = srvTime;
+        if (hadCursor && events.isNotEmpty) {
+          await syncNow(force: true);
+        }
+      } catch (_) {}
+    });
+  }
+
+  void stopForegroundFreshnessPolling() {
+    _freshnessTimer?.cancel();
+    _freshnessTimer = null;
+  }
+
   /// Fire-and-forget wake-up ping so Render Free starts booting in the background.
   Future<void> wakeServer() async {
     final url = baseUrl;
@@ -426,6 +461,8 @@ class MithDbSyncService {
           (data['changes'] as Map<String, dynamic>?) ?? const {};
       final appliedCounts =
           (data['applied_counts'] as Map<String, dynamic>?) ?? const {};
+      final conflicts =
+          (data['conflicts'] as List<dynamic>?) ?? const [];
 
       final pulledCount = await _applyRemoteChanges(remoteChanges);
       final pushedCount = appliedCounts.values
@@ -434,10 +471,14 @@ class MithDbSyncService {
       final syncStamp = serverTime ?? DateTime.now().toUtc().toIso8601String();
       await prefs.setString(_kLastPulledAtKey, syncStamp);
       await prefs.setString(_kLastPushedAtKey, syncStamp);
+      _lastEventCursor ??= syncStamp;
 
+      final conflictNote = conflicts.isEmpty
+          ? ''
+          : ' (${conflicts.length} conflict${conflicts.length == 1 ? '' : 's'} kept server version)';
       final res = MithDbSyncResult(
         state: MithDbSyncState.synced,
-        message: 'Synced $pushedCount up, $pulledCount down.',
+        message: 'Synced $pushedCount up, $pulledCount down.$conflictNote',
         pushedCount: pushedCount,
         pulledCount: pulledCount,
         syncedAt: DateTime.tryParse(syncStamp),
@@ -510,21 +551,26 @@ class MithDbSyncService {
       }
     }
 
-    // Include contact_tag_links (composite PK)
-    final tagLinksInfo =
-        await db.customSelect('PRAGMA table_info(contact_tag_links)').get();
-    if (tagLinksInfo.isNotEmpty) {
-      final linkRows = sinceEpochSec != null
+    // Include composite-PK tables (contact_tag_links, library_collection_items, entity_tags)
+    for (final compTable in const [
+      'contact_tag_links',
+      'library_collection_items',
+      'entity_tags',
+    ]) {
+      final info =
+          await db.customSelect('PRAGMA table_info($compTable)').get();
+      if (info.isEmpty) continue;
+      final compRows = sinceEpochSec != null
           ? await db
               .customSelect(
-                'SELECT * FROM contact_tag_links WHERE updated_at > ?',
-                variables: [Variable.withInt(sinceEpochSec)],
+                'SELECT * FROM $compTable WHERE updated_at >= ?',
+                variables: [Variable.withInt(sinceEpochSec > 0 ? sinceEpochSec - 1 : 0)],
               )
               .get()
-          : await db.customSelect('SELECT * FROM contact_tag_links').get();
-      if (linkRows.isNotEmpty) {
-        result['contact_tag_links'] =
-            linkRows.map((r) => _sqliteRowToApi(r.data)).toList();
+          : await db.customSelect('SELECT * FROM $compTable').get();
+      if (compRows.isNotEmpty) {
+        result[compTable] =
+            compRows.map((r) => _sqliteRowToApi(r.data)).toList();
       }
     }
 
@@ -670,6 +716,65 @@ class MithDbSyncService {
             }
             touchedTables.add(
                 const TableUpdate('contact_tag_links', kind: UpdateKind.insert));
+            totalApplied++;
+          }
+        }
+        // Apply remote library_collection_items
+        final rawColItems =
+            remoteChanges['library_collection_items'] as List<dynamic>?;
+        if (rawColItems != null && rawColItems.isNotEmpty) {
+          for (final item in rawColItems) {
+            final row = item as Map<String, dynamic>;
+            final colId = row['collection_id'];
+            final resId = row['resource_id'];
+            if (colId == null || resId == null) continue;
+            if (row['deleted_at'] != null) {
+              await db.customStatement(
+                'DELETE FROM library_collection_items WHERE collection_id = ? AND resource_id = ?',
+                [colId, resId],
+              );
+            } else {
+              final updatedAt =
+                  _apiValueToSqlite('updated_at', row['updated_at']) ??
+                      (DateTime.now().millisecondsSinceEpoch ~/ 1000);
+              await db.customStatement(
+                'INSERT INTO library_collection_items (collection_id, resource_id, updated_at) VALUES (?, ?, ?) '
+                'ON CONFLICT(collection_id, resource_id) DO UPDATE SET updated_at = excluded.updated_at',
+                [colId, resId, updatedAt],
+              );
+            }
+            touchedTables.add(const TableUpdate('library_collection_items',
+                kind: UpdateKind.insert));
+            totalApplied++;
+          }
+        }
+
+        // Apply remote entity_tags
+        final rawEntityTags = remoteChanges['entity_tags'] as List<dynamic>?;
+        if (rawEntityTags != null && rawEntityTags.isNotEmpty) {
+          for (final item in rawEntityTags) {
+            final row = item as Map<String, dynamic>;
+            final tagId = row['tag_id'];
+            final eType = row['entity_type'];
+            final eId = row['entity_id'];
+            if (tagId == null || eType == null || eId == null) continue;
+            if (row['deleted_at'] != null) {
+              await db.customStatement(
+                'DELETE FROM entity_tags WHERE tag_id = ? AND entity_type = ? AND entity_id = ?',
+                [tagId, eType, eId],
+              );
+            } else {
+              final updatedAt =
+                  _apiValueToSqlite('updated_at', row['updated_at']) ??
+                      (DateTime.now().millisecondsSinceEpoch ~/ 1000);
+              await db.customStatement(
+                'INSERT INTO entity_tags (tag_id, entity_type, entity_id, updated_at) VALUES (?, ?, ?, ?) '
+                'ON CONFLICT(tag_id, entity_type, entity_id) DO UPDATE SET updated_at = excluded.updated_at',
+                [tagId, eType, eId, updatedAt],
+              );
+            }
+            touchedTables.add(
+                const TableUpdate('entity_tags', kind: UpdateKind.insert));
             totalApplied++;
           }
         }
