@@ -738,14 +738,19 @@ class PeopleRepository {
               ..where((c) => c.googleResourceName.equals(resName)))
             .getSingleOrNull();
 
-        late final String contactId;
         if (existing == null) {
-          contactId = _uuid.v4();
+          final contactId = _uuid.v4();
+          final nameParts = fullName.split(RegExp(r'\s+'));
+          final firstName = nameParts.isNotEmpty ? nameParts.first : '';
+          final lastName = nameParts.length > 1 ? nameParts.sublist(1).join(' ') : '';
           await db.into(db.contacts).insert(
                 ContactsCompanion.insert(
                   id: contactId,
                   fullName: fullName,
+                  firstName: Value(firstName),
+                  lastName: Value(lastName),
                   nickname: Value(nickname),
+                  nicknamesJson: Value(nickname.isNotEmpty ? jsonEncode([nickname]) : '[]'),
                   phonesJson: Value(jsonEncode(phones)),
                   emailsJson: Value(jsonEncode(emails)),
                   addressesJson: Value(jsonEncode(addresses)),
@@ -762,52 +767,20 @@ class PeopleRepository {
                   updatedAt: now,
                 ),
               );
-        } else {
-          contactId = existing.id;
-          // Non-destructive update: preserve MithDB CRM fields if already set.
-          await (db.update(db.contacts)
-                ..where((c) => c.id.equals(existing.id)))
-              .write(
-            ContactsCompanion(
-              fullName: Value(fullName),
-              nickname: Value(
-                  existing.nickname.isNotEmpty ? existing.nickname : nickname),
-              phonesJson: Value(jsonEncode(phones)),
-              emailsJson: Value(jsonEncode(emails)),
-              addressesJson: Value(jsonEncode(addresses)),
-              birthday: Value(bdayStr ?? existing.birthday),
-              organisation:
-                  Value(org.isNotEmpty ? org : existing.organisation),
-              jobTitle:
-                  Value(jobTitle.isNotEmpty ? jobTitle : existing.jobTitle),
-              relationshipCategory: Value(
-                  existing.relationshipCategory.isNotEmpty
-                      ? existing.relationshipCategory
-                      : inferredRelCat),
-              notes: Value(existing.notes.isNotEmpty ? existing.notes : bio),
-              socialLinksJson: Value(
-                  existing.socialLinksJson != '{}' &&
-                          existing.socialLinksJson.isNotEmpty
-                      ? existing.socialLinksJson
-                      : jsonEncode(urlsMap)),
-              googleEtag: Value(p.etag),
-              updatedAt: Value(now),
-            ),
-          );
-        }
 
-        for (final r in gRelations) {
-          final targetName = (r.person ?? '').trim();
-          final label = (r.formattedType ?? r.type ?? '').trim();
-          if (targetName.isNotEmpty && label.isNotEmpty) {
-            pendingRelations.add((
-              fromId: contactId,
-              targetName: targetName,
-              label: label,
-            ));
+          for (final r in gRelations) {
+            final targetName = (r.person ?? '').trim();
+            final label = (r.formattedType ?? r.type ?? '').trim();
+            if (targetName.isNotEmpty && label.isNotEmpty) {
+              pendingRelations.add((
+                fromId: contactId,
+                targetName: targetName,
+                label: label,
+              ));
+            }
           }
+          synced++;
         }
-        synced++;
       }
 
       // Link Google Contacts `relations` into `contact_relationships` when target exists.
