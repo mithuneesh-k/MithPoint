@@ -1,7 +1,6 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart' show Value;
-import 'package:dynamic_color/dynamic_color.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -195,48 +194,37 @@ class _MithPointAppState extends ConsumerState<MithPointApp>
   @override
   Widget build(BuildContext context) {
     final themeMode = ref.watch(themeModeProvider);
-    final useDynamic = ref.watch(useDynamicColorProvider);
     final seedValue = ref.watch(seedColorProvider);
     final amoledDark = ref.watch(amoledDarkProvider);
     final cardRadius = ref.watch(cardRadiusProvider);
     final compactDensity = ref.watch(compactDensityProvider);
 
-    return DynamicColorBuilder(
-      builder: (ColorScheme? lightDynamic, ColorScheme? darkDynamic) {
-        final lightScheme = (useDynamic && lightDynamic != null)
-            ? lightDynamic
-            : ColorScheme.fromSeed(
-                seedColor: Color(seedValue),
-                brightness: Brightness.light,
-              );
-        final darkScheme = (useDynamic && darkDynamic != null)
-            ? darkDynamic
-            : ColorScheme.fromSeed(
-                seedColor: Color(seedValue),
-                brightness: Brightness.dark,
-              );
+    final primary = Color(seedValue);
+    final lightScheme = MithPointTheme.buildLightColorScheme(primary);
+    final darkScheme = MithPointTheme.buildDarkColorScheme(
+      primary: primary,
+      amoled: amoledDark,
+    );
 
-        return MaterialApp(
-          navigatorKey: _navKey,
-          title: 'MithPoint',
-          debugShowCheckedModeBanner: false,
-          themeMode: themeMode,
-          theme: MithPointTheme.buildTheme(
-            colorScheme: lightScheme,
-            cardRadius: cardRadius,
-            compactDensity: compactDensity,
-          ),
-          darkTheme: MithPointTheme.buildTheme(
-            colorScheme: darkScheme,
-            amoledDark: amoledDark,
-            cardRadius: cardRadius,
-            compactDensity: compactDensity,
-          ),
-          home: _locked
-              ? _LockScreen(onUnlocked: () => setState(() => _locked = false))
-              : const AppShell(),
-        );
-      },
+    return MaterialApp(
+      navigatorKey: _navKey,
+      title: 'MithPoint',
+      debugShowCheckedModeBanner: false,
+      themeMode: themeMode,
+      theme: MithPointTheme.buildTheme(
+        colorScheme: lightScheme,
+        cardRadius: cardRadius,
+        compactDensity: compactDensity,
+      ),
+      darkTheme: MithPointTheme.buildTheme(
+        colorScheme: darkScheme,
+        amoledDark: amoledDark,
+        cardRadius: cardRadius,
+        compactDensity: compactDensity,
+      ),
+      home: _locked
+          ? _LockScreen(onUnlocked: () => setState(() => _locked = false))
+          : const AppShell(),
     );
   }
 }

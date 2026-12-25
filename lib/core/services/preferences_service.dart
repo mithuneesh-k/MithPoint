@@ -143,7 +143,7 @@ class PreferencesService {
     await _prefs.setString(_keyThemeMode, val);
   }
 
-  bool get useDynamicColor => _prefs.getBool(_keyDynamicColor) ?? true;
+  bool get useDynamicColor => false;
   Future<void> setUseDynamicColor(bool value) =>
       _prefs.setBool(_keyDynamicColor, value);
 
