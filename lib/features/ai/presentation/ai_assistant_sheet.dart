@@ -67,7 +67,7 @@ class _AiAssistantSheetState extends ConsumerState<AiAssistantSheet> {
     try {
       final res = await ref.read(aiServiceProvider).generateText(
             systemPrompt:
-                'You are MithPoint AI, a concise, practical personal life-log assistant. Use the provided user data without inventing facts.',
+                'You are Mitty, MithOS personal AI assistant — concise, practical, and grounded in the user data without inventing facts.',
             userPrompt:
                 'Context:\n${widget.contextData}\n\nRequest:\n${_promptCtrl.text.trim()}',
           );
@@ -134,7 +134,7 @@ class _AiAssistantSheetState extends ConsumerState<AiAssistantSheet> {
                       ),
                       const SizedBox(height: 4),
                       const Text(
-                        'Paste your Gemini, OpenAI, or Claude API key in Settings → AI Assistant to generate reflections and insights.',
+                        'Paste your Gemini, OpenAI, or Claude API key in Settings → Mitty (AI Assistant) to generate reflections and insights.',
                         style: TextStyle(fontSize: 13),
                       ),
                       const SizedBox(height: 10),
@@ -158,7 +158,7 @@ class _AiAssistantSheetState extends ConsumerState<AiAssistantSheet> {
                 controller: _promptCtrl,
                 maxLines: 2,
                 decoration: const InputDecoration(
-                  labelText: 'Ask MithPoint AI',
+                  labelText: 'Ask Mitty',
                 ),
               ),
               const SizedBox(height: 10),

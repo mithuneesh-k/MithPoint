@@ -51,9 +51,9 @@ class HomeScreen extends ConsumerWidget {
           children: [
             const Text('MithPoint'),
             Text(
-              tz.formatDisplayDate(dateKey),
+              tz.formatDdMmYyyy(tz.parseDateKey(dateKey)),
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: 12,
                 fontWeight: FontWeight.w500,
                 color: cs.onSurfaceVariant,
               ),
@@ -61,59 +61,40 @@ class HomeScreen extends ConsumerWidget {
           ],
         ),
         actions: [
-          if (ref.watch(topBarShortcutsProvider).contains('quick_capture'))
-            IconButton(
-              tooltip: 'Quick Capture',
-              icon: const Icon(Icons.bolt_rounded),
-              onPressed: () => showQuickCaptureSheet(context, ref),
-            ),
-          if (ref.watch(topBarShortcutsProvider).contains('ai'))
-            IconButton(
-              tooltip: 'MithPoint AI',
-              icon: const Icon(Icons.auto_awesome_rounded),
-              onPressed: () {
-                showModalBottomSheet(
-                  context: context,
-                  isScrollControlled: true,
-                  builder: (_) => AiAssistantSheet(
-                    title: 'MithPoint AI Coach',
-                    contextData: 'Date: $dateKey',
-                    defaultPrompt:
-                        'Give me a quick motivating plan for my day.',
-                  ),
-                );
-              },
-            ),
-          if (ref.watch(topBarShortcutsProvider).contains('calendar'))
-            IconButton(
-              tooltip: 'Life Calendar',
-              icon: const Icon(Icons.calendar_month_rounded),
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const CalendarScreen()),
-                );
-              },
-            ),
-          if (ref.watch(topBarShortcutsProvider).contains('people'))
-            IconButton(
-              tooltip: 'People',
-              icon: const Icon(Icons.people_outline_rounded),
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const PeopleScreen()),
-                );
-              },
-            ),
-          if (ref.watch(topBarShortcutsProvider).contains('search'))
-            IconButton(
-              tooltip: 'Global Search',
-              icon: const Icon(Icons.search_rounded),
-              onPressed: () {
-                Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const GlobalSearchScreen()),
-                );
-              },
-            ),
+          IconButton(
+            tooltip: 'Mitty (AI)',
+            icon: const Icon(Icons.auto_awesome_rounded),
+            onPressed: () {
+              showModalBottomSheet(
+                context: context,
+                isScrollControlled: true,
+                builder: (_) => AiAssistantSheet(
+                  title: 'Mitty — MithOS AI',
+                  contextData: 'Date: ${tz.formatDdMmYyyy(tz.parseDateKey(dateKey))}',
+                  defaultPrompt:
+                      'Give me a quick motivating plan for my day.',
+                ),
+              );
+            },
+          ),
+          IconButton(
+            tooltip: 'Calendar',
+            icon: const Icon(Icons.calendar_month_rounded),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const CalendarScreen()),
+              );
+            },
+          ),
+          IconButton(
+            tooltip: 'Search',
+            icon: const Icon(Icons.search_rounded),
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const GlobalSearchScreen()),
+              );
+            },
+          ),
           IconButton(
             tooltip: 'More & Settings',
             icon: const Icon(Icons.menu_rounded),

@@ -93,7 +93,7 @@ class AiService {
     final apiKey = (await _secure.read(key: _keyApiKey))?.trim() ?? '';
     if (apiKey.isEmpty) {
       throw StateError(
-          'No AI API key configured. Add your API key in Settings → AI Assistant.');
+          'No AI API key configured. Add your API key in Settings → Mitty (AI Assistant).');
     }
 
     switch (config.provider) {
