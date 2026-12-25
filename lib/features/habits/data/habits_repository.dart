@@ -175,6 +175,7 @@ class HabitsRepository {
         habitId: id,
         habitName: name.trim(),
         minutesFromMidnight: reminderTimeMinutes,
+        scheduleDaysMask: scheduleDaysMask,
       );
     }
     await WidgetSyncService.instance.refreshStreakWidget();
@@ -220,6 +221,7 @@ class HabitsRepository {
         habitId: id,
         habitName: name.trim(),
         minutesFromMidnight: reminderTimeMinutes,
+        scheduleDaysMask: scheduleDaysMask,
       );
     } else {
       await NotificationService.instance.cancelHabitReminder(id);
