@@ -31,9 +31,8 @@ class GoogleTasksRepository {
   final ActivityRepository activityRepo;
   static const _uuid = Uuid();
 
-  final GoogleSignIn _googleSignIn = GoogleSignIn(
-    scopes: const [gtasks.TasksApi.tasksScope],
-  );
+  // Google Tasks disconnected per MithOS directive (only Google Contacts authorized).
+  final GoogleSignIn _googleSignIn = GoogleSignIn(scopes: const []);
 
   GoogleSignInAccount? get currentUser => _googleSignIn.currentUser;
 

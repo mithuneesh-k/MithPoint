@@ -202,11 +202,11 @@ class PreferencesService {
     await _prefs.setString(_keyLastBackupStatus, status);
   }
 
-  bool get appLockEnabled => _prefs.getBool(_keyAppLockEnabled) ?? false;
+  bool get appLockEnabled => _prefs.getBool(_keyAppLockEnabled) ?? true;
   Future<void> setAppLockEnabled(bool v) =>
       _prefs.setBool(_keyAppLockEnabled, v);
 
-  bool get biometricEnabled => _prefs.getBool(_keyBiometricEnabled) ?? false;
+  bool get biometricEnabled => _prefs.getBool(_keyBiometricEnabled) ?? true;
   Future<void> setBiometricEnabled(bool v) =>
       _prefs.setBool(_keyBiometricEnabled, v);
 

@@ -51,9 +51,8 @@ class CalendarRepository {
   final PreferencesService? prefs;
   static const _uuid = Uuid();
 
-  final GoogleSignIn _googleSignIn = GoogleSignIn(
-    scopes: const [gcal.CalendarApi.calendarScope],
-  );
+  // Google Calendar disconnected per MithOS directive (only Google Contacts authorized).
+  final GoogleSignIn _googleSignIn = GoogleSignIn(scopes: const []);
 
   GoogleSignInAccount? get currentUser => _googleSignIn.currentUser;
 

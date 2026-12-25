@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/database/app_database.dart';
 import '../core/providers/core_providers.dart';
 import '../core/providers/module_providers.dart';
+import '../core/services/security_service.dart';
 import '../features/learnings/data/learning_repository.dart';
 import '../features/learnings/presentation/save_learning_screen.dart';
 import '../features/people/presentation/contact_profile_screen.dart';
@@ -24,6 +25,7 @@ class MithPointApp extends ConsumerStatefulWidget {
 class _MithPointAppState extends ConsumerState<MithPointApp>
     with WidgetsBindingObserver {
   late bool _locked;
+  DateTime? _pausedAt;
   final GlobalKey<NavigatorState> _navKey = GlobalKey<NavigatorState>();
   static const _shareChannel = MethodChannel('com.mithpoint.mithpoint/share');
 
@@ -38,17 +40,30 @@ class _MithPointAppState extends ConsumerState<MithPointApp>
 
   @override
   void dispose() {
+    ref.read(mithDbSyncServiceProvider).stopForegroundFreshnessPolling();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) {
+    if (state == AppLifecycleState.paused) {
+      _pausedAt = DateTime.now();
+      ref.read(mithDbSyncServiceProvider).stopForegroundFreshnessPolling();
+    } else if (state == AppLifecycleState.resumed) {
+      final prefs = ref.read(preferencesServiceProvider);
+      if (prefs.appLockEnabled && _pausedAt != null) {
+        if (DateTime.now().difference(_pausedAt!) >
+            const Duration(seconds: 30)) {
+          setState(() => _locked = true);
+        }
+      }
+      _pausedAt = null;
       Future.microtask(() async {
         final syncSvc = ref.read(mithDbSyncServiceProvider);
         if (await syncSvc.hasSession()) {
           await syncSvc.syncNow();
+          syncSvc.startForegroundFreshnessPolling();
         }
       });
     }
@@ -60,6 +75,7 @@ class _MithPointAppState extends ConsumerState<MithPointApp>
       await syncSvc.wakeServer();
       if (await syncSvc.hasSession()) {
         await syncSvc.syncNow();
+        syncSvc.startForegroundFreshnessPolling();
       }
     });
   }
@@ -238,83 +254,264 @@ class _LockScreen extends ConsumerStatefulWidget {
 }
 
 class _LockScreenState extends ConsumerState<_LockScreen> {
-  final _pinCtrl = TextEditingController();
+  final _pwCtrl = TextEditingController();
+  final _ans1Ctrl = TextEditingController();
+  final _ans2Ctrl = TextEditingController();
+  String _mode = 'password'; // password, personal
   String? _error;
+  bool _busy = false;
+  bool _obscure = true;
+  bool _hasSecQuestions = false;
+  SecurityQuestionPair _questions = const SecurityQuestionPair(
+    question1: 'What is your college name?',
+    question2: 'What is your hometown / birth city?',
+  );
+  int _failedAttempts = 0;
+  DateTime? _lockoutUntil;
 
   @override
   void initState() {
     super.initState();
-    Future.microtask(_tryBiometric);
+    Future.microtask(() async {
+      final sec = ref.read(securityServiceProvider);
+      final hasQ = await sec.hasSecurityQuestions();
+      final q = await sec.getSecurityQuestions();
+      if (mounted) {
+        setState(() {
+          _hasSecQuestions = hasQ;
+          _questions = q;
+        });
+      }
+      await _tryBiometric();
+    });
   }
 
   Future<void> _tryBiometric() async {
     final prefs = ref.read(preferencesServiceProvider);
     if (!prefs.biometricEnabled) return;
-    final ok = await ref.read(securityServiceProvider).authenticateBiometric();
+    final sec = ref.read(securityServiceProvider);
+    if (!await sec.canUseBiometrics()) return;
+    final ok = await sec.authenticateBiometric();
     if (ok && mounted) widget.onUnlocked();
   }
 
   @override
   void dispose() {
-    _pinCtrl.dispose();
+    _pwCtrl.dispose();
+    _ans1Ctrl.dispose();
+    _ans2Ctrl.dispose();
     super.dispose();
+  }
+
+  bool get _isLockedOut =>
+      _lockoutUntil != null && DateTime.now().isBefore(_lockoutUntil!);
+
+  void _recordFailure(String message) {
+    _failedAttempts++;
+    if (_failedAttempts >= 5) {
+      _lockoutUntil = DateTime.now().add(const Duration(seconds: 30));
+      _failedAttempts = 0;
+      setState(() => _error = 'Too many attempts. Wait 30 seconds.');
+    } else {
+      setState(() => _error = message);
+    }
+  }
+
+  Future<void> _unlockWithPasswordOrPin() async {
+    if (_isLockedOut || _busy) return;
+    final input = _pwCtrl.text.trim();
+    if (input.isEmpty) {
+      setState(() => _error = 'Enter your MithOS password or PIN');
+      return;
+    }
+
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+
+    final sec = ref.read(securityServiceProvider);
+    final syncSvc = ref.read(mithDbSyncServiceProvider);
+
+    // 1. Check quick PIN if configured
+    if (await sec.hasPin() && await sec.verifyPin(input)) {
+      if (mounted) widget.onUnlocked();
+      return;
+    }
+
+    // 2. Check MithOS password online (also unlocks MithDB for the week)
+    var ok = false;
+    try {
+      ok = await syncSvc.authenticateWithPassword(input);
+      if (ok) {
+        await sec.cachePassword(input);
+      }
+    } catch (_) {
+      ok = false;
+    }
+
+    // 3. Fallback to offline salted password cache if offline
+    if (!ok) {
+      ok = await sec.verifyOfflinePassword(input);
+    }
+
+    if (!mounted) return;
+    setState(() => _busy = false);
+    if (ok) {
+      widget.onUnlocked();
+    } else {
+      _recordFailure('Incorrect password or PIN');
+    }
+  }
+
+  Future<void> _unlockWithPersonalDetails() async {
+    if (_isLockedOut || _busy) return;
+    final a1 = _ans1Ctrl.text.trim();
+    final a2 = _ans2Ctrl.text.trim();
+    if (a1.isEmpty || a2.isEmpty) {
+      setState(() => _error = 'Answer both personal security questions');
+      return;
+    }
+    final sec = ref.read(securityServiceProvider);
+    final ok = await sec.verifySecurityAnswers(a1, a2);
+    if (!mounted) return;
+    if (ok) {
+      widget.onUnlocked();
+    } else {
+      _recordFailure('Personal details did not match');
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final prefs = ref.watch(preferencesServiceProvider);
     final cs = Theme.of(context).colorScheme;
+
     return Scaffold(
       body: SafeArea(
         child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(28),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.lock_rounded, size: 48, color: cs.primary),
-                const SizedBox(height: 16),
-                Text(
-                  'MithPoint Locked',
-                  style: Theme.of(context)
-                      .textTheme
-                      .headlineSmall
-                      ?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 20),
-                TextField(
-                  controller: _pinCtrl,
-                  obscureText: true,
-                  keyboardType: TextInputType.number,
-                  textAlign: TextAlign.center,
-                  decoration: InputDecoration(
-                    labelText: 'Enter PIN',
-                    errorText: _error,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 400),
+              child: Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Icon(Icons.shield_outlined, size: 44, color: cs.primary),
+                      const SizedBox(height: 12),
+                      Text(
+                        'MithPoint Security Gate',
+                        textAlign: TextAlign.center,
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleLarge
+                            ?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        'Verify your identity to access MithOS & MithDB',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      if (_hasSecQuestions) ...[
+                        SegmentedButton<String>(
+                          showSelectedIcon: false,
+                          segments: const [
+                            ButtonSegment(
+                              value: 'password',
+                              label: Text('Password / PIN'),
+                            ),
+                            ButtonSegment(
+                              value: 'personal',
+                              label: Text('Personal Details'),
+                            ),
+                          ],
+                          selected: {_mode},
+                          onSelectionChanged: (s) => setState(() {
+                            _mode = s.first;
+                            _error = null;
+                          }),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                      if (_mode == 'password') ...[
+                        TextField(
+                          controller: _pwCtrl,
+                          obscureText: _obscure,
+                          onSubmitted: (_) => _unlockWithPasswordOrPin(),
+                          decoration: InputDecoration(
+                            labelText: 'MithOS Password or PIN',
+                            errorText: _error,
+                            suffixIcon: IconButton(
+                              icon: Icon(_obscure
+                                  ? Icons.visibility_outlined
+                                  : Icons.visibility_off_outlined),
+                              onPressed: () =>
+                                  setState(() => _obscure = !_obscure),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        FilledButton(
+                          onPressed:
+                              _busy ? null : _unlockWithPasswordOrPin,
+                          child: Text(_busy ? 'Verifying...' : 'Unlock MithOS'),
+                        ),
+                      ] else ...[
+                        Text(
+                          _questions.question1,
+                          style: const TextStyle(
+                              fontSize: 12.5, fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 6),
+                        TextField(
+                          controller: _ans1Ctrl,
+                          decoration: const InputDecoration(
+                            hintText: 'Your answer',
+                            isDense: true,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Text(
+                          _questions.question2,
+                          style: const TextStyle(
+                              fontSize: 12.5, fontWeight: FontWeight.w600),
+                        ),
+                        const SizedBox(height: 6),
+                        TextField(
+                          controller: _ans2Ctrl,
+                          decoration: InputDecoration(
+                            hintText: 'Your answer',
+                            errorText: _error,
+                            isDense: true,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        FilledButton(
+                          onPressed: _unlockWithPersonalDetails,
+                          child: const Text('Verify Personal Details'),
+                        ),
+                      ],
+                      if (prefs.biometricEnabled) ...[
+                        const SizedBox(height: 10),
+                        OutlinedButton.icon(
+                          onPressed: _tryBiometric,
+                          icon: const Icon(Icons.fingerprint_rounded),
+                          label: const Text('Unlock with Biometrics'),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: () async {
-                    final ok = await ref
-                        .read(securityServiceProvider)
-                        .verifyPin(_pinCtrl.text.trim());
-                    if (ok) {
-                      widget.onUnlocked();
-                    } else {
-                      setState(() => _error = 'Incorrect PIN');
-                    }
-                  },
-                  child: const Text('Unlock'),
-                ),
-                if (prefs.biometricEnabled) ...[
-                  const SizedBox(height: 10),
-                  TextButton.icon(
-                    onPressed: _tryBiometric,
-                    icon: const Icon(Icons.fingerprint_rounded),
-                    label: const Text('Use Biometrics'),
-                  ),
-                ],
-              ],
+              ),
             ),
           ),
         ),
