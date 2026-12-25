@@ -985,6 +985,16 @@ class _SettingsDataUpdatesPageState
                           ? _runCloudSync(force: true)
                           : _connectMithDbGoogle(),
                 ),
+                if (!_hasMithDbSession) ...[
+                  const Divider(height: 1),
+                  ListTile(
+                    leading: const Icon(Icons.key_rounded),
+                    title: const Text('Unlock with MithOS Password'),
+                    subtitle: const Text('Same password as MithHQ web client'),
+                    trailing: const Icon(Icons.chevron_right_rounded),
+                    onTap: _busySync ? null : _connectMithDbPassword,
+                  ),
+                ],
                 if (_hasMithDbSession) ...[
                   const Divider(height: 1),
                   ListTile(
@@ -995,11 +1005,24 @@ class _SettingsDataUpdatesPageState
                   ),
                   const Divider(height: 1),
                   ListTile(
+                    leading: const Icon(Icons.password_rounded),
+                    title: const Text('Set / Change MithOS Password'),
+                    subtitle: const Text('Shared across MithPoint & MithHQ'),
+                    onTap: _busySync ? null : _setMithDbPassword,
+                  ),
+                  const Divider(height: 1),
+                  ListTile(
                     leading: const Icon(Icons.logout_rounded),
                     title: const Text('Disconnect MithDB Session'),
                     onTap: _busySync ? null : _disconnectMithDb,
                   ),
                 ],
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.web_rounded),
+                  title: const Text('MithHQ Web Client'),
+                  subtitle: const Text('Synced 1:1 with MithPoint via MithDB'),
+                ),
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.dns_rounded),
@@ -1229,6 +1252,94 @@ class _SettingsDataUpdatesPageState
     await _refreshSyncSession();
     if (mounted) {
       setState(() => _syncStatusMsg = 'Disconnected from MithDB.');
+    }
+  }
+
+  Future<void> _connectMithDbPassword() async {
+    final ctrl = TextEditingController();
+    final pw = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Unlock MithDB'),
+        content: TextField(
+          controller: ctrl,
+          obscureText: true,
+          autofocus: true,
+          decoration: const InputDecoration(hintText: 'Password'),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, ctrl.text),
+            child: const Text('Unlock'),
+          ),
+        ],
+      ),
+    );
+    if (pw == null || pw.isEmpty) return;
+
+    setState(() {
+      _busySync = true;
+      _syncStatusMsg = 'Verifying password with MithDB...';
+    });
+    try {
+      final ok = await ref
+          .read(mithDbSyncServiceProvider)
+          .authenticateWithPassword(pw);
+      if (!ok) {
+        if (mounted) {
+          setState(() {
+            _busySync = false;
+            _syncStatusMsg = 'Invalid password or server unreachable.';
+          });
+        }
+        return;
+      }
+      await _refreshSyncSession();
+      await _runCloudSync(force: true);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _busySync = false;
+          _syncStatusMsg = 'Auth error: $e';
+        });
+      }
+    }
+  }
+
+  Future<void> _setMithDbPassword() async {
+    final ctrl = TextEditingController();
+    final pw = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Set MithOS Password'),
+        content: TextField(
+          controller: ctrl,
+          obscureText: true,
+          autofocus: true,
+          decoration:
+              const InputDecoration(hintText: 'New password (min 6 chars)'),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, ctrl.text),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (pw == null || pw.length < 6) return;
+    final ok =
+        await ref.read(mithDbSyncServiceProvider).setUniversalPassword(pw);
+    if (mounted) {
+      setState(() {
+        _syncStatusMsg = ok
+            ? 'Password saved to MithDB (shared with MithHQ).'
+            : 'Failed to save password.';
+      });
     }
   }
 

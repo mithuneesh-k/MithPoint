@@ -266,6 +266,51 @@ class MithDbSyncService {
     return true;
   }
 
+  /// Authenticate using the MithOS password (`POST /v1/auth/password`).
+  Future<bool> authenticateWithPassword(String password) async {
+    final url = baseUrl;
+    if (url.isEmpty || password.isEmpty) return false;
+
+    final resp = await _http
+        .post(
+          Uri.parse('$url/v1/auth/password'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'password': password}),
+        )
+        .timeout(_syncTimeout);
+
+    if (resp.statusCode != 200) return false;
+    final body = jsonDecode(resp.body) as Map<String, dynamic>;
+    final token = body['access_token'] as String?;
+    final email = body['email'] as String?;
+    if (token == null || token.isEmpty) return false;
+
+    await _secureStorage.write(key: _kJwtKey, value: token);
+    if (email != null && email.isNotEmpty) {
+      await prefs.setString(_kEmailKey, email);
+    }
+    return true;
+  }
+
+  /// Set or update the MithOS password in MithDB (`PUT /v1/auth/password`).
+  Future<bool> setUniversalPassword(String password) async {
+    final url = baseUrl;
+    final jwt = await _secureStorage.read(key: _kJwtKey);
+    if (url.isEmpty || jwt == null || jwt.isEmpty) return false;
+
+    final resp = await _http
+        .put(
+          Uri.parse('$url/v1/auth/password'),
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer $jwt',
+          },
+          body: jsonEncode({'password': password}),
+        )
+        .timeout(_syncTimeout);
+    return resp.statusCode == 200;
+  }
+
   /// Run a safe offline-first delta sync. Never throws on network/offline errors.
   Future<MithDbSyncResult> syncNow({bool force = false}) async {
     final url = baseUrl;
