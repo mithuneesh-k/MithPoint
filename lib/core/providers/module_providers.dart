@@ -205,10 +205,10 @@ final moduleRegistryProvider = Provider<MithModuleRegistry>((ref) {
   ));
   reg.registerModule(MithModuleDefinition(
     id: 'goals',
-    name: 'Goals & Reviews',
-    description: 'Self-updating goals & 5-stage weekly reviews',
-    icon: Icons.flag_outlined,
-    selectedIcon: Icons.flag_rounded,
+    name: 'MithQuest & MithNicle',
+    description: 'MithQuest (Future Goals) & MithNicle (Life Line & Reviews)',
+    icon: Icons.explore_outlined,
+    selectedIcon: Icons.explore_rounded,
     routeKey: 'goals',
     builder: (_) => const GoalsReviewsScreen(),
   ));
