@@ -9,6 +9,7 @@ import '../../features/fitness_stub/fitness_module.dart';
 import '../../features/focus/data/focus_repository.dart';
 import '../../features/focus/data/focus_timer_controller.dart';
 import '../../features/focus/presentation/focus_screen.dart';
+import '../../features/goals/presentation/goals_reviews_screen.dart';
 import '../../features/habits/data/category_repository.dart';
 import '../../features/habits/data/habits_repository.dart';
 import '../../features/habits/presentation/habits_screen.dart';
@@ -201,6 +202,15 @@ final moduleRegistryProvider = Provider<MithModuleRegistry>((ref) {
     selectedIcon: Icons.timer_rounded,
     routeKey: 'focus',
     builder: (_) => const FocusScreen(),
+  ));
+  reg.registerModule(MithModuleDefinition(
+    id: 'goals',
+    name: 'Goals & Reviews',
+    description: 'Self-updating goals & 5-stage weekly reviews',
+    icon: Icons.flag_outlined,
+    selectedIcon: Icons.flag_rounded,
+    routeKey: 'goals',
+    builder: (_) => const GoalsReviewsScreen(),
   ));
   // Phase 7 extension validation module (no core AppShell/HomeScreen rewrite needed)
   registerFitnessExtensionModule(reg);
