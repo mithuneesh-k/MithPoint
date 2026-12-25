@@ -551,6 +551,7 @@ class MithDbSyncService {
   Future<int> _applyRemoteChanges(Map<String, dynamic> remoteChanges) async {
     if (remoteChanges.isEmpty) return 0;
     var totalApplied = 0;
+    final touchedTables = <TableUpdate>{};
 
     db.suppressWriteNotifications = true;
     try {
@@ -579,6 +580,7 @@ class MithDbSyncService {
                 'DELETE FROM sync_tombstones WHERE table_name = ? AND record_id = ?',
                 [table, id],
               );
+              touchedTables.add(TableUpdate(table, kind: UpdateKind.delete));
               totalApplied++;
               continue;
             }
@@ -588,16 +590,28 @@ class MithDbSyncService {
 
             final placeholders = List.filled(cols.length, '?').join(', ');
             final values = cols.map((c) => _apiValueToSqlite(c, row[c])).toList();
+            final updateCols = cols.where((c) => c != 'id').toList();
 
-            await db.customStatement(
-              'INSERT OR REPLACE INTO $table (${cols.join(', ')}) VALUES ($placeholders)',
-              values,
-            );
+            if (updateCols.isEmpty) {
+              await db.customStatement(
+                'INSERT OR IGNORE INTO $table (${cols.join(', ')}) VALUES ($placeholders)',
+                values,
+              );
+            } else {
+              final updates =
+                  updateCols.map((c) => '$c = excluded.$c').join(', ');
+              await db.customStatement(
+                'INSERT INTO $table (${cols.join(', ')}) VALUES ($placeholders) '
+                'ON CONFLICT(id) DO UPDATE SET $updates',
+                values,
+              );
+            }
+            touchedTables.add(TableUpdate(table, kind: UpdateKind.insert));
             totalApplied++;
           }
         }
 
-        // Apply remote contact_tag_links
+        // Apply remote contact_tag_links without triggering ON DELETE CASCADE
         final rawTagLinks = remoteChanges['contact_tag_links'] as List<dynamic>?;
         if (rawTagLinks != null && rawTagLinks.isNotEmpty) {
           for (final item in rawTagLinks) {
@@ -618,16 +632,22 @@ class MithDbSyncService {
               final updatedAt = _apiValueToSqlite('updated_at', row['updated_at']) ??
                   (DateTime.now().millisecondsSinceEpoch ~/ 1000);
               await db.customStatement(
-                'INSERT OR REPLACE INTO contact_tag_links (contact_id, tag_id, updated_at) VALUES (?, ?, ?)',
+                'INSERT INTO contact_tag_links (contact_id, tag_id, updated_at) VALUES (?, ?, ?) '
+                'ON CONFLICT(contact_id, tag_id) DO UPDATE SET updated_at = excluded.updated_at',
                 [cId, tId, updatedAt],
               );
             }
+            touchedTables.add(
+                const TableUpdate('contact_tag_links', kind: UpdateKind.insert));
             totalApplied++;
           }
         }
       });
     } finally {
       db.suppressWriteNotifications = false;
+      if (touchedTables.isNotEmpty) {
+        db.notifyUpdates(touchedTables);
+      }
     }
 
     return totalApplied;
