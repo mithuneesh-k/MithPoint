@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -63,7 +64,7 @@ class HomeScreen extends ConsumerWidget {
         actions: [
           IconButton(
             tooltip: 'Mitty (AI)',
-            icon: const Icon(Icons.auto_awesome_rounded),
+            icon: const Icon(LucideIcons.sparkles),
             onPressed: () {
               showModalBottomSheet(
                 context: context,
@@ -79,7 +80,7 @@ class HomeScreen extends ConsumerWidget {
           ),
           IconButton(
             tooltip: 'Calendar',
-            icon: const Icon(Icons.calendar_month_rounded),
+            icon: const Icon(LucideIcons.calendar_days),
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const CalendarScreen()),
@@ -88,7 +89,7 @@ class HomeScreen extends ConsumerWidget {
           ),
           IconButton(
             tooltip: 'Search',
-            icon: const Icon(Icons.search_rounded),
+            icon: const Icon(LucideIcons.search),
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const GlobalSearchScreen()),
@@ -97,7 +98,7 @@ class HomeScreen extends ConsumerWidget {
           ),
           IconButton(
             tooltip: 'More & Settings',
-            icon: const Icon(Icons.menu_rounded),
+            icon: const Icon(LucideIcons.menu),
             onPressed: () {
               Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const MoreScreen()),
@@ -117,7 +118,7 @@ class HomeScreen extends ConsumerWidget {
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const FocusScreen()),
                 ),
-                leading: Icon(Icons.timer_rounded, color: cs.onPrimaryContainer),
+                leading: Icon(LucideIcons.timer, color: cs.onPrimaryContainer),
                 title: Text(
                   '${timerState.label} • ${_formatClock(timerState.isStopwatch ? timerState.elapsedSeconds : timerState.remainingSeconds)}',
                   style: TextStyle(
@@ -129,7 +130,7 @@ class HomeScreen extends ConsumerWidget {
                   timerState.isRunning ? 'Focus timer active' : 'Paused',
                   style: TextStyle(color: cs.onPrimaryContainer),
                 ),
-                trailing: const Icon(Icons.chevron_right_rounded),
+                trailing: const Icon(LucideIcons.chevron_right),
               ),
             ),
             const SizedBox(height: 12),
@@ -145,7 +146,7 @@ class HomeScreen extends ConsumerWidget {
                     isScrollControlled: true,
                     builder: (_) => const TransactionFormSheet(),
                   ),
-                  icon: const Icon(Icons.add_rounded, size: 17),
+                  icon: const Icon(LucideIcons.plus, size: 17),
                   label: const Text('Expense',
                       maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
@@ -154,7 +155,7 @@ class HomeScreen extends ConsumerWidget {
               Expanded(
                 child: FilledButton.tonalIcon(
                   onPressed: () => onNavigateTab(3),
-                  icon: const Icon(Icons.edit_note_rounded, size: 17),
+                  icon: const Icon(LucideIcons.notebook_pen, size: 17),
                   label: const Text('Journal',
                       maxLines: 1, overflow: TextOverflow.ellipsis),
                 ),
@@ -167,7 +168,7 @@ class HomeScreen extends ConsumerWidget {
             child: Row(
               children: [
                 ActionChip(
-                  avatar: const Icon(Icons.auto_stories_outlined, size: 17),
+                  avatar: const Icon(LucideIcons.book_open_text, size: 17),
                   label: const Text('Knowledge'),
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const KnowledgeScreen()),
@@ -175,7 +176,7 @@ class HomeScreen extends ConsumerWidget {
                 ),
                 const SizedBox(width: 8),
                 ActionChip(
-                  avatar: const Icon(Icons.library_books_outlined, size: 17),
+                  avatar: const Icon(LucideIcons.library, size: 17),
                   label: const Text('Library'),
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const LibraryScreen()),
@@ -183,7 +184,7 @@ class HomeScreen extends ConsumerWidget {
                 ),
                 const SizedBox(width: 8),
                 ActionChip(
-                  avatar: const Icon(Icons.people_outline_rounded, size: 17),
+                  avatar: const Icon(LucideIcons.users, size: 17),
                   label: const Text('People'),
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const PeopleScreen()),
@@ -191,7 +192,7 @@ class HomeScreen extends ConsumerWidget {
                 ),
                 const SizedBox(width: 8),
                 ActionChip(
-                  avatar: const Icon(Icons.task_alt_rounded, size: 17),
+                  avatar: const Icon(LucideIcons.circle_check_big, size: 17),
                   label: const Text('Tasks'),
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const TasksScreen()),
@@ -199,7 +200,7 @@ class HomeScreen extends ConsumerWidget {
                 ),
                 const SizedBox(width: 8),
                 ActionChip(
-                  avatar: const Icon(Icons.apps_rounded, size: 17),
+                  avatar: const Icon(LucideIcons.layout_grid, size: 17),
                   label: const Text('All Modules'),
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const ModulesPage()),
@@ -223,7 +224,7 @@ class HomeScreen extends ConsumerWidget {
                         final sum =
                             financeRepo.summarize(snap.data ?? const []);
                         return _OverviewCard(
-                          icon: Icons.account_balance_wallet_rounded,
+                          icon: LucideIcons.wallet,
                           title: 'Today\'s Spend',
                           value: '₹${(sum.expenseMinor / 100).toStringAsFixed(0)}',
                           subtitle: sum.incomeMinor > 0
@@ -247,7 +248,7 @@ class HomeScreen extends ConsumerWidget {
                                 0, (s, e) => s + e.actualDurationSeconds) ~/
                             60;
                         return _OverviewCard(
-                          icon: Icons.timer_rounded,
+                          icon: LucideIcons.timer,
                           title: 'Focus Today',
                           value: '${mins}m',
                           subtitle: '${sessions.length} sessions',
@@ -362,7 +363,7 @@ class HomeScreen extends ConsumerWidget {
                               padding: const EdgeInsets.only(top: 6),
                               child: Row(
                                 children: [
-                                  Icon(Icons.event_rounded,
+                                  Icon(LucideIcons.calendar,
                                       size: 16, color: cs.primary),
                                   const SizedBox(width: 8),
                                   Expanded(
@@ -401,14 +402,14 @@ class HomeScreen extends ConsumerWidget {
                 onTap: () => onNavigateTab(3),
                 leading: CircleAvatar(
                   backgroundColor: cs.secondaryContainer,
-                  child: Icon(Icons.menu_book_rounded,
+                  child: Icon(LucideIcons.book_open,
                       color: cs.onSecondaryContainer),
                 ),
                 title: const Text('Daily Journal',
                     style: TextStyle(fontWeight: FontWeight.w700)),
                 subtitle: const Text(
                     'Review your personal writing & auto-collected activity'),
-                trailing: const Icon(Icons.chevron_right_rounded),
+                trailing: const Icon(LucideIcons.chevron_right),
               ),
             ),
             const SizedBox(height: 18),

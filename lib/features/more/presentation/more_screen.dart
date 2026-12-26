@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../data_management/presentation/data_management_screen.dart';
 import '../../manage/presentation/manage_screen.dart';
@@ -22,40 +23,40 @@ class _MoreScreenState extends State<MoreScreen> {
     final cs = Theme.of(context).colorScheme;
     final allItems = [
       (
-        icon: Icons.apps_rounded,
+        icon: LucideIcons.layout_grid,
         title: 'All Modules',
         subtitle:
             'Home, Journal, Habits, Finance, People, Calendar, Tasks, Knowledge, Library, Focus & Insights',
         page: const ModulesPage(),
       ),
       (
-        icon: Icons.account_circle_outlined,
+        icon: LucideIcons.circle_user,
         title: 'Account & Google Sync',
         subtitle:
             'Connect Google account & choose Two-Way or One-Way sync for Calendar, Contacts & Tasks',
         page: const AccountSyncPage(),
       ),
       (
-        icon: Icons.tune_rounded,
+        icon: LucideIcons.sliders_horizontal,
         title: 'Manage & Presets',
         subtitle:
             'Central hub for Finance categories, Habits, Food, Clothing & Tags',
         page: const ManageScreen(),
       ),
       (
-        icon: Icons.import_export_rounded,
+        icon: LucideIcons.arrow_up_down,
         title: 'Data Management & Backups',
         subtitle: 'Import & export A–Z records (JSON, CSV, ICS, VCF, MD, TXT)',
         page: const DataManagementScreen(),
       ),
       (
-        icon: Icons.search_rounded,
+        icon: LucideIcons.search,
         title: 'Global Search',
         subtitle: 'Search across transactions, habits, journal, people & knowledge',
         page: const GlobalSearchScreen(),
       ),
       (
-        icon: Icons.settings_rounded,
+        icon: LucideIcons.settings,
         title: 'Settings',
         subtitle:
             'Appearance, Navigation Studio, AI assistant, region, privacy & cloud sync',
@@ -81,7 +82,7 @@ class _MoreScreenState extends State<MoreScreen> {
             child: TextField(
               decoration: const InputDecoration(
                 hintText: 'Search modules & tools...',
-                prefixIcon: Icon(Icons.search_rounded, size: 18),
+                prefixIcon: Icon(LucideIcons.search, size: 18),
                 isDense: true,
               ),
               onChanged: (v) => setState(() => _search = v),
@@ -105,7 +106,7 @@ class _MoreScreenState extends State<MoreScreen> {
                     title: Text(item.title,
                         style: const TextStyle(fontWeight: FontWeight.w700)),
                     subtitle: Text(item.subtitle),
-                    trailing: const Icon(Icons.chevron_right_rounded),
+                    trailing: const Icon(LucideIcons.chevron_right),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => item.page),
                     ),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import 'navigation_studio_page.dart';
 import 'settings_subpages.dart';
@@ -18,7 +19,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final cs = Theme.of(context).colorScheme;
     final categories = [
       (
-        icon: Icons.palette_outlined,
+        icon: LucideIcons.palette,
         title: 'Appearance & Theme',
         subtitle:
             'Dark mode, AMOLED, dynamic colors, accent palette, corner style & app icon',
@@ -26,7 +27,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         page: const SettingsAppearancePage(),
       ),
       (
-        icon: Icons.dock_rounded,
+        icon: LucideIcons.panel_bottom,
         title: 'Navigation Studio & Home Layout',
         subtitle:
             'Customise bottom bar, top shortcuts, modules, labels & home sections',
@@ -34,28 +35,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
         page: const NavigationStudioPage(),
       ),
       (
-        icon: Icons.auto_awesome_rounded,
+        icon: LucideIcons.sparkles,
         title: 'AI Assistant (BYOK)',
         subtitle: 'Gemini / OpenAI API key, model selection & connection test',
         keywords: 'ai gemini openai api key model assistant',
         page: const SettingsAiPage(),
       ),
       (
-        icon: Icons.public_rounded,
+        icon: LucideIcons.globe,
         title: 'Time, Region & Units',
         subtitle: 'Timezone, display currency symbol & week start day',
         keywords: 'timezone currency rupee dollar week start',
         page: const SettingsRegionPage(),
       ),
       (
-        icon: Icons.lock_outline_rounded,
+        icon: LucideIcons.lock,
         title: 'Privacy & Security',
         subtitle: 'App lock PIN, MithOS password & biometric unlock',
         keywords: 'privacy security pin password biometric lock',
         page: const SettingsPrivacyPage(),
       ),
       (
-        icon: Icons.cloud_sync_outlined,
+        icon: LucideIcons.cloud_upload,
         title: 'MithDB Cloud Sync, Backups & Updates',
         subtitle: 'NeonDB cloud sync, ZIP backups & GitHub APK updates',
         keywords: 'backup restore sync cloud update apk github release',
@@ -82,7 +83,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             child: TextField(
               decoration: const InputDecoration(
                 hintText: 'Search settings...',
-                prefixIcon: Icon(Icons.search_rounded, size: 18),
+                prefixIcon: Icon(LucideIcons.search, size: 18),
                 isDense: true,
               ),
               onChanged: (v) => setState(() => _search = v),
@@ -119,7 +120,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         color: cs.onSurfaceVariant,
                       ),
                     ),
-                    trailing: const Icon(Icons.chevron_right_rounded),
+                    trailing: const Icon(LucideIcons.chevron_right),
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => item.page),
                     ),

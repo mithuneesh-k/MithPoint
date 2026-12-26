@@ -1,5 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
@@ -40,7 +41,7 @@ class ReportsScreen extends ConsumerWidget {
             builder: (context, snap) {
               final s = financeRepo.summarize(snap.data ?? const []);
               return _ReportCard(
-                icon: Icons.account_balance_wallet_rounded,
+                icon: LucideIcons.wallet,
                 title: 'This Month\'s Finance',
                 metrics: [
                   ('Income', '₹${(s.incomeMinor / 100).toStringAsFixed(0)}'),
@@ -60,7 +61,7 @@ class ReportsScreen extends ConsumerWidget {
               final bestStreak = stats.fold<int>(
                   0, (m, h) => h.longestStreak > m ? h.longestStreak : m);
               return _ReportCard(
-                icon: Icons.repeat_rounded,
+                icon: LucideIcons.repeat,
                 title: 'Habits Overview',
                 metrics: [
                   ('Active Habits', '${stats.length}'),
@@ -79,7 +80,7 @@ class ReportsScreen extends ConsumerWidget {
                       0, (s, e) => s + e.actualDurationSeconds) ~/
                   60;
               return _ReportCard(
-                icon: Icons.timer_rounded,
+                icon: LucideIcons.timer,
                 title: 'Focus & Time',
                 metrics: [
                   ('Sessions', '${sessions.length}'),
@@ -108,7 +109,7 @@ class ReportsScreen extends ConsumerWidget {
                   : (moods.reduce((a, b) => a + b) / moods.length)
                       .toStringAsFixed(1);
               return _ReportCard(
-                icon: Icons.menu_book_rounded,
+                icon: LucideIcons.book_open,
                 title: 'Journal & Wellbeing',
                 metrics: [
                   ('Entries', '${entries.length}'),
@@ -153,7 +154,7 @@ class ReportsScreen extends ConsumerWidget {
                       children: [
                         Row(
                           children: [
-                            Icon(Icons.auto_graph_rounded,
+                            Icon(LucideIcons.chart_line,
                                 color: Theme.of(context).colorScheme.primary,
                                 size: 20),
                             const SizedBox(width: 8),
@@ -163,7 +164,7 @@ class ReportsScreen extends ConsumerWidget {
                                   fontWeight: FontWeight.w700, fontSize: 16),
                             ),
                             const Spacer(),
-                            const Icon(Icons.chevron_right_rounded),
+                            const Icon(LucideIcons.chevron_right),
                           ],
                         ),
                         const SizedBox(height: 12),

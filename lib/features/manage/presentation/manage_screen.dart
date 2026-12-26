@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/core_providers.dart';
@@ -32,14 +33,14 @@ class ManageScreen extends ConsumerWidget {
             child: Column(
               children: [
                 _ManageTile(
-                  icon: Icons.account_balance_wallet_outlined,
+                  icon: LucideIcons.wallet,
                   title: 'Accounts',
                   subtitle: 'Create, edit, archive & check balances',
                   onTap: () => _openSheet(context, const AccountsManagerSheet()),
                 ),
                 const Divider(height: 1),
                 _ManageTile(
-                  icon: Icons.category_outlined,
+                  icon: LucideIcons.shapes,
                   title: 'Categories & Subcategories',
                   subtitle: 'Income & expense icons, colors, hide & reorder',
                   onTap: () =>
@@ -47,14 +48,14 @@ class ManageScreen extends ConsumerWidget {
                 ),
                 const Divider(height: 1),
                 _ManageTile(
-                  icon: Icons.pie_chart_outline_rounded,
+                  icon: LucideIcons.chart_pie,
                   title: 'Budgets',
                   subtitle: 'Monthly & category spending limits',
                   onTap: () => _openSheet(context, const BudgetsManagerSheet()),
                 ),
                 const Divider(height: 1),
                 _ManageTile(
-                  icon: Icons.savings_outlined,
+                  icon: LucideIcons.piggy_bank,
                   title: 'Savings Goals',
                   subtitle: 'Track target amounts & contributions',
                   onTap: () => _openSheet(context, const GoalsManagerSheet()),
@@ -68,7 +69,7 @@ class ManageScreen extends ConsumerWidget {
             child: Column(
               children: [
                 _ManageTile(
-                  icon: Icons.check_circle_outline_rounded,
+                  icon: LucideIcons.circle_check,
                   title: 'Habits, Schedules & Reminders',
                   subtitle: 'Add, edit, archive binary & measurable habits',
                   onTap: () => Navigator.of(context).push(
@@ -84,7 +85,7 @@ class ManageScreen extends ConsumerWidget {
             child: Column(
               children: [
                 _ManageTile(
-                  icon: Icons.restaurant_outlined,
+                  icon: LucideIcons.utensils,
                   title: 'Food Preset Library',
                   subtitle: 'Breakfast, lunch, dinner & snack presets',
                   onTap: () => _openPage(
@@ -92,7 +93,7 @@ class ManageScreen extends ConsumerWidget {
                 ),
                 const Divider(height: 1),
                 _ManageTile(
-                  icon: Icons.checkroom_outlined,
+                  icon: LucideIcons.shirt,
                   title: 'Clothing Collections',
                   subtitle: 'Manage Tops & Bottoms wardrobe items',
                   onTap: () => _openPage(context, 'Clothing Collections',
@@ -100,7 +101,7 @@ class ManageScreen extends ConsumerWidget {
                 ),
                 const Divider(height: 1),
                 _ManageTile(
-                  icon: Icons.water_drop_outlined,
+                  icon: LucideIcons.droplets,
                   title: 'Water Target & Serving Sizes',
                   subtitle: 'Configure daily ml goal & quick-add buttons',
                   onTap: () => _configureWater(context, ref),
@@ -114,7 +115,7 @@ class ManageScreen extends ConsumerWidget {
             child: Column(
               children: [
                 _ManageTile(
-                  icon: Icons.people_outline_rounded,
+                  icon: LucideIcons.users,
                   title: 'Contacts, Tags & Relationships',
                   subtitle: 'Personal CRM, VCF import & Google Contacts sync',
                   onTap: () => Navigator.of(context).push(
@@ -130,7 +131,7 @@ class ManageScreen extends ConsumerWidget {
             child: Column(
               children: [
                 _ManageTile(
-                  icon: Icons.tune_rounded,
+                  icon: LucideIcons.sliders_horizontal,
                   title: 'Appearance, Timezone & Backups',
                   subtitle: 'Theme, journal auto-activity, app lock & JSON backup',
                   onTap: () => Navigator.of(context).push(
@@ -139,7 +140,7 @@ class ManageScreen extends ConsumerWidget {
                 ),
                 const Divider(height: 1),
                 _ManageTile(
-                  icon: Icons.import_export_rounded,
+                  icon: LucideIcons.arrow_up_down,
                   title: 'Data Management (Import & Export)',
                   subtitle: 'Import & export A–Z data in JSON, CSV, ICS, VCF, MD & TXT',
                   onTap: () => Navigator.of(context).push(
@@ -149,7 +150,7 @@ class ManageScreen extends ConsumerWidget {
                 ),
                 const Divider(height: 1),
                 _ManageTile(
-                  icon: Icons.event_outlined,
+                  icon: LucideIcons.calendar,
                   title: 'Google Calendar Integration',
                   subtitle: 'OAuth connection & agenda sync',
                   onTap: () => Navigator.of(context).push(
@@ -339,7 +340,7 @@ class _ManageTile extends StatelessWidget {
       ),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
       subtitle: Text(subtitle, style: const TextStyle(fontSize: 12)),
-      trailing: const Icon(Icons.chevron_right_rounded, size: 20),
+      trailing: const Icon(LucideIcons.chevron_right, size: 20),
       onTap: onTap,
     );
   }

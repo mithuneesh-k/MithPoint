@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../core/registry/module_registry.dart';
 import '../fitness/presentation/fitness_screen.dart';
@@ -11,8 +12,8 @@ void registerFitnessExtensionModule(MithModuleRegistry registry) {
       id: 'fitness',
       name: 'Health & Fitness',
       description: 'Physical & Mental Health, Sleep, Water, Fitness Ideas & Food',
-      icon: Icons.favorite_outline_rounded,
-      selectedIcon: Icons.favorite_rounded,
+      icon: LucideIcons.heart_pulse,
+      selectedIcon: LucideIcons.heart_pulse,
       routeKey: 'fitness',
       supportsBottomNav: true,
       supportsTopShortcut: true,
@@ -31,15 +32,15 @@ void registerFitnessExtensionModule(MithModuleRegistry registry) {
       moduleId: 'fitness',
       title: 'Health, Fitness & Body',
       description: 'Sleep, water, health issues, workouts & food health',
-      icon: Icons.favorite_rounded,
+      icon: LucideIcons.heart_pulse,
       defaultOrder: 90,
       enabledByDefault: true,
       builder: (context) => Card(
         child: ListTile(
-          leading: const Icon(Icons.favorite_rounded),
+          leading: const Icon(LucideIcons.heart_pulse),
           title: const Text('Health & Fitness'),
           subtitle: const Text('Sleep, water, health issues, fitness ideas & food'),
-          trailing: const Icon(Icons.chevron_right_rounded),
+          trailing: const Icon(LucideIcons.chevron_right),
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const FitnessScreen()),
           ),
@@ -53,7 +54,7 @@ void registerFitnessExtensionModule(MithModuleRegistry registry) {
       id: 'fitness_log_workout',
       moduleId: 'fitness',
       label: 'Log Workout',
-      icon: Icons.fitness_center_rounded,
+      icon: LucideIcons.dumbbell,
       onTrigger: (context) async {
         await Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const FitnessScreen()),

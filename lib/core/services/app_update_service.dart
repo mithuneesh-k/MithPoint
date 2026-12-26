@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter/services.dart';
 
 class AppReleaseInfo {
@@ -244,7 +245,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
                     }
                   }
                 },
-          icon: const Icon(Icons.download_rounded, size: 18),
+          icon: const Icon(LucideIcons.download, size: 18),
           label: const Text('Update Now'),
         ),
       ],

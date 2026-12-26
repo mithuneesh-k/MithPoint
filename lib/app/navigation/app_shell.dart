@@ -1,6 +1,7 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -163,8 +164,8 @@ class _AppShellState extends ConsumerState<AppShell> {
     final destinations = tabs.map((key) {
       final mod = registry.getModule(key);
       return NavigationDestination(
-        icon: Icon(mod?.icon ?? Icons.apps_rounded),
-        selectedIcon: Icon(mod?.selectedIcon ?? Icons.apps_rounded),
+        icon: Icon(mod?.icon ?? LucideIcons.layout_grid),
+        selectedIcon: Icon(mod?.selectedIcon ?? LucideIcons.layout_grid),
         label: customLabels[key] ??
             (key == 'journal' ? 'Today' : (mod?.name ?? key)),
       );
@@ -236,8 +237,8 @@ class _AppShellState extends ConsumerState<AppShell> {
                     children: [
                       Icon(
                         isJournalActive
-                            ? Icons.edit_note_rounded
-                            : Icons.edit_note_outlined,
+                            ? LucideIcons.notebook_pen
+                            : LucideIcons.notebook_pen,
                         color: isJournalActive ? cs.onPrimary : cs.primary,
                         size: 24,
                       ),
@@ -282,10 +283,10 @@ class _AppShellState extends ConsumerState<AppShell> {
                 for (final key in tabs)
                   NavigationRailDestination(
                     icon: Icon(
-                        registry.getModule(key)?.icon ?? Icons.apps_rounded),
+                        registry.getModule(key)?.icon ?? LucideIcons.layout_grid),
                     selectedIcon: Icon(
                         registry.getModule(key)?.selectedIcon ??
-                            Icons.apps_rounded),
+                            LucideIcons.layout_grid),
                     label: Text(customLabels[key] ??
                         (key == 'journal'
                             ? 'Today'

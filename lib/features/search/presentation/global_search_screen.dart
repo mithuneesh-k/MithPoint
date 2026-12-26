@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/events/activity_repository.dart';
@@ -49,14 +50,14 @@ class _GlobalSearchScreenState extends ConsumerState<GlobalSearchScreen> {
           ? const Center(child: CircularProgressIndicator())
           : _query.trim().isEmpty
               ? const EmptyState(
-                  icon: Icons.search_rounded,
+                  icon: LucideIcons.search,
                   title: 'Search across MithPoint',
                   subtitle:
                       'Find transactions, habits, tasks, journal entries, focus sessions, and calendar events.',
                 )
               : _hits.isEmpty
                   ? const EmptyState(
-                      icon: Icons.search_off_rounded,
+                      icon: LucideIcons.search_x,
                       title: 'No results found',
                     )
                   : ListView.separated(

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -147,7 +148,7 @@ class _ExportCentreScreenState extends ConsumerState<ExportCentreScreen> {
                           });
                         }
                       },
-                      icon: const Icon(Icons.date_range_rounded, size: 18),
+                      icon: const Icon(LucideIcons.calendar_days, size: 18),
                       label: Text(
                           '${DateFormat('dd-MM-yyyy').format(start)} – ${DateFormat('dd-MM-yyyy').format(end)}'),
                     ),
@@ -253,7 +254,7 @@ class _ExportCentreScreenState extends ConsumerState<ExportCentreScreen> {
                   onPressed: _sections.isEmpty || _generating
                       ? null
                       : _buildOutput,
-                  icon: const Icon(Icons.preview_rounded, size: 18),
+                  icon: const Icon(LucideIcons.eye, size: 18),
                   label: const Text('Preview'),
                 ),
               ),
@@ -272,7 +273,7 @@ class _ExportCentreScreenState extends ConsumerState<ExportCentreScreen> {
                             );
                           }
                         },
-                  icon: const Icon(Icons.copy_rounded, size: 18),
+                  icon: const Icon(LucideIcons.copy, size: 18),
                   label: const Text('Copy'),
                 ),
               ),
@@ -290,7 +291,7 @@ class _ExportCentreScreenState extends ConsumerState<ExportCentreScreen> {
                           await Share.shareXFiles([XFile(file.path)],
                               text: 'MithPoint Export');
                         },
-                  icon: const Icon(Icons.share_rounded, size: 18),
+                  icon: const Icon(LucideIcons.share_2, size: 18),
                   label: const Text('Share'),
                 ),
               ),

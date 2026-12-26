@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/core_providers.dart';
@@ -28,7 +29,7 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage> {
         children: [
           Card(
             child: SwitchListTile(
-              secondary: const Icon(Icons.contacts_outlined),
+              secondary: const Icon(LucideIcons.contact),
               title: const Text('Google Contacts Import'),
               subtitle: const Text(
                 'One-way add-only: new Google Contacts appear in MithOS. Edits and deletes never affect each other.',
@@ -64,7 +65,7 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage> {
                       height: 18,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(Icons.sync_rounded),
+                  : const Icon(LucideIcons.refresh_ccw),
               label: Text(
                 _busy ? 'Importing...' : 'Import New Google Contacts Now',
               ),

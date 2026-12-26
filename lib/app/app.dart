@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -110,7 +111,7 @@ class _MithPointAppState extends ConsumerState<MithPointApp>
             mainAxisSize: MainAxisSize.min,
             children: [
               ListTile(
-                leading: const Icon(Icons.lightbulb_outline_rounded),
+                leading: const Icon(LucideIcons.lightbulb),
                 title: const Text('Save to Learnings'),
                 subtitle: Text(url, maxLines: 1, overflow: TextOverflow.ellipsis),
                 onTap: () {
@@ -122,7 +123,7 @@ class _MithPointAppState extends ConsumerState<MithPointApp>
                 },
               ),
               ListTile(
-                leading: const Icon(Icons.person_add_alt_1_outlined),
+                leading: const Icon(LucideIcons.user_plus),
                 title: const Text('Save Link to Person'),
                 subtitle: const Text('Attach URL to a Contact profile'),
                 onTap: () {
@@ -401,7 +402,7 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Icon(Icons.shield_outlined, size: 44, color: cs.primary),
+                      Icon(LucideIcons.shield_check, size: 44, color: cs.primary),
                       const SizedBox(height: 12),
                       Text(
                         'MithPoint Security Gate',
@@ -452,8 +453,8 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
                             errorText: _error,
                             suffixIcon: IconButton(
                               icon: Icon(_obscure
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined),
+                                  ? LucideIcons.eye
+                                  : LucideIcons.eye_off),
                               onPressed: () =>
                                   setState(() => _obscure = !_obscure),
                             ),
@@ -504,7 +505,7 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
                         const SizedBox(height: 10),
                         OutlinedButton.icon(
                           onPressed: _tryBiometric,
-                          icon: const Icon(Icons.fingerprint_rounded),
+                          icon: const Icon(LucideIcons.fingerprint_pattern),
                           label: const Text('Unlock with Biometrics'),
                         ),
                       ],

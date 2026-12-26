@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/core_providers.dart';
@@ -23,12 +24,12 @@ class ModulesPage extends ConsumerWidget {
         actions: [
           IconButton(
             tooltip: 'Quick Capture',
-            icon: const Icon(Icons.bolt_rounded),
+            icon: const Icon(LucideIcons.zap),
             onPressed: () => showQuickCaptureSheet(context, ref),
           ),
           IconButton(
             tooltip: 'Navigation Studio',
-            icon: const Icon(Icons.tune_rounded),
+            icon: const Icon(LucideIcons.sliders_horizontal),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const NavigationStudioPage()),
             ),
@@ -51,7 +52,7 @@ class ModulesPage extends ConsumerWidget {
                   radius: 22,
                   backgroundColor: cs.primary,
                   foregroundColor: cs.onPrimary,
-                  child: const Icon(Icons.apps_rounded),
+                  child: const Icon(LucideIcons.layout_grid),
                 ),
                 const SizedBox(width: 14),
                 Expanded(

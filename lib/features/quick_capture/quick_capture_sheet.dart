@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers/core_providers.dart';
@@ -36,7 +37,7 @@ Future<void> showQuickCaptureSheet(BuildContext context, WidgetRef ref) async {
               runSpacing: 10,
               children: [
                 _QuickChip(
-                  icon: Icons.payments_outlined,
+                  icon: LucideIcons.banknote,
                   label: 'Expense',
                   onTap: () {
                     Navigator.pop(ctx);
@@ -48,7 +49,7 @@ Future<void> showQuickCaptureSheet(BuildContext context, WidgetRef ref) async {
                   },
                 ),
                 _QuickChip(
-                  icon: Icons.lightbulb_outline_rounded,
+                  icon: LucideIcons.lightbulb,
                   label: 'Learning',
                   onTap: () {
                     Navigator.pop(ctx);
@@ -57,7 +58,7 @@ Future<void> showQuickCaptureSheet(BuildContext context, WidgetRef ref) async {
                   },
                 ),
                 _QuickChip(
-                  icon: Icons.person_add_outlined,
+                  icon: LucideIcons.user_plus,
                   label: 'Person',
                   onTap: () {
                     Navigator.pop(ctx);
@@ -69,7 +70,7 @@ Future<void> showQuickCaptureSheet(BuildContext context, WidgetRef ref) async {
                   },
                 ),
                 _QuickChip(
-                  icon: Icons.task_alt_rounded,
+                  icon: LucideIcons.circle_check_big,
                   label: 'Task',
                   onTap: () {
                     Navigator.pop(ctx);
@@ -77,7 +78,7 @@ Future<void> showQuickCaptureSheet(BuildContext context, WidgetRef ref) async {
                   },
                 ),
                 _QuickChip(
-                  icon: Icons.auto_stories_outlined,
+                  icon: LucideIcons.book_open_text,
                   label: 'Knowledge',
                   onTap: () {
                     Navigator.pop(ctx);
@@ -86,7 +87,7 @@ Future<void> showQuickCaptureSheet(BuildContext context, WidgetRef ref) async {
                   },
                 ),
                 _QuickChip(
-                  icon: Icons.library_books_outlined,
+                  icon: LucideIcons.library,
                   label: 'Library',
                   onTap: () {
                     Navigator.pop(ctx);

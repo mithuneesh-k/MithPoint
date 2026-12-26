@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/core_providers.dart';
@@ -8,11 +9,11 @@ class NavigationStudioPage extends ConsumerWidget {
   const NavigationStudioPage({super.key});
 
   static const _topShortcutOptions = <(String id, String label, IconData icon)>[
-    ('search', 'Global Search', Icons.search_rounded),
-    ('quick_capture', 'Quick Capture', Icons.bolt_rounded),
-    ('people', 'People CRM', Icons.people_outline_rounded),
-    ('calendar', 'Calendar', Icons.calendar_month_outlined),
-    ('ai', 'AI Assistant', Icons.auto_awesome_rounded),
+    ('search', 'Global Search', LucideIcons.search),
+    ('quick_capture', 'Quick Capture', LucideIcons.zap),
+    ('people', 'People CRM', LucideIcons.users),
+    ('calendar', 'Calendar', LucideIcons.calendar_days),
+    ('ai', 'AI Assistant', LucideIcons.sparkles),
   ];
 
   @override

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -96,7 +97,7 @@ class _AiAssistantSheetState extends ConsumerState<AiAssistantSheet> {
           children: [
             Row(
               children: [
-                Icon(Icons.auto_awesome_rounded, color: cs.primary),
+                Icon(LucideIcons.sparkles, color: cs.primary),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
@@ -109,7 +110,7 @@ class _AiAssistantSheetState extends ConsumerState<AiAssistantSheet> {
                 ),
                 IconButton(
                   tooltip: 'AI Settings',
-                  icon: const Icon(Icons.settings_outlined),
+                  icon: const Icon(LucideIcons.settings),
                   onPressed: () async {
                     await Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => const SettingsScreen()),
@@ -146,7 +147,7 @@ class _AiAssistantSheetState extends ConsumerState<AiAssistantSheet> {
                           );
                           await _loadConfig();
                         },
-                        icon: const Icon(Icons.key_rounded, size: 16),
+                        icon: const Icon(LucideIcons.key_round, size: 16),
                         label: const Text('Add API Key in Settings'),
                       ),
                     ],
@@ -171,7 +172,7 @@ class _AiAssistantSheetState extends ConsumerState<AiAssistantSheet> {
                         child: CircularProgressIndicator(
                             strokeWidth: 2, color: Colors.white),
                       )
-                    : const Icon(Icons.auto_awesome_rounded, size: 18),
+                    : const Icon(LucideIcons.sparkles, size: 18),
                 label: Text(_loading ? 'Generating...' : 'Generate'),
               ),
             ],
@@ -201,7 +202,7 @@ class _AiAssistantSheetState extends ConsumerState<AiAssistantSheet> {
                         const SnackBar(content: Text('Copied AI response')),
                       );
                     },
-                    icon: const Icon(Icons.copy_rounded, size: 16),
+                    icon: const Icon(LucideIcons.copy, size: 16),
                     label: const Text('Copy'),
                   ),
                   if (widget.onInsertText != null) ...[
@@ -211,7 +212,7 @@ class _AiAssistantSheetState extends ConsumerState<AiAssistantSheet> {
                         widget.onInsertText!(_output);
                         Navigator.pop(context);
                       },
-                      icon: const Icon(Icons.add_rounded, size: 16),
+                      icon: const Icon(LucideIcons.plus, size: 16),
                       label: const Text('Add to Journal'),
                     ),
                   ],

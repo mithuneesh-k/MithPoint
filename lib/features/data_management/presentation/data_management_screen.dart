@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:archive/archive.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -85,8 +86,8 @@ class _DataManagementScreenState extends ConsumerState<DataManagementScreen>
         bottom: TabBar(
           controller: _tabs,
           tabs: const [
-            Tab(icon: Icon(Icons.download_rounded), text: 'Import (A–Z)'),
-            Tab(icon: Icon(Icons.upload_rounded), text: 'Export (A–Z)'),
+            Tab(icon: Icon(LucideIcons.download), text: 'Import (A–Z)'),
+            Tab(icon: Icon(LucideIcons.upload), text: 'Export (A–Z)'),
           ],
         ),
       ),
@@ -152,7 +153,7 @@ class _DataManagementScreenState extends ConsumerState<DataManagementScreen>
                     Expanded(
                       child: FilledButton.icon(
                         onPressed: _pickImportFile,
-                        icon: const Icon(Icons.folder_open_rounded),
+                        icon: const Icon(LucideIcons.folder_open),
                         label: Text(_pickedFileName == null
                             ? 'Select File'
                             : _pickedFileName!),
@@ -161,7 +162,7 @@ class _DataManagementScreenState extends ConsumerState<DataManagementScreen>
                     const SizedBox(width: 8),
                     FilledButton.tonalIcon(
                       onPressed: _downloadTemplate,
-                      icon: const Icon(Icons.file_download_outlined),
+                      icon: const Icon(LucideIcons.download),
                       label: const Text('Template'),
                     ),
                   ],
@@ -240,7 +241,7 @@ class _DataManagementScreenState extends ConsumerState<DataManagementScreen>
                       onPressed: _importing || _importModules.isEmpty
                           ? null
                           : _runImport,
-                      icon: const Icon(Icons.check_rounded),
+                      icon: const Icon(LucideIcons.check),
                       label: Text(_importing ? 'Importing...' : 'Import Now'),
                     ),
                   ),
@@ -352,7 +353,7 @@ class _DataManagementScreenState extends ConsumerState<DataManagementScreen>
                         onPressed: _exporting || _exportModules.isEmpty
                             ? null
                             : _generatePreview,
-                        icon: const Icon(Icons.visibility_outlined),
+                        icon: const Icon(LucideIcons.eye),
                         label: const Text('Preview'),
                       ),
                     ),
@@ -362,7 +363,7 @@ class _DataManagementScreenState extends ConsumerState<DataManagementScreen>
                         onPressed: _exporting || _exportModules.isEmpty
                             ? null
                             : _shareExportFile,
-                        icon: const Icon(Icons.ios_share_rounded),
+                        icon: const Icon(LucideIcons.share),
                         label: const Text('Share / Save'),
                       ),
                     ),
@@ -388,7 +389,7 @@ class _DataManagementScreenState extends ConsumerState<DataManagementScreen>
                       ),
                       IconButton(
                         tooltip: 'Copy',
-                        icon: const Icon(Icons.copy_rounded, size: 18),
+                        icon: const Icon(LucideIcons.copy, size: 18),
                         onPressed: () {
                           Clipboard.setData(
                               ClipboardData(text: _exportPreview));

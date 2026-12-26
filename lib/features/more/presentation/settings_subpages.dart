@@ -1,5 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:share_plus/share_plus.dart';
@@ -162,18 +163,18 @@ class _SettingsAppearancePageState
                             ButtonSegment(
                               value: ThemeMode.system,
                               label: Text('System'),
-                              icon: Icon(Icons.brightness_auto_rounded,
+                              icon: Icon(LucideIcons.sun_moon,
                                   size: 16),
                             ),
                             ButtonSegment(
                               value: ThemeMode.light,
                               label: Text('Light'),
-                              icon: Icon(Icons.light_mode_rounded, size: 16),
+                              icon: Icon(LucideIcons.sun, size: 16),
                             ),
                             ButtonSegment(
                               value: ThemeMode.dark,
                               label: Text('Dark'),
-                              icon: Icon(Icons.dark_mode_rounded, size: 16),
+                              icon: Icon(LucideIcons.moon, size: 16),
                             ),
                           ],
                           selected: {themeMode},
@@ -188,7 +189,7 @@ class _SettingsAppearancePageState
                   ),
                 ),
                 SwitchListTile(
-                  secondary: const Icon(Icons.contrast_rounded),
+                  secondary: const Icon(LucideIcons.contrast),
                   title: const Text('AMOLED Pure Black'),
                   subtitle: const Text('True black surfaces in Dark mode'),
                   value: amoledDark,
@@ -198,7 +199,7 @@ class _SettingsAppearancePageState
                   },
                 ),
                 SwitchListTile(
-                  secondary: const Icon(Icons.wallpaper_rounded),
+                  secondary: const Icon(LucideIcons.wallpaper),
                   title: const Text('Dynamic Wallpaper Color'),
                   subtitle: const Text('Adapt colors to Android wallpaper'),
                   value: dynamicColor,
@@ -239,7 +240,7 @@ class _SettingsAppearancePageState
                                       : null,
                                 ),
                                 child: seedColor == hex
-                                    ? const Icon(Icons.check,
+                                    ? const Icon(LucideIcons.check,
                                         size: 16, color: Colors.white)
                                     : null,
                               ),
@@ -288,7 +289,7 @@ class _SettingsAppearancePageState
                   ),
                 ),
                 SwitchListTile(
-                  secondary: const Icon(Icons.density_small_rounded),
+                  secondary: const Icon(LucideIcons.grip),
                   title: const Text('Compact Interface Density'),
                   subtitle: const Text('Fit more rows on screen'),
                   value: compactDensity,
@@ -329,7 +330,7 @@ class SettingsNavigationHomePage extends ConsumerWidget {
             child: Column(
               children: [
                 SwitchListTile(
-                  secondary: const Icon(Icons.dock_rounded),
+                  secondary: const Icon(LucideIcons.panel_bottom),
                   title: const Text('Floating Pill Navigation Bar'),
                   subtitle:
                       const Text('Jotsy-style glossy floating bottom bar'),
@@ -340,7 +341,7 @@ class SettingsNavigationHomePage extends ConsumerWidget {
                   },
                 ),
                 SwitchListTile(
-                  secondary: const Icon(Icons.edit_note_rounded),
+                  secondary: const Icon(LucideIcons.notebook_pen),
                   title: const Text('Floating Today\'s Journal Button'),
                   subtitle: const Text(
                       'Separate floating button right next to the nav bar'),
@@ -451,7 +452,7 @@ class SettingsNavigationHomePage extends ConsumerWidget {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               IconButton(
-                                icon: const Icon(Icons.arrow_upward_rounded,
+                                icon: const Icon(LucideIcons.arrow_up,
                                     size: 18),
                                 onPressed: i == 0
                                     ? null
@@ -467,7 +468,7 @@ class SettingsNavigationHomePage extends ConsumerWidget {
                                       },
                               ),
                               IconButton(
-                                icon: const Icon(Icons.arrow_downward_rounded,
+                                icon: const Icon(LucideIcons.arrow_down,
                                     size: 18),
                                 onPressed: i == tabOrder.length - 1
                                     ? null
@@ -576,7 +577,7 @@ class _SettingsAiPageState extends ConsumerState<SettingsAiPage> {
                     value: _aiProvider,
                     decoration: const InputDecoration(
                       labelText: 'AI Provider',
-                      prefixIcon: Icon(Icons.auto_awesome_rounded),
+                      prefixIcon: Icon(LucideIcons.sparkles),
                     ),
                     items: AiProviderType.values
                         .map((p) =>
@@ -598,7 +599,7 @@ class _SettingsAiPageState extends ConsumerState<SettingsAiPage> {
                       labelText: _aiHasKey
                           ? 'API Key (Saved securely — enter to replace)'
                           : 'Paste Your API Key',
-                      prefixIcon: const Icon(Icons.key_rounded),
+                      prefixIcon: const Icon(LucideIcons.key_round),
                     ),
                   ),
                   const SizedBox(height: 10),
@@ -606,7 +607,7 @@ class _SettingsAiPageState extends ConsumerState<SettingsAiPage> {
                     controller: _aiModelCtrl,
                     decoration: const InputDecoration(
                       labelText: 'Model Name',
-                      prefixIcon: Icon(Icons.memory_rounded),
+                      prefixIcon: Icon(LucideIcons.cpu),
                     ),
                   ),
                   if (_aiProvider == AiProviderType.openai) ...[
@@ -617,7 +618,7 @@ class _SettingsAiPageState extends ConsumerState<SettingsAiPage> {
                         labelText: 'Custom Base URL (Optional)',
                         hintText:
                             'https://api.openai.com/v1/chat/completions',
-                        prefixIcon: Icon(Icons.link_rounded),
+                        prefixIcon: Icon(LucideIcons.link),
                       ),
                     ),
                   ],
@@ -660,7 +661,7 @@ class _SettingsAiPageState extends ConsumerState<SettingsAiPage> {
                                     }
                                   }
                                 },
-                          icon: const Icon(Icons.check_circle_outline_rounded,
+                          icon: const Icon(LucideIcons.circle_check,
                               size: 18),
                           label: Text(_aiTesting ? 'Testing...' : 'Save & Test'),
                         ),
@@ -713,7 +714,7 @@ class SettingsRegionPage extends ConsumerWidget {
             child: Column(
               children: [
                 ListTile(
-                  leading: const Icon(Icons.public_rounded),
+                  leading: const Icon(LucideIcons.globe),
                   title: const Text('Timezone'),
                   subtitle: Text(tzName),
                   trailing: DropdownButton<String>(
@@ -735,7 +736,7 @@ class SettingsRegionPage extends ConsumerWidget {
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(Icons.currency_rupee_rounded),
+                  leading: const Icon(LucideIcons.indian_rupee),
                   title: const Text('Display Currency'),
                   trailing: DropdownButton<String>(
                     value: currencySymbol,
@@ -756,7 +757,7 @@ class SettingsRegionPage extends ConsumerWidget {
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(Icons.calendar_view_week_rounded),
+                  leading: const Icon(LucideIcons.calendar_range),
                   title: const Text('Week Starts On'),
                   trailing: DropdownButton<int>(
                     value: weekStartDay,
@@ -848,7 +849,7 @@ class _SettingsPrivacyPageState extends ConsumerState<SettingsPrivacyPage> {
             child: Column(
               children: [
                 SwitchListTile(
-                  secondary: const Icon(Icons.lock_outline_rounded),
+                  secondary: const Icon(LucideIcons.lock),
                   title: const Text('App Lock on Launch'),
                   subtitle: const Text(
                       'Require MithOS password, personal details, or biometrics'),
@@ -860,7 +861,7 @@ class _SettingsPrivacyPageState extends ConsumerState<SettingsPrivacyPage> {
                 ),
                 const Divider(height: 1),
                 SwitchListTile(
-                  secondary: const Icon(Icons.fingerprint_rounded),
+                  secondary: const Icon(LucideIcons.fingerprint_pattern),
                   title: const Text('Biometric Unlock'),
                   subtitle: const Text('Fingerprint or device face unlock'),
                   value: prefs.biometricEnabled,
@@ -871,19 +872,19 @@ class _SettingsPrivacyPageState extends ConsumerState<SettingsPrivacyPage> {
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(Icons.quiz_outlined),
+                  leading: const Icon(LucideIcons.circle_question_mark),
                   title: const Text('Personal Security Questions'),
                   subtitle: const Text(
                       'Configure personal verification details for unlock'),
-                  trailing: const Icon(Icons.chevron_right_rounded),
+                  trailing: const Icon(LucideIcons.chevron_right),
                   onTap: () => _configureSecurityQuestions(context),
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(Icons.pin_outlined),
+                  leading: const Icon(LucideIcons.hash),
                   title: const Text('Set / Change Quick PIN'),
                   subtitle: const Text('Optional 4–6 digit offline PIN'),
-                  trailing: const Icon(Icons.chevron_right_rounded),
+                  trailing: const Icon(LucideIcons.chevron_right),
                   onTap: () => _promptSetPin(context),
                 ),
               ],
@@ -1045,8 +1046,8 @@ class _SettingsDataUpdatesPageState
                 ListTile(
                   leading: Icon(
                     _hasMithDbSession
-                        ? Icons.cloud_done_rounded
-                        : Icons.lock_outline_rounded,
+                        ? LucideIcons.cloud_check
+                        : LucideIcons.lock,
                     color: _hasMithDbSession ? Colors.green : null,
                   ),
                   title: Text(
@@ -1066,7 +1067,7 @@ class _SettingsDataUpdatesPageState
                           height: 20,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(Icons.chevron_right_rounded),
+                      : const Icon(LucideIcons.chevron_right),
                   onTap: _busySync
                       ? null
                       : () => _hasMithDbSession
@@ -1076,37 +1077,37 @@ class _SettingsDataUpdatesPageState
                 if (_hasMithDbSession) ...[
                   const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(Icons.sync_rounded),
+                    leading: const Icon(LucideIcons.refresh_ccw),
                     title: const Text('Sync Now'),
                     subtitle: Text(syncSvc.baseUrl),
                     onTap: _busySync ? null : () => _runCloudSync(force: true),
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(Icons.password_rounded),
+                    leading: const Icon(LucideIcons.key_round),
                     title: const Text('Set / Change MithOS Password'),
                     subtitle: const Text('Shared across MithPoint & MithHQ'),
                     onTap: _busySync ? null : _setMithDbPassword,
                   ),
                   const Divider(height: 1),
                   ListTile(
-                    leading: const Icon(Icons.logout_rounded),
+                    leading: const Icon(LucideIcons.log_out),
                     title: const Text('Disconnect MithDB Session'),
                     onTap: _busySync ? null : _disconnectMithDb,
                   ),
                 ],
                 const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(Icons.web_rounded),
+                  leading: const Icon(LucideIcons.globe),
                   title: const Text('MithHQ Web Client'),
                   subtitle: const Text('Synced 1:1 with MithPoint via MithDB'),
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(Icons.dns_rounded),
+                  leading: const Icon(LucideIcons.server),
                   title: const Text('MithDB Server URL'),
                   subtitle: Text(syncSvc.baseUrl),
-                  trailing: const Icon(Icons.edit_rounded, size: 18),
+                  trailing: const Icon(LucideIcons.pencil, size: 18),
                   onTap: _editSyncUrl,
                 ),
               ],
@@ -1116,7 +1117,7 @@ class _SettingsDataUpdatesPageState
           const SettingsSectionTitle('App Updates'),
           Card(
             child: ListTile(
-              leading: const Icon(Icons.system_update_rounded),
+              leading: const Icon(LucideIcons.download),
               title: const Text('Check for MithPoint Updates'),
               subtitle: const Text(
                   'Checks GitHub Releases & installs APK in-app'),
@@ -1126,7 +1127,7 @@ class _SettingsDataUpdatesPageState
                       height: 20,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(Icons.chevron_right_rounded),
+                  : const Icon(LucideIcons.chevron_right),
               onTap: _checkingUpdate ? null : _checkUpdate,
             ),
           ),
@@ -1136,10 +1137,10 @@ class _SettingsDataUpdatesPageState
             child: Column(
               children: [
                 ListTile(
-                  leading: const Icon(Icons.import_export_rounded),
+                  leading: const Icon(LucideIcons.arrow_up_down),
                   title: const Text('Data Management (Import & Export A–Z)'),
                   subtitle: const Text('JSON, CSV, ICS, VCF, Markdown & Text'),
-                  trailing: const Icon(Icons.chevron_right_rounded),
+                  trailing: const Icon(LucideIcons.chevron_right),
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
                         builder: (_) => const DataManagementScreen()),
@@ -1147,7 +1148,7 @@ class _SettingsDataUpdatesPageState
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(Icons.backup_rounded),
+                  leading: const Icon(LucideIcons.database_backup),
                   title: const Text('Create Offline ZIP Backup'),
                   subtitle: Text(
                     prefs.lastBackupStatus != null
@@ -1160,15 +1161,15 @@ class _SettingsDataUpdatesPageState
                           height: 20,
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
-                      : const Icon(Icons.chevron_right_rounded),
+                      : const Icon(LucideIcons.chevron_right),
                   onTap: _busyBackup ? null : () => _createBackup(context),
                 ),
                 const Divider(height: 1),
                 ListTile(
-                  leading: const Icon(Icons.restore_rounded),
+                  leading: const Icon(LucideIcons.rotate_ccw),
                   title: const Text('Restore from ZIP Backup'),
                   subtitle: const Text('Validates archive before restoring'),
-                  trailing: const Icon(Icons.chevron_right_rounded),
+                  trailing: const Icon(LucideIcons.chevron_right),
                   onTap: _busyBackup ? null : () => _restoreBackup(context),
                 ),
               ],
