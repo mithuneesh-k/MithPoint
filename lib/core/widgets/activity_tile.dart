@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../events/activity_event_model.dart';
 
@@ -63,14 +64,14 @@ class ActivityTile extends StatelessWidget {
 
   (IconData, Color) _visualFor(ActivityEventType type, ColorScheme cs) {
     return switch (type) {
-      ActivityEventType.financeExpense => (Icons.arrow_upward_rounded, cs.error),
-      ActivityEventType.financeIncome => (Icons.arrow_downward_rounded, const Color(0xFF2E7D32)),
-      ActivityEventType.financeTransfer => (Icons.swap_horiz_rounded, cs.tertiary),
-      ActivityEventType.habitCompleted => (Icons.check_circle_rounded, cs.primary),
-      ActivityEventType.taskCompleted => (Icons.task_alt_rounded, const Color(0xFF1565C0)),
-      ActivityEventType.focusCompleted => (Icons.timer_rounded, const Color(0xFF6A1B9A)),
-      ActivityEventType.calendarEvent => (Icons.event_rounded, const Color(0xFFE65100)),
-      ActivityEventType.journalCreated => (Icons.menu_book_rounded, cs.secondary),
+      ActivityEventType.financeExpense => (LucideIcons.arrow_up, cs.error),
+      ActivityEventType.financeIncome => (LucideIcons.arrow_down, const Color(0xFF2E7D32)),
+      ActivityEventType.financeTransfer => (LucideIcons.arrow_left_right, cs.tertiary),
+      ActivityEventType.habitCompleted => (LucideIcons.circle_check, cs.primary),
+      ActivityEventType.taskCompleted => (LucideIcons.circle_check_big, const Color(0xFF1565C0)),
+      ActivityEventType.focusCompleted => (LucideIcons.timer, const Color(0xFF6A1B9A)),
+      ActivityEventType.calendarEvent => (LucideIcons.calendar, const Color(0xFFE65100)),
+      ActivityEventType.journalCreated => (LucideIcons.book_open, cs.secondary),
     };
   }
 }

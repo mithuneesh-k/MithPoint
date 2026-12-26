@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../utils/category_icons.dart';
 
@@ -35,59 +36,118 @@ class _IconPickerSheet extends StatefulWidget {
 
 class _IconPickerSheetState extends State<_IconPickerSheet> {
   String _search = '';
+  String _selectedGroup = 'All';
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final accent = widget.accentColor ?? cs.primary;
     final q = _search.trim().toLowerCase();
+    final canonicalCurrent = CategoryIcons.resolveCanonicalId(widget.currentIcon);
+    final groupNames = ['All', ...CategoryIcons.iconGroups.keys];
 
     return DraggableScrollableSheet(
-      initialChildSize: 0.72,
-      minChildSize: 0.45,
-      maxChildSize: 0.92,
+      initialChildSize: 0.78,
+      minChildSize: 0.50,
+      maxChildSize: 0.94,
       expand: false,
       builder: (ctx, scrollCtrl) {
-        final groups = CategoryIcons.iconGroups.entries.map((entry) {
-          final filtered = q.isEmpty
-              ? entry.value
-              : entry.value
-                  .where((name) =>
-                      name.replaceAll('_', ' ').toLowerCase().contains(q) ||
-                      entry.key.toLowerCase().contains(q))
-                  .toList();
-          return MapEntry(entry.key, filtered);
-        }).where((e) => e.value.isNotEmpty).toList();
+        final groups = CategoryIcons.iconGroups.entries
+            .where((e) => _selectedGroup == 'All' || e.key == _selectedGroup)
+            .map((entry) {
+              final filtered = q.isEmpty
+                  ? entry.value
+                  : entry.value.where((name) {
+                      final label =
+                          (CategoryIcons.iconLabels[name] ?? '').toLowerCase();
+                      final kw =
+                          (CategoryIcons.iconKeywords[name] ?? '').toLowerCase();
+                      return name.replaceAll('_', ' ').toLowerCase().contains(q) ||
+                          label.contains(q) ||
+                          kw.contains(q) ||
+                          entry.key.toLowerCase().contains(q);
+                    }).toList();
+              return MapEntry(entry.key, filtered);
+            })
+            .where((e) => e.value.isNotEmpty)
+            .toList();
 
         return Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text(
-                'Choose Icon',
-                style: Theme.of(context)
-                    .textTheme
-                    .titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w700),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'MithOS Icon Pack (${CategoryIcons.selectableIconNames.length} Icons)',
+                          style: Theme.of(context)
+                              .textTheme
+                              .titleMedium
+                              ?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                        Text(
+                          'Shared 1:1 Lucide icons across MithPoint & MithHQ',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 10),
               TextField(
                 autofocus: false,
                 decoration: InputDecoration(
-                  hintText: 'Search icons (e.g. run, book, code, coffee)...',
-                  prefixIcon: const Icon(Icons.search_rounded, size: 20),
+                  hintText:
+                      'Search icons (e.g. gym, coffee, book, rupee, sleep, plane)...',
+                  prefixIcon: const Icon(LucideIcons.search, size: 18),
                   isDense: true,
                   suffixIcon: q.isNotEmpty
                       ? IconButton(
-                          icon: const Icon(Icons.clear_rounded, size: 18),
+                          icon: const Icon(LucideIcons.x, size: 18),
                           onPressed: () => setState(() => _search = ''),
                         )
                       : null,
                 ),
                 onChanged: (v) => setState(() => _search = v),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 34,
+                child: ListView.separated(
+                  scrollDirection: Axis.horizontal,
+                  itemCount: groupNames.length,
+                  separatorBuilder: (_, __) => const SizedBox(width: 6),
+                  itemBuilder: (_, i) {
+                    final grp = groupNames[i];
+                    final active = _selectedGroup == grp;
+                    return ChoiceChip(
+                      label: Text(
+                        grp,
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: active ? cs.onPrimary : cs.onSurfaceVariant,
+                        ),
+                      ),
+                      selected: active,
+                      selectedColor: accent,
+                      showCheckmark: false,
+                      visualDensity: VisualDensity.compact,
+                      onSelected: (_) => setState(() => _selectedGroup = grp),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 10),
               Expanded(
                 child: groups.isEmpty
                     ? Center(
@@ -107,7 +167,7 @@ class _IconPickerSheetState extends State<_IconPickerSheet> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  group.key,
+                                  '${group.key} (${group.value.length})',
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
@@ -127,27 +187,38 @@ class _IconPickerSheetState extends State<_IconPickerSheet> {
                                   itemCount: group.value.length,
                                   itemBuilder: (_, i) {
                                     final name = group.value[i];
-                                    final selected = name == widget.currentIcon;
-                                    return InkWell(
-                                      borderRadius: BorderRadius.circular(14),
-                                      onTap: () => Navigator.of(context).pop(name),
-                                      child: Container(
-                                        decoration: BoxDecoration(
-                                          color: selected
-                                              ? accent.withValues(alpha: 0.18)
-                                              : cs.surfaceContainerHighest
-                                                  .withValues(alpha: 0.45),
-                                          borderRadius: BorderRadius.circular(14),
-                                          border: selected
-                                              ? Border.all(color: accent, width: 2)
-                                              : null,
-                                        ),
-                                        child: Icon(
-                                          CategoryIcons.forName(name),
-                                          color: selected
-                                              ? accent
-                                              : cs.onSurface,
-                                          size: 22,
+                                    final selected =
+                                        name == widget.currentIcon ||
+                                            name == canonicalCurrent;
+                                    final label =
+                                        CategoryIcons.iconLabels[name] ??
+                                            name.replaceAll('_', ' ');
+                                    return Tooltip(
+                                      message: label,
+                                      child: InkWell(
+                                        borderRadius: BorderRadius.circular(14),
+                                        onTap: () =>
+                                            Navigator.of(context).pop(name),
+                                        child: Container(
+                                          decoration: BoxDecoration(
+                                            color: selected
+                                                ? accent.withValues(alpha: 0.18)
+                                                : cs.surfaceContainerHighest
+                                                    .withValues(alpha: 0.45),
+                                            borderRadius:
+                                                BorderRadius.circular(14),
+                                            border: selected
+                                                ? Border.all(
+                                                    color: accent, width: 2)
+                                                : null,
+                                          ),
+                                          child: Icon(
+                                            CategoryIcons.forName(name),
+                                            color: selected
+                                                ? accent
+                                                : cs.onSurface,
+                                            size: 21,
+                                          ),
                                         ),
                                       ),
                                     );
@@ -316,7 +387,7 @@ class _ColorPaletteSheetState extends State<_ColorPaletteSheet> {
                     ),
                     child: selected
                         ? Icon(
-                            Icons.check_rounded,
+                            LucideIcons.check,
                             size: 18,
                             color: color.computeLuminance() > 0.5
                                 ? Colors.black
@@ -499,7 +570,9 @@ class IconAndColorSelectorRow extends StatelessWidget {
             },
             icon: Icon(CategoryIcons.forName(iconName), color: color, size: 20),
             label: Text(
-              iconName.replaceAll('_', ' '),
+              CategoryIcons.iconLabels[
+                      CategoryIcons.resolveCanonicalId(iconName)] ??
+                  iconName.replaceAll('_', ' '),
               overflow: TextOverflow.ellipsis,
             ),
             style: OutlinedButton.styleFrom(
