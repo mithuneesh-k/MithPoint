@@ -1,4 +1,5 @@
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
@@ -10,10 +11,12 @@ class FocusRepository {
   FocusRepository({
     required this.db,
     required this.activityRepo,
+    this.onImmediateSync,
   });
 
   final AppDatabase db;
   final ActivityRepository activityRepo;
+  final VoidCallback? onImmediateSync;
   static const _uuid = Uuid();
 
   Stream<List<FocusSession>> watchSessions({String? dateKey}) {
@@ -73,6 +76,7 @@ class FocusRepository {
       }
     });
 
+    onImmediateSync?.call();
     return id;
   }
 
@@ -81,5 +85,6 @@ class FocusRepository {
       await activityRepo.deleteByReference(ActivityEventType.focusCompleted, id);
       await (db.delete(db.focusSessions)..where((s) => s.id.equals(id))).go();
     });
+    onImmediateSync?.call();
   }
 }

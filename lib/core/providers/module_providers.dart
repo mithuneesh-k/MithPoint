@@ -65,9 +65,11 @@ final journalRepositoryProvider = Provider<JournalRepository>((ref) {
 });
 
 final focusRepositoryProvider = Provider<FocusRepository>((ref) {
+  final syncSvc = ref.watch(mithDbSyncServiceProvider);
   return FocusRepository(
     db: ref.watch(appDatabaseProvider),
     activityRepo: ref.watch(activityRepositoryProvider),
+    onImmediateSync: syncSvc.triggerImmediateSync,
   );
 });
 
@@ -197,8 +199,8 @@ final moduleRegistryProvider = Provider<MithModuleRegistry>((ref) {
   ));
   reg.registerModule(MithModuleDefinition(
     id: 'focus',
-    name: 'Focus Timer',
-    description: 'Pomodoro, countdown, stopwatch & daily logs',
+    name: 'Focus & Zen',
+    description: 'Pomodoro, countdown, stopwatch, Zen meditation & mindful breathing',
     icon: LucideIcons.clock,
     selectedIcon: LucideIcons.clock,
     routeKey: 'focus',

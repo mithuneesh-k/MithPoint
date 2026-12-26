@@ -305,6 +305,9 @@ class _FivePillarRadarCard extends StatelessWidget {
         s.contains('read') ||
         s.contains('journal') ||
         s.contains('meditat') ||
+        s.contains('breath') ||
+        s.contains('zen') ||
+        s.contains('mindful') ||
         s.contains('detox')) return 'Mind';
     if (s.contains('career') ||
         s.contains('cod') ||

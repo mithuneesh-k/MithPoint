@@ -85,8 +85,35 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
         ? timerState.elapsedSeconds
         : timerState.remainingSeconds;
 
+    final pattern = ZenBreathingPattern.byId(timerState.breathingPatternId);
+    final breathInfo = pattern.phaseAt(timerState.elapsedSeconds);
+    final isZenMode = timerState.mode.isZen;
+    final zenAccent = const Color(0xFF0D9488);
+
+    if (_labelCtrl.text != timerState.label && !timerState.isActive) {
+      _labelCtrl.text = timerState.label;
+    }
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Focus & Time')),
+      appBar: AppBar(
+        title: const Text('Focus & Zen'),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.only(right: 10),
+            child: FilledButton.tonalIcon(
+              onPressed: () {
+                Navigator.of(context).push(
+                  MaterialPageRoute(
+                    builder: (_) => const _ZenSanctuaryScreen(),
+                  ),
+                );
+              },
+              icon: const Icon(LucideIcons.sparkles, size: 16),
+              label: const Text('Zen Mode'),
+            ),
+          ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
         children: [
@@ -114,45 +141,128 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
               child: Column(
                 children: [
-                  SizedBox(
-                    width: 210,
-                    height: 210,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        SizedBox(
-                          width: 210,
-                          height: 210,
-                          child: CircularProgressIndicator(
-                            value: timerState.isStopwatch
-                                ? (timerState.isRunning ? null : 0)
-                                : (1.0 - timerState.progress),
-                            strokeWidth: 10,
-                            backgroundColor:
-                                cs.surfaceContainerHighest.withValues(alpha: 0.5),
-                          ),
-                        ),
-                        Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              _formatClock(displaySeconds),
-                              style: const TextStyle(
-                                fontSize: 42,
-                                fontWeight: FontWeight.w800,
-                                fontFeatures: [FontFeature.tabularFigures()],
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              timerState.mode.displayName,
-                              style: TextStyle(color: cs.onSurfaceVariant),
-                            ),
+                  if (timerState.mode == FocusModeType.breathing) ...[
+                    const SizedBox(height: 6),
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 900),
+                      curve: Curves.easeInOut,
+                      width: 170 * (timerState.isRunning ? breathInfo.$3 : 0.72),
+                      height: 170 * (timerState.isRunning ? breathInfo.$3 : 0.72),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: LinearGradient(
+                          colors: [
+                            zenAccent.withValues(alpha: 0.85),
+                            cs.primary.withValues(alpha: 0.85),
                           ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
                         ),
-                      ],
+                        boxShadow: [
+                          BoxShadow(
+                            color: zenAccent.withValues(alpha: 0.25),
+                            blurRadius: 28,
+                            spreadRadius: 4,
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Text(
+                            timerState.isRunning ? breathInfo.$1 : 'Ready',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            timerState.isRunning
+                                ? '${breathInfo.$2}s'
+                                : _formatClock(displaySeconds),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 28,
+                              fontWeight: FontWeight.w900,
+                              fontFeatures: [FontFeature.tabularFigures()],
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 10),
+                    Text(
+                      '${pattern.name} • ${_formatClock(displaySeconds)} left • ${breathInfo.$4} cycles',
+                      style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                    ),
+                    if (!timerState.isActive) ...[
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        alignment: WrapAlignment.center,
+                        children: ZenBreathingPattern.all.map((p) {
+                          return ChoiceChip(
+                            label: Text('${p.name} (${p.badge})'),
+                            selected: timerState.breathingPatternId == p.id,
+                            onSelected: (_) =>
+                                timerCtrl.configure(breathingPatternId: p.id, label: p.name),
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                  ] else
+                    SizedBox(
+                      width: 210,
+                      height: 210,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          SizedBox(
+                            width: 210,
+                            height: 210,
+                            child: CircularProgressIndicator(
+                              value: timerState.isStopwatch
+                                  ? (timerState.isRunning ? null : 0)
+                                  : (1.0 - timerState.progress),
+                              strokeWidth: 10,
+                              color: isZenMode ? zenAccent : null,
+                              backgroundColor:
+                                  cs.surfaceContainerHighest.withValues(alpha: 0.5),
+                            ),
+                          ),
+                          Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              if (timerState.mode == FocusModeType.meditation)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 4),
+                                  child: Icon(
+                                    LucideIcons.flower_2,
+                                    size: 20,
+                                    color: zenAccent,
+                                  ),
+                                ),
+                              Text(
+                                _formatClock(displaySeconds),
+                                style: const TextStyle(
+                                  fontSize: 42,
+                                  fontWeight: FontWeight.w800,
+                                  fontFeatures: [FontFeature.tabularFigures()],
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                timerState.mode.displayName,
+                                style: TextStyle(color: cs.onSurfaceVariant),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
                   if (!timerState.isStopwatch && !timerState.isActive) ...[
                     const SizedBox(height: 16),
                     Wrap(
@@ -160,10 +270,15 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                       spacing: 6,
                       children: [
                         for (final mins in (timerState.mode ==
-                                    FocusModeType.shortBreak ||
-                                timerState.mode == FocusModeType.longBreak
-                            ? [5, 10, 15, 20]
-                            : [15, 25, 30, 45, 60]))
+                                FocusModeType.breathing
+                            ? [2, 5, 10, 15]
+                            : timerState.mode == FocusModeType.meditation
+                                ? [5, 10, 15, 20, 30]
+                                : timerState.mode == FocusModeType.shortBreak ||
+                                        timerState.mode ==
+                                            FocusModeType.longBreak
+                                    ? [5, 10, 15, 20]
+                                    : [15, 25, 30, 45, 60]))
                           ActionChip(
                             label: Text('${mins}m'),
                             onPressed: () =>
@@ -255,6 +370,12 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                           onPressed: timerCtrl.finishStopwatch,
                           icon: const Icon(LucideIcons.check),
                           label: const Text('Save'),
+                        )
+                      else if (timerState.isActive)
+                        FilledButton.tonalIcon(
+                          onPressed: timerCtrl.stopAndLogEarly,
+                          icon: const Icon(LucideIcons.check),
+                          label: const Text('Finish'),
                         ),
                       if (timerState.isActive) ...[
                         const SizedBox(width: 10),
@@ -353,12 +474,23 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                           itemBuilder: (context, i) {
                             final s = filtered[i];
                           final mins = (s.actualDurationSeconds / 60).round();
+                          final isZenRow = s.sessionType == 'breathing' ||
+                              s.sessionType == 'meditation';
+                          final rowColor =
+                              isZenRow ? const Color(0xFF0D9488) : cs.primary;
                           return ListTile(
                             leading: CircleAvatar(
                               backgroundColor:
-                                  cs.primary.withValues(alpha: 0.12),
-                              child: Icon(LucideIcons.timer,
-                                  color: cs.primary, size: 20),
+                                  rowColor.withValues(alpha: 0.12),
+                              child: Icon(
+                                s.sessionType == 'breathing'
+                                    ? LucideIcons.wind
+                                    : s.sessionType == 'meditation'
+                                        ? LucideIcons.flower_2
+                                        : LucideIcons.timer,
+                                color: rowColor,
+                                size: 20,
+                              ),
                             ),
                             title: Text(s.label,
                                 style: const TextStyle(
@@ -370,7 +502,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                               '${mins}m',
                               style: TextStyle(
                                 fontWeight: FontWeight.w700,
-                                color: cs.primary,
+                                color: rowColor,
                               ),
                             ),
                           );
@@ -383,6 +515,205 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
             },
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ZenSanctuaryScreen extends ConsumerWidget {
+  const _ZenSanctuaryScreen();
+
+  String _formatClock(int totalSeconds) {
+    final m = (totalSeconds ~/ 60).toString().padLeft(2, '0');
+    final s = (totalSeconds % 60).toString().padLeft(2, '0');
+    return '$m:$s';
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final timerState = ref.watch(focusTimerProvider);
+    final timerCtrl = ref.read(focusTimerProvider.notifier);
+    final pattern = ZenBreathingPattern.byId(timerState.breathingPatternId);
+    final breathInfo = pattern.phaseAt(timerState.elapsedSeconds);
+    final displaySeconds = timerState.isStopwatch
+        ? timerState.elapsedSeconds
+        : timerState.remainingSeconds;
+
+    return Scaffold(
+      body: Container(
+        width: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            colors: [Color(0xFF071124), Color(0xFF0B1C2C), Color(0xFF082224)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      children: [
+                        const Icon(LucideIcons.sparkles,
+                            color: Color(0xFF34D399), size: 20),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Zen Mode • ${timerState.mode.displayName}',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 15,
+                          ),
+                        ),
+                      ],
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      icon: const Icon(LucideIcons.x, color: Colors.white70),
+                    ),
+                  ],
+                ),
+                const Spacer(),
+                if (timerState.mode == FocusModeType.breathing) ...[
+                  AnimatedContainer(
+                    duration: const Duration(milliseconds: 900),
+                    curve: Curves.easeInOut,
+                    width: 240 * (timerState.isRunning ? breathInfo.$3 : 0.72),
+                    height: 240 * (timerState.isRunning ? breathInfo.$3 : 0.72),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFF10B981), Color(0xFF0EA5E9)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color:
+                              const Color(0xFF10B981).withValues(alpha: 0.35),
+                          blurRadius: 48,
+                          spreadRadius: 8,
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          timerState.isRunning ? breathInfo.$1 : 'Breathe',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 24,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          timerState.isRunning
+                              ? '${breathInfo.$2}s'
+                              : _formatClock(displaySeconds),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 38,
+                            fontWeight: FontWeight.w900,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Text(
+                    '${pattern.name} (${pattern.badge}) • ${_formatClock(displaySeconds)} left',
+                    style: const TextStyle(color: Colors.white70, fontSize: 13),
+                  ),
+                ] else ...[
+                  Container(
+                    width: 240,
+                    height: 240,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.white.withValues(alpha: 0.06),
+                      border: Border.all(
+                        color: const Color(0xFF34D399).withValues(alpha: 0.4),
+                        width: 2,
+                      ),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          _formatClock(displaySeconds),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 52,
+                            fontWeight: FontWeight.w900,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          timerState.label,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const Spacer(),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xFF0F172A),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 28, vertical: 14),
+                      ),
+                      onPressed: timerState.isRunning
+                          ? timerCtrl.pause
+                          : timerCtrl.start,
+                      icon: Icon(timerState.isRunning
+                          ? LucideIcons.pause
+                          : LucideIcons.play),
+                      label: Text(timerState.isRunning
+                          ? 'Pause'
+                          : (timerState.isPaused ? 'Resume' : 'Start')),
+                    ),
+                    if (timerState.isActive) ...[
+                      const SizedBox(width: 12),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: Colors.white,
+                          side: const BorderSide(color: Colors.white30),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 20, vertical: 14),
+                        ),
+                        onPressed: () async {
+                          await timerCtrl.stopAndLogEarly();
+                          if (context.mounted) Navigator.of(context).pop();
+                        },
+                        icon: const Icon(LucideIcons.check),
+                        label: const Text('Finish'),
+                      ),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 16),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
