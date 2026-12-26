@@ -9,6 +9,7 @@ import 'package:mithpoint/core/database/app_database.dart';
 import 'package:mithpoint/core/events/activity_repository.dart';
 import 'package:mithpoint/core/registry/module_registry.dart';
 import 'package:mithpoint/core/services/app_update_service.dart';
+import 'package:mithpoint/core/services/mithdb_sync_service.dart';
 import 'package:mithpoint/core/services/preferences_service.dart';
 import 'package:mithpoint/core/services/timezone_service.dart';
 import 'package:mithpoint/core/utils/category_icons.dart';
@@ -705,5 +706,176 @@ END:VCALENDAR''';
     expect(foods.single.healthImpact, 'nourishing');
     expect(foods.single.proteinG, 16);
     expect(mems.single.title, 'Sitcom Episode');
+  });
+
+  test('MithDbSyncService pulls NeonDB MithQuest & MithNicle rows cleanly and emits .999Z tombstones', () async {
+    final prefs = await SharedPreferences.getInstance();
+    final syncSvc = MithDbSyncService(db: db, prefs: prefs);
+
+    final applied = await syncSvc.applyRemoteChangesForTest({
+      'goals': [
+        {
+          'id': 'child_goal_1',
+          'user_id': 'u1',
+          'name': 'Child Step',
+          'parent_goal_id': 'root_goal_1',
+          'quest_pillar': 'goal',
+          'pillar': 'Career',
+          'category': 'Career',
+          'start_date': '2026-01-01',
+          'target_date': '',
+          'baseline_value': 0.0,
+          'target_value': 100.0,
+          'current_value': 33.5,
+          'status': 'active',
+          'source_config_json': {'is_action': false},
+          'revision': 1,
+          'created_at': '2026-12-26T10:00:00Z',
+          'updated_at': '2026-12-26T10:00:00Z',
+        },
+        {
+          'id': 'root_goal_1',
+          'user_id': 'u1',
+          'name': 'MIYULD',
+          'parent_goal_id': null,
+          'quest_pillar': 'goal',
+          'pillar': 'Career',
+          'category': 'Career',
+          'start_date': '2026-01-01',
+          'target_date': '',
+          'baseline_value': 0,
+          'target_value': 100,
+          'current_value': 0,
+          'status': 'active',
+          'source_config_json': null,
+          'revision': 2,
+          'created_at': '2026-12-26T09:00:00Z',
+          'updated_at': '2026-12-26T10:00:00Z',
+        },
+      ],
+      'goal_milestones': [
+        {
+          'id': 'ms_1',
+          'user_id': 'u1',
+          'goal_id': 'root_goal_1',
+          'title': 'Learn Business',
+          'target_value': 1,
+          'is_completed': false,
+          'sort_order': 0,
+          'revision': 1,
+          'created_at': '2026-12-26T10:00:00Z',
+          'updated_at': '2026-12-26T10:00:00Z',
+        },
+      ],
+      'mithquest_items': [
+        {
+          'id': 'mq_bl_01',
+          'pillar': 'Life',
+          'title': 'Attend Comic-Con.',
+          'description': '',
+          'status': 'pending',
+          'created_at': '2026-12-26T10:00:00Z',
+          'updated_at': '2026-12-26T10:00:00Z',
+        },
+      ],
+      'life_versions': [
+        {
+          'id': 'ver_6',
+          'user_id': 'u1',
+          'version_number': 6,
+          'name': 'The Builder',
+          'life_stage': 'University',
+          'status': 'current',
+          'defining_quote': 'Build systems.',
+          'narrative_json': {'era': '2026'},
+          'revision': 2,
+          'created_at': '2026-12-26T10:00:00Z',
+          'updated_at': '2026-12-26T13:53:43.142995Z',
+        },
+      ],
+      'taste_history': [
+        {
+          'id': 'taste_1',
+          'user_id': 'u1',
+          'subject': 'The Secret Life of Walter Mitty',
+          'category': 'movie',
+          'preference_status': 'favorite',
+          'revision': 1,
+          'created_at': '2026-12-26T10:00:00Z',
+          'updated_at': '2026-12-26T10:00:00Z',
+        },
+      ],
+      'travel_history': [
+        {
+          'id': 'trav_1',
+          'user_id': 'u1',
+          'destination': 'Tokyo',
+          'country_region': 'Japan',
+          'start_date': '2026-05-01',
+          'end_date': '2026-05-10',
+          'revision': 1,
+          'created_at': '2026-12-26T10:00:00Z',
+          'updated_at': '2026-12-26T10:00:00Z',
+        },
+      ],
+      'life_memories': [
+        {
+          'id': 'mem_ach_1',
+          'user_id': 'u1',
+          'memory_type': 'achievement',
+          'title': 'Shipped MithOS',
+          'event_date': '2026-12-26',
+          'revision': 1,
+          'created_at': '2026-12-26T10:00:00Z',
+          'updated_at': '2026-12-26T10:00:00Z',
+        },
+      ],
+      'reviews': [
+        {
+          'id': 'rev_m_2026-06',
+          'user_id': 'u1',
+          'period_type': 'monthly',
+          'period_key': '2026-06',
+          'start_date': '2026-06-01',
+          'end_date': '2026-06-30',
+          'revision': 1,
+          'created_at': '2026-12-26T10:00:00Z',
+          'updated_at': '2026-12-26T10:00:00Z',
+        },
+      ],
+    });
+
+    expect(applied, 9);
+
+    final goals = await db.select(db.goals).get();
+    final root = goals.firstWhere((g) => g.id == 'root_goal_1');
+    final child = goals.firstWhere((g) => g.id == 'child_goal_1');
+    expect(root.startDate, '2026-01-01');
+    expect(root.targetDate, '');
+    expect(child.currentValue, 34);
+
+    final milestones = await db.select(db.goalMilestones).get();
+    final bucket = await db.select(db.mithquestItems).get();
+    final versions = await db.select(db.lifeVersions).get();
+    final tastes = await db.select(db.tasteHistory).get();
+    final travels = await db.select(db.travelHistory).get();
+    final memories = await db.select(db.lifeMemories).get();
+    final reviews = await db.select(db.reviews).get();
+
+    expect(milestones.single.title, 'Learn Business');
+    expect(bucket.single.title, 'Attend Comic-Con.');
+    expect(versions.single.name, 'The Builder');
+    expect(tastes.single.subject, 'The Secret Life of Walter Mitty');
+    expect(travels.single.startDate, '2026-05-01');
+    expect(memories.single.memoryType, 'achievement');
+    expect(reviews.single.startDate, '2026-06-01');
+
+    // Deleting a goal records a tombstone and emits .999Z for Postgres second-level matching
+    await (db.delete(db.goals)..where((r) => r.id.equals('child_goal_1'))).go();
+    final outbound = await syncSvc.collectLocalChangesForTest();
+    final tomb = outbound['goals']!
+        .where((r) => r['id'] == 'child_goal_1' && r['deleted_at'] != null)
+        .single;
+    expect(tomb['deleted_at'].toString().endsWith('.999Z'), isTrue);
   });
 }
