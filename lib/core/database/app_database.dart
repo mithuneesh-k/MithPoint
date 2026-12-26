@@ -483,20 +483,15 @@ class AppDatabase extends _$AppDatabase {
   Future<void> _seedMithOsPresets() async {
     final now = DateTime.now().toUtc();
 
-    // 1. Knowledge Categories (mirrors Personal/MithOS/01 Knowledge)
+    // 1. Knowledge Categories (7 core books; subcategories created dynamically)
     const kCats = <(String id, String name, String parent, String icon, String color, int order)>[
-      ('kcat_ai', 'AI', 'Technology', 'smart_toy', '#1565C0', 1),
-      ('kcat_dsa', 'DSA', 'Technology', 'account_tree', '#283593', 2),
-      ('kcat_dbms', 'DBMS', 'Technology', 'storage', '#0277BD', 3),
-      ('kcat_fullstack', 'Full Stack', 'Technology', 'code', '#00838F', 4),
-      ('kcat_tech', 'Technology', '', 'memory', '#1976D2', 5),
-      ('kcat_finance', 'Finance', '', 'savings', '#2E7D32', 6),
-      ('kcat_health', 'Health', '', 'favorite', '#C62828', 7),
-      ('kcat_language', 'Language', '', 'translate', '#6A1B9A', 8),
-      ('kcat_personal', 'Personal', '', 'person', '#00796B', 9),
-      ('kcat_productivity', 'Productivity', '', 'bolt', '#EF6C00', 10),
-      ('kcat_psychology', 'Psychology', '', 'psychology', '#AD1457', 11),
-      ('kcat_spirituality', 'Spirituality', '', 'self_improvement', '#5E35B1', 12),
+      ('kcat_tech', 'Technology', '', 'memory', '#1976D2', 1),
+      ('kcat_finance', 'Finance', '', 'savings', '#2E7D32', 2),
+      ('kcat_health', 'Health', '', 'favorite', '#C62828', 3),
+      ('kcat_language', 'Language', '', 'translate', '#6A1B9A', 4),
+      ('kcat_productivity', 'Productivity', '', 'bolt', '#EF6C00', 5),
+      ('kcat_psychology', 'Psychology', '', 'psychology', '#AD1457', 6),
+      ('kcat_philosophy', 'Philosophy', '', 'self_improvement', '#5E35B1', 7),
     ];
     for (final k in kCats) {
       await into(knowledgeCategories).insert(
