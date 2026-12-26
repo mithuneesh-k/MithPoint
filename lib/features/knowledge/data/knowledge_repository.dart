@@ -1,14 +1,16 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:flutter/foundation.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
 
 class KnowledgeRepository {
-  KnowledgeRepository(this.db);
+  KnowledgeRepository(this.db, {this.onImmediateSync});
 
   final AppDatabase db;
+  final VoidCallback? onImmediateSync;
   static const _uuid = Uuid();
 
   Stream<List<KnowledgeCategory>> watchCategories() {
@@ -17,13 +19,106 @@ class KnowledgeRepository {
         .watch();
   }
 
+  Future<String> saveCategory({
+    String? id,
+    required String name,
+    String parentName = '',
+    String iconName = 'book',
+    String colorHex = '#2563EB',
+  }) async {
+    final now = DateTime.now().toUtc();
+    final cats = await db.select(db.knowledgeCategories).get();
+    if (id == null) {
+      final newId = 'kcat_${_uuid.v4().replaceAll('-', '').substring(0, 10)}';
+      await db.into(db.knowledgeCategories).insert(
+            KnowledgeCategoriesCompanion.insert(
+              id: newId,
+              name: name.trim(),
+              parentName: Value(parentName.trim()),
+              iconName: Value(iconName),
+              colorHex: Value(colorHex),
+              sortOrder: Value(cats.length + 1),
+              createdAt: now,
+              updatedAt: Value(now),
+            ),
+          );
+      onImmediateSync?.call();
+      return newId;
+    }
+    await (db.update(db.knowledgeCategories)..where((c) => c.id.equals(id)))
+        .write(
+      KnowledgeCategoriesCompanion(
+        name: Value(name.trim()),
+        parentName: Value(parentName.trim()),
+        iconName: Value(iconName),
+        colorHex: Value(colorHex),
+        updatedAt: Value(now),
+      ),
+    );
+    onImmediateSync?.call();
+    return id;
+  }
+
+  Future<void> deleteCategory(String id) async {
+    await (db.delete(db.knowledgeCategories)..where((c) => c.id.equals(id)))
+        .go();
+    onImmediateSync?.call();
+  }
+
+  /// Resolves all topic identifiers (names & IDs) in a category subtree cleanly.
+  Set<String> collectSubtreeMatchers(
+    List<KnowledgeCategory> allCats,
+    String rootIdOrName,
+  ) {
+    final matchers = <String>{};
+    final target = rootIdOrName.trim().toLowerCase();
+    if (target.isEmpty) return matchers;
+
+    KnowledgeCategory? start;
+    for (final c in allCats) {
+      if (c.id.toLowerCase() == target || c.name.trim().toLowerCase() == target) {
+        start = c;
+        break;
+      }
+    }
+    if (start == null) {
+      matchers.add(target);
+      return matchers;
+    }
+
+    final visited = <String>{};
+    void walk(KnowledgeCategory node) {
+      if (!visited.add(node.id)) return;
+      matchers.add(node.id.toLowerCase());
+      matchers.add(node.name.trim().toLowerCase());
+      for (final ch in allCats) {
+        final p = ch.parentName.trim().toLowerCase();
+        if (p == node.id.toLowerCase() || p == node.name.trim().toLowerCase()) {
+          walk(ch);
+        }
+      }
+    }
+    walk(start);
+    return matchers;
+  }
+
   Stream<List<KnowledgeNote>> watchNotes({String? topic, String? search}) {
-    return (db.select(db.knowledgeNotes)
-          ..orderBy([(n) => OrderingTerm.desc(n.updatedAt)]))
+    return db
+        .customSelect('SELECT 1', readsFrom: {db.knowledgeNotes, db.knowledgeCategories})
         .watch()
-        .map((list) {
+        .asyncMap((_) async {
+      final list = await (db.select(db.knowledgeNotes)
+            ..orderBy([(n) => OrderingTerm.desc(n.updatedAt)]))
+          .get();
+      Set<String>? subtreeMatchers;
+      if (topic != null && topic.trim().isNotEmpty) {
+        final allCats = await db.select(db.knowledgeCategories).get();
+        subtreeMatchers = collectSubtreeMatchers(allCats, topic);
+      }
+
       return list.where((n) {
-        if (topic != null && topic.isNotEmpty && n.topicName != topic) {
+        if (subtreeMatchers != null &&
+            !subtreeMatchers.contains(n.topicName.trim().toLowerCase())) {
           return false;
         }
         if (search != null && search.trim().isNotEmpty) {
@@ -80,11 +175,13 @@ class KnowledgeRepository {
         updatedAt: Value(now),
       ),
     );
+    onImmediateSync?.call();
     return id;
   }
 
   Future<void> deleteNote(String id) async {
     await (db.delete(db.knowledgeNotes)..where((n) => n.id.equals(id))).go();
+    onImmediateSync?.call();
   }
 
   /// Promote a daily learning record into a permanent Knowledge Note and link them.

@@ -32,6 +32,11 @@ class _KnowledgeScreenState extends ConsumerState<KnowledgeScreen> {
           title: const Text('Knowledge'),
           actions: [
             IconButton(
+              tooltip: 'New Chapter / Subdivision',
+              icon: const Icon(LucideIcons.folder_plus),
+              onPressed: () => _openCreateChapterDialog(context, repo),
+            ),
+            IconButton(
               tooltip: 'Import Markdown Note',
               icon: const Icon(LucideIcons.upload),
               onPressed: () => _importMarkdownDialog(context, repo),
@@ -39,7 +44,7 @@ class _KnowledgeScreenState extends ConsumerState<KnowledgeScreen> {
           ],
           bottom: const TabBar(
             tabs: [
-              Tab(text: 'Knowledge Notes'),
+              Tab(text: 'Books & Pages'),
               Tab(text: 'Daily Learnings'),
             ],
           ),
@@ -53,10 +58,41 @@ class _KnowledgeScreenState extends ConsumerState<KnowledgeScreen> {
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () => _openNoteEditor(context, repo),
           icon: const Icon(LucideIcons.file_plus),
-          label: const Text('New Note'),
+          label: const Text('Write Page'),
         ),
       ),
     );
+  }
+
+  List<(KnowledgeCategory cat, int depth, String pathLabel)> _flattenTree(
+      List<KnowledgeCategory> cats) {
+    final idSet = {for (final c in cats) c.id};
+    final nameLowerSet = {for (final c in cats) c.name.trim().toLowerCase()};
+    final roots = cats.where((c) {
+      final p = c.parentName.trim();
+      if (p.isEmpty) return true;
+      return !idSet.contains(p) && !nameLowerSet.contains(p.toLowerCase());
+    }).toList();
+
+    final result = <(KnowledgeCategory, int, String)>[];
+    final visited = <String>{};
+
+    void walk(KnowledgeCategory node, int depth, String prefix) {
+      if (!visited.add(node.id)) return;
+      final label = prefix.isEmpty ? node.name : '$prefix › ${node.name}';
+      result.add((node, depth, label));
+      for (final ch in cats) {
+        final p = ch.parentName.trim().toLowerCase();
+        if (p == node.id.toLowerCase() || p == node.name.trim().toLowerCase()) {
+          walk(ch, depth + 1, label);
+        }
+      }
+    }
+
+    for (final r in roots) {
+      walk(r, 0, '');
+    }
+    return result;
   }
 
   Widget _buildNotesTab(KnowledgeRepository repo) {
@@ -77,6 +113,7 @@ class _KnowledgeScreenState extends ConsumerState<KnowledgeScreen> {
           builder: (context, snap) {
             final cats = snap.data ?? const [];
             if (cats.isEmpty) return const SizedBox.shrink();
+            final flat = _flattenTree(cats);
             return SizedBox(
               height: 44,
               child: ListView(
@@ -86,19 +123,25 @@ class _KnowledgeScreenState extends ConsumerState<KnowledgeScreen> {
                   Padding(
                     padding: const EdgeInsets.only(right: 6),
                     child: FilterChip(
-                      label: const Text('All'),
+                      label: const Text('All Books'),
                       selected: _selectedTopic.isEmpty,
                       onSelected: (_) => setState(() => _selectedTopic = ''),
                     ),
                   ),
-                  for (final c in cats)
+                  for (final entry in flat)
                     Padding(
                       padding: const EdgeInsets.only(right: 6),
                       child: FilterChip(
-                        label: Text(c.name),
-                        selected: _selectedTopic == c.name,
+                        label: Text(entry.$2 == 0
+                            ? entry.$1.name
+                            : entry.$3),
+                        selected: _selectedTopic == entry.$1.name ||
+                            _selectedTopic == entry.$1.id,
                         onSelected: (_) => setState(() =>
-                            _selectedTopic = _selectedTopic == c.name ? '' : c.name),
+                            _selectedTopic =
+                                _selectedTopic == entry.$1.name
+                                    ? ''
+                                    : entry.$1.name),
                       ),
                     ),
                 ],
@@ -256,88 +299,211 @@ class _KnowledgeScreenState extends ConsumerState<KnowledgeScreen> {
     );
   }
 
+  Future<void> _openCreateChapterDialog(
+    BuildContext context,
+    KnowledgeRepository repo, {
+    String? initialParent,
+  }) async {
+    final nameCtrl = TextEditingController();
+    final cats = await repo.watchCategories().first;
+    final flat = _flattenTree(cats);
+    var selectedParent = initialParent ??
+        (flat.isNotEmpty ? flat.first.$1.id : '');
+
+    if (!context.mounted) return;
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDlg) => AlertDialog(
+          title: const Text('New Chapter / Subdivision'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonFormField<String>(
+                value: flat.any((f) => f.$1.id == selectedParent)
+                    ? selectedParent
+                    : '',
+                isExpanded: true,
+                decoration: const InputDecoration(
+                    labelText: 'Inside Book or Chapter'),
+                items: [
+                  const DropdownMenuItem(
+                      value: '', child: Text('Top-Level Knowledge Book')),
+                  for (final f in flat)
+                    DropdownMenuItem(
+                      value: f.$1.id,
+                      child: Text(f.$3, overflow: TextOverflow.ellipsis),
+                    ),
+                ],
+                onChanged: (v) => setDlg(() => selectedParent = v ?? ''),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: nameCtrl,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  labelText: 'Chapter / Subdivision Name',
+                  hintText: 'e.g. DBMS, Investments, Tamil...',
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel')),
+            FilledButton(
+              onPressed: () async {
+                final n = nameCtrl.text.trim();
+                if (n.isEmpty) return;
+                await repo.saveCategory(
+                  name: n,
+                  parentName: selectedParent,
+                );
+                if (mounted) setState(() => _selectedTopic = n);
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+              child: const Text('Create'),
+            ),
+          ],
+        ),
+      ),
+    );
+    nameCtrl.dispose();
+  }
+
   Future<void> _openNoteEditor(
     BuildContext context,
     KnowledgeRepository repo, {
     KnowledgeNote? existing,
   }) async {
+    final cats = await repo.watchCategories().first;
+    final flat = _flattenTree(cats);
+    final initialTopic = existing?.topicName ??
+        (_selectedTopic.isNotEmpty
+            ? _selectedTopic
+            : (flat.isNotEmpty ? flat.first.$1.name : 'Technology'));
+
     final titleCtrl = TextEditingController(text: existing?.title ?? '');
-    final topicCtrl =
-        TextEditingController(text: existing?.topicName ?? 'General');
+    var selectedTopic = initialTopic;
     final bodyCtrl =
         TextEditingController(text: existing?.contentMarkdown ?? '');
     final urlCtrl = TextEditingController(text: existing?.externalUrl ?? '');
 
+    if (!context.mounted) return;
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(
-          left: 20,
-          right: 20,
-          top: 16,
-          bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
-        ),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                existing == null ? 'New Knowledge Note' : 'Edit Knowledge Note',
-                style: Theme.of(ctx)
-                    .textTheme
-                    .titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w700),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: titleCtrl,
-                decoration: const InputDecoration(labelText: 'Title'),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: topicCtrl,
-                decoration: const InputDecoration(
-                    labelText: 'Topic (e.g. AI, DSA, DBMS, Finance)'),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: urlCtrl,
-                decoration: const InputDecoration(
-                    labelText: 'External Note / Source URL (optional)'),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: bodyCtrl,
-                minLines: 5,
-                maxLines: 12,
-                decoration: const InputDecoration(
-                    labelText: 'Markdown Content',
-                    alignLabelWithHint: true),
-              ),
-              const SizedBox(height: 16),
-              FilledButton(
-                onPressed: () async {
-                  if (titleCtrl.text.trim().isEmpty) return;
-                  await repo.saveNote(
-                    id: existing?.id,
-                    title: titleCtrl.text,
-                    contentMarkdown: bodyCtrl.text,
-                    topicName: topicCtrl.text,
-                    externalUrl: urlCtrl.text,
-                  );
-                  if (ctx.mounted) Navigator.pop(ctx);
-                },
-                child: const Text('Save Knowledge Note'),
-              ),
-            ],
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => Padding(
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 16,
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
+          ),
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  existing == null
+                      ? 'Write Book Page'
+                      : 'Edit Book Page',
+                  style: Theme.of(ctx)
+                      .textTheme
+                      .titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: titleCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Page Title (e.g. ACID, Active Investment)',
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        value: flat.any((f) =>
+                                f.$1.name.toLowerCase() ==
+                                selectedTopic.toLowerCase())
+                            ? flat
+                                .firstWhere((f) =>
+                                    f.$1.name.toLowerCase() ==
+                                    selectedTopic.toLowerCase())
+                                .$1
+                                .name
+                            : null,
+                        isExpanded: true,
+                        decoration: const InputDecoration(
+                            labelText: 'Book / Chapter / Subdivision'),
+                        items: [
+                          for (final f in flat)
+                            DropdownMenuItem(
+                              value: f.$1.name,
+                              child: Text(
+                                f.$3,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                        ],
+                        onChanged: (v) {
+                          if (v != null) setSheet(() => selectedTopic = v);
+                        },
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    IconButton(
+                      tooltip: 'New Chapter',
+                      icon: const Icon(LucideIcons.folder_plus),
+                      onPressed: () async {
+                        Navigator.pop(ctx);
+                        await _openCreateChapterDialog(context, repo);
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: urlCtrl,
+                  decoration: const InputDecoration(
+                      labelText: 'External Note / Source URL (optional)'),
+                ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: bodyCtrl,
+                  minLines: 5,
+                  maxLines: 12,
+                  decoration: const InputDecoration(
+                      labelText: 'Page Content (Markdown)',
+                      alignLabelWithHint: true),
+                ),
+                const SizedBox(height: 16),
+                FilledButton(
+                  onPressed: () async {
+                    if (titleCtrl.text.trim().isEmpty) return;
+                    await repo.saveNote(
+                      id: existing?.id,
+                      title: titleCtrl.text,
+                      contentMarkdown: bodyCtrl.text,
+                      topicName: selectedTopic,
+                      externalUrl: urlCtrl.text,
+                    );
+                    if (ctx.mounted) Navigator.pop(ctx);
+                  },
+                  child: const Text('Save Page to Book'),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
     titleCtrl.dispose();
-    topicCtrl.dispose();
     bodyCtrl.dispose();
     urlCtrl.dispose();
   }

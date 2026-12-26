@@ -101,7 +101,11 @@ final googleTasksRepositoryProvider = Provider<GoogleTasksRepository>((ref) {
 });
 
 final knowledgeRepositoryProvider = Provider<KnowledgeRepository>((ref) {
-  return KnowledgeRepository(ref.watch(appDatabaseProvider));
+  final syncSvc = ref.watch(mithDbSyncServiceProvider);
+  return KnowledgeRepository(
+    ref.watch(appDatabaseProvider),
+    onImmediateSync: syncSvc.triggerImmediateSync,
+  );
 });
 
 final libraryRepositoryProvider = Provider<LibraryRepository>((ref) {
