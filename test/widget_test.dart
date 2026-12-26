@@ -1,3 +1,6 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -637,5 +640,66 @@ END:VCALENDAR''';
     expect(registry.bottomNavEligible(disabled: {'fitness'}), isEmpty);
     expect(registry.homeWidgets().any((w) => w.id == 'fitness_summary'), isTrue);
     expect(registry.quickCaptures().any((q) => q.id == 'fitness_log_workout'), isTrue);
+  });
+
+  test('Health, Fitness Plans, Food Health & Two-Pillar Drift v14 persistence', () async {
+    final now = DateTime.now().toUtc();
+    final hId = await habitsRepo.createHabit(name: 'Evening Walk');
+
+    await db.into(db.healthIssues).insert(
+          HealthIssuesCompanion.insert(
+            id: 'hi_test_1',
+            domain: const Value('physical'),
+            title: 'Neck Stiffness',
+            rootCause: const Value('Long desk hours'),
+            actionPlan: const Value('Evening mobility flow'),
+            triggerFoods: const Value('Excess caffeine'),
+            helpfulFoods: const Value('Water, warm soup'),
+            linkedHabitIdsJson: Value(jsonEncode([hId])),
+            createdAt: now,
+          ),
+        );
+
+    await db.into(db.fitnessPlans).insert(
+          FitnessPlansCompanion.insert(
+            id: 'fp_test_1',
+            title: 'Desk Posture Flow',
+            planType: const Value('idea'),
+            focusArea: const Value('Mobility'),
+            nutritionNotes: const Value('Hydrate 500ml post-session'),
+            createdAt: now,
+          ),
+        );
+
+    await lifestyleRepo.logFoodItem(
+      dateKey: '2026-12-26',
+      mealCategory: 'lunch',
+      foodName: 'Sambar Rice & Poriyal',
+      healthImpact: 'nourishing',
+      calories: 520,
+      proteinG: 16,
+      healthNote: 'Steady energy',
+    );
+
+    await db.into(db.lifeMemories).insert(
+          LifeMemoriesCompanion.insert(
+            id: 'hap_1',
+            memoryType: const Value('happiness'),
+            title: 'Sitcom Episode',
+            datePrecision: const Value('thing'),
+            createdAt: now,
+          ),
+        );
+
+    final issues = await db.select(db.healthIssues).get();
+    final plans = await db.select(db.fitnessPlans).get();
+    final foods = await lifestyleRepo.getFoodLogsForDate('2026-12-26');
+    final mems = await db.select(db.lifeMemories).get();
+
+    expect(issues.single.rootCause, 'Long desk hours');
+    expect(plans.single.planType, 'idea');
+    expect(foods.single.healthImpact, 'nourishing');
+    expect(foods.single.proteinG, 16);
+    expect(mems.single.title, 'Sitcom Episode');
   });
 }
