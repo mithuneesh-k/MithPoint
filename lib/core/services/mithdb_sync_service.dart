@@ -153,6 +153,17 @@ class MithDbSyncService {
     'learning_sources',
     'library_collections',
     'app_tags',
+    'health_issues',
+    'fitness_plans',
+    'health_records',
+    'goals',
+    'goal_milestones',
+    'goal_relationships',
+    'life_versions',
+    'taste_history',
+    'travel_history',
+    'life_memories',
+    'reviews',
   ];
 
   static const Set<String> _boolColumns = {
@@ -167,6 +178,9 @@ class MithDbSyncService {
     'is_system_water',
     'is_all_day',
     'has_reminder',
+    'is_sensitive',
+    'hide_from_timeline',
+    'allow_ai',
   };
 
   static const Set<String> _jsonColumns = {
@@ -183,6 +197,14 @@ class MithDbSyncService {
     'nicknames_json',
     'important_dates_json',
     'custom_fields_json',
+    'linked_habit_ids_json',
+    'exercises_json',
+    'source_config_json',
+    'narrative_json',
+    'stats_snapshot_json',
+    'reflections_json',
+    'loose_ends_json',
+    'objectives_json',
   };
 
   static const Set<String> _dateTimeColumns = {

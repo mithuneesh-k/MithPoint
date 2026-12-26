@@ -148,6 +148,10 @@ class _FoodMealPickerSheetState extends ConsumerState<FoodMealPickerSheet> {
                               foodPresetId: f.id,
                               foodName: f.name,
                               quantityNote: _qtyCtrls[f.id]?.text ?? '',
+                              healthImpact: f.healthImpact,
+                              calories: f.calories,
+                              proteinG: f.proteinG,
+                              healthNote: f.healthNote,
                             );
                           }
                         }

@@ -6,6 +6,11 @@ class FoodPresets extends Table {
   TextColumn get mealCategory =>
       text().withDefault(const Constant('breakfast'))(); // breakfast, lunch, dinner, snacks
   TextColumn get defaultPortion => text().withDefault(const Constant(''))();
+  TextColumn get healthImpact =>
+      text().withDefault(const Constant('neutral'))();
+  IntColumn get calories => integer().nullable()();
+  IntColumn get proteinG => integer().nullable()();
+  TextColumn get healthNote => text().withDefault(const Constant(''))();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
@@ -23,6 +28,10 @@ class DailyFoodLogs extends Table {
       text().nullable().references(FoodPresets, #id, onDelete: KeyAction.setNull)();
   TextColumn get foodName => text()();
   TextColumn get quantityNote => text().withDefault(const Constant(''))();
+  TextColumn get healthImpact => text().withDefault(const Constant(''))();
+  IntColumn get calories => integer().nullable()();
+  IntColumn get proteinG => integer().nullable()();
+  TextColumn get healthNote => text().withDefault(const Constant(''))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 

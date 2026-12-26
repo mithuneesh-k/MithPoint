@@ -27,6 +27,10 @@ class LifestyleRepository {
     required String name,
     required String mealCategory,
     String defaultPortion = '',
+    String healthImpact = 'neutral',
+    int? calories,
+    int? proteinG,
+    String healthNote = '',
   }) async {
     final id = _uuid.v4();
     final existing = await db.select(db.foodPresets).get();
@@ -36,6 +40,10 @@ class LifestyleRepository {
             name: name.trim(),
             mealCategory: Value(mealCategory),
             defaultPortion: Value(defaultPortion.trim()),
+            healthImpact: Value(healthImpact),
+            calories: Value(calories),
+            proteinG: Value(proteinG),
+            healthNote: Value(healthNote.trim()),
             sortOrder: Value(existing.length + 1),
             createdAt: DateTime.now().toUtc(),
           ),
@@ -48,12 +56,22 @@ class LifestyleRepository {
     required String name,
     required String mealCategory,
     String defaultPortion = '',
+    String? healthImpact,
+    int? calories,
+    int? proteinG,
+    String? healthNote,
   }) async {
     await (db.update(db.foodPresets)..where((f) => f.id.equals(id))).write(
       FoodPresetsCompanion(
         name: Value(name.trim()),
         mealCategory: Value(mealCategory),
         defaultPortion: Value(defaultPortion.trim()),
+        healthImpact:
+            healthImpact != null ? Value(healthImpact) : const Value.absent(),
+        calories: calories != null ? Value(calories) : const Value.absent(),
+        proteinG: proteinG != null ? Value(proteinG) : const Value.absent(),
+        healthNote:
+            healthNote != null ? Value(healthNote.trim()) : const Value.absent(),
       ),
     );
   }
@@ -91,6 +109,10 @@ class LifestyleRepository {
     String? foodPresetId,
     required String foodName,
     String quantityNote = '',
+    String healthImpact = '',
+    int? calories,
+    int? proteinG,
+    String healthNote = '',
   }) async {
     final id = _uuid.v4();
     await db.into(db.dailyFoodLogs).insert(
@@ -101,10 +123,31 @@ class LifestyleRepository {
             foodPresetId: Value(foodPresetId),
             foodName: foodName.trim(),
             quantityNote: Value(quantityNote.trim()),
+            healthImpact: Value(healthImpact),
+            calories: Value(calories),
+            proteinG: Value(proteinG),
+            healthNote: Value(healthNote.trim()),
             createdAt: DateTime.now().toUtc(),
           ),
         );
     return id;
+  }
+
+  Future<void> updateFoodLogHealth({
+    required String id,
+    required String healthImpact,
+    int? calories,
+    int? proteinG,
+    String healthNote = '',
+  }) async {
+    await (db.update(db.dailyFoodLogs)..where((f) => f.id.equals(id))).write(
+      DailyFoodLogsCompanion(
+        healthImpact: Value(healthImpact),
+        calories: Value(calories),
+        proteinG: Value(proteinG),
+        healthNote: Value(healthNote.trim()),
+      ),
+    );
   }
 
   Future<void> removeFoodLog(String id) async {

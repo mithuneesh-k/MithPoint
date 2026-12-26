@@ -11,11 +11,13 @@ import 'tables/crm_tables.dart';
 import 'tables/finance_tables.dart';
 import 'tables/focus_tables.dart';
 import 'tables/habits_tables.dart';
+import 'tables/health_tables.dart';
 import 'tables/journal_tables.dart';
 import 'tables/learning_tables.dart';
 import 'tables/lifestyle_tables.dart';
 import 'tables/mithos_tables.dart';
 import 'tables/sync_tables.dart';
+import 'tables/two_pillar_tables.dart';
 
 part 'app_database.g.dart';
 
@@ -134,6 +136,17 @@ class _SyncNotifyingExecutor extends QueryExecutor {
     LibraryCollectionItems,
     AppTags,
     EntityTags,
+    HealthIssues,
+    FitnessPlans,
+    HealthRecords,
+    Goals,
+    GoalMilestones,
+    GoalRelationships,
+    LifeVersions,
+    TasteHistory,
+    TravelHistory,
+    LifeMemories,
+    Reviews,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -155,7 +168,7 @@ class AppDatabase extends _$AppDatabase {
   set suppressWriteNotifications(bool v) => _notifier.suppress = v;
 
   @override
-  int get schemaVersion => 13;
+  int get schemaVersion => 14;
 
   @override
   MigrationStrategy get migration {
@@ -338,6 +351,27 @@ class AppDatabase extends _$AppDatabase {
           await delete(financeCategories).go();
           await seedDefaultLifeCategories();
           await seedDefaultFinanceCategories();
+        }
+        if (from < 14) {
+          await m.addColumn(foodPresets, foodPresets.healthImpact);
+          await m.addColumn(foodPresets, foodPresets.calories);
+          await m.addColumn(foodPresets, foodPresets.proteinG);
+          await m.addColumn(foodPresets, foodPresets.healthNote);
+          await m.addColumn(dailyFoodLogs, dailyFoodLogs.healthImpact);
+          await m.addColumn(dailyFoodLogs, dailyFoodLogs.calories);
+          await m.addColumn(dailyFoodLogs, dailyFoodLogs.proteinG);
+          await m.addColumn(dailyFoodLogs, dailyFoodLogs.healthNote);
+          await m.createTable(healthIssues);
+          await m.createTable(fitnessPlans);
+          await m.createTable(healthRecords);
+          await m.createTable(goals);
+          await m.createTable(goalMilestones);
+          await m.createTable(goalRelationships);
+          await m.createTable(lifeVersions);
+          await m.createTable(tasteHistory);
+          await m.createTable(travelHistory);
+          await m.createTable(lifeMemories);
+          await m.createTable(reviews);
         }
       },
       beforeOpen: (details) async {
@@ -855,6 +889,17 @@ class AppDatabase extends _$AppDatabase {
       'learning_sources',
       'library_collections',
       'app_tags',
+      'health_issues',
+      'fitness_plans',
+      'health_records',
+      'goals',
+      'goal_milestones',
+      'goal_relationships',
+      'life_versions',
+      'taste_history',
+      'travel_history',
+      'life_memories',
+      'reviews',
     ];
 
     for (final t in syncedIdTables) {
