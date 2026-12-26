@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -165,7 +166,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                           autofocus: true,
                           decoration: const InputDecoration(
                             hintText: 'Search contacts...',
-                            prefixIcon: Icon(Icons.search_rounded, size: 18),
+                            prefixIcon: Icon(LucideIcons.search, size: 18),
                             isDense: true,
                           ),
                           onChanged: (v) => setModalState(() => query = v),
@@ -200,7 +201,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                                   ? Text(c.organisation)
                                   : null,
                               trailing: c.id == _contactId
-                                  ? Icon(Icons.check_rounded,
+                                  ? Icon(LucideIcons.check,
                                       color: Theme.of(ctx).colorScheme.primary)
                                   : null,
                               onTap: () => Navigator.pop(ctx, c.id),
@@ -302,7 +303,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                               ),
                               IconButton(
                                 tooltip: 'Close',
-                                icon: const Icon(Icons.close_rounded),
+                                icon: const Icon(LucideIcons.x),
                                 onPressed: () => Navigator.of(context).pop(),
                               ),
                             ],
@@ -313,18 +314,18 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                               ButtonSegment(
                                 value: 'expense',
                                 label: Text('Expense'),
-                                icon: Icon(Icons.arrow_upward_rounded, size: 17),
+                                icon: Icon(LucideIcons.arrow_up, size: 17),
                               ),
                               ButtonSegment(
                                 value: 'income',
                                 label: Text('Income'),
                                 icon:
-                                    Icon(Icons.arrow_downward_rounded, size: 17),
+                                    Icon(LucideIcons.arrow_down, size: 17),
                               ),
                               ButtonSegment(
                                 value: 'transfer',
                                 label: Text('Transfer'),
-                                icon: Icon(Icons.swap_horiz_rounded, size: 17),
+                                icon: Icon(LucideIcons.arrow_left_right, size: 17),
                               ),
                             ],
                             selected: {_type},
@@ -351,7 +352,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                                             const EdgeInsets.only(right: 6),
                                         child: InputChip(
                                           avatar: const Icon(
-                                              Icons.bolt_rounded,
+                                              LucideIcons.zap,
                                               size: 16),
                                           label: Text(
                                             '${p['title']} • ₹${((p['amountMinor'] as int? ?? 0) / 100).toStringAsFixed(0)}',
@@ -392,7 +393,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                                       ),
                                     ActionChip(
                                       avatar: const Icon(
-                                          Icons.bookmark_add_outlined,
+                                          LucideIcons.bookmark_plus,
                                           size: 16),
                                       label: const Text('Save Preset'),
                                       onPressed: () async {
@@ -519,7 +520,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                                         selectedCategory != null
                                             ? CategoryIcons.forName(
                                                 selectedCategory.iconName)
-                                            : Icons.grid_view_rounded,
+                                            : LucideIcons.layout_grid,
                                         size: 20,
                                         color: selectedCategory != null
                                             ? CategoryIcons.parseHex(
@@ -557,7 +558,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                                       ),
                                     ),
                                     Icon(
-                                      Icons.chevron_right_rounded,
+                                      LucideIcons.chevron_right,
                                       color: cs.onSurfaceVariant,
                                     ),
                                   ],
@@ -615,7 +616,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                               hintText: selectedCategory != null
                                   ? 'Defaults to "${selectedCategory.name}"'
                                   : 'e.g. Lunch, Salary, Metro',
-                              prefixIcon: const Icon(Icons.edit_note_rounded),
+                              prefixIcon: const Icon(LucideIcons.notebook_pen),
                             ),
                           ),
                           if (widget.existing == null &&
@@ -645,7 +646,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                                     for (final m in matches)
                                       ActionChip(
                                         avatar: const Icon(
-                                            Icons.history_rounded,
+                                            LucideIcons.clock_arrow_down,
                                             size: 15),
                                         label: Text(
                                           '${m.title} • ₹${(m.amountMinor / 100).toStringAsFixed(m.amountMinor % 100 == 0 ? 0 : 2)}',
@@ -690,7 +691,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                                     ? 'From Account'
                                     : 'Account',
                                 prefixIcon: const Icon(
-                                    Icons.account_balance_wallet_outlined),
+                                    LucideIcons.wallet),
                               ),
                               items: accounts
                                   .map((a) => DropdownMenuItem(
@@ -711,7 +712,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                                       .id,
                               decoration: const InputDecoration(
                                 labelText: 'To Account',
-                                prefixIcon: Icon(Icons.swap_horiz_rounded),
+                                prefixIcon: Icon(LucideIcons.arrow_left_right),
                               ),
                               items: accounts
                                   .where((a) => a.id != _accountId)
@@ -748,7 +749,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                                       });
                                     }
                                   },
-                                  icon: const Icon(Icons.calendar_today_rounded,
+                                  icon: const Icon(LucideIcons.calendar_1,
                                       size: 16),
                                   label: Text(DateFormat('dd-MM-yyyy')
                                       .format(_occurredAt)),
@@ -775,7 +776,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                                       });
                                     }
                                   },
-                                  icon: const Icon(Icons.access_time_rounded,
+                                  icon: const Icon(LucideIcons.clock,
                                       size: 16),
                                   label: Text(
                                       DateFormat('h:mm a').format(_occurredAt)),
@@ -890,7 +891,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                                   ListTile(
                                     contentPadding: EdgeInsets.zero,
                                     leading:
-                                        const Icon(Icons.schedule_rounded),
+                                        const Icon(LucideIcons.clock),
                                     title: const Text('Recurrence Time'),
                                     trailing: Text(
                                       _recurrenceTime.format(context),
@@ -980,7 +981,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                                                     ),
                                                   ),
                                                   const Icon(
-                                                    Icons.search_rounded,
+                                                    LucideIcons.search,
                                                     size: 18,
                                                   ),
                                                 ],
@@ -992,7 +993,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                                           IconButton(
                                             tooltip: 'Clear Person',
                                             icon: const Icon(
-                                                Icons.close_rounded,
+                                                LucideIcons.x,
                                                 size: 18),
                                             onPressed: () => setState(
                                                 () => _contactId = null),
@@ -1000,7 +1001,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                                         IconButton(
                                           tooltip: 'New Contact',
                                           icon: const Icon(
-                                              Icons.person_add_outlined),
+                                              LucideIcons.user_plus),
                                           onPressed: () async {
                                             final newId =
                                                 await showModalBottomSheet<
@@ -1064,11 +1065,11 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                                   decoration: InputDecoration(
                                     labelText: 'Location (Optional)',
                                     prefixIcon: const Icon(
-                                        Icons.location_on_outlined),
+                                        LucideIcons.map_pin),
                                     suffixIcon: IconButton(
                                       tooltip: 'Detect Current Location',
                                       icon: const Icon(
-                                          Icons.my_location_rounded),
+                                          LucideIcons.locate_fixed),
                                       onPressed: () async {
                                         final snap =
                                             await LocationWeatherService

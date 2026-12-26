@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -32,7 +33,7 @@ class _KnowledgeScreenState extends ConsumerState<KnowledgeScreen> {
           actions: [
             IconButton(
               tooltip: 'Import Markdown Note',
-              icon: const Icon(Icons.file_upload_outlined),
+              icon: const Icon(LucideIcons.upload),
               onPressed: () => _importMarkdownDialog(context, repo),
             ),
           ],
@@ -51,7 +52,7 @@ class _KnowledgeScreenState extends ConsumerState<KnowledgeScreen> {
         ),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: () => _openNoteEditor(context, repo),
-          icon: const Icon(Icons.note_add_rounded),
+          icon: const Icon(LucideIcons.file_plus),
           label: const Text('New Note'),
         ),
       ),
@@ -65,7 +66,7 @@ class _KnowledgeScreenState extends ConsumerState<KnowledgeScreen> {
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
           child: TextField(
             decoration: const InputDecoration(
-              prefixIcon: Icon(Icons.search_rounded),
+              prefixIcon: Icon(LucideIcons.search),
               hintText: 'Search knowledge notes...',
             ),
             onChanged: (v) => setState(() => _search = v),
@@ -189,7 +190,7 @@ class _KnowledgeScreenState extends ConsumerState<KnowledgeScreen> {
                     MaterialPageRoute(
                         builder: (_) => const SaveLearningScreen()),
                   ),
-                  icon: const Icon(Icons.add_rounded),
+                  icon: const Icon(LucideIcons.plus),
                   label: const Text('Capture Today\'s Learning'),
                 ),
               ),

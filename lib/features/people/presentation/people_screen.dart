@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
@@ -39,7 +40,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
             : 'People'),
         leading: _selectionMode
             ? IconButton(
-                icon: const Icon(Icons.close_rounded),
+                icon: const Icon(LucideIcons.x),
                 onPressed: () => setState(() {
                   _selectionMode = false;
                   _selectedIds.clear();
@@ -50,7 +51,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
           if (_selectionMode)
             IconButton(
               tooltip: 'Delete Selected',
-              icon: Icon(Icons.delete_outline_rounded, color: cs.error),
+              icon: Icon(LucideIcons.trash, color: cs.error),
               onPressed: _selectedIds.isEmpty
                   ? null
                   : () async {
@@ -124,7 +125,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
           isScrollControlled: true,
           builder: (_) => const ContactFormSheet(),
         ),
-        icon: const Icon(Icons.person_add_rounded),
+        icon: const Icon(LucideIcons.user_plus),
         label: const Text('Add Person'),
       ),
       body: Column(
@@ -134,7 +135,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
             child: TextField(
               decoration: const InputDecoration(
                 hintText: 'Search people, phones, emails, tags...',
-                prefixIcon: Icon(Icons.search_rounded),
+                prefixIcon: Icon(LucideIcons.search),
               ),
               onChanged: (v) => setState(() => _search = v),
             ),
@@ -182,7 +183,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                 final contacts = snap.data ?? const [];
                 if (contacts.isEmpty) {
                   return EmptyState(
-                    icon: Icons.people_outline_rounded,
+                    icon: LucideIcons.users,
                     title: 'No contacts yet',
                     subtitle:
                         'Add people manually, import a .vcf file, or sync Google Contacts.',
@@ -232,7 +233,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                           ),
                           const SizedBox(width: 6),
                           ChoiceChip(
-                            avatar: const Icon(Icons.check_circle_outline,
+                            avatar: const Icon(LucideIcons.circle_check,
                                 size: 15, color: Color(0xFF16A36A)),
                             label: Text('Met Recently (${metRecentlyList.length})'),
                             selected: _relationFilter == 'met_recently',
@@ -244,7 +245,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                           ),
                           const SizedBox(width: 6),
                           ChoiceChip(
-                            avatar: const Icon(Icons.schedule_rounded,
+                            avatar: const Icon(LucideIcons.clock,
                                 size: 15, color: Color(0xFFEF6C00)),
                             label: Text('Need to Meet (${needToMeetList.length})'),
                             selected: _relationFilter == 'need_to_meet',
@@ -401,7 +402,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                   TextField(
                     decoration: const InputDecoration(
                       hintText: 'Search contacts in VCF...',
-                      prefixIcon: Icon(Icons.search_rounded, size: 18),
+                      prefixIcon: Icon(LucideIcons.search, size: 18),
                       isDense: true,
                     ),
                     onChanged: (v) => setState(() => vcfQuery = v),
@@ -449,7 +450,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                                     }
                                   },
                                 )
-                              : const Icon(Icons.check_circle_outline),
+                              : const Icon(LucideIcons.circle_check),
                         ),
                       );
                     },
@@ -508,7 +509,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                   TextField(
                     decoration: const InputDecoration(
                       hintText: 'Search tags...',
-                      prefixIcon: Icon(Icons.search_rounded, size: 18),
+                      prefixIcon: Icon(LucideIcons.search, size: 18),
                       isDense: true,
                     ),
                     onChanged: (v) => setState(() => tagQuery = v),
@@ -533,7 +534,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                             children: [
                               IconButton(
                                 icon:
-                                    const Icon(Icons.edit_outlined, size: 18),
+                                    const Icon(LucideIcons.pencil, size: 18),
                                 onPressed: () async {
                                   final c =
                                       TextEditingController(text: t.name);
@@ -563,7 +564,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                               ),
                               IconButton(
                                 icon:
-                                    const Icon(Icons.delete_outline, size: 18),
+                                    const Icon(LucideIcons.trash, size: 18),
                                 onPressed: () => repo.deleteTag(t.id),
                               ),
                             ],

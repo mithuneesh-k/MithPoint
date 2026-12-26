@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
@@ -44,7 +45,7 @@ class ContactProfileScreen extends ConsumerWidget {
             actions: [
               IconButton(
                 tooltip: 'Edit Contact',
-                icon: const Icon(Icons.edit_outlined),
+                icon: const Icon(LucideIcons.pencil),
                 onPressed: () => showModalBottomSheet(
                   context: context,
                   isScrollControlled: true,
@@ -53,7 +54,7 @@ class ContactProfileScreen extends ConsumerWidget {
               ),
               IconButton(
                 tooltip: 'Delete Contact',
-                icon: const Icon(Icons.delete_outline),
+                icon: const Icon(LucideIcons.trash),
                 onPressed: () async {
                   final ok = await showDialog<bool>(
                     context: context,
@@ -211,7 +212,7 @@ class ContactProfileScreen extends ConsumerWidget {
                           TextButton.icon(
                             onPressed: () =>
                                 _addRelationshipDialog(context, repo, c.id),
-                            icon: const Icon(Icons.add_rounded, size: 16),
+                            icon: const Icon(LucideIcons.plus, size: 16),
                             label: const Text('Link'),
                           ),
                         ],
@@ -243,12 +244,12 @@ class ContactProfileScreen extends ConsumerWidget {
                               children: [
                                 IconButton(
                                   icon:
-                                      const Icon(Icons.edit_outlined, size: 16),
+                                      const Icon(LucideIcons.pencil, size: 16),
                                   onPressed: () => _editRelLabel(
                                       context, repo, r.relationship),
                                 ),
                                 IconButton(
-                                  icon: const Icon(Icons.delete_outline,
+                                  icon: const Icon(LucideIcons.trash,
                                       size: 16),
                                   onPressed: () => repo.deleteRelationship(
                                       r.relationship.id),
@@ -344,7 +345,7 @@ class ContactProfileScreen extends ConsumerWidget {
                           const Spacer(),
                           TextButton.icon(
                             onPressed: () => _addFollowupDialog(context, repo, c.id),
-                            icon: const Icon(Icons.alarm_add_outlined, size: 16),
+                            icon: const Icon(LucideIcons.alarm_clock_plus, size: 16),
                             label: const Text('Follow-up'),
                           ),
                         ],
@@ -389,7 +390,7 @@ class ContactProfileScreen extends ConsumerWidget {
                                 ListTile(
                                   dense: true,
                                   contentPadding: EdgeInsets.zero,
-                                  leading: Icon(Icons.forum_outlined,
+                                  leading: Icon(LucideIcons.message_circle,
                                       size: 18, color: cs.primary),
                                   title: Text(log.description),
                                   subtitle: Text(
@@ -434,10 +435,10 @@ class ContactProfileScreen extends ConsumerWidget {
                             contentPadding: EdgeInsets.zero,
                             leading: Icon(
                               item.module == 'Journal'
-                                  ? Icons.menu_book_rounded
+                                  ? LucideIcons.book_open
                                   : item.module == 'Finance'
-                                      ? Icons.account_balance_wallet_rounded
-                                      : Icons.event_rounded,
+                                      ? LucideIcons.wallet
+                                      : LucideIcons.calendar,
                               color: cs.primary,
                               size: 20,
                             ),

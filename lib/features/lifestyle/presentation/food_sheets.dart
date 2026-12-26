@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
@@ -78,7 +79,7 @@ class _FoodMealPickerSheetState extends ConsumerState<FoodMealPickerSheet> {
                   ),
                   TextButton.icon(
                     onPressed: () => _showAddCustomFood(context, repo),
-                    icon: const Icon(Icons.add_rounded, size: 18),
+                    icon: const Icon(LucideIcons.plus, size: 18),
                     label: const Text('Custom'),
                   ),
                 ],
@@ -87,7 +88,7 @@ class _FoodMealPickerSheetState extends ConsumerState<FoodMealPickerSheet> {
               TextField(
                 decoration: const InputDecoration(
                   hintText: 'Search food presets...',
-                  prefixIcon: Icon(Icons.search_rounded, size: 18),
+                  prefixIcon: Icon(LucideIcons.search, size: 18),
                   isDense: true,
                 ),
                 onChanged: (v) => setState(() => _search = v),
@@ -244,7 +245,7 @@ class _FoodLibrarySheetState extends ConsumerState<FoodLibrarySheet> {
               ),
               FilledButton.tonalIcon(
                 onPressed: () => _editPresetDialog(context, repo),
-                icon: const Icon(Icons.add_rounded, size: 18),
+                icon: const Icon(LucideIcons.plus, size: 18),
                 label: const Text('Add'),
               ),
             ],
@@ -264,7 +265,7 @@ class _FoodLibrarySheetState extends ConsumerState<FoodLibrarySheet> {
           TextField(
             decoration: const InputDecoration(
               hintText: 'Search food presets...',
-              prefixIcon: Icon(Icons.search_rounded, size: 18),
+              prefixIcon: Icon(LucideIcons.search, size: 18),
               isDense: true,
             ),
             onChanged: (v) => setState(() => _search = v),
@@ -299,7 +300,7 @@ class _FoodLibrarySheetState extends ConsumerState<FoodLibrarySheet> {
                     final f = items[i];
                     return ListTile(
                       key: ValueKey(f.id),
-                      leading: const Icon(Icons.drag_handle_rounded),
+                      leading: const Icon(LucideIcons.grip_horizontal),
                       title: Text(f.name,
                           style: const TextStyle(fontWeight: FontWeight.w600)),
                       subtitle: f.defaultPortion.isNotEmpty
@@ -309,12 +310,12 @@ class _FoodLibrarySheetState extends ConsumerState<FoodLibrarySheet> {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           IconButton(
-                            icon: const Icon(Icons.edit_outlined, size: 18),
+                            icon: const Icon(LucideIcons.pencil, size: 18),
                             onPressed: () =>
                                 _editPresetDialog(context, repo, existing: f),
                           ),
                           IconButton(
-                            icon: const Icon(Icons.delete_outline, size: 18),
+                            icon: const Icon(LucideIcons.trash, size: 18),
                             onPressed: () => repo.deleteFoodPreset(f.id),
                           ),
                         ],

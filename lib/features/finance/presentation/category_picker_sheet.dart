@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
@@ -104,7 +105,7 @@ class _CategoryPickerSheetState extends ConsumerState<CategoryPickerSheet> {
                       TextButton.icon(
                         onPressed: () =>
                             _quickAddCategory(context, repo, allCats),
-                        icon: const Icon(Icons.add_rounded, size: 18),
+                        icon: const Icon(LucideIcons.plus, size: 18),
                         label: const Text('New'),
                       ),
                     ],
@@ -113,7 +114,7 @@ class _CategoryPickerSheetState extends ConsumerState<CategoryPickerSheet> {
                   TextField(
                     decoration: const InputDecoration(
                       hintText: 'Search categories...',
-                      prefixIcon: Icon(Icons.search_rounded),
+                      prefixIcon: Icon(LucideIcons.search),
                       isDense: true,
                     ),
                     onChanged: (v) => setState(() => _search = v),

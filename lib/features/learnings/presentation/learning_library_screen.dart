@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -30,7 +31,7 @@ class _LearningLibraryScreenState extends ConsumerState<LearningLibraryScreen> {
         onPressed: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => const SaveLearningScreen()),
         ),
-        icon: const Icon(Icons.add_rounded),
+        icon: const Icon(LucideIcons.plus),
         label: const Text('Add Learning'),
       ),
       body: Column(
@@ -40,7 +41,7 @@ class _LearningLibraryScreenState extends ConsumerState<LearningLibraryScreen> {
             child: TextField(
               decoration: const InputDecoration(
                 hintText: 'Search saved links, domains, notes...',
-                prefixIcon: Icon(Icons.search_rounded),
+                prefixIcon: Icon(LucideIcons.search),
               ),
               onChanged: (v) => setState(() => _search = v),
             ),
@@ -78,7 +79,7 @@ class _LearningLibraryScreenState extends ConsumerState<LearningLibraryScreen> {
                     Expanded(
                       child: items.isEmpty
                           ? const EmptyState(
-                              icon: Icons.bookmarks_outlined,
+                              icon: LucideIcons.bookmark,
                               title: 'No learning links yet',
                               subtitle:
                                   'Share a link from YouTube, Chrome, or any app to save it here.',
@@ -97,7 +98,7 @@ class _LearningLibraryScreenState extends ConsumerState<LearningLibraryScreen> {
                                     leading: CircleAvatar(
                                       backgroundColor:
                                           cs.primary.withValues(alpha: 0.12),
-                                      child: Icon(Icons.link_rounded,
+                                      child: Icon(LucideIcons.link,
                                           color: cs.primary),
                                     ),
                                     title: Text(

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
@@ -134,7 +135,7 @@ class _FitnessScreenState extends ConsumerState<FitnessScreen>
         actions: [
           IconButton(
             tooltip: 'Mitty Health & Fitness Coach',
-            icon: const Icon(Icons.auto_awesome_rounded),
+            icon: const Icon(LucideIcons.sparkles),
             onPressed: () => _openMittyPrompt(
               context,
               const [],
@@ -214,7 +215,7 @@ class _FitnessScreenState extends ConsumerState<FitnessScreen>
                       children: [
                         Row(
                           children: [
-                            Icon(Icons.nights_stay_rounded,
+                            Icon(LucideIcons.moon_star,
                                 color: cs.primary, size: 20),
                             const SizedBox(width: 8),
                             const Text('Sleep Duration (Auto from Journal)',
@@ -257,7 +258,7 @@ class _FitnessScreenState extends ConsumerState<FitnessScreen>
                                         .scheduleSync();
                                   }
                                 },
-                                icon: const Icon(Icons.bedtime_outlined, size: 17),
+                                icon: const Icon(LucideIcons.moon, size: 17),
                                 label: Text(
                                   'Slept: ${JournalRepository.formatMinutesOfDay(yEntry?.sleepTimeMinutes)}',
                                   overflow: TextOverflow.ellipsis,
@@ -283,7 +284,7 @@ class _FitnessScreenState extends ConsumerState<FitnessScreen>
                                   }
                                 },
                                 icon:
-                                    const Icon(Icons.wb_sunny_outlined, size: 17),
+                                    const Icon(LucideIcons.sun, size: 17),
                                 label: Text(
                                   'Woke: ${JournalRepository.formatMinutesOfDay(tEntry?.wakeUpTimeMinutes)}',
                                   overflow: TextOverflow.ellipsis,
@@ -320,7 +321,7 @@ class _FitnessScreenState extends ConsumerState<FitnessScreen>
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.water_drop_rounded,
+                        Icon(LucideIcons.droplets,
                             color: const Color(0xFF0284C7), size: 20),
                         const SizedBox(width: 8),
                         Text(
@@ -383,7 +384,7 @@ class _FitnessScreenState extends ConsumerState<FitnessScreen>
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.flag_rounded, color: cs.primary, size: 20),
+                        Icon(LucideIcons.flag, color: cs.primary, size: 20),
                         const SizedBox(width: 8),
                         const Text('Major Body Goals',
                             style: TextStyle(fontWeight: FontWeight.w700)),
@@ -446,7 +447,7 @@ class _FitnessScreenState extends ConsumerState<FitnessScreen>
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.monitor_weight_outlined,
+                        Icon(LucideIcons.scale,
                             color: cs.primary, size: 20),
                         const SizedBox(width: 8),
                         const Text('Body Metrics & Measurements',
@@ -454,7 +455,7 @@ class _FitnessScreenState extends ConsumerState<FitnessScreen>
                         const Spacer(),
                         TextButton.icon(
                           onPressed: () => _openAddMetricDialog(context, db, dateKey),
-                          icon: const Icon(Icons.add_rounded, size: 17),
+                          icon: const Icon(LucideIcons.plus, size: 17),
                           label: const Text('Log'),
                         ),
                       ],
@@ -473,7 +474,7 @@ class _FitnessScreenState extends ConsumerState<FitnessScreen>
                                   const TextStyle(fontWeight: FontWeight.w600)),
                           subtitle: Text(r.recordedDate),
                           trailing: IconButton(
-                            icon: const Icon(Icons.delete_outline_rounded,
+                            icon: const Icon(LucideIcons.trash,
                                 size: 18),
                             onPressed: () async {
                               await (db.delete(db.healthRecords)
@@ -505,7 +506,7 @@ class _FitnessScreenState extends ConsumerState<FitnessScreen>
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openCreateIssueSheet(context, db, habitsRepo),
-        icon: const Icon(Icons.add_rounded),
+        icon: const Icon(LucideIcons.plus),
         label: const Text('Add Health Issue'),
       ),
       body: StreamBuilder<List<HealthIssue>>(
@@ -550,7 +551,7 @@ class _FitnessScreenState extends ConsumerState<FitnessScreen>
                   const SizedBox(height: 10),
                   if (filtered.isEmpty)
                     const EmptyState(
-                      icon: Icons.healing_outlined,
+                      icon: LucideIcons.heart_handshake,
                       title: 'No health issues documented',
                       subtitle:
                           'Track physical or mental health issues, why they happen, how to fix them, and assign habits.',
@@ -608,7 +609,7 @@ class _FitnessScreenState extends ConsumerState<FitnessScreen>
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openWorkoutLogger(context),
-        icon: const Icon(Icons.add_rounded),
+        icon: const Icon(LucideIcons.plus),
         label: const Text('Log Workout'),
       ),
       body: StreamBuilder<List<FitnessPlan>>(
@@ -682,12 +683,12 @@ class _FitnessScreenState extends ConsumerState<FitnessScreen>
                       children: [
                         FilledButton.tonalIcon(
                           onPressed: () => _openCreateFitnessPlanSheet(context, db),
-                          icon: const Icon(Icons.add_rounded, size: 17),
+                          icon: const Icon(LucideIcons.plus, size: 17),
                           label: const Text('New Fitness Idea / Plan'),
                         ),
                         const SizedBox(width: 8),
                         ActionChip(
-                          avatar: Icon(Icons.auto_awesome_rounded,
+                          avatar: Icon(LucideIcons.sparkles,
                               size: 16, color: cs.primary),
                           label: const Text('Mitty: Generate Workout'),
                           onPressed: () => _openMittyPrompt(
@@ -746,7 +747,7 @@ class _FitnessScreenState extends ConsumerState<FitnessScreen>
 
                   if (filtered.isEmpty)
                     const EmptyState(
-                      icon: Icons.fitness_center_rounded,
+                      icon: LucideIcons.dumbbell,
                       title: 'No workouts logged yet',
                       subtitle: 'Tap Log Workout or start from a Fitness Idea.',
                     )
@@ -768,7 +769,7 @@ class _FitnessScreenState extends ConsumerState<FitnessScreen>
                             child: ListTile(
                               leading: CircleAvatar(
                                 backgroundColor: cs.primaryContainer,
-                                child: Icon(Icons.fitness_center_rounded,
+                                child: Icon(LucideIcons.dumbbell,
                                     color: cs.primary, size: 20),
                               ),
                               title: Text(title,
@@ -779,7 +780,7 @@ class _FitnessScreenState extends ConsumerState<FitnessScreen>
                               ),
                               isThreeLine: true,
                               trailing: IconButton(
-                                icon: const Icon(Icons.delete_outline_rounded,
+                                icon: const Icon(LucideIcons.trash,
                                     size: 18),
                                 onPressed: () async {
                                   await (db.delete(db.activityEvents)
@@ -813,7 +814,7 @@ class _FitnessScreenState extends ConsumerState<FitnessScreen>
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openLogFoodWithHealthSheet(context, db, dateKey),
-        icon: const Icon(Icons.add_rounded),
+        icon: const Icon(LucideIcons.plus),
         label: const Text('Log Food'),
       ),
       body: StreamBuilder<List<DailyFoodLog>>(
@@ -872,7 +873,7 @@ class _FitnessScreenState extends ConsumerState<FitnessScreen>
               const SizedBox(height: 12),
               if (logs.isEmpty)
                 const EmptyState(
-                  icon: Icons.restaurant_outlined,
+                  icon: LucideIcons.utensils,
                   title: 'No meals logged today',
                   subtitle:
                       'Log food in Daily Journal or tap Log Food here to track nutrition & triggers.',
@@ -918,7 +919,7 @@ class _FitnessScreenState extends ConsumerState<FitnessScreen>
                             _editFoodHealthDialog(context, lifestyleRepo, log),
                         trailing: IconButton(
                           icon:
-                              const Icon(Icons.delete_outline_rounded, size: 18),
+                              const Icon(LucideIcons.trash, size: 18),
                           onPressed: () => lifestyleRepo.removeFoodLog(log.id),
                         ),
                       ),
@@ -1749,7 +1750,7 @@ class _HealthIssueCard extends StatelessWidget {
                 ),
                 const Spacer(),
                 IconButton(
-                  icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                  icon: const Icon(LucideIcons.trash, size: 18),
                   onPressed: onDelete,
                 ),
               ],
@@ -1858,7 +1859,7 @@ class _FitnessPlanCard extends StatelessWidget {
                   child: const Text('Log Session'),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.delete_outline_rounded, size: 18),
+                  icon: const Icon(LucideIcons.trash, size: 18),
                   onPressed: onDelete,
                 ),
               ],

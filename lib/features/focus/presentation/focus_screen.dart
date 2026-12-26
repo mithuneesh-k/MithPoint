@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -185,7 +186,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                     enabled: !timerState.isActive,
                     decoration: const InputDecoration(
                       labelText: 'Session Label',
-                      prefixIcon: Icon(Icons.label_outline_rounded),
+                      prefixIcon: Icon(LucideIcons.tag),
                     ),
                     onChanged: (v) => timerCtrl.configure(label: v),
                   ),
@@ -239,27 +240,27 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                       if (!timerState.isRunning)
                         FilledButton.icon(
                           onPressed: timerCtrl.start,
-                          icon: const Icon(Icons.play_arrow_rounded),
+                          icon: const Icon(LucideIcons.play),
                           label: Text(timerState.isPaused ? 'Resume' : 'Start'),
                         )
                       else
                         FilledButton.tonalIcon(
                           onPressed: timerCtrl.pause,
-                          icon: const Icon(Icons.pause_rounded),
+                          icon: const Icon(LucideIcons.pause),
                           label: const Text('Pause'),
                         ),
                       const SizedBox(width: 10),
                       if (timerState.isStopwatch && timerState.isActive)
                         FilledButton.icon(
                           onPressed: timerCtrl.finishStopwatch,
-                          icon: const Icon(Icons.check_rounded),
+                          icon: const Icon(LucideIcons.check),
                           label: const Text('Save'),
                         ),
                       if (timerState.isActive) ...[
                         const SizedBox(width: 10),
                         OutlinedButton.icon(
                           onPressed: timerCtrl.reset,
-                          icon: const Icon(Icons.refresh_rounded),
+                          icon: const Icon(LucideIcons.refresh_cw),
                           label: const Text('Reset'),
                         ),
                       ],
@@ -314,7 +315,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                     TextField(
                       decoration: const InputDecoration(
                         hintText: 'Search focus sessions...',
-                        prefixIcon: Icon(Icons.search_rounded, size: 18),
+                        prefixIcon: Icon(LucideIcons.search, size: 18),
                         isDense: true,
                       ),
                       onChanged: (v) => setState(() => _historySearch = v),
@@ -324,7 +325,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                   if (all.isEmpty)
                     const Card(
                       child: EmptyState(
-                        icon: Icons.timer_outlined,
+                        icon: LucideIcons.timer,
                         title: 'No focus sessions yet',
                         subtitle:
                             'Complete a Pomodoro, timer, or stopwatch session to log it automatically.',
@@ -356,7 +357,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                             leading: CircleAvatar(
                               backgroundColor:
                                   cs.primary.withValues(alpha: 0.12),
-                              child: Icon(Icons.timer_rounded,
+                              child: Icon(LucideIcons.timer,
                                   color: cs.primary, size: 20),
                             ),
                             title: Text(s.label,

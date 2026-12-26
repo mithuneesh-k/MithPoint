@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -67,7 +68,7 @@ class _AccountsManagerSheetState extends ConsumerState<AccountsManagerSheet> {
                       ),
                       FilledButton.tonalIcon(
                         onPressed: () => _showAccountDialog(context, repo),
-                        icon: const Icon(Icons.add_rounded, size: 18),
+                        icon: const Icon(LucideIcons.plus, size: 18),
                         label: const Text('Add'),
                       ),
                     ],
@@ -76,7 +77,7 @@ class _AccountsManagerSheetState extends ConsumerState<AccountsManagerSheet> {
                   TextField(
                     decoration: const InputDecoration(
                       hintText: 'Search accounts...',
-                      prefixIcon: Icon(Icons.search_rounded, size: 18),
+                      prefixIcon: Icon(LucideIcons.search, size: 18),
                       isDense: true,
                     ),
                     onChanged: (v) => setState(() => _search = v),
@@ -132,7 +133,7 @@ class _AccountsManagerSheetState extends ConsumerState<AccountsManagerSheet> {
                                 IconButton(
                                   tooltip: 'Edit Account',
                                   icon:
-                                      const Icon(Icons.edit_outlined, size: 18),
+                                      const Icon(LucideIcons.pencil, size: 18),
                                   onPressed: () => _showAccountDialog(
                                     context,
                                     repo,
@@ -288,11 +289,11 @@ class _AccountsManagerSheetState extends ConsumerState<AccountsManagerSheet> {
                   spacing: 6,
                   children: [
                     for (final entry in const [
-                      ('account_balance_wallet', Icons.account_balance_wallet_rounded),
-                      ('account_balance', Icons.account_balance_rounded),
-                      ('payments', Icons.payments_rounded),
-                      ('credit_card', Icons.credit_card_rounded),
-                      ('savings', Icons.savings_rounded),
+                      ('account_balance_wallet', LucideIcons.wallet),
+                      ('account_balance', LucideIcons.landmark),
+                      ('payments', LucideIcons.banknote),
+                      ('credit_card', LucideIcons.credit_card),
+                      ('savings', LucideIcons.piggy_bank),
                     ])
                       ChoiceChip(
                         label: Icon(entry.$2, size: 18),
@@ -389,11 +390,11 @@ class _AccountsManagerSheetState extends ConsumerState<AccountsManagerSheet> {
 
   static IconData _iconForAccount(String name) {
     return switch (name) {
-      'account_balance' => Icons.account_balance_rounded,
-      'payments' => Icons.payments_rounded,
-      'credit_card' => Icons.credit_card_rounded,
-      'savings' => Icons.savings_rounded,
-      _ => Icons.account_balance_wallet_rounded,
+      'account_balance' => LucideIcons.landmark,
+      'payments' => LucideIcons.banknote,
+      'credit_card' => LucideIcons.credit_card,
+      'savings' => LucideIcons.piggy_bank,
+      _ => LucideIcons.wallet,
     };
   }
 }
@@ -442,7 +443,7 @@ class _BudgetsManagerSheetState extends ConsumerState<BudgetsManagerSheet> {
                   ),
                   FilledButton.tonalIcon(
                     onPressed: () => _showAddBudget(context, repo),
-                    icon: const Icon(Icons.add_rounded, size: 18),
+                    icon: const Icon(LucideIcons.plus, size: 18),
                     label: const Text('New Budget'),
                   ),
                 ],
@@ -451,7 +452,7 @@ class _BudgetsManagerSheetState extends ConsumerState<BudgetsManagerSheet> {
               TextField(
                 decoration: const InputDecoration(
                   hintText: 'Search budgets...',
-                  prefixIcon: Icon(Icons.search_rounded, size: 18),
+                  prefixIcon: Icon(LucideIcons.search, size: 18),
                   isDense: true,
                 ),
                 onChanged: (v) => setState(() => _search = v),
@@ -490,7 +491,7 @@ class _BudgetsManagerSheetState extends ConsumerState<BudgetsManagerSheet> {
                                     ),
                                   ),
                                   IconButton(
-                                    icon: const Icon(Icons.delete_outline,
+                                    icon: const Icon(LucideIcons.trash,
                                         size: 18),
                                     onPressed: () =>
                                         repo.deleteBudget(bp.budget.id),
@@ -692,7 +693,7 @@ class _GoalsManagerSheetState extends ConsumerState<GoalsManagerSheet> {
                   ),
                   FilledButton.tonalIcon(
                     onPressed: () => _showAddGoal(context, repo),
-                    icon: const Icon(Icons.add_rounded, size: 18),
+                    icon: const Icon(LucideIcons.plus, size: 18),
                     label: const Text('Add Goal'),
                   ),
                 ],
@@ -701,7 +702,7 @@ class _GoalsManagerSheetState extends ConsumerState<GoalsManagerSheet> {
               TextField(
                 decoration: const InputDecoration(
                   hintText: 'Search savings goals...',
-                  prefixIcon: Icon(Icons.search_rounded, size: 18),
+                  prefixIcon: Icon(LucideIcons.search, size: 18),
                   isDense: true,
                 ),
                 onChanged: (v) => setState(() => _search = v),
@@ -743,7 +744,7 @@ class _GoalsManagerSheetState extends ConsumerState<GoalsManagerSheet> {
                                     child: const Text('+₹500'),
                                   ),
                                   IconButton(
-                                    icon: const Icon(Icons.delete_outline,
+                                    icon: const Icon(LucideIcons.trash,
                                         size: 18),
                                     onPressed: () =>
                                         repo.deleteSavingsGoal(g.id),
@@ -873,7 +874,7 @@ class _CategoriesManagerSheetState extends ConsumerState<CategoriesManagerSheet>
                   ),
                   FilledButton.tonalIcon(
                     onPressed: () => _showAddCategory(context, repo, cats),
-                    icon: const Icon(Icons.add_rounded, size: 18),
+                    icon: const Icon(LucideIcons.plus, size: 18),
                     label: const Text('Add'),
                   ),
                 ],
@@ -882,7 +883,7 @@ class _CategoriesManagerSheetState extends ConsumerState<CategoriesManagerSheet>
               TextField(
                 decoration: const InputDecoration(
                   hintText: 'Search categories...',
-                  prefixIcon: Icon(Icons.search_rounded, size: 18),
+                  prefixIcon: Icon(LucideIcons.search, size: 18),
                   isDense: true,
                 ),
                 onChanged: (v) => setState(() => _search = v),
@@ -907,7 +908,7 @@ class _CategoriesManagerSheetState extends ConsumerState<CategoriesManagerSheet>
                       leading: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(Icons.drag_handle_rounded, size: 18),
+                          const Icon(LucideIcons.grip_horizontal, size: 18),
                           const SizedBox(width: 8),
                           CircleAvatar(
                             radius: 16,
@@ -934,7 +935,7 @@ class _CategoriesManagerSheetState extends ConsumerState<CategoriesManagerSheet>
                         children: [
                           IconButton(
                             tooltip: 'Rename',
-                            icon: const Icon(Icons.edit_outlined, size: 18),
+                            icon: const Icon(LucideIcons.pencil, size: 18),
                             onPressed: () =>
                                 _showRenameCategory(context, repo, c),
                           ),
@@ -942,8 +943,8 @@ class _CategoriesManagerSheetState extends ConsumerState<CategoriesManagerSheet>
                             tooltip: c.isHidden ? 'Unhide' : 'Hide',
                             icon: Icon(
                               c.isHidden
-                                  ? Icons.visibility_outlined
-                                  : Icons.visibility_off_outlined,
+                                  ? LucideIcons.eye
+                                  : LucideIcons.eye_off,
                               size: 18,
                             ),
                             onPressed: () =>
@@ -952,7 +953,7 @@ class _CategoriesManagerSheetState extends ConsumerState<CategoriesManagerSheet>
                           if (!c.isBuiltIn)
                             IconButton(
                               icon:
-                                  const Icon(Icons.delete_outline, size: 18),
+                                  const Icon(LucideIcons.trash, size: 18),
                               onPressed: () => repo.deleteCategory(c.id),
                             ),
                         ],
@@ -1190,7 +1191,7 @@ Future<void> showAdjustBalanceDialog(
                   decoration: InputDecoration(
                     labelText: 'Actual Balance (${acc.currencySymbol})',
                     hintText: '0.00',
-                    prefixIcon: const Icon(Icons.tune_rounded),
+                    prefixIcon: const Icon(LucideIcons.sliders_horizontal),
                   ),
                   onChanged: (_) => setDialogState(() {}),
                 ),

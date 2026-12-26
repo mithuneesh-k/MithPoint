@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -32,8 +33,8 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
             tooltip: _showCompleted ? 'Hide Completed' : 'Show Completed',
             icon: Icon(
               _showCompleted
-                  ? Icons.check_circle_rounded
-                  : Icons.check_circle_outline_rounded,
+                  ? LucideIcons.circle_check
+                  : LucideIcons.circle_check,
             ),
             onPressed: () => setState(() => _showCompleted = !_showCompleted),
           ),
@@ -45,7 +46,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                     height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Icon(Icons.sync_rounded),
+                : const Icon(LucideIcons.refresh_ccw),
             onPressed: _syncing
                 ? null
                 : () async {
@@ -117,7 +118,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(Icons.task_alt_rounded,
+                              Icon(LucideIcons.circle_check_big,
                                   size: 48,
                                   color: cs.primary.withValues(alpha: 0.6)),
                               const SizedBox(height: 12),
@@ -167,7 +168,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _addTaskDialog(context, repo),
-        icon: const Icon(Icons.add_task_rounded),
+        icon: const Icon(LucideIcons.list_plus),
         label: const Text('New Task'),
       ),
     );

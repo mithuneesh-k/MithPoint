@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -267,7 +268,7 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                           ? FileImage(File(_photoPath!))
                           : null,
                       child: _photoPath == null
-                          ? const Icon(Icons.add_a_photo_outlined)
+                          ? const Icon(LucideIcons.camera)
                           : null,
                     ),
                   ),
@@ -309,7 +310,7 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
               const SizedBox(height: 10),
               _buildMultiFieldSection(
                 label: 'Nickname',
-                icon: Icons.badge_outlined,
+                icon: LucideIcons.id_card,
                 controllers: _nicknameCtrls,
                 keyboardType: TextInputType.name,
                 onAdd: () =>
@@ -343,7 +344,7 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
               const SizedBox(height: 12),
               _buildMultiFieldSection(
                 label: 'Phone',
-                icon: Icons.phone_outlined,
+                icon: LucideIcons.phone,
                 controllers: _phoneCtrls,
                 keyboardType: TextInputType.phone,
                 onAdd: () =>
@@ -351,7 +352,7 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
               ),
               _buildMultiFieldSection(
                 label: 'Email',
-                icon: Icons.email_outlined,
+                icon: LucideIcons.mail,
                 controllers: _emailCtrls,
                 keyboardType: TextInputType.emailAddress,
                 onAdd: () =>
@@ -359,7 +360,7 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
               ),
               _buildMultiFieldSection(
                 label: 'Address',
-                icon: Icons.location_on_outlined,
+                icon: LucideIcons.map_pin,
                 controllers: _addressCtrls,
                 keyboardType: TextInputType.streetAddress,
                 onAdd: () =>
@@ -389,7 +390,7 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                       ),
                       if (_linkCtrls.length > 1)
                         IconButton(
-                          icon: const Icon(Icons.close_rounded, size: 18),
+                          icon: const Icon(LucideIcons.x, size: 18),
                           onPressed: () {
                             setState(() {
                               final rem = _linkCtrls.removeAt(i);
@@ -408,7 +409,7 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                         label: TextEditingController(text: 'Website'),
                         url: TextEditingController(),
                       ))),
-                  icon: const Icon(Icons.add_link_rounded, size: 16),
+                  icon: const Icon(LucideIcons.link_horizontal, size: 16),
                   label: const Text('Add Link / URL'),
                 ),
               ),
@@ -511,12 +512,12 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                   side: BorderSide(
                       color: Theme.of(context).colorScheme.outlineVariant),
                 ),
-                leading: const Icon(Icons.label_outline_rounded),
+                leading: const Icon(LucideIcons.tag),
                 title: const Text('Tags'),
                 subtitle: Text(_selectedTagIds.isEmpty
                     ? 'Tap to search & assign tags'
                     : '${_selectedTagIds.length} tag(s) selected'),
-                trailing: const Icon(Icons.chevron_right_rounded),
+                trailing: const Icon(LucideIcons.chevron_right),
                 onTap: () => _openSearchableTagsPicker(context, repo),
               ),
               const SizedBox(height: 10),
@@ -625,7 +626,7 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                     const Spacer(),
                     TextButton.icon(
                       onPressed: () => _addTagDialog(ctx, repo, setSheet),
-                      icon: const Icon(Icons.add_rounded, size: 16),
+                      icon: const Icon(LucideIcons.plus, size: 16),
                       label: const Text('New Tag'),
                     ),
                   ],
@@ -633,7 +634,7 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                 const SizedBox(height: 8),
                 TextField(
                   decoration: const InputDecoration(
-                    prefixIcon: Icon(Icons.search_rounded),
+                    prefixIcon: Icon(LucideIcons.search),
                     hintText: 'Search tags...',
                   ),
                   onChanged: (v) => setSheet(() => search = v),
@@ -745,7 +746,7 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                 ),
                 if (controllers.length > 1)
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 18),
+                    icon: const Icon(LucideIcons.x, size: 18),
                     onPressed: () {
                       setState(() {
                         final removed = controllers.removeAt(i);
@@ -760,7 +761,7 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
           alignment: Alignment.centerLeft,
           child: TextButton.icon(
             onPressed: onAdd,
-            icon: const Icon(Icons.add_rounded, size: 16),
+            icon: const Icon(LucideIcons.plus, size: 16),
             label: Text('Add $label'),
           ),
         ),

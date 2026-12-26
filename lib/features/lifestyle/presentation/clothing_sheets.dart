@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -58,7 +59,7 @@ class _ClothingLibrarySheetState extends ConsumerState<ClothingLibrarySheet> {
               ),
               FilledButton.tonalIcon(
                 onPressed: () => _editItemDialog(context, repo),
-                icon: const Icon(Icons.add_rounded, size: 18),
+                icon: const Icon(LucideIcons.plus, size: 18),
                 label: const Text('Add Item'),
               ),
             ],
@@ -69,12 +70,12 @@ class _ClothingLibrarySheetState extends ConsumerState<ClothingLibrarySheet> {
               ButtonSegment(
                 value: 'tops',
                 label: Text('TOPS'),
-                icon: Icon(Icons.checkroom_rounded, size: 18),
+                icon: Icon(LucideIcons.shirt, size: 18),
               ),
               ButtonSegment(
                 value: 'bottoms',
                 label: Text('BOTTOMS'),
-                icon: Icon(Icons.accessibility_new_rounded, size: 18),
+                icon: Icon(LucideIcons.stretch_horizontal, size: 18),
               ),
             ],
             selected: {_collection},
@@ -84,7 +85,7 @@ class _ClothingLibrarySheetState extends ConsumerState<ClothingLibrarySheet> {
           TextField(
             decoration: const InputDecoration(
               hintText: 'Search clothes...',
-              prefixIcon: Icon(Icons.search_rounded, size: 18),
+              prefixIcon: Icon(LucideIcons.search, size: 18),
               isDense: true,
             ),
             onChanged: (v) => setState(() => _search = v),
@@ -171,7 +172,7 @@ class _ClothingLibrarySheetState extends ConsumerState<ClothingLibrarySheet> {
                         ? cs.primary
                         : cs.surfaceContainerHighest,
                     child: Icon(
-                      isWorn ? Icons.check_rounded : Icons.checkroom_rounded,
+                      isWorn ? LucideIcons.check : LucideIcons.shirt,
                       color: isWorn ? cs.onPrimary : cs.onSurfaceVariant,
                       size: 20,
                     ),
@@ -191,12 +192,12 @@ class _ClothingLibrarySheetState extends ConsumerState<ClothingLibrarySheet> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 IconButton(
-                  icon: const Icon(Icons.edit_outlined, size: 18),
+                  icon: const Icon(LucideIcons.pencil, size: 18),
                   onPressed: () =>
                       _editItemDialog(context, repo, existing: item),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.delete_outline, size: 18),
+                  icon: const Icon(LucideIcons.trash, size: 18),
                   onPressed: () => repo.deleteClothingItem(item.id),
                 ),
               ],
@@ -282,7 +283,7 @@ class _ClothingLibrarySheetState extends ConsumerState<ClothingLibrarySheet> {
                         setState(() => imagePath = picked.path);
                       }
                     },
-                    icon: const Icon(Icons.photo_outlined, size: 18),
+                    icon: const Icon(LucideIcons.image, size: 18),
                     label: Text(
                         imagePath != null ? 'Photo Attached' : 'Attach Photo'),
                   ),

@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:drift/drift.dart' show OrderingTerm, Value;
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import 'package:uuid/uuid.dart';
@@ -84,7 +85,7 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
       builder: (ctx) => AlertDialog(
         title: const Row(
           children: [
-            Icon(Icons.card_giftcard_rounded, color: Color(0xFFD97706)),
+            Icon(LucideIcons.gift, color: Color(0xFFD97706)),
             SizedBox(width: 8),
             Text('Congratulations!'),
           ],
@@ -383,7 +384,7 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                                 fontSize: 18, fontWeight: FontWeight.w800)),
                       ),
                       IconButton(
-                        icon: const Icon(Icons.delete_outline_rounded,
+                        icon: const Icon(LucideIcons.trash,
                             color: Colors.red),
                         onPressed: () async {
                           await _deleteGoalCascade(curGoal.id, allGoals);
@@ -401,7 +402,7 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                   if (reward.isNotEmpty) ...[
                     const SizedBox(height: 8),
                     Chip(
-                      avatar: const Icon(Icons.card_giftcard_rounded,
+                      avatar: const Icon(LucideIcons.gift,
                           size: 16, color: Color(0xFFD97706)),
                       label: Text('Reward: $reward'),
                     ),
@@ -440,7 +441,7 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                                 FilledButton.icon(
                                   onPressed: () =>
                                       _openAddJarDropDialog(curGoal, curCfg),
-                                  icon: const Icon(Icons.add_rounded, size: 17),
+                                  icon: const Icon(LucideIcons.plus, size: 17),
                                   label: Text(
                                       'Add ${style == 'coins' ? 'Coin' : 'Drop'}'),
                                 ),
@@ -512,7 +513,7 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                                     ),
                                     trailing: IconButton(
                                       icon: const Icon(
-                                          Icons.delete_outline_rounded,
+                                          LucideIcons.trash,
                                           size: 17),
                                       onPressed: () async {
                                         final updatedCfg =
@@ -563,7 +564,7 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                           style: const TextStyle(fontWeight: FontWeight.w700)),
                       TextButton.icon(
                         onPressed: () => _openAddSubgoalDialog(curGoal),
-                        icon: const Icon(Icons.add_rounded, size: 17),
+                        icon: const Icon(LucideIcons.plus, size: 17),
                         label: const Text('Add'),
                       ),
                     ],
@@ -580,7 +581,7 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                           style: const TextStyle(fontWeight: FontWeight.w600)),
                       onTap: () => _openGoalDetailSheet(child, allGoals),
                       trailing: IconButton(
-                        icon: const Icon(Icons.delete_outline_rounded, size: 17),
+                        icon: const Icon(LucideIcons.trash, size: 17),
                         onPressed: () => _deleteGoalCascade(child.id, allGoals),
                       ),
                     ),
@@ -588,7 +589,7 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                     const SizedBox(height: 10),
                     FilledButton.icon(
                       onPressed: () => _toggleGoalComplete(curGoal),
-                      icon: const Icon(Icons.check_rounded),
+                      icon: const Icon(LucideIcons.check),
                       label: Text(curGoal.status == 'completed'
                           ? 'Completed (Tap to Reopen)'
                           : 'Mark Completed'),
@@ -634,7 +635,7 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                           TimezoneService.instance.dateKeyFor(picked));
                     }
                   },
-                  icon: const Icon(Icons.calendar_today_rounded, size: 16),
+                  icon: const Icon(LucideIcons.calendar_1, size: 16),
                   label: Text('Date (Calendar): $dateKey'),
                 ),
                 const SizedBox(height: 8),
@@ -1023,7 +1024,7 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                           const Spacer(),
                           FilledButton.tonalIcon(
                             onPressed: () => _openAddVersionDialog(versions),
-                            icon: const Icon(Icons.add_rounded, size: 17),
+                            icon: const Icon(LucideIcons.plus, size: 17),
                             label: const Text('New Version'),
                           ),
                         ],
@@ -1120,7 +1121,7 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                           FilledButton.tonalIcon(
                             onPressed: () =>
                                 _openAddHappinessDialog(currentVer?.id),
-                            icon: const Icon(Icons.add_rounded, size: 17),
+                            icon: const Icon(LucideIcons.plus, size: 17),
                             label: const Text('Add'),
                           ),
                         ],
@@ -1128,7 +1129,7 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                       const SizedBox(height: 8),
                       if (happiness.isEmpty)
                         const EmptyState(
-                          icon: Icons.card_giftcard_outlined,
+                          icon: LucideIcons.gift,
                           title: 'No happiness items yet',
                           subtitle:
                               'Add Things (sitcom, movie, gadget) or Places (walk) to assign as MithQuest rewards.',
@@ -1139,8 +1140,8 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                             child: ListTile(
                               leading: Icon(
                                 h.datePrecision == 'place'
-                                    ? Icons.place_outlined
-                                    : Icons.card_giftcard_rounded,
+                                    ? LucideIcons.map_pin
+                                    : LucideIcons.gift,
                                 color: cs.primary,
                               ),
                               title: Text(h.title,
@@ -1150,7 +1151,7 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                                 '${h.datePrecision == 'place' ? 'Place' : 'Thing'}${h.content.isNotEmpty ? ' • ${h.content}' : ''}',
                               ),
                               trailing: IconButton(
-                                icon: const Icon(Icons.delete_outline_rounded,
+                                icon: const Icon(LucideIcons.trash,
                                     size: 18),
                                 onPressed: () async {
                                   await (db.delete(db.lifeMemories)
@@ -1195,7 +1196,7 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                   return Scaffold(
                     floatingActionButton: FloatingActionButton.extended(
                       onPressed: () => _openCreateGoalDialog(happy),
-                      icon: const Icon(Icons.add_rounded),
+                      icon: const Icon(LucideIcons.plus),
                       label: Text('New $_questFilter'),
                     ),
                     body: ListView(
@@ -1226,7 +1227,7 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                         const SizedBox(height: 10),
                         if (roots.isEmpty)
                           EmptyState(
-                            icon: Icons.explore_outlined,
+                            icon: LucideIcons.compass,
                             title: 'No ${_questFilter}s yet',
                             subtitle:
                                 'Synced seamlessly with MithHQ via MithDB.',
@@ -1243,8 +1244,8 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                                   leading: IconButton(
                                     icon: Icon(
                                       g.status == 'completed'
-                                          ? Icons.check_circle_rounded
-                                          : Icons.radio_button_unchecked_rounded,
+                                          ? LucideIcons.circle_check
+                                          : LucideIcons.circle,
                                       color: g.status == 'completed'
                                           ? const Color(0xFF16A36A)
                                           : cs.primary,
@@ -1261,7 +1262,7 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                                       _openGoalDetailSheet(g, allGoals),
                                   trailing: IconButton(
                                     icon: const Icon(
-                                        Icons.delete_outline_rounded,
+                                        LucideIcons.trash,
                                         size: 18),
                                     onPressed: () =>
                                         _deleteGoalCascade(g.id, allGoals),
@@ -1327,7 +1328,7 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
               const SizedBox(height: 16),
               FilledButton.icon(
                 onPressed: _saveWeeklyReview,
-                icon: const Icon(Icons.check_circle_outline_rounded),
+                icon: const Icon(LucideIcons.circle_check),
                 label: const Text('5. Save & Close Weekly Review'),
               ),
             ],

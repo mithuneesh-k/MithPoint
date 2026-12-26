@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
@@ -6,6 +7,7 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/module_providers.dart';
 import '../../../core/utils/category_icons.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/icon_color_picker.dart';
 import '../data/category_repository.dart';
 
 class CategoryImprovementZone extends ConsumerWidget {
@@ -30,7 +32,7 @@ class CategoryImprovementZone extends ConsumerWidget {
         final zones = snap.data ?? const [];
         if (zones.isEmpty) {
           return const EmptyState(
-            icon: Icons.trending_up_rounded,
+            icon: LucideIcons.trending_up,
             title: 'No category zones yet',
             subtitle:
                 'Create habits, tasks, or focus sessions to see improvement analytics.',
@@ -66,7 +68,7 @@ class CategoryImprovementZone extends ConsumerWidget {
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.auto_graph_rounded,
+                        Icon(LucideIcons.chart_line,
                             color: cs.primary, size: 22),
                         const SizedBox(width: 8),
                         const Text(
@@ -179,8 +181,8 @@ class _DeltaBadge extends StatelessWidget {
             : Theme.of(context).colorScheme.surfaceContainerHighest);
     final prefix = isUp ? '+' : '';
     final icon = isUp
-        ? Icons.trending_up_rounded
-        : (isDown ? Icons.trending_down_rounded : Icons.trending_flat_rounded);
+        ? LucideIcons.trending_up
+        : (isDown ? LucideIcons.trending_down : LucideIcons.minus);
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
@@ -268,7 +270,7 @@ class _CategoryZoneCard extends StatelessWidget {
                 _DeltaBadge(delta: zone.improvementDelta),
                 IconButton(
                   tooltip: 'Configure & Link Category',
-                  icon: const Icon(Icons.tune_rounded, size: 19),
+                  icon: const Icon(LucideIcons.sliders_horizontal, size: 19),
                   onPressed: onConfigure,
                 ),
               ],
@@ -310,39 +312,39 @@ class _CategoryZoneCard extends StatelessWidget {
               runSpacing: 6,
               children: [
                 _LinkPill(
-                  icon: Icons.repeat_rounded,
+                  icon: LucideIcons.repeat,
                   label:
                       '${zone.habitCount} habits (${(zone.habitRate7d * 100).round()}% 7d)',
                   color: accent,
                 ),
                 if (zone.taskTotal > 0)
                   _LinkPill(
-                    icon: Icons.task_alt_rounded,
+                    icon: LucideIcons.circle_check_big,
                     label: '${zone.taskDone}/${zone.taskTotal} tasks',
                     color: cs.secondary,
                   ),
                 if (zone.focusMinutesTotal > 0)
                   _LinkPill(
-                    icon: Icons.timer_rounded,
+                    icon: LucideIcons.timer,
                     label: '${zone.focusMinutes7d}m focus (7d)',
                     color: cs.tertiary,
                   ),
                 if (zone.learningCount > 0)
                   _LinkPill(
-                    icon: Icons.menu_book_rounded,
+                    icon: LucideIcons.book_open,
                     label: '${zone.learningCount} learnings',
                     color: Colors.indigo,
                   ),
                 if (zone.linkedFinanceCategoryName != null)
                   _LinkPill(
-                    icon: Icons.account_balance_wallet_rounded,
+                    icon: LucideIcons.wallet,
                     label:
                         '${zone.linkedFinanceCategoryName}: $currencySymbol${(zone.financeSpent30dMinor / 100).toStringAsFixed(0)} (30d)',
                     color: Colors.teal,
                   ),
                 if (zone.avgMoodOnActiveDays != null)
                   _LinkPill(
-                    icon: Icons.mood_rounded,
+                    icon: LucideIcons.face_slightly_smiling,
                     label:
                         'Mood ${zone.avgMoodOnActiveDays!.toStringAsFixed(1)}/10',
                     color: Colors.amber.shade800,
@@ -359,7 +361,7 @@ class _CategoryZoneCard extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.lightbulb_outline_rounded,
+                  Icon(LucideIcons.lightbulb,
                       size: 16, color: accent),
                   const SizedBox(width: 8),
                   Expanded(
@@ -378,7 +380,7 @@ class _CategoryZoneCard extends StatelessWidget {
                 alignment: Alignment.centerRight,
                 child: TextButton.icon(
                   onPressed: onFilter,
-                  icon: const Icon(Icons.filter_alt_outlined, size: 16),
+                  icon: const Icon(LucideIcons.funnel, size: 16),
                   label: Text('View ${cat.name} Habits'),
                   style: TextButton.styleFrom(
                     visualDensity: VisualDensity.compact,
@@ -525,47 +527,11 @@ class _ConfigureCategorySheetState
               },
             ),
             const SizedBox(height: 12),
-            SizedBox(
-              height: 96,
-              child: SingleChildScrollView(
-                child: Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  children: CategoryIcons.selectableIconNames.map((name) {
-                    return ChoiceChip(
-                      label: Icon(CategoryIcons.forName(name), size: 18),
-                      selected: _iconName == name,
-                      onSelected: (_) => setState(() => _iconName = name),
-                    );
-                  }).toList(),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                const Text('Colour', style: TextStyle(fontSize: 13)),
-                const Spacer(),
-                for (final hex in CategoryRepository.paletteColors)
-                  GestureDetector(
-                    onTap: () => setState(() => _colorHex = hex),
-                    child: Container(
-                      width: 26,
-                      height: 26,
-                      margin: const EdgeInsets.only(left: 6),
-                      decoration: BoxDecoration(
-                        color: CategoryIcons.parseHex(hex, Colors.blue),
-                        shape: BoxShape.circle,
-                        border: _colorHex == hex
-                            ? Border.all(
-                                color: Theme.of(context).colorScheme.onSurface,
-                                width: 2.5,
-                              )
-                            : null,
-                      ),
-                    ),
-                  ),
-              ],
+            IconAndColorSelectorRow(
+              iconName: _iconName,
+              colorHex: _colorHex,
+              onIconChanged: (v) => setState(() => _iconName = v),
+              onColorChanged: (v) => setState(() => _colorHex = v),
             ),
             const SizedBox(height: 18),
             FilledButton(

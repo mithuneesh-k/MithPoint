@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
@@ -17,13 +18,13 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
   String _search = '';
 
   static const _types = <(String key, String label, IconData icon)>[
-    ('all', 'All', Icons.library_books_rounded),
-    ('book', 'Books', Icons.menu_book_rounded),
-    ('youtube', 'YouTube', Icons.play_circle_outline_rounded),
-    ('website', 'Websites', Icons.public_rounded),
-    ('course', 'Courses', Icons.school_outlined),
-    ('document', 'Docs', Icons.description_outlined),
-    ('movie', 'Movies', Icons.movie_outlined),
+    ('all', 'All', LucideIcons.library),
+    ('book', 'Books', LucideIcons.book_open),
+    ('youtube', 'YouTube', LucideIcons.circle_play),
+    ('website', 'Websites', LucideIcons.globe),
+    ('course', 'Courses', LucideIcons.graduation_cap),
+    ('document', 'Docs', LucideIcons.file_text),
+    ('movie', 'Movies', LucideIcons.clapperboard),
   ];
 
   @override
@@ -37,7 +38,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
         actions: [
           IconButton(
             tooltip: 'New Collection',
-            icon: const Icon(Icons.create_new_folder_outlined),
+            icon: const Icon(LucideIcons.folder_plus),
             onPressed: () => _createCollectionDialog(context, repo),
           ),
         ],
@@ -48,7 +49,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 6),
             child: TextField(
               decoration: const InputDecoration(
-                prefixIcon: Icon(Icons.search_rounded),
+                prefixIcon: Icon(LucideIcons.search),
                 hintText: 'Search books, videos, courses, docs...',
               ),
               onChanged: (v) => setState(() => _search = v),
@@ -153,20 +154,20 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
       ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openItemForm(context, repo),
-        icon: const Icon(Icons.add_rounded),
+        icon: const Icon(LucideIcons.plus),
         label: const Text('Add Resource'),
       ),
     );
   }
 
   IconData _iconForType(String t) => switch (t) {
-        'book' => Icons.menu_book_rounded,
-        'youtube' => Icons.play_circle_outline_rounded,
-        'website' => Icons.public_rounded,
-        'course' => Icons.school_outlined,
-        'document' => Icons.description_outlined,
-        'movie' => Icons.movie_outlined,
-        _ => Icons.bookmark_outline_rounded,
+        'book' => LucideIcons.book_open,
+        'youtube' => LucideIcons.circle_play,
+        'website' => LucideIcons.globe,
+        'course' => LucideIcons.graduation_cap,
+        'document' => LucideIcons.file_text,
+        'movie' => LucideIcons.clapperboard,
+        _ => LucideIcons.bookmark,
       };
 
   Future<void> _openItemForm(

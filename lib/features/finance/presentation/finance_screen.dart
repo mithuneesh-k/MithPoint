@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:path/path.dart' as p;
@@ -53,7 +54,7 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
         actions: [
           IconButton(
             tooltip: 'AI Spending Insights',
-            icon: const Icon(Icons.auto_awesome_rounded),
+            icon: const Icon(LucideIcons.sparkles),
             onPressed: () async {
               final txs = await repo.watchTransactions().first;
               final sum = repo.summarize(txs);
@@ -77,7 +78,7 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
           ),
           IconButton(
             tooltip: 'Finance Calendar',
-            icon: const Icon(Icons.calendar_month_rounded),
+            icon: const Icon(LucideIcons.calendar_days),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(
                 builder: (_) => const CalendarScreen(
@@ -88,7 +89,7 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
             ),
           ),
           PopupMenuButton<String>(
-            icon: const Icon(Icons.more_vert_rounded),
+            icon: const Icon(LucideIcons.ellipsis_vertical),
             onSelected: (v) async {
               if (v == 'adjust') {
                 await showAdjustBalanceDialog(context, repo);
@@ -110,7 +111,7 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
         padding: EdgeInsets.only(bottom: floatingNav ? 88 : 0),
         child: FloatingActionButton.extended(
           onPressed: () => _openForm(context),
-          icon: const Icon(Icons.add_rounded),
+          icon: const Icon(LucideIcons.plus),
           label: const Text('Transaction'),
         ),
       ),
@@ -477,7 +478,7 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                       children: [
                         ActionChip(
                           avatar: const Icon(
-                              Icons.account_balance_wallet_rounded,
+                              LucideIcons.wallet,
                               size: 16),
                           label: const Text('Accounts'),
                           onPressed: () => _openSheet(
@@ -485,21 +486,21 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                         ),
                         const SizedBox(width: 8),
                         ActionChip(
-                          avatar: const Icon(Icons.pie_chart_rounded, size: 16),
+                          avatar: const Icon(LucideIcons.chart_pie, size: 16),
                           label: const Text('Budgets'),
                           onPressed: () =>
                               _openSheet(context, const BudgetsManagerSheet()),
                         ),
                         const SizedBox(width: 8),
                         ActionChip(
-                          avatar: const Icon(Icons.savings_rounded, size: 16),
+                          avatar: const Icon(LucideIcons.piggy_bank, size: 16),
                           label: const Text('Goals'),
                           onPressed: () =>
                               _openSheet(context, const GoalsManagerSheet()),
                         ),
                         const SizedBox(width: 8),
                         ActionChip(
-                          avatar: const Icon(Icons.category_rounded, size: 16),
+                          avatar: const Icon(LucideIcons.shapes, size: 16),
                           label: const Text('Categories'),
                           onPressed: () => _openSheet(
                               context, const CategoriesManagerSheet()),
@@ -511,7 +512,7 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                   TextField(
                     decoration: const InputDecoration(
                       hintText: 'Search transactions...',
-                      prefixIcon: Icon(Icons.search_rounded),
+                      prefixIcon: Icon(LucideIcons.search),
                     ),
                     onChanged: (v) => setState(() => _search = v),
                   ),
@@ -547,7 +548,7 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                                 .where((c) => c.id == _contactFilterId)
                                 .firstOrNull;
                             return ActionChip(
-                              avatar: const Icon(Icons.person_outline, size: 16),
+                              avatar: const Icon(LucideIcons.user, size: 16),
                               label: Text(active?.fullName ?? 'Person'),
                               onPressed: () async {
                                 final chosen =
@@ -588,7 +589,7 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                   ),
                   if (txs.isEmpty)
                     EmptyState(
-                      icon: Icons.receipt_long_rounded,
+                      icon: LucideIcons.receipt_text,
                       title: 'No transactions yet',
                       subtitle:
                           'Tap + Transaction to log an expense, income, or transfer.',
@@ -631,10 +632,10 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                                 cat != null
                                     ? CategoryIcons.forName(cat.iconName)
                                     : (isExp
-                                        ? Icons.arrow_upward_rounded
+                                        ? LucideIcons.arrow_up
                                         : isInc
-                                            ? Icons.arrow_downward_rounded
-                                            : Icons.swap_horiz_rounded),
+                                            ? LucideIcons.arrow_down
+                                            : LucideIcons.arrow_left_right),
                                 color: catColor,
                                 size: 20,
                               ),
@@ -656,7 +657,7 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                                   ),
                                 ),
                                 IconButton(
-                                  icon: const Icon(Icons.delete_outline,
+                                  icon: const Icon(LucideIcons.trash,
                                       size: 18),
                                   onPressed: () =>
                                       repo.deleteTransaction(tx.id),

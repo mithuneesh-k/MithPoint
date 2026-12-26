@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
@@ -51,16 +52,16 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
   String? _autoLocAttemptedDateKey;
 
   static const List<IconData> _moodIcons = [
-    Icons.sentiment_very_dissatisfied_rounded,
-    Icons.sentiment_very_dissatisfied_outlined,
-    Icons.sentiment_dissatisfied_rounded,
-    Icons.sentiment_dissatisfied_outlined,
-    Icons.sentiment_neutral_rounded,
-    Icons.sentiment_neutral_outlined,
-    Icons.sentiment_satisfied_rounded,
-    Icons.sentiment_satisfied_alt_rounded,
-    Icons.sentiment_very_satisfied_outlined,
-    Icons.sentiment_very_satisfied_rounded,
+    LucideIcons.face_angry,
+    LucideIcons.face_angry,
+    LucideIcons.face_slightly_frowning,
+    LucideIcons.face_slightly_frowning,
+    LucideIcons.face_neutral,
+    LucideIcons.face_neutral,
+    LucideIcons.face_slightly_smiling,
+    LucideIcons.face_slightly_smiling,
+    LucideIcons.face_grinning,
+    LucideIcons.face_grinning,
   ];
 
   @override
@@ -84,7 +85,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
         actions: [
           IconButton(
             tooltip: 'AI Daily Reflection',
-            icon: const Icon(Icons.auto_awesome_rounded),
+            icon: const Icon(LucideIcons.sparkles),
             onPressed: () async {
               final e = await journalRepo.getDailyEntry(dateKey);
               if (!context.mounted) return;
@@ -122,13 +123,13 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
           IconButton(
             tooltip: _historyMode ? 'Daily View' : 'DayOne List View',
             icon: Icon(_historyMode
-                ? Icons.today_rounded
-                : Icons.view_agenda_outlined),
+                ? LucideIcons.calendar_1
+                : LucideIcons.rows_3),
             onPressed: () => setState(() => _historyMode = !_historyMode),
           ),
           IconButton(
             tooltip: 'Copy Daily Entry',
-            icon: const Icon(Icons.copy_rounded),
+            icon: const Icon(LucideIcons.copy),
             onPressed: () => _copyDayToClipboard(context, dateKey),
           ),
         ],
@@ -181,7 +182,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                                     child: CircularProgressIndicator(
                                         strokeWidth: 2),
                                   )
-                                : const Icon(Icons.location_on_outlined,
+                                : const Icon(LucideIcons.map_pin,
                                     size: 16),
                             label: Text(
                               _formatLocWeatherLabel(entry),
@@ -271,7 +272,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                                         child: const Text('Other'),
                                       ),
                                       IconButton(
-                                        icon: const Icon(Icons.close, size: 16),
+                                        icon: const Icon(LucideIcons.x, size: 16),
                                         onPressed: () {
                                           setState(() {
                                             _dismissedContactIds.add(s.id);
@@ -313,7 +314,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                                       children: [
                                         Row(
                                           children: [
-                                            Icon(Icons.people_outline_rounded,
+                                            Icon(LucideIcons.users,
                                                 size: 16, color: cs.primary),
                                             const SizedBox(width: 6),
                                             Expanded(
@@ -327,7 +328,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                                                 overflow: TextOverflow.ellipsis,
                                               ),
                                             ),
-                                            Icon(Icons.add_rounded,
+                                            Icon(LucideIcons.plus,
                                                 size: 16, color: cs.primary),
                                           ],
                                         ),
@@ -569,7 +570,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                                   children: [
                                     Row(
                                       children: [
-                                        Icon(Icons.water_drop_rounded,
+                                        Icon(LucideIcons.droplets,
                                             size: 18, color: cs.primary),
                                         const SizedBox(width: 6),
                                         Text(
@@ -580,7 +581,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                                         const Spacer(),
                                         IconButton(
                                           tooltip: 'Configure Target',
-                                          icon: const Icon(Icons.tune_rounded,
+                                          icon: const Icon(LucideIcons.sliders_horizontal,
                                               size: 18),
                                           onPressed: () => _editWaterTarget(
                                               context, habitsRepo, w.targetMl),
@@ -634,7 +635,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                                         wakeUpTimeMinutes: mins,
                                       ),
                                     ),
-                                    icon: const Icon(Icons.wb_sunny_outlined,
+                                    icon: const Icon(LucideIcons.sun,
                                         size: 18),
                                     label: Text(
                                       'Wake: ${JournalRepository.formatMinutesOfDay(entry?.wakeUpTimeMinutes)}',
@@ -654,7 +655,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                                         sleepTimeMinutes: mins,
                                       ),
                                     ),
-                                    icon: const Icon(Icons.bedtime_outlined,
+                                    icon: const Icon(LucideIcons.moon,
                                         size: 18),
                                     label: Text(
                                       'Sleep: ${JournalRepository.formatMinutesOfDay(entry?.sleepTimeMinutes)}',
@@ -685,7 +686,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                                       padding: const EdgeInsets.only(top: 8),
                                       child: Row(
                                         children: [
-                                          Icon(Icons.nights_stay_outlined,
+                                          Icon(LucideIcons.moon_star,
                                               size: 15, color: cs.primary),
                                           const SizedBox(width: 6),
                                           Text(
@@ -753,7 +754,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                                                     ),
                                                   ),
                                                   icon: const Icon(
-                                                      Icons.add_rounded,
+                                                      LucideIcons.plus,
                                                       size: 16),
                                                   label: const Text('Add'),
                                                 ),
@@ -827,7 +828,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                                               ),
                                             ),
                                             icon: const Icon(
-                                                Icons.checkroom_rounded,
+                                                LucideIcons.shirt,
                                                 size: 18),
                                             label: Text(
                                               tops.isEmpty
@@ -858,7 +859,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                                               ),
                                             ),
                                             icon: const Icon(
-                                                Icons.accessibility_new_rounded,
+                                                LucideIcons.stretch_horizontal,
                                                 size: 18),
                                             label: Text(
                                               bottoms.isEmpty
@@ -941,7 +942,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                                       children: completed
                                           .map((s) => ActionChip(
                                                 avatar: const Icon(
-                                                    Icons.check_circle_rounded,
+                                                    LucideIcons.circle_check,
                                                     size: 16),
                                                 label: Text(s.habit.name),
                                                 onPressed: () => habitsRepo
@@ -961,7 +962,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                                       children: incomplete
                                           .map((s) => ActionChip(
                                                 avatar: const Icon(
-                                                    Icons.circle_outlined,
+                                                    LucideIcons.circle,
                                                     size: 16),
                                                 label: Text(s.habit.name),
                                                 onPressed: () => habitsRepo
@@ -1176,7 +1177,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                             builder: (_) => const LearningLibraryScreen(),
                           ),
                         ),
-                        icon: const Icon(Icons.bookmarks_outlined, size: 16),
+                        icon: const Icon(LucideIcons.bookmark, size: 16),
                         label: const Text('Library'),
                       ),
                       footer: StreamBuilder<List<LearningResource>>(
@@ -1210,7 +1211,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                                   dense: true,
                                   contentPadding: EdgeInsets.zero,
                                   leading:
-                                      const Icon(Icons.link_rounded, size: 18),
+                                      const Icon(LucideIcons.link, size: 18),
                                   title: Text(
                                     r.title.isNotEmpty ? r.title : r.url,
                                     maxLines: 1,
@@ -1225,7 +1226,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                                   ),
                                   trailing: IconButton(
                                     tooltip: 'Edit Notes',
-                                    icon: const Icon(Icons.edit_outlined,
+                                    icon: const Icon(LucideIcons.pencil,
                                         size: 16),
                                     onPressed: () =>
                                         Navigator.of(context).push(
@@ -1376,7 +1377,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                   TextField(
                     decoration: const InputDecoration(
                       hintText: 'Search contacts...',
-                      prefixIcon: Icon(Icons.search_rounded, size: 18),
+                      prefixIcon: Icon(LucideIcons.search, size: 18),
                       isDense: true,
                     ),
                     onChanged: (v) => setState(() => query = v),
@@ -1532,7 +1533,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                 .toList();
             if (entries.isEmpty) {
               return const EmptyState(
-                icon: Icons.show_chart_rounded,
+                icon: LucideIcons.trending_up,
                 title: 'No mood or energy history yet',
               );
             }
@@ -1614,7 +1615,7 @@ class _DateNavBar extends StatelessWidget {
         child: Row(
           children: [
             IconButton(
-              icon: const Icon(Icons.chevron_left_rounded),
+              icon: const Icon(LucideIcons.chevron_left),
               onPressed: () => onChanged(
                   tz.dateKeyFor(current.subtract(const Duration(days: 1)))),
             ),
@@ -1634,7 +1635,7 @@ class _DateNavBar extends StatelessWidget {
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Icon(Icons.calendar_month_rounded, size: 18),
+                      const Icon(LucideIcons.calendar_days, size: 18),
                       const SizedBox(width: 8),
                       Text(
                         tz.formatDisplayDate(dateKey),
@@ -1646,7 +1647,7 @@ class _DateNavBar extends StatelessWidget {
               ),
             ),
             IconButton(
-              icon: const Icon(Icons.chevron_right_rounded),
+              icon: const Icon(LucideIcons.chevron_right),
               onPressed: () =>
                   onChanged(tz.dateKeyFor(current.add(const Duration(days: 1)))),
             ),
@@ -1821,7 +1822,7 @@ class _StringListCard extends StatelessWidget {
                 ),
                 if (extraAction != null) extraAction!,
                 IconButton.filledTonal(
-                  icon: const Icon(Icons.add_rounded, size: 18),
+                  icon: const Icon(LucideIcons.plus, size: 18),
                   onPressed: onAddOverride ?? () => _editDialog(context),
                 ),
               ],
@@ -1845,7 +1846,7 @@ class _StringListCard extends StatelessWidget {
                     children: [
                       if (allowReorder && i > 0)
                         IconButton(
-                          icon: const Icon(Icons.arrow_upward_rounded, size: 16),
+                          icon: const Icon(LucideIcons.arrow_up, size: 16),
                           onPressed: () {
                             final next = List<String>.from(items);
                             final item = next.removeAt(i);
@@ -1856,7 +1857,7 @@ class _StringListCard extends StatelessWidget {
                       if (allowReorder && i < items.length - 1)
                         IconButton(
                           icon:
-                              const Icon(Icons.arrow_downward_rounded, size: 16),
+                              const Icon(LucideIcons.arrow_down, size: 16),
                           onPressed: () {
                             final next = List<String>.from(items);
                             final item = next.removeAt(i);
@@ -1865,7 +1866,7 @@ class _StringListCard extends StatelessWidget {
                           },
                         ),
                       IconButton(
-                        icon: const Icon(Icons.delete_outline, size: 18),
+                        icon: const Icon(LucideIcons.trash, size: 18),
                         onPressed: () {
                           final next = List<String>.from(items)..removeAt(i);
                           onChanged(next);
@@ -1943,7 +1944,7 @@ class _HistoryView extends StatelessWidget {
           child: TextField(
             decoration: const InputDecoration(
               hintText: 'Search DayOne timeline, notes, locations...',
-              prefixIcon: Icon(Icons.search_rounded),
+              prefixIcon: Icon(LucideIcons.search),
             ),
             onChanged: onSearchChanged,
           ),
@@ -1955,7 +1956,7 @@ class _HistoryView extends StatelessWidget {
               final entries = snap.data ?? const [];
               if (entries.isEmpty) {
                 return const EmptyState(
-                  icon: Icons.search_off_rounded,
+                  icon: LucideIcons.search_x,
                   title: 'No matching daily entries',
                 );
               }
@@ -2199,12 +2200,12 @@ class _CompactMediaCard extends StatelessWidget {
                 ),
                 TextButton.icon(
                   onPressed: _pickImages,
-                  icon: const Icon(Icons.add_photo_alternate_outlined, size: 16),
+                  icon: const Icon(LucideIcons.image_plus, size: 16),
                   label: const Text('Photo'),
                 ),
                 TextButton.icon(
                   onPressed: _pickFile,
-                  icon: const Icon(Icons.attach_file_rounded, size: 16),
+                  icon: const Icon(LucideIcons.paperclip, size: 16),
                   label: const Text('File'),
                 ),
               ],
@@ -2251,7 +2252,7 @@ class _CompactMediaCard extends StatelessWidget {
                                   radius: 10,
                                   backgroundColor:
                                       Colors.black.withValues(alpha: 0.65),
-                                  child: const Icon(Icons.close,
+                                  child: const Icon(LucideIcons.x,
                                       size: 12, color: Colors.white),
                                 ),
                               ),
@@ -2260,7 +2261,7 @@ class _CompactMediaCard extends StatelessWidget {
                         );
                       }
                       return InputChip(
-                        avatar: const Icon(Icons.insert_drive_file_outlined,
+                        avatar: const Icon(LucideIcons.file,
                             size: 16),
                         label: Text(a.fileName),
                         onDeleted: () => journalRepo.deleteAttachment(a),
@@ -2287,7 +2288,7 @@ class _CompactMediaCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
             child: Row(
               children: [
-                Icon(Icons.perm_media_outlined, size: 16, color: cs.primary),
+                Icon(LucideIcons.images, size: 16, color: cs.primary),
                 const SizedBox(width: 6),
                 const Expanded(
                   child: Text('Media',
@@ -2295,7 +2296,7 @@ class _CompactMediaCard extends StatelessWidget {
                           TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
                       overflow: TextOverflow.ellipsis),
                 ),
-                Icon(Icons.add_rounded, size: 16, color: cs.primary),
+                Icon(LucideIcons.plus, size: 16, color: cs.primary),
               ],
             ),
           ),
@@ -2318,7 +2319,7 @@ class _CompactMediaCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Icon(Icons.perm_media_outlined,
+                      Icon(LucideIcons.images,
                           size: 16, color: cs.primary),
                       const SizedBox(width: 6),
                       Expanded(
@@ -2329,7 +2330,7 @@ class _CompactMediaCard extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      Icon(Icons.add_rounded, size: 16, color: cs.primary),
+                      Icon(LucideIcons.plus, size: 16, color: cs.primary),
                     ],
                   ),
                   if (items.isNotEmpty) ...[
@@ -2360,7 +2361,7 @@ class _CompactMediaCard extends StatelessWidget {
                               color: cs.primaryContainer.withValues(alpha: 0.5),
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            child: Icon(Icons.insert_drive_file_outlined,
+                            child: Icon(LucideIcons.file,
                                 size: 16, color: cs.primary),
                           );
                         },
@@ -2468,7 +2469,7 @@ class _TodaysPlaylistCard extends StatelessWidget {
                     ),
                     FilledButton.tonalIcon(
                       onPressed: () => _addPresetDialog(ctx),
-                      icon: const Icon(Icons.add_rounded, size: 18),
+                      icon: const Icon(LucideIcons.plus, size: 18),
                       label: const Text('New Preset'),
                     ),
                   ],
@@ -2477,7 +2478,7 @@ class _TodaysPlaylistCard extends StatelessWidget {
                 TextField(
                   decoration: const InputDecoration(
                     hintText: 'Search your saved playlists...',
-                    prefixIcon: Icon(Icons.search_rounded, size: 18),
+                    prefixIcon: Icon(LucideIcons.search, size: 18),
                     isDense: true,
                   ),
                   onChanged: (v) => setState(() => query = v),
@@ -2508,7 +2509,7 @@ class _TodaysPlaylistCard extends StatelessWidget {
                         itemBuilder: (_, i) {
                           final p = list[i];
                           return ListTile(
-                            leading: const Icon(Icons.queue_music_rounded),
+                            leading: const Icon(LucideIcons.list_music),
                             title: Text(p.name,
                                 style: const TextStyle(
                                     fontWeight: FontWeight.w600)),
@@ -2519,7 +2520,7 @@ class _TodaysPlaylistCard extends StatelessWidget {
                               children: [
                                 IconButton(
                                   tooltip: 'Delete Preset',
-                                  icon: const Icon(Icons.delete_outline,
+                                  icon: const Icon(LucideIcons.trash,
                                       size: 18),
                                   onPressed: () =>
                                       journalRepo.deletePlaylistPreset(p.id),
@@ -2620,7 +2621,7 @@ class _TodaysPlaylistCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(Icons.music_note_rounded, size: 18),
+                const Icon(LucideIcons.eighth_note, size: 18),
                 const SizedBox(width: 8),
                 const Expanded(
                   child: Text("Today's Playlist",
@@ -2629,12 +2630,12 @@ class _TodaysPlaylistCard extends StatelessWidget {
                 ),
                 TextButton.icon(
                   onPressed: () => _openPresetPicker(context),
-                  icon: const Icon(Icons.queue_music_rounded, size: 16),
+                  icon: const Icon(LucideIcons.list_music, size: 16),
                   label: const Text('Presets'),
                 ),
                 TextButton.icon(
                   onPressed: () => _addTrackDialog(context),
-                  icon: const Icon(Icons.add_rounded, size: 16),
+                  icon: const Icon(LucideIcons.plus, size: 16),
                   label: const Text('Add'),
                 ),
               ],
@@ -2660,8 +2661,8 @@ class _TodaysPlaylistCard extends StatelessWidget {
                           backgroundColor: cs.primary.withValues(alpha: 0.12),
                           child: Icon(
                             t.url.isNotEmpty
-                                ? Icons.play_arrow_rounded
-                                : Icons.music_note_rounded,
+                                ? LucideIcons.play
+                                : LucideIcons.eighth_note,
                             size: 16,
                             color: cs.primary,
                           ),
@@ -2681,7 +2682,7 @@ class _TodaysPlaylistCard extends StatelessWidget {
                               }
                             : null,
                         trailing: IconButton(
-                          icon: const Icon(Icons.delete_outline, size: 18),
+                          icon: const Icon(LucideIcons.trash, size: 18),
                           onPressed: () =>
                               journalRepo.deletePlaylistTrack(t.id, dateKey),
                         ),
@@ -2715,7 +2716,7 @@ class _DailyKnowledgeLibraryFeed extends ConsumerWidget {
           children: [
             Row(
               children: [
-                Icon(Icons.auto_stories_outlined, size: 18, color: cs.primary),
+                Icon(LucideIcons.book_open_text, size: 18, color: cs.primary),
                 const SizedBox(width: 8),
                 const Text(
                   'Knowledge & Library Feed',
@@ -2765,7 +2766,7 @@ class _DailyKnowledgeLibraryFeed extends ConsumerWidget {
                           ListTile(
                             dense: true,
                             contentPadding: EdgeInsets.zero,
-                            leading: const Icon(Icons.note_outlined, size: 18),
+                            leading: const Icon(LucideIcons.sticky_note, size: 18),
                             title: Text(n.title),
                             subtitle: Text('Knowledge • ${n.topicName}'),
                           ),
@@ -2773,7 +2774,7 @@ class _DailyKnowledgeLibraryFeed extends ConsumerWidget {
                           ListTile(
                             dense: true,
                             contentPadding: EdgeInsets.zero,
-                            leading: const Icon(Icons.bookmark_outline, size: 18),
+                            leading: const Icon(LucideIcons.bookmark, size: 18),
                             title: Text(i.title),
                             subtitle:
                                 Text('Library • ${i.mediaType} (${i.status})'),

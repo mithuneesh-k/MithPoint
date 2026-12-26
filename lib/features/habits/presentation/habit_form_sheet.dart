@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/providers/module_providers.dart';
+import '../../../core/utils/category_icons.dart';
 import '../../../core/widgets/icon_color_picker.dart';
 import 'dynamic_category_picker.dart';
 
@@ -47,7 +49,7 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
     _scheduleType = e?.scheduleType ?? 'daily';
     _daysMask = e?.scheduleDaysMask ?? 127;
     _colorHex = e?.colorHex ?? '#2563EB';
-    _iconName = e?.iconName ?? 'check_circle';
+    _iconName = e?.iconName ?? CategoryIcons.defaultForCategory(e?.categoryName ?? 'Body');
     _isActive = !(e?.isArchived ?? false);
     _reminderMinutes = e?.reminderTimeMinutes;
   }
@@ -190,7 +192,12 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
               const SizedBox(height: 12),
               DynamicCategoryPicker(
                 selectedCategory: _catCtrl.text,
-                onSelected: (name) => setState(() => _catCtrl.text = name),
+                onSelected: (name) => setState(() {
+                  _catCtrl.text = name;
+                  if (widget.existing == null) {
+                    _iconName = CategoryIcons.defaultForCategory(name);
+                  }
+                }),
               ),
               const SizedBox(height: 12),
               IconAndColorSelectorRow(
@@ -288,7 +295,7 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
               const SizedBox(height: 8),
               ListTile(
                 contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.notifications_active_outlined,
+                leading: Icon(LucideIcons.bell_ring,
                     color: cs.primary),
                 title: const Text('Daily Reminder'),
                 subtitle: Text(_reminderMinutes == null
@@ -299,7 +306,7 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
                       ).format(context)),
                 trailing: _reminderMinutes != null
                     ? IconButton(
-                        icon: const Icon(Icons.clear),
+                        icon: const Icon(LucideIcons.x),
                         onPressed: () =>
                             setState(() => _reminderMinutes = null),
                       )

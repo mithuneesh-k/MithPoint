@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -97,7 +98,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         actions: [
           IconButton(
             tooltip: 'Previous',
-            icon: const Icon(Icons.chevron_left_rounded),
+            icon: const Icon(LucideIcons.chevron_left),
             onPressed: () => _stepDate(-1),
           ),
           TextButton(
@@ -107,12 +108,12 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           ),
           IconButton(
             tooltip: 'Next',
-            icon: const Icon(Icons.chevron_right_rounded),
+            icon: const Icon(LucideIcons.chevron_right),
             onPressed: () => _stepDate(1),
           ),
           PopupMenuButton<String>(
             tooltip: 'Calendar View',
-            icon: const Icon(Icons.view_week_outlined),
+            icon: const Icon(LucideIcons.calendar_range),
             onSelected: (v) async {
               if (v == 'set_default') {
                 await ref
@@ -137,7 +138,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   child: Row(
                     children: [
                       if (m == _view)
-                        Icon(Icons.check_rounded, size: 18, color: cs.primary)
+                        Icon(LucideIcons.check, size: 18, color: cs.primary)
                       else
                         const SizedBox(width: 18),
                       const SizedBox(width: 8),
@@ -150,7 +151,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 value: 'set_default',
                 child: Row(
                   children: [
-                    Icon(Icons.star_outline_rounded, size: 18),
+                    Icon(LucideIcons.star, size: 18),
                     SizedBox(width: 8),
                     Text('Set current as default'),
                   ],
@@ -161,7 +162,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
           IconButton(
             tooltip: _streakMode ? 'Normal View' : 'Streak Mode',
             icon: Icon(
-              Icons.local_fire_department_rounded,
+              LucideIcons.flame,
               color: _streakMode ? const Color(0xFFEF6C00) : null,
             ),
             onPressed: () => setState(() => _streakMode = !_streakMode),
@@ -224,7 +225,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 TextField(
                   decoration: const InputDecoration(
                     hintText: 'Search calendar events, finance, habits, focus...',
-                    prefixIcon: Icon(Icons.search_rounded, size: 18),
+                    prefixIcon: Icon(LucideIcons.search, size: 18),
                     isDense: true,
                   ),
                   onChanged: (v) => setState(() => _search = v),
@@ -386,12 +387,12 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   }
 
   IconData _filterIcon(CalendarFilter f) => switch (f) {
-        CalendarFilter.all => Icons.apps_rounded,
-        CalendarFilter.finance => Icons.account_balance_wallet_outlined,
-        CalendarFilter.habits => Icons.check_circle_outline_rounded,
-        CalendarFilter.focus => Icons.timer_outlined,
-        CalendarFilter.mood => Icons.sentiment_satisfied_rounded,
-        CalendarFilter.calendar => Icons.event_outlined,
+        CalendarFilter.all => LucideIcons.layout_grid,
+        CalendarFilter.finance => LucideIcons.wallet,
+        CalendarFilter.habits => LucideIcons.circle_check,
+        CalendarFilter.focus => LucideIcons.timer,
+        CalendarFilter.mood => LucideIcons.face_slightly_smiling,
+        CalendarFilter.calendar => LucideIcons.calendar,
       };
 
   static Color _parseHexColor(String hex) {
@@ -515,7 +516,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                     if (existing != null)
                       IconButton(
                         tooltip: 'Delete Event',
-                        icon: const Icon(Icons.delete_outline_rounded),
+                        icon: const Icon(LucideIcons.trash),
                         onPressed: () async {
                           await calRepo.deleteEventAndPush(existing);
                           if (ctx.mounted) Navigator.pop(ctx);
@@ -543,7 +544,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                 const SizedBox(height: 10),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.schedule_rounded),
+                  leading: const Icon(LucideIcons.clock),
                   title: Text(DateFormat('EEE, d MMM • h:mm a').format(start)),
                   onTap: () async {
                     final t = await showTimePicker(
@@ -611,13 +612,13 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               Card(
                 margin: const EdgeInsets.only(bottom: 6),
                 child: ListTile(
-                  leading: const Icon(Icons.event_rounded),
+                  leading: const Icon(LucideIcons.calendar),
                   title: Text(ev.title,
                       style: const TextStyle(fontWeight: FontWeight.w600)),
                   subtitle: Text(ev.isAllDay
                       ? 'All day'
                       : DateFormat('h:mm a').format(ev.startTime.toLocal())),
-                  trailing: const Icon(Icons.edit_outlined, size: 18),
+                  trailing: const Icon(LucideIcons.pencil, size: 18),
                   onTap: () {
                     Navigator.pop(ctx);
                     _openEventFormSheet(context, existing: ev);
@@ -628,7 +629,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
             if (items.isEmpty && bundle.calendarEvents.isEmpty)
               Card(
                 child: EmptyState(
-                  icon: Icons.event_available_rounded,
+                  icon: LucideIcons.calendar_check,
                   title: 'No activity on ${DateFormat('dd-MM-yyyy').format(day)}',
                   subtitle: 'Tap another day or adjust your filters.',
                 ),
@@ -670,8 +671,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   children: [
                     Icon(
                       syncStatus.isSignedIn
-                          ? Icons.cloud_done_rounded
-                          : Icons.cloud_off_rounded,
+                          ? LucideIcons.cloud_check
+                          : LucideIcons.cloud_off,
                       color: syncStatus.isError
                           ? cs.error
                           : syncStatus.isSignedIn
@@ -705,8 +706,8 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                               await _handleSync();
                             },
                       icon: Icon(syncStatus.isSignedIn
-                          ? Icons.refresh_rounded
-                          : Icons.login_rounded),
+                          ? LucideIcons.refresh_cw
+                          : LucideIcons.log_in),
                       label: Text(syncStatus.isSignedIn
                           ? 'Refresh Events'
                           : 'Connect Google'),
@@ -889,7 +890,7 @@ class _DayView extends StatelessWidget {
         if (items.isEmpty)
           Card(
             child: EmptyState(
-              icon: Icons.event_available_rounded,
+              icon: LucideIcons.calendar_check,
               title: 'Nothing recorded for ${DateFormat('dd-MM-yyyy').format(day)}',
               subtitle: filter == CalendarFilter.all
                   ? 'Transactions, habits, focus sessions, mood & calendar events appear here.'
@@ -1167,10 +1168,10 @@ class _MonthView extends StatelessWidget {
   final ValueChanged<String> onSelectDay;
 
   static IconData _moodIcon(int mood) {
-    if (mood >= 8) return Icons.sentiment_very_satisfied_rounded;
-    if (mood >= 6) return Icons.sentiment_satisfied_rounded;
-    if (mood >= 4) return Icons.sentiment_neutral_rounded;
-    return Icons.sentiment_dissatisfied_rounded;
+    if (mood >= 8) return LucideIcons.face_grinning;
+    if (mood >= 6) return LucideIcons.face_slightly_smiling;
+    if (mood >= 4) return LucideIcons.face_neutral;
+    return LucideIcons.face_slightly_frowning;
   }
 
   static Color _moodColor(int mood) {
@@ -1468,33 +1469,33 @@ class _DaySummaryBanner extends StatelessWidget {
                 if (_showModule(filter, CalendarFilter.mood) &&
                     bundle.journal?.mood != null)
                   _SummaryChip(
-                    icon: Icons.sentiment_satisfied_rounded,
+                    icon: LucideIcons.face_slightly_smiling,
                     label: 'Mood ${bundle.journal!.mood}/10',
                     color: const Color(0xFFF59E0B),
                   ),
                 if (_showModule(filter, CalendarFilter.mood) &&
                     bundle.journal?.energy != null)
                   _SummaryChip(
-                    icon: Icons.bolt_rounded,
+                    icon: LucideIcons.zap,
                     label: 'Energy ${bundle.journal!.energy}/10',
                     color: const Color(0xFF0284C7),
                   ),
                 if (_showModule(filter, CalendarFilter.finance))
                   _SummaryChip(
-                    icon: Icons.account_balance_wallet_outlined,
+                    icon: LucideIcons.wallet,
                     label:
                         'Spent ₹${(bundle.expenseMinor / 100).toStringAsFixed(0)} • In ₹${(bundle.incomeMinor / 100).toStringAsFixed(0)}',
                     color: cs.primary,
                   ),
                 if (_showModule(filter, CalendarFilter.habits))
                   _SummaryChip(
-                    icon: Icons.check_circle_outline_rounded,
+                    icon: LucideIcons.circle_check,
                     label: '${bundle.completedHabitCount} habits',
                     color: const Color(0xFF2E7D32),
                   ),
                 if (_showModule(filter, CalendarFilter.focus))
                   _SummaryChip(
-                    icon: Icons.timer_outlined,
+                    icon: LucideIcons.timer,
                     label: '${bundle.focusMinutes}m focus',
                     color: const Color(0xFF6A1B9A),
                   ),
@@ -1763,7 +1764,7 @@ List<Widget> _buildTimelineItems(
       (b.journal?.mood != null || b.journal?.energy != null)) {
     items.add(_CalendarEventCard(
       accentColor: const Color(0xFFF59E0B),
-      icon: Icons.sentiment_satisfied_rounded,
+      icon: LucideIcons.face_slightly_smiling,
       title: 'Mood & Energy',
       subtitle: [
         if (b.journal?.mood != null) 'Mood ${b.journal!.mood}/10',
@@ -1777,7 +1778,7 @@ List<Widget> _buildTimelineItems(
     for (final e in b.calendarEvents) {
       items.add(_CalendarEventCard(
         accentColor: const Color(0xFF00897B),
-        icon: Icons.event_rounded,
+        icon: LucideIcons.calendar,
         title: e.title,
         subtitle: e.location.isNotEmpty ? e.location : 'Google Calendar',
         trailingText: e.isAllDay
@@ -1801,7 +1802,7 @@ List<Widget> _buildTimelineItems(
         accentColor: color,
         icon: cat != null
             ? CategoryIcons.forName(cat.iconName)
-            : Icons.account_balance_wallet_outlined,
+            : LucideIcons.wallet,
         title: tx.title,
         subtitle:
             '${cat?.name ?? tx.type} • ${DateFormat('h:mm a').format(tz.toLocal(tx.occurredAt))}',
@@ -1822,7 +1823,7 @@ List<Widget> _buildTimelineItems(
       if (h == null || c.progressValue < h.targetValue) continue;
       items.add(_CalendarEventCard(
         accentColor: cs.primary,
-        icon: Icons.check_circle_rounded,
+        icon: LucideIcons.circle_check,
         title: h.name,
         subtitle: h.habitType == 'measurable'
             ? '${c.progressValue}/${h.targetValue} ${h.unit}'
@@ -1836,7 +1837,7 @@ List<Widget> _buildTimelineItems(
     for (final f in b.focusSessions) {
       items.add(_CalendarEventCard(
         accentColor: const Color(0xFF6A1B9A),
-        icon: Icons.timer_rounded,
+        icon: LucideIcons.timer,
         title: f.label,
         subtitle: '${f.actualDurationSeconds ~/ 60} min ${f.sessionType}',
         trailingText: DateFormat('h:mm a').format(tz.toLocal(f.endedAt)),

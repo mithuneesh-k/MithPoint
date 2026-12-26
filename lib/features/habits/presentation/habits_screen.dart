@@ -1,5 +1,6 @@
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -42,7 +43,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
             IconButton(
               tooltip: _reorderMode ? 'Done Reordering' : 'Custom Order',
               icon: Icon(
-                _reorderMode ? Icons.check_rounded : Icons.swap_vert_rounded,
+                _reorderMode ? LucideIcons.check : LucideIcons.arrow_up_down,
                 color: _reorderMode ? cs.primary : null,
               ),
               onPressed: () {
@@ -65,7 +66,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                 PopupMenuItem(
                   value: 'cards',
                   child: _ViewMenuRow(
-                    icon: Icons.view_agenda_outlined,
+                    icon: LucideIcons.rows_3,
                     label: 'Cards View (Current)',
                     selected: viewMode == 'cards',
                   ),
@@ -73,7 +74,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                 PopupMenuItem(
                   value: 'loop',
                   child: _ViewMenuRow(
-                    icon: Icons.table_rows_outlined,
+                    icon: LucideIcons.table,
                     label: 'Loop View (Matrix)',
                     selected: viewMode == 'loop',
                   ),
@@ -81,7 +82,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                 PopupMenuItem(
                   value: 'jotsy',
                   child: _ViewMenuRow(
-                    icon: Icons.grid_view_rounded,
+                    icon: LucideIcons.layout_grid,
                     label: 'Jotsy View (Heatmap)',
                     selected: viewMode == 'jotsy',
                   ),
@@ -89,7 +90,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                 PopupMenuItem(
                   value: 'boxes',
                   child: _ViewMenuRow(
-                    icon: Icons.apps_rounded,
+                    icon: LucideIcons.layout_grid,
                     label: 'Today\'s Boxes (Quick Tap)',
                     selected: viewMode == 'boxes',
                   ),
@@ -111,7 +112,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                     builder: (_) => const HabitFormSheet(),
                   );
                 },
-                icon: const Icon(Icons.add_rounded),
+                icon: const Icon(LucideIcons.plus),
                 label: const Text('New Habit'),
               ),
             ),
@@ -124,17 +125,17 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                 ButtonSegment(
                   value: 'habits',
                   label: Text('Habits'),
-                  icon: Icon(Icons.repeat_rounded, size: 17),
+                  icon: Icon(LucideIcons.repeat, size: 17),
                 ),
                 ButtonSegment(
                   value: 'zones',
                   label: Text('Zones'),
-                  icon: Icon(Icons.trending_up_rounded, size: 17),
+                  icon: Icon(LucideIcons.trending_up, size: 17),
                 ),
                 ButtonSegment(
                   value: 'stats',
                   label: Text('Stats'),
-                  icon: Icon(Icons.bar_chart_rounded, size: 17),
+                  icon: Icon(LucideIcons.chart_column, size: 17),
                 ),
               ],
               selected: {_tab},
@@ -180,10 +181,10 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
 
   IconData _viewModeIcon(String mode) {
     return switch (mode) {
-      'loop' => Icons.table_rows_outlined,
-      'jotsy' => Icons.grid_view_rounded,
-      'boxes' => Icons.apps_rounded,
-      _ => Icons.view_agenda_outlined,
+      'loop' => LucideIcons.table,
+      'jotsy' => LucideIcons.layout_grid,
+      'boxes' => LucideIcons.layout_grid,
+      _ => LucideIcons.rows_3,
     };
   }
 }
@@ -215,7 +216,7 @@ class _ViewMenuRow extends StatelessWidget {
             ),
           ),
         ),
-        if (selected) Icon(Icons.check_rounded, size: 16, color: cs.primary),
+        if (selected) Icon(LucideIcons.check, size: 16, color: cs.primary),
       ],
     );
   }
@@ -276,7 +277,7 @@ class _HabitsListState extends ConsumerState<_HabitsList> {
         final allStats = snap.data ?? const [];
         if (allStats.isEmpty) {
           return const EmptyState(
-            icon: Icons.repeat_rounded,
+            icon: LucideIcons.repeat,
             title: 'No habits yet',
             subtitle: 'Tap + New Habit to create binary or measurable habits.',
           );
@@ -296,7 +297,7 @@ class _HabitsListState extends ConsumerState<_HabitsList> {
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.drag_indicator_rounded,
+                    Icon(LucideIcons.grip_vertical,
                         size: 18, color: cs.primary),
                     const SizedBox(width: 8),
                     const Expanded(
@@ -351,7 +352,7 @@ class _HabitsListState extends ConsumerState<_HabitsList> {
                         ),
                         trailing: ReorderableDragStartListener(
                           index: index,
-                          child: const Icon(Icons.drag_handle_rounded),
+                          child: const Icon(LucideIcons.grip_horizontal),
                         ),
                       ),
                     );
@@ -392,7 +393,7 @@ class _HabitsListState extends ConsumerState<_HabitsList> {
                   child: TextField(
                     decoration: const InputDecoration(
                       hintText: 'Search habits...',
-                      prefixIcon: Icon(Icons.search_rounded, size: 18),
+                      prefixIcon: Icon(LucideIcons.search, size: 18),
                       isDense: true,
                     ),
                     onChanged: (v) => setState(() => _search = v),
@@ -568,28 +569,28 @@ class _QuickViewPill extends StatelessWidget {
         children: [
           _pillBtn(
             context,
-            icon: Icons.view_agenda_outlined,
+            icon: LucideIcons.rows_3,
             tooltip: 'Cards',
             selected: viewMode == 'cards',
             onTap: () => onSelect('cards'),
           ),
           _pillBtn(
             context,
-            icon: Icons.table_rows_outlined,
+            icon: LucideIcons.table,
             tooltip: 'Loop',
             selected: viewMode == 'loop',
             onTap: () => onSelect('loop'),
           ),
           _pillBtn(
             context,
-            icon: Icons.grid_view_rounded,
+            icon: LucideIcons.layout_grid,
             tooltip: 'Jotsy',
             selected: viewMode == 'jotsy',
             onTap: () => onSelect('jotsy'),
           ),
           _pillBtn(
             context,
-            icon: Icons.apps_rounded,
+            icon: LucideIcons.layout_grid,
             tooltip: 'Boxes',
             selected: viewMode == 'boxes',
             onTap: () => onSelect('boxes'),
@@ -813,9 +814,9 @@ class _LoopHabitRow extends StatelessWidget {
                   },
                   child: Center(
                     child: stat.completedDateKeys.contains(key)
-                        ? Icon(Icons.check_rounded, size: 20, color: accent)
+                        ? Icon(LucideIcons.check, size: 20, color: accent)
                         : Icon(
-                            Icons.close_rounded,
+                            LucideIcons.x,
                             size: 16,
                             color: cs.onSurfaceVariant.withValues(alpha: 0.35),
                           ),
@@ -951,8 +952,8 @@ class _JotsyHabitTile extends StatelessWidget {
                   ),
                   icon: Icon(
                     stat.completedToday
-                        ? Icons.check_circle_rounded
-                        : Icons.radio_button_unchecked_rounded,
+                        ? LucideIcons.circle_check
+                        : LucideIcons.circle,
                     size: 16,
                   ),
                   label: Text(
@@ -1067,7 +1068,7 @@ class _HabitCard extends StatelessWidget {
                     ),
                     child: Icon(
                       stat.completedToday
-                          ? Icons.check_rounded
+                          ? LucideIcons.check
                           : CategoryIcons.forName(h.iconName),
                       color: stat.completedToday ? Colors.white : accent,
                     ),
@@ -1095,7 +1096,7 @@ class _HabitCard extends StatelessWidget {
                             ),
                           ),
                           Icon(
-                            Icons.local_fire_department_rounded,
+                            LucideIcons.flame,
                             size: 14,
                             color: cs.primary,
                           ),
@@ -1210,7 +1211,7 @@ class _HabitCard extends StatelessWidget {
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: done
-                            ? const Icon(Icons.check,
+                            ? const Icon(LucideIcons.check,
                                 size: 14, color: Colors.white)
                             : null,
                       ),
@@ -1286,7 +1287,7 @@ class _HabitsStatsView extends ConsumerWidget {
         final stats = snap.data ?? const [];
         if (stats.isEmpty) {
           return const EmptyState(
-            icon: Icons.bar_chart_rounded,
+            icon: LucideIcons.chart_column,
             title: 'No habit statistics yet',
             subtitle: 'Create habits and check them off to see progress.',
           );
@@ -1463,7 +1464,7 @@ class _QuickBoxesHabitsView extends StatelessWidget {
                   children: [
                     Icon(
                       done
-                          ? Icons.check_circle_rounded
+                          ? LucideIcons.circle_check
                           : CategoryIcons.forName(h.iconName),
                       size: 18,
                       color: done ? accent : cs.onSurfaceVariant,

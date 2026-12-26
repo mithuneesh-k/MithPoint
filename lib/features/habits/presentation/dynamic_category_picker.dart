@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
@@ -36,7 +37,7 @@ class DynamicCategoryPicker extends ConsumerWidget {
             : cs.primary;
         final catIcon = matched != null
             ? CategoryIcons.forName(matched.iconName)
-            : Icons.category_rounded;
+            : LucideIcons.shapes;
 
         return InkWell(
           borderRadius: BorderRadius.circular(14),
@@ -45,7 +46,7 @@ class DynamicCategoryPicker extends ConsumerWidget {
             decoration: InputDecoration(
               labelText: label,
               prefixIcon: Icon(catIcon, color: catColor, size: 20),
-              suffixIcon: const Icon(Icons.keyboard_arrow_down_rounded),
+              suffixIcon: const Icon(LucideIcons.chevron_down),
               isDense: true,
             ),
             child: Text(
@@ -128,7 +129,7 @@ class _LifeCategoryManagerSheetState
                       ),
                       FilledButton.tonalIcon(
                         onPressed: () => _showCategoryDialog(context, ref),
-                        icon: const Icon(Icons.add_rounded, size: 18),
+                        icon: const Icon(LucideIcons.plus, size: 18),
                         label: const Text('New'),
                       ),
                     ],
@@ -137,7 +138,7 @@ class _LifeCategoryManagerSheetState
                   TextField(
                     decoration: const InputDecoration(
                       hintText: 'Search categories...',
-                      prefixIcon: Icon(Icons.search_rounded, size: 20),
+                      prefixIcon: Icon(LucideIcons.search, size: 20),
                       isDense: true,
                     ),
                     onChanged: (v) => setState(() => _search = v),
@@ -193,7 +194,7 @@ class _LifeCategoryManagerSheetState
                                   children: [
                                     IconButton(
                                       tooltip: 'Edit category',
-                                      icon: const Icon(Icons.edit_outlined,
+                                      icon: const Icon(LucideIcons.pencil,
                                           size: 18),
                                       onPressed: () => _showCategoryDialog(
                                         context,
@@ -205,7 +206,7 @@ class _LifeCategoryManagerSheetState
                                       IconButton(
                                         tooltip: 'Delete category',
                                         icon: const Icon(
-                                            Icons.delete_outline_rounded,
+                                            LucideIcons.trash,
                                             size: 18),
                                         onPressed: () =>
                                             catRepo.deleteCategory(cat.id),

@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -235,7 +236,7 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
                   child: TextField(
                     decoration: const InputDecoration(
                       hintText: 'Search contacts...',
-                      prefixIcon: Icon(Icons.search_rounded, size: 18),
+                      prefixIcon: Icon(LucideIcons.search, size: 18),
                       isDense: true,
                     ),
                     onChanged: (v) => setModalState(() => query = v),
@@ -366,7 +367,7 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
                     },
                   ),
                 ActionChip(
-                  avatar: const Icon(Icons.add_rounded, size: 16),
+                  avatar: const Icon(LucideIcons.plus, size: 16),
                   label: const Text('Add Source'),
                   onPressed: () => _addCustomDialog(
                     title: 'Add Learning Source',
@@ -409,7 +410,7 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
                       onSelected: (_) => setState(() => _selectedSubject = subj),
                     ),
                   ActionChip(
-                    avatar: const Icon(Icons.add_rounded, size: 16),
+                    avatar: const Icon(LucideIcons.plus, size: 16),
                     label: const Text('Add Subject'),
                     onPressed: () => _addCustomDialog(
                       title: 'Add Preset Subject',
@@ -459,7 +460,7 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
             if (isFromPerson || _selectedPersonName != null) ...[
               Card(
                 child: ListTile(
-                  leading: const Icon(Icons.person_outline_rounded),
+                  leading: const Icon(LucideIcons.user),
                   title: Text(
                     _selectedPersonName != null
                         ? 'Taught by $_selectedPersonName'
@@ -472,11 +473,11 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
                   ),
                   trailing: _selectedPersonName != null
                       ? IconButton(
-                          icon: const Icon(Icons.close_rounded, size: 18),
+                          icon: const Icon(LucideIcons.x, size: 18),
                           onPressed: () =>
                               setState(() => _selectedPersonName = null),
                         )
-                      : const Icon(Icons.chevron_right_rounded),
+                      : const Icon(LucideIcons.chevron_right),
                   onTap: _pickPerson,
                 ),
               ),
@@ -499,10 +500,10 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
                         : 'e.g. Dynamic Programming Lecture',
                 prefixIcon: Icon(
                   isBook
-                      ? Icons.menu_book_rounded
+                      ? LucideIcons.book_open
                       : isCollege
-                          ? Icons.school_rounded
-                          : Icons.lightbulb_outline_rounded,
+                          ? LucideIcons.graduation_cap
+                          : LucideIcons.lightbulb,
                 ),
               ),
               validator: (v) {
@@ -527,7 +528,7 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
                       decoration: const InputDecoration(
                         labelText: 'From Page (Optional)',
                         hintText: 'e.g. 42',
-                        prefixIcon: Icon(Icons.auto_stories_rounded),
+                        prefixIcon: Icon(LucideIcons.book_open_text),
                       ),
                     ),
                   ),
@@ -557,7 +558,7 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
                     ? 'YouTube / Video Link'
                     : 'Reference Link (Optional)',
                 hintText: 'https://...',
-                prefixIcon: const Icon(Icons.link_rounded),
+                prefixIcon: const Icon(LucideIcons.link),
                 suffixIcon: _fetchingMeta
                     ? const Padding(
                         padding: EdgeInsets.all(12),
@@ -569,7 +570,7 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
                       )
                     : IconButton(
                         tooltip: 'Detect platform & title',
-                        icon: const Icon(Icons.refresh_rounded),
+                        icon: const Icon(LucideIcons.refresh_cw),
                         onPressed: () => _inspectUrl(_urlCtrl.text.trim()),
                       ),
               ),
@@ -601,7 +602,7 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
               Align(
                 alignment: Alignment.centerLeft,
                 child: Chip(
-                  avatar: const Icon(Icons.language_rounded, size: 16),
+                  avatar: const Icon(LucideIcons.languages, size: 16),
                   label: Text('Detected Platform: $_detectedPlatform'),
                   visualDensity: VisualDensity.compact,
                 ),
@@ -632,7 +633,7 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
             const SizedBox(height: 12),
             ListTile(
               contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.calendar_today_rounded),
+              leading: const Icon(LucideIcons.calendar_1),
               title: const Text('Date Saved'),
               subtitle: Text(
                   DateFormat('EEE, dd-MM-yyyy').format(tz.parseDateKey(_dateKey))),
