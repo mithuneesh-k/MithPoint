@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:drift/drift.dart' show InsertMode, Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -719,7 +720,7 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
           finalNotes.isEmpty ? pageStr : '$pageStr\n$finalNotes';
     }
 
-    await ref.read(learningRepositoryProvider).saveResource(
+    final resId = await ref.read(learningRepositoryProvider).saveResource(
           id: updateExistingId ?? widget.existing?.id,
           url: finalUrl,
           title: finalTitle.isEmpty ? category : finalTitle,
@@ -729,6 +730,41 @@ class _SaveLearningScreenState extends ConsumerState<SaveLearningScreen> {
           thumbnailUrl: _thumbnailUrl,
           dateKey: _dateKey,
         );
+
+    // Mirror shared video URLs (YouTube, Instagram, Facebook) directly into MithDB Library Videos
+    if (finalUrl.trim().isNotEmpty &&
+        (_detectedPlatform == 'YouTube' ||
+            _detectedPlatform == 'Instagram' ||
+            _detectedPlatform == 'Facebook' ||
+            lowerCat == 'youtube')) {
+      final db = ref.read(appDatabaseProvider);
+      final existingVid = await (db.select(db.libraryItems)
+            ..where((l) => l.url.equals(finalUrl))
+            ..limit(1))
+          .getSingleOrNull();
+      final cleanId = resId.replaceAll('-', '');
+      final shortId = cleanId.length >= 12 ? cleanId.substring(0, 12) : cleanId;
+      final vidId = existingVid?.id ?? 'lib_vid_$shortId';
+      if (existingVid == null) {
+        final now = DateTime.now().toUtc();
+        await db.into(db.libraryItems).insert(
+              LibraryItemsCompanion.insert(
+                id: vidId,
+                mediaType: 'video',
+                title: finalTitle.isEmpty ? _detectedPlatform : finalTitle,
+                creator: Value(_detectedPlatform.isEmpty ? 'Video' : _detectedPlatform),
+                status: const Value('completed'),
+                url: Value(finalUrl),
+                notes: Value(finalNotes),
+                consumedDateKey: Value(_dateKey),
+                createdAt: now,
+                updatedAt: Value(now),
+              ),
+              mode: InsertMode.insertOrIgnore,
+            );
+      }
+      ref.read(mithDbSyncServiceProvider).triggerImmediateSync();
+    }
     if (mounted) Navigator.of(context).pop(true);
   }
 }
