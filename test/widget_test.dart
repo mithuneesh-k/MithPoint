@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mithpoint/core/database/app_database.dart';
 import 'package:mithpoint/core/events/activity_repository.dart';
@@ -275,7 +276,10 @@ END:VCARD
   });
 
   test('CategoryIcons, PreferencesService water servings, and Pomodoro autoTransition work', () async {
-    expect(CategoryIcons.forName('restaurant'), Icons.restaurant_rounded);
+    expect(CategoryIcons.forName('restaurant'), LucideIcons.utensils);
+    expect(CategoryIcons.forName('fitness_center'), LucideIcons.dumbbell);
+    expect(CategoryIcons.forName('dumbbell'), LucideIcons.dumbbell);
+    expect(CategoryIcons.selectableIconNames.length, greaterThanOrEqualTo(300));
     expect(CategoryIcons.parseHex('#1565C0', Colors.black).toARGB32(), 0xFF1565C0);
 
     final sp = await SharedPreferences.getInstance();
