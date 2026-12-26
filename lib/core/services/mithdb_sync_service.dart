@@ -59,6 +59,8 @@ class MithDbSyncService {
   static const _kLastPushedAtKey = 'mithdb_last_pushed_at';
   static const _kPasswordVerifiedKey = 'mithdb_password_verified';
   static const _kTokenWeekKey = 'mithdb_token_week_key';
+  static const _kSyncSchemaGenKey = 'mithdb_sync_schema_gen';
+  static const int _currentSyncSchemaGen = 15;
   static const _syncTimeout = Duration(seconds: 60);
 
   bool _isSyncing = false;
@@ -205,6 +207,12 @@ class MithDbSyncService {
     'reflections_json',
     'loose_ends_json',
     'objectives_json',
+    'subtasks_json',
+    'jar_logs_json',
+    'connected_goal_ids_json',
+    'actions_json',
+    'milestones_json',
+    'metrics_json',
   };
 
   static const Set<String> _dateTimeColumns = {
@@ -395,7 +403,27 @@ class MithDbSyncService {
   }
 
   /// Run a safe offline-first delta sync. Never throws on network/offline errors.
-  Future<MithDbSyncResult> syncNow({bool force = false}) async {
+  Future<bool> _isTwoPillarCacheEmpty() async {
+    try {
+      final versionsRow =
+          await db.customSelect('SELECT COUNT(*) AS c FROM life_versions').getSingle();
+      final tastesRow =
+          await db.customSelect('SELECT COUNT(*) AS c FROM taste_history').getSingle();
+      final goalsRow =
+          await db.customSelect('SELECT COUNT(*) AS c FROM goals').getSingle();
+      return (versionsRow.read<int>('c') == 0 &&
+              tastesRow.read<int>('c') == 0) ||
+          (goalsRow.read<int>('c') == 0 &&
+              versionsRow.read<int>('c') == 0);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<MithDbSyncResult> syncNow({
+    bool force = false,
+    bool fullPull = false,
+  }) async {
     final url = baseUrl;
     if (url.isEmpty) {
       return const MithDbSyncResult(
@@ -445,6 +473,14 @@ class MithDbSyncService {
     ));
 
     try {
+      final schemaGen = prefs.getInt(_kSyncSchemaGenKey) ?? 0;
+      final twoPillarEmpty = await _isTwoPillarCacheEmpty();
+      if (fullPull || schemaGen < _currentSyncSchemaGen || twoPillarEmpty) {
+        await prefs.remove(_kLastPulledAtKey);
+        if (schemaGen < _currentSyncSchemaGen) {
+          await prefs.setInt(_kSyncSchemaGenKey, _currentSyncSchemaGen);
+        }
+      }
       final lastPulledAt = prefs.getString(_kLastPulledAtKey);
       final lastPushedAt = prefs.getString(_kLastPushedAtKey);
 
@@ -559,9 +595,15 @@ class MithDbSyncService {
     for (final table in syncTables) {
       final tableInfo = await db.customSelect('PRAGMA table_info($table)').get();
       if (tableInfo.isEmpty) continue;
-      final colNames = tableInfo.map((r) => r.read<String>('name')).toSet();
+      final colMeta = <String, ({String type, bool notNull})>{
+        for (final r in tableInfo)
+          r.read<String>('name'): (
+            type: r.read<String>('type').toUpperCase(),
+            notNull: r.read<int>('notnull') == 1,
+          ),
+      };
 
-      final rows = (sinceEpochSec != null && colNames.contains('updated_at'))
+      final rows = (sinceEpochSec != null && colMeta.containsKey('updated_at'))
           ? await db
               .customSelect(
                 'SELECT * FROM $table WHERE updated_at >= ?',
@@ -571,7 +613,8 @@ class MithDbSyncService {
           : await db.customSelect('SELECT * FROM $table').get();
 
       if (rows.isNotEmpty) {
-        result[table] = rows.map((r) => _sqliteRowToApi(r.data)).toList();
+        result[table] =
+            rows.map((r) => _sqliteRowToApi(r.data, colMeta)).toList();
       }
     }
 
@@ -608,8 +651,8 @@ class MithDbSyncService {
       final tombstones = sinceEpochSec != null
           ? await db
               .customSelect(
-                'SELECT table_name, record_id, deleted_at FROM sync_tombstones WHERE deleted_at > ?',
-                variables: [Variable.withInt(sinceEpochSec)],
+                'SELECT table_name, record_id, deleted_at FROM sync_tombstones WHERE deleted_at >= ?',
+                variables: [Variable.withInt(sinceEpochSec > 0 ? sinceEpochSec - 1 : 0)],
               )
               .get()
           : await db
@@ -622,15 +665,28 @@ class MithDbSyncService {
         final table = row.read<String>('table_name');
         final recordId = row.read<String>('record_id');
         final deletedEpoch = row.read<int>('deleted_at');
-        final iso =
-            DateTime.fromMillisecondsSinceEpoch(deletedEpoch * 1000, isUtc: true)
-                .toIso8601String();
+        final iso = DateTime.fromMillisecondsSinceEpoch(
+          deletedEpoch * 1000 + 999,
+          isUtc: true,
+        ).toIso8601String();
         if (table == 'contact_tag_links') {
           final parts = recordId.split('::');
           if (parts.length == 2) {
             result.putIfAbsent(table, () => []).add({
               'contact_id': parts[0],
               'tag_id': parts[1],
+              'deleted_at': iso,
+              'updated_at': iso,
+            });
+          }
+          continue;
+        }
+        if (table == 'library_collection_items') {
+          final parts = recordId.split('::');
+          if (parts.length == 2) {
+            result.putIfAbsent(table, () => []).add({
+              'collection_id': parts[0],
+              'resource_id': parts[1],
               'deleted_at': iso,
               'updated_at': iso,
             });
@@ -664,9 +720,29 @@ class MithDbSyncService {
           final tableInfo =
               await db.customSelect('PRAGMA table_info($table)').get();
           if (tableInfo.isEmpty) continue;
-          final localCols = tableInfo.map((r) => r.read<String>('name')).toSet();
+          final colMeta = <String, ({String type, bool notNull})>{
+            for (final r in tableInfo)
+              r.read<String>('name'): (
+                type: r.read<String>('type').toUpperCase(),
+                notNull: r.read<int>('notnull') == 1,
+              ),
+          };
+          final localCols = colMeta.keys.toSet();
 
-          for (final item in rawRows) {
+          final orderedRows = table == 'goals'
+              ? [
+                  ...rawRows.where((e) =>
+                      ((e as Map<String, dynamic>)['parent_goal_id'] ?? '')
+                          .toString()
+                          .isEmpty),
+                  ...rawRows.where((e) =>
+                      ((e as Map<String, dynamic>)['parent_goal_id'] ?? '')
+                          .toString()
+                          .isNotEmpty),
+                ]
+              : rawRows;
+
+          for (final item in orderedRows) {
             final row = item as Map<String, dynamic>;
             final deletedAt = row['deleted_at'];
             final id = row['id'];
@@ -690,7 +766,8 @@ class MithDbSyncService {
             if (cols.isEmpty) continue;
 
             final placeholders = List.filled(cols.length, '?').join(', ');
-            final values = cols.map((c) => _apiValueToSqlite(c, row[c])).toList();
+            final values =
+                cols.map((c) => _apiValueToSqlite(c, row[c], colMeta[c])).toList();
             final updateCols = cols.where((c) => c != 'id').toList();
 
             if (updateCols.isEmpty) {
@@ -813,11 +890,32 @@ class MithDbSyncService {
     return totalApplied;
   }
 
-  Map<String, dynamic> _sqliteRowToApi(Map<String, dynamic> raw) {
+  Future<Map<String, List<Map<String, dynamic>>>> collectLocalChangesForTest({
+    String? sinceIso,
+  }) =>
+      _collectLocalChanges(sinceIso: sinceIso);
+
+  Future<int> applyRemoteChangesForTest(Map<String, dynamic> remoteChanges) =>
+      _applyRemoteChanges(remoteChanges);
+
+  Map<String, dynamic> sqliteRowToApiForTest(
+    Map<String, dynamic> raw, [
+    Map<String, ({String type, bool notNull})> colMeta = const {},
+  ]) =>
+      _sqliteRowToApi(raw, colMeta);
+
+  Map<String, dynamic> _sqliteRowToApi(
+    Map<String, dynamic> raw, [
+    Map<String, ({String type, bool notNull})> colMeta = const {},
+  ]) {
     final out = <String, dynamic>{};
     for (final entry in raw.entries) {
       final col = entry.key;
       final val = entry.value;
+      final colType = colMeta[col]?.type ?? '';
+      final isTextCol = colType.contains('TEXT') ||
+          colType.contains('CHAR') ||
+          colType.contains('CLOB');
       if (val == null) {
         out[col] = null;
       } else if (_boolColumns.contains(col)) {
@@ -828,7 +926,7 @@ class MithDbSyncService {
         } catch (_) {
           out[col] = val;
         }
-      } else if (_dateTimeColumns.contains(col) && val is int) {
+      } else if (_dateTimeColumns.contains(col) && val is int && !isTextCol) {
         out[col] =
             DateTime.fromMillisecondsSinceEpoch(val * 1000, isUtc: true)
                 .toIso8601String();
@@ -839,17 +937,56 @@ class MithDbSyncService {
     return out;
   }
 
-  Object? _apiValueToSqlite(String col, dynamic val) {
-    if (val == null) return null;
+  Object? _apiValueToSqlite(
+    String col,
+    dynamic val, [
+    ({String type, bool notNull})? meta,
+  ]) {
+    final upperType = meta?.type ?? '';
+    final isTextCol = upperType.contains('TEXT') ||
+        upperType.contains('CHAR') ||
+        upperType.contains('CLOB');
+    final isIntCol = upperType.contains('INT');
+    final isRealCol = upperType.contains('REAL') ||
+        upperType.contains('FLOA') ||
+        upperType.contains('DOUB') ||
+        upperType.contains('NUM');
+
+    if (val == null) {
+      if (meta?.notNull == true) {
+        if (_boolColumns.contains(col) || isIntCol) return 0;
+        if (isRealCol) return 0.0;
+        if (_jsonColumns.contains(col)) {
+          return (col == 'narrative_json' ||
+                  col.endsWith('_meta') ||
+                  col.endsWith('_metadata') ||
+                  col.endsWith('_data'))
+              ? '{}'
+              : '[]';
+        }
+        return '';
+      }
+      return null;
+    }
+
     if (_boolColumns.contains(col)) {
-      return (val == true || val == 1) ? 1 : 0;
+      return (val == true || val == 1 || val == 'true') ? 1 : 0;
     }
-    if (_jsonColumns.contains(col) && val is! String) {
-      return jsonEncode(val);
+    if (_jsonColumns.contains(col)) {
+      return val is String ? val : jsonEncode(val);
     }
-    if (_dateTimeColumns.contains(col) && val is String) {
+    if (isTextCol) {
+      return val is String ? val : val.toString();
+    }
+    if (_dateTimeColumns.contains(col) && val is String && (meta == null || isIntCol)) {
       final dt = DateTime.tryParse(val);
-      return dt == null ? null : dt.millisecondsSinceEpoch ~/ 1000;
+      if (dt == null) {
+        return meta?.notNull == true ? 0 : null;
+      }
+      return dt.millisecondsSinceEpoch ~/ 1000;
+    }
+    if (isIntCol && val is num) {
+      return val.round();
     }
     return val as Object;
   }
