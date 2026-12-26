@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/services/mithdb_sync_service.dart';
 import '../../../core/services/timezone_service.dart';
 import '../../../core/widgets/empty_state.dart';
 
@@ -23,12 +24,17 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
     with SingleTickerProviderStateMixin {
   static const _uuid = Uuid();
   late final TabController _tabs;
-  String _questFilter = 'goal'; // goal, commitment, passion, dream
+  String _questFilter = 'goal'; // goal, commitment, passion, dream, bucket_list
+  String _nicleSection = 'overview'; // overview, memories, tastes, travel
+  String _memoryFilter = 'all';
+  String _tasteQuery = '';
+  bool _syncing = false;
   Map<String, dynamic>? _prefill;
 
   final _wentWellCtrl = TextEditingController();
   final _learnedCtrl = TextEditingController();
   final _objectivesCtrl = TextEditingController();
+  final _tasteSearchCtrl = TextEditingController();
 
   @override
   void initState() {
@@ -43,7 +49,41 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
     _wentWellCtrl.dispose();
     _learnedCtrl.dispose();
     _objectivesCtrl.dispose();
+    _tasteSearchCtrl.dispose();
     super.dispose();
+  }
+
+  String _fmtDmy(String raw) {
+    final s = raw.trim();
+    if (s.isEmpty) return '';
+    final m = RegExp(r'^(\d{4})-(\d{2})-(\d{2})').firstMatch(s);
+    if (m != null) return '${m.group(3)}-${m.group(2)}-${m.group(1)}';
+    return s;
+  }
+
+  Future<void> _forceFullSync() async {
+    if (_syncing) return;
+    setState(() => _syncing = true);
+    try {
+      final res = await ref
+          .read(mithDbSyncServiceProvider)
+          .syncNow(force: true, fullPull: true);
+      await _loadReviewPrefill();
+      if (!mounted) return;
+      final ok = res.state == MithDbSyncState.synced ||
+          res.state == MithDbSyncState.idle;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            ok
+                ? 'Synced MithDB (pulled ${res.pulledCount}, pushed ${res.pushedCount})'
+                : (res.message ?? 'Sync failed'),
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _syncing = false);
+    }
   }
 
   Future<void> _loadReviewPrefill() async {
@@ -472,6 +512,7 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                                                 r.id.equals(curGoal.id)))
                                           .write(GoalsCompanion(
                                         currentValue: Value(overflow),
+                                        revision: Value(curGoal.revision + 1),
                                         sourceConfigJson:
                                             Value(jsonEncode(updatedCfg)),
                                         updatedAt:
@@ -538,6 +579,7 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                                             .write(GoalsCompanion(
                                           currentValue: Value(
                                               (jarCur - 1).clamp(0, 99999)),
+                                          revision: Value(curGoal.revision + 1),
                                           sourceConfigJson:
                                               Value(jsonEncode(updatedCfg)),
                                           updatedAt:
@@ -585,6 +627,78 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                         onPressed: () => _deleteGoalCascade(child.id, allGoals),
                       ),
                     ),
+                  const SizedBox(height: 10),
+                  StreamBuilder<List<GoalMilestone>>(
+                    stream: (db.select(db.goalMilestones)
+                          ..where((m) => m.goalId.equals(curGoal.id))
+                          ..orderBy([(m) => OrderingTerm.asc(m.sortOrder)]))
+                        .watch(),
+                    builder: (context, msSnap) {
+                      final milestones = msSnap.data ?? const [];
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text('Milestones & Actions (${milestones.length})',
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w700)),
+                              TextButton.icon(
+                                onPressed: () =>
+                                    _openAddMilestoneDialog(curGoal),
+                                icon: const Icon(LucideIcons.plus, size: 16),
+                                label: const Text('Milestone'),
+                              ),
+                            ],
+                          ),
+                          for (final m in milestones)
+                            ListTile(
+                              dense: true,
+                              contentPadding: EdgeInsets.zero,
+                              leading: Checkbox(
+                                value: m.isCompleted,
+                                onChanged: (val) async {
+                                  final now = DateTime.now().toUtc();
+                                  final done = val == true;
+                                  await (db.update(db.goalMilestones)
+                                        ..where((r) => r.id.equals(m.id)))
+                                      .write(GoalMilestonesCompanion(
+                                    isCompleted: Value(done),
+                                    completedAt: Value(done ? now : null),
+                                    revision: Value(m.revision + 1),
+                                    updatedAt: Value(now),
+                                  ));
+                                  ref
+                                      .read(mithDbSyncServiceProvider)
+                                      .triggerImmediateSync();
+                                },
+                              ),
+                              title: Text(
+                                m.title,
+                                style: TextStyle(
+                                  decoration: m.isCompleted
+                                      ? TextDecoration.lineThrough
+                                      : null,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              trailing: IconButton(
+                                icon: const Icon(LucideIcons.trash, size: 16),
+                                onPressed: () async {
+                                  await (db.delete(db.goalMilestones)
+                                        ..where((r) => r.id.equals(m.id)))
+                                      .go();
+                                  ref
+                                      .read(mithDbSyncServiceProvider)
+                                      .triggerImmediateSync();
+                                },
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
                   if (!isJar) ...[
                     const SizedBox(height: 10),
                     FilledButton.icon(
@@ -708,6 +822,7 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                 await (db.update(db.goals)..where((r) => r.id.equals(g.id)))
                     .write(GoalsCompanion(
                   currentValue: Value(jarCur),
+                  revision: Value(g.revision + 1),
                   sourceConfigJson: Value(jsonEncode(updated)),
                   updatedAt: Value(now),
                 ));
@@ -830,6 +945,7 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                           ..where((r) => r.id.equals(v.id)))
                         .write(LifeVersionsCompanion(
                       status: const Value('completed'),
+                      revision: Value(v.revision + 1),
                       updatedAt: Value(now),
                     ));
                   }
@@ -925,45 +1041,551 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
     );
   }
 
+  Future<void> _openAddMilestoneDialog(Goal parent) async {
+    final db = ref.read(appDatabaseProvider);
+    final titleCtrl = TextEditingController();
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Add Milestone — ${parent.name}'),
+        content: TextField(
+          controller: titleCtrl,
+          decoration: const InputDecoration(labelText: 'Milestone / Action'),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () async {
+              if (titleCtrl.text.trim().isEmpty) return;
+              final now = DateTime.now().toUtc();
+              await db.into(db.goalMilestones).insert(
+                    GoalMilestonesCompanion.insert(
+                      id: _uuid.v4(),
+                      goalId: parent.id,
+                      title: titleCtrl.text.trim(),
+                      createdAt: now,
+                      updatedAt: Value(now),
+                    ),
+                  );
+              ref.read(mithDbSyncServiceProvider).triggerImmediateSync();
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            child: const Text('Add'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openAddBucketItemDialog() async {
+    final db = ref.read(appDatabaseProvider);
+    final titleCtrl = TextEditingController();
+    final descCtrl = TextEditingController();
+    var pillar = 'Life';
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          title: const Text('New Bucket List Item'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: titleCtrl,
+                decoration: const InputDecoration(labelText: 'Experience / Item'),
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                initialValue: pillar,
+                decoration: const InputDecoration(labelText: 'Life Pillar'),
+                items: const ['Body', 'Mind', 'Career', 'Heart', 'Life']
+                    .map((p) => DropdownMenuItem(value: p, child: Text(p)))
+                    .toList(),
+                onChanged: (v) => setD(() => pillar = v ?? 'Life'),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: descCtrl,
+                decoration:
+                    const InputDecoration(labelText: 'Notes (optional)'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel')),
+            FilledButton(
+              onPressed: () async {
+                if (titleCtrl.text.trim().isEmpty) return;
+                final now = DateTime.now().toUtc();
+                await db.into(db.mithquestItems).insert(
+                      MithquestItemsCompanion.insert(
+                        id: _uuid.v4(),
+                        pillar: pillar,
+                        title: titleCtrl.text.trim(),
+                        description: Value(descCtrl.text.trim()),
+                        status: const Value('pending'),
+                        createdAt: now,
+                        updatedAt: Value(now),
+                      ),
+                    );
+                ref.read(mithDbSyncServiceProvider).triggerImmediateSync();
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openVersionDetailSheet(LifeVersion v) async {
+    final narrative = _decodeJson(v.narrativeJson);
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(ctx).size.height * 0.85,
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  CircleAvatar(
+                    child: Text('V${v.versionNumber}'),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(v.name,
+                            style: const TextStyle(
+                                fontSize: 18, fontWeight: FontWeight.w800)),
+                        Text(
+                          '${v.lifeStage} • ${v.status.toUpperCase()}'
+                          '${v.startAge != null ? ' • Age ${v.startAge}${v.endAge != null ? '–${v.endAge}' : '+'}' : ''}',
+                          style: TextStyle(
+                              fontSize: 12,
+                              color: Theme.of(ctx)
+                                  .colorScheme
+                                  .onSurfaceVariant),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (v.definingQuote.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Text('"${v.definingQuote}"',
+                        style: const TextStyle(
+                            fontStyle: FontStyle.italic,
+                            fontWeight: FontWeight.w600)),
+                  ),
+                ),
+              ],
+              if (v.essenceQuote.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text('Essence',
+                    style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: Theme.of(ctx).colorScheme.primary)),
+                const SizedBox(height: 4),
+                Text(v.essenceQuote),
+              ],
+              if (narrative.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                const Text('Chapter Narrative',
+                    style:
+                        TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                const SizedBox(height: 8),
+                for (final entry in narrative.entries)
+                  if (entry.value != null && '${entry.value}'.trim().isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            entry.key.replaceAll('_', ' ').toUpperCase(),
+                            style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                                color: Theme.of(ctx).colorScheme.primary),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            entry.value is List
+                                ? (entry.value as List).join('\n• ')
+                                : '${entry.value}',
+                          ),
+                        ],
+                      ),
+                    ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openAddMemoryDialog(String? currentVersionId) async {
+    final db = ref.read(appDatabaseProvider);
+    final titleCtrl = TextEditingController();
+    final contentCtrl = TextEditingController();
+    var memType = 'achievement';
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          title: const Text('Add Life Memory'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                DropdownButtonFormField<String>(
+                  initialValue: memType,
+                  decoration: const InputDecoration(labelText: 'Memory Type'),
+                  items: const [
+                    DropdownMenuItem(
+                        value: 'achievement', child: Text('Achievement')),
+                    DropdownMenuItem(value: 'lesson', child: Text('Lesson')),
+                    DropdownMenuItem(
+                        value: 'difficult', child: Text('Difficult Moment')),
+                    DropdownMenuItem(value: 'memory', child: Text('Memory')),
+                    DropdownMenuItem(
+                        value: 'happiness', child: Text('Happiness')),
+                  ],
+                  onChanged: (v) => setD(() => memType = v ?? 'achievement'),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: titleCtrl,
+                  decoration: const InputDecoration(labelText: 'Title'),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: contentCtrl,
+                  maxLines: 3,
+                  decoration: const InputDecoration(labelText: 'Details'),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel')),
+            FilledButton(
+              onPressed: () async {
+                if (titleCtrl.text.trim().isEmpty) return;
+                final now = DateTime.now().toUtc();
+                await db.into(db.lifeMemories).insert(
+                      LifeMemoriesCompanion.insert(
+                        id: _uuid.v4(),
+                        memoryType: Value(memType),
+                        title: titleCtrl.text.trim(),
+                        content: Value(contentCtrl.text.trim()),
+                        eventDate: Value(TimezoneService.instance.todayKey()),
+                        datePrecision:
+                            Value(memType == 'happiness' ? 'thing' : 'day'),
+                        lifeVersionId: Value(currentVersionId),
+                        createdAt: now,
+                        updatedAt: Value(now),
+                      ),
+                    );
+                ref.read(mithDbSyncServiceProvider).triggerImmediateSync();
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openAddTasteDialog(String? currentVersionId) async {
+    final db = ref.read(appDatabaseProvider);
+    final subjectCtrl = TextEditingController();
+    final catCtrl = TextEditingController(text: 'movie');
+    final periodCtrl = TextEditingController();
+    final notesCtrl = TextEditingController();
+    var pref = 'current';
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          title: const Text('Add Evolving Taste'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: subjectCtrl,
+                  decoration: const InputDecoration(
+                      labelText: 'Subject (Movie, Song, Book, Food...)'),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: catCtrl,
+                  decoration: const InputDecoration(
+                      labelText: 'Category',
+                      hintText: 'movie, music, book, hobby, aesthetic'),
+                ),
+                const SizedBox(height: 8),
+                DropdownButtonFormField<String>(
+                  initialValue: pref,
+                  decoration: const InputDecoration(labelText: 'Status'),
+                  items: const ['current', 'favorite', 'past', 'exploring']
+                      .map((s) => DropdownMenuItem(value: s, child: Text(s)))
+                      .toList(),
+                  onChanged: (v) => setD(() => pref = v ?? 'current'),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: periodCtrl,
+                  decoration:
+                      const InputDecoration(labelText: 'Period / Year'),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: notesCtrl,
+                  decoration: const InputDecoration(labelText: 'Notes'),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Cancel')),
+            FilledButton(
+              onPressed: () async {
+                if (subjectCtrl.text.trim().isEmpty) return;
+                final now = DateTime.now().toUtc();
+                await db.into(db.tasteHistory).insert(
+                      TasteHistoryCompanion.insert(
+                        id: _uuid.v4(),
+                        subject: subjectCtrl.text.trim(),
+                        category: Value(catCtrl.text.trim().isEmpty
+                            ? 'general'
+                            : catCtrl.text.trim()),
+                        preferenceStatus: Value(pref),
+                        startPeriod: Value(periodCtrl.text.trim()),
+                        lifeVersionId: Value(currentVersionId),
+                        notes: Value(notesCtrl.text.trim()),
+                        createdAt: now,
+                        updatedAt: Value(now),
+                      ),
+                    );
+                ref.read(mithDbSyncServiceProvider).triggerImmediateSync();
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openAddTravelDialog(String? currentVersionId) async {
+    final db = ref.read(appDatabaseProvider);
+    final destCtrl = TextEditingController();
+    final regionCtrl = TextEditingController();
+    final placesCtrl = TextEditingController();
+    final compCtrl = TextEditingController();
+    final notesCtrl = TextEditingController();
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Log Travel Memory'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: destCtrl,
+                decoration: const InputDecoration(labelText: 'Destination'),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: regionCtrl,
+                decoration:
+                    const InputDecoration(labelText: 'Country / Region'),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: placesCtrl,
+                decoration:
+                    const InputDecoration(labelText: 'Places Visited'),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: compCtrl,
+                decoration: const InputDecoration(labelText: 'Companions'),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: notesCtrl,
+                decoration: const InputDecoration(labelText: 'Notes'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () async {
+              if (destCtrl.text.trim().isEmpty) return;
+              final now = DateTime.now().toUtc();
+              final today = TimezoneService.instance.todayKey();
+              await db.into(db.travelHistory).insert(
+                    TravelHistoryCompanion.insert(
+                      id: _uuid.v4(),
+                      destination: destCtrl.text.trim(),
+                      countryRegion: Value(regionCtrl.text.trim()),
+                      startDate: Value(today),
+                      endDate: Value(today),
+                      placesVisited: Value(placesCtrl.text.trim()),
+                      companions: Value(compCtrl.text.trim()),
+                      notes: Value(notesCtrl.text.trim()),
+                      lifeVersionId: Value(currentVersionId),
+                      createdAt: now,
+                      updatedAt: Value(now),
+                    ),
+                  );
+              ref.read(mithDbSyncServiceProvider).triggerImmediateSync();
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openReviewDetailSheet(Review r) async {
+    final stats = _decodeJson(r.statsSnapshotJson);
+    final refl = _decodeJson(r.reflectionsJson);
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(ctx).size.height * 0.85,
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('${r.periodType.toUpperCase()} · ${r.periodKey}',
+                  style: const TextStyle(
+                      fontSize: 18, fontWeight: FontWeight.w800)),
+              const SizedBox(height: 4),
+              Text('${_fmtDmy(r.startDate)} → ${_fmtDmy(r.endDate)}',
+                  style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(ctx).colorScheme.onSurfaceVariant)),
+              if (stats.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    for (final e in stats.entries)
+                      Chip(label: Text('${e.key}: ${e.value}')),
+                  ],
+                ),
+              ],
+              if (r.summaryMarkdown.trim().isNotEmpty) ...[
+                const SizedBox(height: 12),
+                Text(r.summaryMarkdown),
+              ],
+              if (refl.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                for (final e in refl.entries)
+                  if ('${e.value}'.trim().isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(e.key.toUpperCase(),
+                              style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  color: Theme.of(ctx).colorScheme.primary)),
+                          Text('${e.value}'),
+                        ],
+                      ),
+                    ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   Future<void> _saveWeeklyReview() async {
+    final db = ref.read(appDatabaseProvider);
     final syncSvc = ref.read(mithDbSyncServiceProvider);
-    final jwt = await syncSvc.readJwt();
-    if (jwt == null) return;
+    final nowUtc = DateTime.now().toUtc();
     final now = DateTime.now();
     final endStr = now.toIso8601String().substring(0, 10);
     final startStr =
         now.subtract(const Duration(days: 6)).toIso8601String().substring(0, 10);
+    final summary =
+        'Weekly Review (${_fmtDmy(startStr)} to ${_fmtDmy(endStr)})\n\nWent Well:\n${_wentWellCtrl.text.trim()}\n\nLearned:\n${_learnedCtrl.text.trim()}';
+    final objectivesList = _objectivesCtrl.text
+        .split('\n')
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .toList();
 
-    final resp = await http.post(
-      Uri.parse('${syncSvc.baseUrl}/api/v1/reviews'),
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': 'Bearer $jwt',
-      },
-      body: jsonEncode({
-        'period_type': 'weekly',
-        'period_key': 'weekly_$endStr',
-        'start_date': startStr,
-        'end_date': endStr,
-        'stats_snapshot_json': _prefill?['look_back'] ?? {},
-        'reflections_json': {
-          'wentWell': _wentWellCtrl.text.trim(),
-          'learned': _learnedCtrl.text.trim(),
-        },
-        'objectives_json': _objectivesCtrl.text
-            .split('\n')
-            .map((e) => e.trim())
-            .where((e) => e.isNotEmpty)
-            .toList(),
-        'summary_markdown':
-            'Weekly Review ($startStr to $endStr)\n\nWent Well:\n${_wentWellCtrl.text}\n\nLearned:\n${_learnedCtrl.text}',
-        'status': 'completed',
-      }),
-    );
+    await db.into(db.reviews).insertOnConflictUpdate(
+          ReviewsCompanion.insert(
+            id: 'rev_w_$endStr',
+            periodType: const Value('weekly'),
+            periodKey: 'weekly_$endStr',
+            startDate: startStr,
+            endDate: endStr,
+            statsSnapshotJson:
+                Value(jsonEncode(_prefill?['look_back'] ?? {})),
+            reflectionsJson: Value(jsonEncode({
+              'wentWell': _wentWellCtrl.text.trim(),
+              'learned': _learnedCtrl.text.trim(),
+            })),
+            objectivesJson: Value(jsonEncode(objectivesList)),
+            summaryMarkdown: Value(summary),
+            status: const Value('completed'),
+            createdAt: nowUtc,
+            updatedAt: Value(nowUtc),
+          ),
+        );
+    syncSvc.triggerImmediateSync();
 
-    if (mounted && resp.statusCode == 200) {
+    if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Weekly review saved to MithDB')),
+        const SnackBar(content: Text('Weekly review saved & syncing to MithDB')),
       );
     }
   }
@@ -976,6 +1598,23 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
     return Scaffold(
       appBar: AppBar(
         title: const Text('MithNicle & MithQuest'),
+        actions: [
+          if (_syncing)
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 14),
+              child: SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              ),
+            )
+          else
+            IconButton(
+              tooltip: 'Sync with MithDB',
+              icon: const Icon(LucideIcons.refresh_ccw),
+              onPressed: _forceFullSync,
+            ),
+        ],
         bottom: TabBar(
           controller: _tabs,
           tabs: const [
@@ -988,7 +1627,7 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
       body: TabBarView(
         controller: _tabs,
         children: [
-          // TAB 1: MITHNICLE (Versions [Past & Current] + What Makes Me Happy)
+          // TAB 1: MITHNICLE (Versions, All Life Memories, Tastes, Travel)
           StreamBuilder<List<LifeVersion>>(
             stream: (db.select(db.lifeVersions)
                   ..orderBy([(v) => OrderingTerm.asc(v.versionNumber)]))
@@ -1007,331 +1646,758 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                       ..orderBy([(m) => OrderingTerm.desc(m.updatedAt)]))
                     .watch(),
                 builder: (context, mSnap) {
-                  final happiness = (mSnap.data ?? const [])
+                  final allMemories = mSnap.data ?? const [];
+                  final happiness = allMemories
                       .where((m) =>
                           m.memoryType == 'happiness' ||
                           m.memoryType == 'happiness_thing' ||
                           m.memoryType == 'happiness_place')
                       .toList();
+                  final filteredMemories = _memoryFilter == 'all'
+                      ? allMemories
+                      : allMemories
+                          .where((m) => _memoryFilter == 'happiness'
+                              ? (m.memoryType == 'happiness' ||
+                                  m.memoryType == 'happiness_thing' ||
+                                  m.memoryType == 'happiness_place')
+                              : m.memoryType == _memoryFilter)
+                          .toList();
 
-                  return ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-                    children: [
-                      Row(
-                        children: [
-                          const Text('Life Versions (Past & Current)',
-                              style: TextStyle(fontWeight: FontWeight.w800)),
-                          const Spacer(),
-                          FilledButton.tonalIcon(
-                            onPressed: () => _openAddVersionDialog(versions),
-                            icon: const Icon(LucideIcons.plus, size: 17),
-                            label: const Text('New Version'),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      for (final v in versions)
-                        Card(
-                          child: ListTile(
-                            leading: CircleAvatar(
-                              backgroundColor: cs.primaryContainer,
-                              child: Text('V${v.versionNumber}',
-                                  style: TextStyle(
-                                      fontWeight: FontWeight.w800,
-                                      color: cs.primary,
-                                      fontSize: 12)),
-                            ),
-                            title: Row(
-                              children: [
-                                Expanded(
-                                  child: Text(v.name,
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.w700)),
+                  return StreamBuilder<List<TasteHistoryData>>(
+                    stream: (db.select(db.tasteHistory)
+                          ..orderBy([(t) => OrderingTerm.desc(t.updatedAt)]))
+                        .watch(),
+                    builder: (context, tSnap) {
+                      final allTastes = tSnap.data ?? const [];
+                      final q = _tasteQuery.trim().toLowerCase();
+                      final filteredTastes = q.isEmpty
+                          ? allTastes
+                          : allTastes
+                              .where((t) =>
+                                  t.subject.toLowerCase().contains(q) ||
+                                  t.category.toLowerCase().contains(q) ||
+                                  t.notes.toLowerCase().contains(q))
+                              .toList();
+
+                      return StreamBuilder<List<TravelHistoryData>>(
+                        stream: (db.select(db.travelHistory)
+                              ..orderBy([(tr) => OrderingTerm.desc(tr.startDate)]))
+                            .watch(),
+                        builder: (context, trSnap) {
+                          final travels = trSnap.data ?? const [];
+
+                          return ListView(
+                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+                            children: [
+                              SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
+                                  children: [
+                                    for (final sec in [
+                                      ('overview', 'Versions (${versions.length})'),
+                                      ('memories', 'Memories (${allMemories.length})'),
+                                      ('tastes', 'Tastes (${allTastes.length})'),
+                                      ('travel', 'Travel (${travels.length})'),
+                                    ])
+                                      Padding(
+                                        padding: const EdgeInsets.only(right: 8),
+                                        child: ChoiceChip(
+                                          label: Text(sec.$2),
+                                          selected: _nicleSection == sec.$1,
+                                          onSelected: (_) => setState(
+                                              () => _nicleSection = sec.$1),
+                                        ),
+                                      ),
+                                  ],
                                 ),
-                                if (v.status == 'current')
-                                  Chip(
-                                    label: const Text('CURRENT',
+                              ),
+                              const SizedBox(height: 12),
+                              if (_nicleSection == 'overview') ...[
+                                Row(
+                                  children: [
+                                    const Text('Life Versions (Past & Current)',
                                         style: TextStyle(
-                                            fontSize: 10,
                                             fontWeight: FontWeight.w800)),
-                                    visualDensity: VisualDensity.compact,
+                                    const Spacer(),
+                                    FilledButton.tonalIcon(
+                                      onPressed: () =>
+                                          _openAddVersionDialog(versions),
+                                      icon: const Icon(LucideIcons.plus,
+                                          size: 17),
+                                      label: const Text('New Version'),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                if (versions.isEmpty)
+                                  const EmptyState(
+                                    icon: LucideIcons.clock,
+                                    title: 'No Life Versions synced yet',
+                                    subtitle:
+                                        'Tap the refresh button at the top right to pull from MithDB.',
+                                  )
+                                else
+                                  for (final v in versions)
+                                    Card(
+                                      child: ListTile(
+                                        onTap: () =>
+                                            _openVersionDetailSheet(v),
+                                        leading: CircleAvatar(
+                                          backgroundColor: cs.primaryContainer,
+                                          child: Text('V${v.versionNumber}',
+                                              style: TextStyle(
+                                                  fontWeight: FontWeight.w800,
+                                                  color: cs.primary,
+                                                  fontSize: 12)),
+                                        ),
+                                        title: Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(v.name,
+                                                  style: const TextStyle(
+                                                      fontWeight:
+                                                          FontWeight.w700)),
+                                            ),
+                                            if (v.status == 'current')
+                                              const Chip(
+                                                label: Text('CURRENT',
+                                                    style: TextStyle(
+                                                        fontSize: 10,
+                                                        fontWeight:
+                                                            FontWeight.w800)),
+                                                visualDensity:
+                                                    VisualDensity.compact,
+                                              ),
+                                          ],
+                                        ),
+                                        subtitle: Text(
+                                          '${v.lifeStage}${v.definingQuote.isNotEmpty ? '\n"${v.definingQuote}"' : ''}',
+                                        ),
+                                        trailing: PopupMenuButton<String>(
+                                          onSelected: (act) async {
+                                            final now = DateTime.now().toUtc();
+                                            if (act == 'current') {
+                                              for (final other in versions
+                                                  .where((x) =>
+                                                      x.status == 'current')) {
+                                                await (db.update(db.lifeVersions)
+                                                      ..where((r) =>
+                                                          r.id.equals(other.id)))
+                                                    .write(
+                                                        LifeVersionsCompanion(
+                                                  status:
+                                                      const Value('completed'),
+                                                  revision: Value(
+                                                      other.revision + 1),
+                                                  updatedAt: Value(now),
+                                                ));
+                                              }
+                                              await (db.update(db.lifeVersions)
+                                                    ..where((r) =>
+                                                        r.id.equals(v.id)))
+                                                  .write(LifeVersionsCompanion(
+                                                status: const Value('current'),
+                                                revision: Value(v.revision + 1),
+                                                updatedAt: Value(now),
+                                              ));
+                                            } else if (act == 'finish') {
+                                              await (db.update(db.lifeVersions)
+                                                    ..where((r) =>
+                                                        r.id.equals(v.id)))
+                                                  .write(LifeVersionsCompanion(
+                                                status:
+                                                    const Value('completed'),
+                                                revision: Value(v.revision + 1),
+                                                updatedAt: Value(now),
+                                              ));
+                                            } else if (act == 'delete') {
+                                              await (db.delete(db.lifeVersions)
+                                                    ..where((r) =>
+                                                        r.id.equals(v.id)))
+                                                  .go();
+                                            }
+                                            ref
+                                                .read(mithDbSyncServiceProvider)
+                                                .triggerImmediateSync();
+                                          },
+                                          itemBuilder: (_) => [
+                                            if (v.status != 'current')
+                                              const PopupMenuItem(
+                                                  value: 'current',
+                                                  child: Text(
+                                                      'Declare as Current')),
+                                            if (v.status == 'current')
+                                              const PopupMenuItem(
+                                                  value: 'finish',
+                                                  child:
+                                                      Text('Finish Version')),
+                                            const PopupMenuItem(
+                                                value: 'delete',
+                                                child: Text('Delete Version')),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                const SizedBox(height: 16),
+                                Row(
+                                  children: [
+                                    const Text('What Makes Me Happy',
+                                        style: TextStyle(
+                                            fontWeight: FontWeight.w800)),
+                                    const Spacer(),
+                                    FilledButton.tonalIcon(
+                                      onPressed: () => _openAddHappinessDialog(
+                                          currentVer?.id),
+                                      icon: const Icon(LucideIcons.plus,
+                                          size: 17),
+                                      label: const Text('Add'),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                if (happiness.isEmpty)
+                                  const EmptyState(
+                                    icon: LucideIcons.gift,
+                                    title: 'No happiness items yet',
+                                    subtitle:
+                                        'Add Things (sitcom, movie, gadget) or Places (walk) to assign as MithQuest rewards.',
+                                  )
+                                else
+                                  for (final h in happiness)
+                                    Card(
+                                      child: ListTile(
+                                        leading: Icon(
+                                          h.datePrecision == 'place'
+                                              ? LucideIcons.map_pin
+                                              : LucideIcons.gift,
+                                          color: cs.primary,
+                                        ),
+                                        title: Text(h.title,
+                                            style: const TextStyle(
+                                                fontWeight: FontWeight.w700)),
+                                        subtitle: Text(
+                                          '${h.datePrecision == 'place' ? 'Place' : 'Thing'}${h.content.isNotEmpty ? ' • ${h.content}' : ''}',
+                                        ),
+                                        trailing: IconButton(
+                                          icon: const Icon(LucideIcons.trash,
+                                              size: 18),
+                                          onPressed: () async {
+                                            await (db.delete(db.lifeMemories)
+                                                  ..where(
+                                                      (r) => r.id.equals(h.id)))
+                                                .go();
+                                            ref
+                                                .read(mithDbSyncServiceProvider)
+                                                .triggerImmediateSync();
+                                          },
+                                        ),
+                                      ),
+                                    ),
+                              ] else if (_nicleSection == 'memories') ...[
+                                Row(
+                                  children: [
+                                    const Text('Life Memories & Archive',
+                                        style: TextStyle(
+                                            fontWeight: FontWeight.w800)),
+                                    const Spacer(),
+                                    FilledButton.tonalIcon(
+                                      onPressed: () =>
+                                          _openAddMemoryDialog(currentVer?.id),
+                                      icon: const Icon(LucideIcons.plus,
+                                          size: 17),
+                                      label: const Text('Add Memory'),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: Row(
+                                    children: [
+                                      for (final f in const [
+                                        ('all', 'All'),
+                                        ('achievement', 'Achievements'),
+                                        ('lesson', 'Lessons'),
+                                        ('difficult', 'Difficult'),
+                                        ('memory', 'Memories'),
+                                        ('happiness', 'Happiness'),
+                                      ])
+                                        Padding(
+                                          padding:
+                                              const EdgeInsets.only(right: 6),
+                                          child: FilterChip(
+                                            label: Text(f.$2),
+                                            selected: _memoryFilter == f.$1,
+                                            onSelected: (_) => setState(
+                                                () => _memoryFilter = f.$1),
+                                          ),
+                                        ),
+                                    ],
                                   ),
+                                ),
+                                const SizedBox(height: 8),
+                                if (filteredMemories.isEmpty)
+                                  const EmptyState(
+                                    icon: LucideIcons.sparkles,
+                                    title: 'No life memories here',
+                                    subtitle:
+                                        'Achievements, lessons, difficult moments, and joys sync from MithDB.',
+                                  )
+                                else
+                                  for (final m in filteredMemories)
+                                    Card(
+                                      child: ListTile(
+                                        title: Text(m.title,
+                                            style: const TextStyle(
+                                                fontWeight: FontWeight.w700)),
+                                        subtitle: Text(
+                                          '${m.memoryType.toUpperCase()}${m.eventDate.isNotEmpty ? ' · ${_fmtDmy(m.eventDate)}' : ''}${m.content.isNotEmpty ? '\n${m.content}' : ''}',
+                                        ),
+                                        trailing: IconButton(
+                                          icon: const Icon(LucideIcons.trash,
+                                              size: 18),
+                                          onPressed: () async {
+                                            await (db.delete(db.lifeMemories)
+                                                  ..where(
+                                                      (r) => r.id.equals(m.id)))
+                                                .go();
+                                            ref
+                                                .read(mithDbSyncServiceProvider)
+                                                .triggerImmediateSync();
+                                          },
+                                        ),
+                                      ),
+                                    ),
+                              ] else if (_nicleSection == 'tastes') ...[
+                                Row(
+                                  children: [
+                                    const Text('Evolving Tastes',
+                                        style: TextStyle(
+                                            fontWeight: FontWeight.w800)),
+                                    const Spacer(),
+                                    FilledButton.tonalIcon(
+                                      onPressed: () =>
+                                          _openAddTasteDialog(currentVer?.id),
+                                      icon: const Icon(LucideIcons.plus,
+                                          size: 17),
+                                      label: const Text('Add Taste'),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                TextField(
+                                  controller: _tasteSearchCtrl,
+                                  onChanged: (v) =>
+                                      setState(() => _tasteQuery = v),
+                                  decoration: const InputDecoration(
+                                    prefixIcon: Icon(LucideIcons.search),
+                                    hintText: 'Search movies, music, books...',
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                if (filteredTastes.isEmpty)
+                                  const EmptyState(
+                                    icon: LucideIcons.disc_3,
+                                    title: 'No matching tastes',
+                                    subtitle:
+                                        'Your taste evolution syncs with MithDB.',
+                                  )
+                                else
+                                  for (final t in filteredTastes)
+                                    Card(
+                                      child: ListTile(
+                                        title: Text(t.subject,
+                                            style: const TextStyle(
+                                                fontWeight: FontWeight.w700)),
+                                        subtitle: Text(
+                                          '${t.category} • ${t.preferenceStatus}'
+                                          '${t.startPeriod.isNotEmpty ? ' • ${t.startPeriod}' : ''}'
+                                          '${t.notes.isNotEmpty ? '\n${t.notes}' : ''}',
+                                        ),
+                                        trailing: IconButton(
+                                          icon: const Icon(LucideIcons.trash,
+                                              size: 18),
+                                          onPressed: () async {
+                                            await (db.delete(db.tasteHistory)
+                                                  ..where(
+                                                      (r) => r.id.equals(t.id)))
+                                                .go();
+                                            ref
+                                                .read(mithDbSyncServiceProvider)
+                                                .triggerImmediateSync();
+                                          },
+                                        ),
+                                      ),
+                                    ),
+                              ] else ...[
+                                Row(
+                                  children: [
+                                    const Text('Travel History',
+                                        style: TextStyle(
+                                            fontWeight: FontWeight.w800)),
+                                    const Spacer(),
+                                    FilledButton.tonalIcon(
+                                      onPressed: () =>
+                                          _openAddTravelDialog(currentVer?.id),
+                                      icon: const Icon(LucideIcons.plus,
+                                          size: 17),
+                                      label: const Text('Add Trip'),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 8),
+                                if (travels.isEmpty)
+                                  const EmptyState(
+                                    icon: LucideIcons.plane,
+                                    title: 'No trips recorded yet',
+                                    subtitle:
+                                        'Completed trips live in MithNicle and sync with MithHQ.',
+                                  )
+                                else
+                                  for (final tr in travels)
+                                    Card(
+                                      child: ListTile(
+                                        leading: Icon(LucideIcons.map_pin,
+                                            color: cs.primary),
+                                        title: Text(tr.destination,
+                                            style: const TextStyle(
+                                                fontWeight: FontWeight.w700)),
+                                        subtitle: Text(
+                                          '${tr.countryRegion.isNotEmpty ? '${tr.countryRegion} • ' : ''}${_fmtDmy(tr.startDate)}'
+                                          '${tr.companions.isNotEmpty ? '\nWith: ${tr.companions}' : ''}'
+                                          '${tr.notes.isNotEmpty ? '\n${tr.notes}' : ''}',
+                                        ),
+                                        trailing: IconButton(
+                                          icon: const Icon(LucideIcons.trash,
+                                              size: 18),
+                                          onPressed: () async {
+                                            await (db.delete(db.travelHistory)
+                                                  ..where(
+                                                      (r) => r.id.equals(tr.id)))
+                                                .go();
+                                            ref
+                                                .read(mithDbSyncServiceProvider)
+                                                .triggerImmediateSync();
+                                          },
+                                        ),
+                                      ),
+                                    ),
                               ],
-                            ),
-                            subtitle: Text(
-                              '${v.lifeStage}${v.definingQuote.isNotEmpty ? '\n"${v.definingQuote}"' : ''}',
-                            ),
-                            trailing: PopupMenuButton<String>(
-                              onSelected: (act) async {
-                                final now = DateTime.now().toUtc();
-                                if (act == 'current') {
-                                  for (final other in versions
-                                      .where((x) => x.status == 'current')) {
-                                    await (db.update(db.lifeVersions)
-                                          ..where((r) => r.id.equals(other.id)))
-                                        .write(LifeVersionsCompanion(
-                                      status: const Value('completed'),
-                                      updatedAt: Value(now),
-                                    ));
-                                  }
-                                  await (db.update(db.lifeVersions)
-                                        ..where((r) => r.id.equals(v.id)))
-                                      .write(LifeVersionsCompanion(
-                                    status: const Value('current'),
-                                    updatedAt: Value(now),
-                                  ));
-                                } else if (act == 'finish') {
-                                  await (db.update(db.lifeVersions)
-                                        ..where((r) => r.id.equals(v.id)))
-                                      .write(LifeVersionsCompanion(
-                                    status: const Value('completed'),
-                                    updatedAt: Value(now),
-                                  ));
-                                } else if (act == 'delete') {
-                                  await (db.delete(db.lifeVersions)
-                                        ..where((r) => r.id.equals(v.id)))
-                                      .go();
-                                }
-                                ref
-                                    .read(mithDbSyncServiceProvider)
-                                    .triggerImmediateSync();
-                              },
-                              itemBuilder: (_) => [
-                                if (v.status != 'current')
-                                  const PopupMenuItem(
-                                      value: 'current',
-                                      child: Text('Declare as Current')),
-                                if (v.status == 'current')
-                                  const PopupMenuItem(
-                                      value: 'finish',
-                                      child: Text('Finish Version')),
-                                const PopupMenuItem(
-                                    value: 'delete',
-                                    child: Text('Delete Version')),
-                              ],
-                            ),
-                          ),
-                        ),
-                      const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          const Text('What Makes Me Happy',
-                              style: TextStyle(fontWeight: FontWeight.w800)),
-                          const Spacer(),
-                          FilledButton.tonalIcon(
-                            onPressed: () =>
-                                _openAddHappinessDialog(currentVer?.id),
-                            icon: const Icon(LucideIcons.plus, size: 17),
-                            label: const Text('Add'),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      if (happiness.isEmpty)
-                        const EmptyState(
-                          icon: LucideIcons.gift,
-                          title: 'No happiness items yet',
-                          subtitle:
-                              'Add Things (sitcom, movie, gadget) or Places (walk) to assign as MithQuest rewards.',
-                        )
-                      else
-                        for (final h in happiness)
-                          Card(
-                            child: ListTile(
-                              leading: Icon(
-                                h.datePrecision == 'place'
-                                    ? LucideIcons.map_pin
-                                    : LucideIcons.gift,
-                                color: cs.primary,
-                              ),
-                              title: Text(h.title,
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.w700)),
-                              subtitle: Text(
-                                '${h.datePrecision == 'place' ? 'Place' : 'Thing'}${h.content.isNotEmpty ? ' • ${h.content}' : ''}',
-                              ),
-                              trailing: IconButton(
-                                icon: const Icon(LucideIcons.trash,
-                                    size: 18),
-                                onPressed: () async {
-                                  await (db.delete(db.lifeMemories)
-                                        ..where((r) => r.id.equals(h.id)))
-                                      .go();
-                                  ref
-                                      .read(mithDbSyncServiceProvider)
-                                      .triggerImmediateSync();
-                                },
-                              ),
-                            ),
-                          ),
-                    ],
+                            ],
+                          );
+                        },
+                      );
+                    },
                   );
                 },
               );
             },
           ),
 
-          // TAB 2: MITHQUEST (Goals, Commitments, Passions, Dreams + Sub-goals + Jars + Rewards)
+          // TAB 2: MITHQUEST (Goals, Commitments, Passions, Dreams, Bucket List)
           StreamBuilder<List<Goal>>(
             stream: (db.select(db.goals)
                   ..orderBy([(g) => OrderingTerm.desc(g.updatedAt)]))
                 .watch(),
             builder: (context, gSnap) {
               final allGoals = gSnap.data ?? const [];
-              final roots = allGoals
+              final rootCandidates = allGoals
                   .where((g) =>
-                      g.parentGoalId == null && g.questPillar == _questFilter)
+                      g.parentGoalId == null || g.parentGoalId!.trim().isEmpty)
+                  .toList();
+              final roots = rootCandidates
+                  .where((g) => g.questPillar.toLowerCase() == _questFilter)
                   .toList();
 
-              return StreamBuilder<List<LifeMemory>>(
-                stream: db.select(db.lifeMemories).watch(),
-                builder: (context, mSnap) {
-                  final happy = (mSnap.data ?? const [])
-                      .where((m) =>
-                          m.memoryType == 'happiness' ||
-                          m.memoryType == 'happiness_thing' ||
-                          m.memoryType == 'happiness_place')
-                      .toList();
+              return StreamBuilder<List<MithquestItem>>(
+                stream: (db.select(db.mithquestItems)
+                      ..orderBy([(b) => OrderingTerm.desc(b.updatedAt)]))
+                    .watch(),
+                builder: (context, bSnap) {
+                  final bucketItems = bSnap.data ?? const [];
 
-                  return Scaffold(
-                    floatingActionButton: FloatingActionButton.extended(
-                      onPressed: () => _openCreateGoalDialog(happy),
-                      icon: const Icon(LucideIcons.plus),
-                      label: Text('New $_questFilter'),
-                    ),
-                    body: ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-                      children: [
-                        SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          child: Row(
-                            children: [
-                              for (final p in const [
-                                ('goal', 'Goals'),
-                                ('commitment', 'Commitments'),
-                                ('passion', 'Passions'),
-                                ('dream', 'Dreams'),
-                              ])
-                                Padding(
-                                  padding: const EdgeInsets.only(right: 8),
-                                  child: ChoiceChip(
-                                    label: Text(p.$2),
-                                    selected: _questFilter == p.$1,
-                                    onSelected: (_) =>
-                                        setState(() => _questFilter = p.$1),
-                                  ),
-                                ),
-                            ],
-                          ),
+                  return StreamBuilder<List<LifeMemory>>(
+                    stream: db.select(db.lifeMemories).watch(),
+                    builder: (context, mSnap) {
+                      final happy = (mSnap.data ?? const [])
+                          .where((m) =>
+                              m.memoryType == 'happiness' ||
+                              m.memoryType == 'happiness_thing' ||
+                              m.memoryType == 'happiness_place')
+                          .toList();
+
+                      int countFor(String pillar) {
+                        if (pillar == 'bucket_list') return bucketItems.length;
+                        return rootCandidates
+                            .where(
+                                (g) => g.questPillar.toLowerCase() == pillar)
+                            .length;
+                      }
+
+                      return Scaffold(
+                        floatingActionButton: FloatingActionButton.extended(
+                          onPressed: () => _questFilter == 'bucket_list'
+                              ? _openAddBucketItemDialog()
+                              : _openCreateGoalDialog(happy),
+                          icon: const Icon(LucideIcons.plus),
+                          label: Text(_questFilter == 'bucket_list'
+                              ? 'New Bucket Item'
+                              : 'New $_questFilter'),
                         ),
-                        const SizedBox(height: 10),
-                        if (roots.isEmpty)
-                          EmptyState(
-                            icon: LucideIcons.compass,
-                            title: 'No ${_questFilter}s yet',
-                            subtitle:
-                                'Synced seamlessly with MithHQ via MithDB.',
-                          )
-                        else
-                          for (final g in roots)
-                            Builder(builder: (_) {
-                              final cfg = _decodeJson(g.sourceConfigJson);
-                              final reward = '${cfg['jar_reward'] ?? ''}';
-                              final isJar = g.questPillar == 'commitment' &&
-                                  cfg['commitment_type'] == 'ongoing_jar';
-                              return Card(
-                                child: ListTile(
-                                  leading: IconButton(
-                                    icon: Icon(
-                                      g.status == 'completed'
-                                          ? LucideIcons.circle_check
-                                          : LucideIcons.circle,
-                                      color: g.status == 'completed'
-                                          ? const Color(0xFF16A36A)
-                                          : cs.primary,
+                        body: ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+                          children: [
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: [
+                                  for (final p in const [
+                                    ('goal', 'Goals'),
+                                    ('commitment', 'Commitments'),
+                                    ('passion', 'Passions'),
+                                    ('dream', 'Dreams'),
+                                    ('bucket_list', 'Bucket List'),
+                                  ])
+                                    Padding(
+                                      padding: const EdgeInsets.only(right: 8),
+                                      child: ChoiceChip(
+                                        label:
+                                            Text('${p.$2} (${countFor(p.$1)})'),
+                                        selected: _questFilter == p.$1,
+                                        onSelected: (_) => setState(
+                                            () => _questFilter = p.$1),
+                                      ),
                                     ),
-                                    onPressed: () => _toggleGoalComplete(g),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            if (_questFilter == 'bucket_list') ...[
+                              if (bucketItems.isEmpty)
+                                const EmptyState(
+                                  icon: LucideIcons.list_checks,
+                                  title: 'Bucket List is empty',
+                                  subtitle:
+                                      'Your MithQuest Bucket List items sync cleanly with MithHQ.',
+                                )
+                              else
+                                for (final b in bucketItems)
+                                  Card(
+                                    child: ListTile(
+                                      leading: IconButton(
+                                        icon: Icon(
+                                          b.status == 'completed'
+                                              ? LucideIcons.circle_check
+                                              : LucideIcons.circle,
+                                          color: b.status == 'completed'
+                                              ? const Color(0xFF16A36A)
+                                              : cs.primary,
+                                        ),
+                                        onPressed: () async {
+                                          final next = b.status == 'completed'
+                                              ? 'pending'
+                                              : 'completed';
+                                          await (db.update(db.mithquestItems)
+                                                ..where(
+                                                    (r) => r.id.equals(b.id)))
+                                              .write(MithquestItemsCompanion(
+                                            status: Value(next),
+                                            updatedAt: Value(
+                                                DateTime.now().toUtc()),
+                                          ));
+                                          ref
+                                              .read(mithDbSyncServiceProvider)
+                                              .triggerImmediateSync();
+                                        },
+                                      ),
+                                      title: Text(
+                                        b.title,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          decoration: b.status == 'completed'
+                                              ? TextDecoration.lineThrough
+                                              : null,
+                                        ),
+                                      ),
+                                      subtitle: Text(
+                                        '${b.pillar}${b.description.isNotEmpty ? ' • ${b.description}' : ''}',
+                                      ),
+                                      trailing: IconButton(
+                                        icon: const Icon(LucideIcons.trash,
+                                            size: 18),
+                                        onPressed: () async {
+                                          await (db.delete(db.mithquestItems)
+                                                ..where(
+                                                    (r) => r.id.equals(b.id)))
+                                              .go();
+                                          ref
+                                              .read(mithDbSyncServiceProvider)
+                                              .triggerImmediateSync();
+                                        },
+                                      ),
+                                    ),
                                   ),
-                                  title: Text(g.name,
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.w700)),
-                                  subtitle: Text(
-                                    '${g.pillar}${isJar ? ' • Virtual Jar ${cfg['jar_current'] ?? 0}/${cfg['jar_capacity'] ?? 5}' : ''}${reward.isNotEmpty ? ' • Reward: $reward' : ''}',
-                                  ),
-                                  onTap: () =>
-                                      _openGoalDetailSheet(g, allGoals),
-                                  trailing: IconButton(
-                                    icon: const Icon(
-                                        LucideIcons.trash,
-                                        size: 18),
-                                    onPressed: () =>
-                                        _deleteGoalCascade(g.id, allGoals),
-                                  ),
-                                ),
-                              );
-                            }),
-                      ],
-                    ),
+                            ] else if (roots.isEmpty)
+                              EmptyState(
+                                icon: LucideIcons.compass,
+                                title: 'No ${_questFilter}s yet',
+                                subtitle:
+                                    'Synced seamlessly with MithHQ via MithDB.',
+                              )
+                            else
+                              for (final g in roots)
+                                Builder(builder: (_) {
+                                  final cfg = _decodeJson(g.sourceConfigJson);
+                                  final reward = '${cfg['jar_reward'] ?? ''}';
+                                  final isJar = g.questPillar == 'commitment' &&
+                                      cfg['commitment_type'] == 'ongoing_jar';
+                                  final targetStr = g.targetDate.isNotEmpty
+                                      ? ' • Due ${_fmtDmy(g.targetDate)}'
+                                      : '';
+                                  return Card(
+                                    child: ListTile(
+                                      leading: IconButton(
+                                        icon: Icon(
+                                          g.status == 'completed'
+                                              ? LucideIcons.circle_check
+                                              : LucideIcons.circle,
+                                          color: g.status == 'completed'
+                                              ? const Color(0xFF16A36A)
+                                              : cs.primary,
+                                        ),
+                                        onPressed: () => _toggleGoalComplete(g),
+                                      ),
+                                      title: Text(g.name,
+                                          style: const TextStyle(
+                                              fontWeight: FontWeight.w700)),
+                                      subtitle: Text(
+                                        '${g.pillar}$targetStr${isJar ? ' • Virtual Jar ${cfg['jar_current'] ?? 0}/${cfg['jar_capacity'] ?? 5}' : ''}${reward.isNotEmpty ? ' • Reward: $reward' : ''}',
+                                      ),
+                                      onTap: () =>
+                                          _openGoalDetailSheet(g, allGoals),
+                                      trailing: IconButton(
+                                        icon: const Icon(LucideIcons.trash,
+                                            size: 18),
+                                        onPressed: () =>
+                                            _deleteGoalCascade(g.id, allGoals),
+                                      ),
+                                    ),
+                                  );
+                                }),
+                          ],
+                        ),
+                      );
+                    },
                   );
                 },
               );
             },
           ),
 
-          // TAB 3: WEEKLY REVIEW
-          ListView(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-            children: [
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Text('1. Look Back (7 Days)',
-                          style: TextStyle(
-                              fontWeight: FontWeight.w700, fontSize: 15)),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Journal entries: ${_prefill?['look_back']?['journal_entries'] ?? 0} • '
-                        'Habit completions: ${_prefill?['look_back']?['habit_completions'] ?? 0}\n'
-                        'Focus minutes: ${_prefill?['look_back']?['focus_minutes'] ?? 0}m • '
-                        'Expenses: ₹${(((_prefill?['look_back']?['expense_minor'] as num?) ?? 0) / 100).toStringAsFixed(0)}',
-                        style:
-                            TextStyle(fontSize: 13, color: cs.onSurfaceVariant),
+          // TAB 3: REVIEWS (Synced Archive + Weekly Check-in)
+          StreamBuilder<List<Review>>(
+            stream: (db.select(db.reviews)
+                  ..orderBy([(r) => OrderingTerm.desc(r.startDate)]))
+                .watch(),
+            builder: (context, rSnap) {
+              final savedReviews = rSnap.data ?? const [];
+              return ListView(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
+                children: [
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text('1. Look Back (7 Days)',
+                              style: TextStyle(
+                                  fontWeight: FontWeight.w700, fontSize: 15)),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Journal entries: ${_prefill?['look_back']?['journal_entries'] ?? 0} • '
+                            'Habit completions: ${_prefill?['look_back']?['habit_completions'] ?? 0}\n'
+                            'Focus minutes: ${_prefill?['look_back']?['focus_minutes'] ?? 0}m • '
+                            'Expenses: ₹${(((_prefill?['look_back']?['expense_minor'] as num?) ?? 0) / 100).toStringAsFixed(0)}',
+                            style: TextStyle(
+                                fontSize: 13, color: cs.onSurfaceVariant),
+                          ),
+                        ],
                       ),
-                    ],
+                    ),
                   ),
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _wentWellCtrl,
-                maxLines: 3,
-                decoration: const InputDecoration(
-                    labelText: '2. What went well this week?'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _learnedCtrl,
-                maxLines: 3,
-                decoration:
-                    const InputDecoration(labelText: '3. What did I learn?'),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _objectivesCtrl,
-                maxLines: 3,
-                decoration: const InputDecoration(
-                    labelText: '4. Objectives for next week'),
-              ),
-              const SizedBox(height: 16),
-              FilledButton.icon(
-                onPressed: _saveWeeklyReview,
-                icon: const Icon(LucideIcons.circle_check),
-                label: const Text('5. Save & Close Weekly Review'),
-              ),
-            ],
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _wentWellCtrl,
+                    maxLines: 3,
+                    decoration: const InputDecoration(
+                        labelText: '2. What went well this week?'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _learnedCtrl,
+                    maxLines: 3,
+                    decoration: const InputDecoration(
+                        labelText: '3. What did I learn?'),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: _objectivesCtrl,
+                    maxLines: 3,
+                    decoration: const InputDecoration(
+                        labelText: '4. Objectives for next week'),
+                  ),
+                  const SizedBox(height: 14),
+                  FilledButton.icon(
+                    onPressed: _saveWeeklyReview,
+                    icon: const Icon(LucideIcons.circle_check),
+                    label: const Text('5. Save & Close Weekly Review'),
+                  ),
+                  const SizedBox(height: 20),
+                  Text('Saved Reviews (${savedReviews.length})',
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w800, fontSize: 15)),
+                  const SizedBox(height: 8),
+                  if (savedReviews.isEmpty)
+                    const EmptyState(
+                      icon: LucideIcons.book_open_check,
+                      title: 'No saved reviews yet',
+                      subtitle:
+                          'Reviews saved on MithHQ or MithPoint sync through MithDB.',
+                    )
+                  else
+                    for (final r in savedReviews)
+                      Card(
+                        child: ListTile(
+                          onTap: () => _openReviewDetailSheet(r),
+                          leading: Icon(LucideIcons.clipboard_check,
+                              color: cs.primary),
+                          title: Text(
+                            '${r.periodType.toUpperCase()} · ${r.periodKey}',
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          subtitle: Text(
+                            '${_fmtDmy(r.startDate)} → ${_fmtDmy(r.endDate)}'
+                            '${r.summaryMarkdown.trim().isNotEmpty ? '\n${r.summaryMarkdown.trim().split('\n').first}' : ''}',
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          trailing: IconButton(
+                            icon: const Icon(LucideIcons.trash, size: 18),
+                            onPressed: () async {
+                              await (db.delete(db.reviews)
+                                    ..where((x) => x.id.equals(r.id)))
+                                  .go();
+                              ref
+                                  .read(mithDbSyncServiceProvider)
+                                  .triggerImmediateSync();
+                            },
+                          ),
+                        ),
+                      ),
+                ],
+              );
+            },
           ),
         ],
       ),
