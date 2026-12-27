@@ -44,6 +44,11 @@ class LibraryRepository {
     String url = '',
     String notes = '',
     String? consumedDateKey,
+    String coverUrl = '',
+    String pdfUrl = '',
+    String synopsis = '',
+    String releaseYear = '',
+    String genres = '',
   }) async {
     final now = DateTime.now().toUtc();
     if (id == null) {
@@ -59,6 +64,11 @@ class LibraryRepository {
               url: Value(url.trim()),
               notes: Value(notes.trim()),
               consumedDateKey: Value(consumedDateKey),
+              coverUrl: Value(coverUrl.trim()),
+              pdfUrl: Value(pdfUrl.trim()),
+              synopsis: Value(synopsis.trim()),
+              releaseYear: Value(releaseYear.trim()),
+              genres: Value(genres.trim()),
               createdAt: now,
               updatedAt: Value(now),
             ),
@@ -76,6 +86,11 @@ class LibraryRepository {
         url: Value(url.trim()),
         notes: Value(notes.trim()),
         consumedDateKey: Value(consumedDateKey),
+        coverUrl: Value(coverUrl.trim()),
+        pdfUrl: Value(pdfUrl.trim()),
+        synopsis: Value(synopsis.trim()),
+        releaseYear: Value(releaseYear.trim()),
+        genres: Value(genres.trim()),
         updatedAt: Value(now),
       ),
     );
@@ -121,5 +136,73 @@ class LibraryRepository {
           ),
           mode: InsertMode.insertOrIgnore,
         );
+  }
+
+  Stream<List<LibraryCollectionItem>> watchCollectionLinks() {
+    return db.select(db.libraryCollectionItems).watch();
+  }
+
+  Future<void> removeItemFromCollection(
+      String collectionId, String itemId) async {
+    await (db.delete(db.libraryCollectionItems)
+          ..where((l) =>
+              l.collectionId.equals(collectionId) & l.resourceId.equals(itemId)))
+        .go();
+  }
+
+  Future<void> moveItemBetweenCollections({
+    required String itemId,
+    String? fromCollectionId,
+    required String toCollectionId,
+    String? updatedStatus,
+  }) async {
+    await db.transaction(() async {
+      if (fromCollectionId != null && fromCollectionId.isNotEmpty) {
+        await (db.delete(db.libraryCollectionItems)
+              ..where((l) =>
+                  l.collectionId.equals(fromCollectionId) &
+                  l.resourceId.equals(itemId)))
+            .go();
+      }
+      await db.into(db.libraryCollectionItems).insert(
+            LibraryCollectionItemsCompanion.insert(
+              collectionId: toCollectionId,
+              resourceId: itemId,
+              updatedAt: Value(DateTime.now().toUtc()),
+            ),
+            mode: InsertMode.insertOrIgnore,
+          );
+      if (updatedStatus != null) {
+        await (db.update(db.libraryItems)..where((i) => i.id.equals(itemId)))
+            .write(
+          LibraryItemsCompanion(
+            status: Value(updatedStatus),
+            updatedAt: Value(DateTime.now().toUtc()),
+          ),
+        );
+      }
+    });
+  }
+
+  Future<void> updateCollection({
+    required String id,
+    required String name,
+    String description = '',
+    String colorHex = '#2563EB',
+  }) async {
+    await (db.update(db.libraryCollections)..where((c) => c.id.equals(id)))
+        .write(
+      LibraryCollectionsCompanion(
+        name: Value(name.trim()),
+        description: Value(description.trim()),
+        colorHex: Value(colorHex),
+        updatedAt: Value(DateTime.now().toUtc()),
+      ),
+    );
+  }
+
+  Future<void> deleteCollection(String id) async {
+    await (db.delete(db.libraryCollections)..where((c) => c.id.equals(id)))
+        .go();
   }
 }

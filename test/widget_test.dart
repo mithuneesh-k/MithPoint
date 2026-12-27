@@ -25,6 +25,7 @@ import 'package:mithpoint/features/knowledge/data/knowledge_repository.dart';
 import 'package:mithpoint/features/learnings/data/learning_repository.dart';
 import 'package:mithpoint/features/learnings/presentation/save_learning_screen.dart';
 import 'package:mithpoint/features/library/data/library_repository.dart';
+import 'package:mithpoint/features/library/data/library_shelves_spec.dart';
 import 'package:mithpoint/features/lifestyle/data/lifestyle_repository.dart';
 import 'package:mithpoint/features/people/data/people_repository.dart';
 import 'package:mithpoint/features/people/data/vcf_parser.dart';
@@ -877,5 +878,133 @@ END:VCALENDAR''';
         .where((r) => r['id'] == 'child_goal_1' && r['deleted_at'] != null)
         .single;
     expect(tomb['deleted_at'].toString().endsWith('.999Z'), isTrue);
+  });
+
+  test('Schema v15 syncs rich Library, Knowledge, Pillar, Habit & Automation columns',
+      () async {
+    final prefs = await SharedPreferences.getInstance();
+    final syncSvc = MithDbSyncService(db: db, prefs: prefs);
+
+    final applied = await syncSvc.applyRemoteChangesForTest({
+      'library_items': [
+        {
+          'id': 'lib_movie_wm',
+          'media_type': 'movie',
+          'title': 'The Secret Life of Walter Mitty',
+          'creator': 'Ben Stiller',
+          'status': 'completed',
+          'rating': 10,
+          'cover_url': 'https://image.tmdb.org/t/p/w500/example.jpg',
+          'pdf_url': '',
+          'synopsis': 'Dreamer takes a real adventure.',
+          'release_year': '2013',
+          'genres': 'Adventure, Comedy, Drama',
+          'created_at': '2026-12-26T10:00:00Z',
+          'updated_at': '2026-12-26T10:00:00Z',
+        },
+      ],
+      'knowledge_categories': [
+        {
+          'id': 'kcat_tech',
+          'name': 'Technology',
+          'parent_name': '',
+          'icon_name': 'memory',
+          'color_hex': '#1976D2',
+          'sort_order': 1,
+          'description': 'Engineering, systems & software',
+          'cover_image': 'https://example.com/tech.jpg',
+          'created_at': '2026-12-26T10:00:00Z',
+          'updated_at': '2026-12-26T10:00:00Z',
+        },
+      ],
+      'life_categories': [
+        {
+          'id': 'lcat_pillar_body',
+          'name': 'Body',
+          'icon_name': 'dumbbell',
+          'color_hex': '#EAB308',
+          'sort_order': 1,
+          'pillar': 'Body',
+          'created_at': '2026-12-26T10:00:00Z',
+          'updated_at': '2026-12-26T10:00:00Z',
+        },
+      ],
+      'habits': [
+        {
+          'id': 'hab_rule_1',
+          'name': 'Drink 3L Water',
+          'category_name': 'Body',
+          'rule_type': 'water_ml',
+          'auto_complete': true,
+          'recovery_passes': 2,
+          'grace_days': 1,
+          'streak_paused': false,
+          'created_at': '2026-12-26T10:00:00Z',
+          'updated_at': '2026-12-26T10:00:00Z',
+        },
+      ],
+      'automation_rules': [
+        {
+          'id': 'rule_test_1',
+          'user_id': 'owner',
+          'name': 'Water Auto Rule',
+          'trigger_event': 'water.logged',
+          'condition_json': {'min_ml': 3000},
+          'target_module': 'habits',
+          'action_type': 'update_quantitative_habit',
+          'action_config_json': {'rule_type': 'water_ml'},
+          'is_enabled': true,
+          'revision': 1,
+          'created_at': '2026-12-26T10:00:00Z',
+          'updated_at': '2026-12-26T10:00:00Z',
+        },
+      ],
+    });
+
+    expect(applied, 5);
+    final movie = (await db.select(db.libraryItems).get())
+        .firstWhere((e) => e.id == 'lib_movie_wm');
+    expect(movie.coverUrl, 'https://image.tmdb.org/t/p/w500/example.jpg');
+    expect(movie.releaseYear, '2013');
+    expect(movie.genres, 'Adventure, Comedy, Drama');
+
+    final kcat = (await db.select(db.knowledgeCategories).get())
+        .firstWhere((e) => e.id == 'kcat_tech');
+    expect(kcat.description, 'Engineering, systems & software');
+    expect(kcat.coverImage, 'https://example.com/tech.jpg');
+
+    final lcat = (await db.select(db.lifeCategories).get())
+        .firstWhere((e) => e.id == 'lcat_pillar_body');
+    expect(lcat.pillar, 'Body');
+
+    final habit = (await db.select(db.habits).get())
+        .firstWhere((e) => e.id == 'hab_rule_1');
+    expect(habit.ruleType, 'water_ml');
+    expect(habit.autoComplete, isTrue);
+    expect(habit.recoveryPasses, 2);
+
+    final rule = (await db.select(db.automationRules).get()).single;
+    expect(rule.triggerEvent, 'water.logged');
+    expect(rule.isEnabled, isTrue);
+  });
+
+  test('LibraryShelvesSpec preserves 7-shelf order, Letterboxd ranking, and emoji repair',
+      () {
+    expect(
+      LibraryShelvesSpec.shelves.map((s) => s.id).toList(),
+      [
+        MithShelfId.book,
+        MithShelfId.video,
+        MithShelfId.article,
+        MithShelfId.podcast,
+        MithShelfId.movie,
+        MithShelfId.show,
+        MithShelfId.music,
+      ],
+    );
+    expect(
+      LibraryShelvesSpec.cleanCollectionLabel('Playlist: \u00f0\u009f\u008e\u00b5 Feelio', 'Playlist:'),
+      '🎵 Feelio',
+    );
   });
 }

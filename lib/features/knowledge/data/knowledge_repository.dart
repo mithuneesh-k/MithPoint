@@ -25,6 +25,8 @@ class KnowledgeRepository {
     String parentName = '',
     String iconName = 'book',
     String colorHex = '#2563EB',
+    String description = '',
+    String coverImage = '',
   }) async {
     final now = DateTime.now().toUtc();
     final cats = await db.select(db.knowledgeCategories).get();
@@ -38,6 +40,8 @@ class KnowledgeRepository {
               iconName: Value(iconName),
               colorHex: Value(colorHex),
               sortOrder: Value(cats.length + 1),
+              description: Value(description.trim()),
+              coverImage: Value(coverImage.trim()),
               createdAt: now,
               updatedAt: Value(now),
             ),
@@ -52,6 +56,8 @@ class KnowledgeRepository {
         parentName: Value(parentName.trim()),
         iconName: Value(iconName),
         colorHex: Value(colorHex),
+        description: Value(description.trim()),
+        coverImage: Value(coverImage.trim()),
         updatedAt: Value(now),
       ),
     );
