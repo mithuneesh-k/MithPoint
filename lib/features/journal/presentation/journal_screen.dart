@@ -18,6 +18,7 @@ import '../../../core/providers/module_providers.dart';
 import '../../../core/services/location_weather_service.dart';
 import '../../../core/services/timezone_service.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/mith_glossy_ui.dart';
 import '../../export/data/export_service.dart';
 import '../../export/presentation/export_centre_screen.dart';
 import '../../ai/presentation/ai_assistant_sheet.dart';
@@ -2706,87 +2707,137 @@ class _DailyKnowledgeLibraryFeed extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final kRepo = ref.watch(knowledgeRepositoryProvider);
     final lRepo = ref.watch(libraryRepositoryProvider);
+    final learnRepo = ref.watch(learningRepositoryProvider);
+    final tz = TimezoneService.instance;
     final cs = Theme.of(context).colorScheme;
+    final dmyDate = tz.formatDdMmYyyy(tz.parseDateKey(dateKey));
 
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(LucideIcons.book_open_text, size: 18, color: cs.primary),
-                const SizedBox(width: 8),
-                const Text(
+    return MithGlossyCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(LucideIcons.book_open_text, size: 18, color: cs.primary),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
                   'Knowledge & Library Feed',
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
                 ),
-                const Spacer(),
-                TextButton(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const KnowledgeScreen()),
-                  ),
-                  child: const Text('Knowledge'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const KnowledgeScreen()),
                 ),
-                TextButton(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const LibraryScreen()),
-                  ),
-                  child: const Text('Library'),
+                child: const Text('Knowledge'),
+              ),
+              TextButton(
+                onPressed: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const LibraryScreen()),
                 ),
-              ],
-            ),
-            StreamBuilder<List<KnowledgeNote>>(
-              stream: kRepo.watchNotes(),
-              builder: (context, kSnap) {
-                final notes = (kSnap.data ?? const [])
-                    .where((n) =>
-                        n.createdAt.toIso8601String().startsWith(dateKey) ||
-                        n.updatedAt.toIso8601String().startsWith(dateKey))
-                    .toList();
-                return StreamBuilder<List<LibraryItem>>(
-                  stream: lRepo.watchItems(),
-                  builder: (context, lSnap) {
-                    final libs = (lSnap.data ?? const [])
-                        .where((i) =>
-                            i.consumedDateKey == dateKey ||
-                            i.updatedAt.toIso8601String().startsWith(dateKey))
-                        .toList();
-                    if (notes.isEmpty && libs.isEmpty) {
-                      return Text(
-                        'No Knowledge notes or Library resources logged for $dateKey yet.',
-                        style: TextStyle(
-                            fontSize: 12.5, color: cs.onSurfaceVariant),
+                child: const Text('Library'),
+              ),
+            ],
+          ),
+          StreamBuilder<List<LearningResource>>(
+            stream: learnRepo.watchForDate(dateKey),
+            builder: (context, learnSnap) {
+              final learnings = learnSnap.data ?? const [];
+              return StreamBuilder<List<KnowledgeNote>>(
+                stream: kRepo.watchNotes(),
+                builder: (context, kSnap) {
+                  final notes = (kSnap.data ?? const [])
+                      .where((n) =>
+                          tz.dateKeyFor(tz.toLocal(n.createdAt)) == dateKey ||
+                          tz.dateKeyFor(tz.toLocal(n.updatedAt)) == dateKey)
+                      .toList();
+                  return StreamBuilder<List<LibraryItem>>(
+                    stream: lRepo.watchItems(),
+                    builder: (context, lSnap) {
+                      final libs = (lSnap.data ?? const [])
+                          .where((i) =>
+                              i.consumedDateKey == dateKey ||
+                              tz.dateKeyFor(tz.toLocal(i.updatedAt)) == dateKey)
+                          .toList();
+                      if (learnings.isEmpty && notes.isEmpty && libs.isEmpty) {
+                        return Text(
+                          'No Learnings, Knowledge pages, or Library items logged for $dmyDate yet.',
+                          style: TextStyle(
+                              fontSize: 12.5, color: cs.onSurfaceVariant),
+                        );
+                      }
+                      return Column(
+                        children: [
+                          for (final lr in learnings)
+                            ListTile(
+                              dense: true,
+                              contentPadding: EdgeInsets.zero,
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                    builder: (_) =>
+                                        const LearningLibraryScreen()),
+                              ),
+                              leading: Icon(LucideIcons.lightbulb,
+                                  size: 18, color: cs.primary),
+                              title: Text(
+                                lr.title.isNotEmpty
+                                    ? lr.title
+                                    : 'Daily Learning',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w700),
+                              ),
+                              subtitle: Text(
+                                'Learning · ${lr.sourceType.toUpperCase()} · ${lr.category}',
+                              ),
+                              trailing: const Icon(LucideIcons.chevron_right,
+                                  size: 15),
+                            ),
+                          for (final n in notes)
+                            ListTile(
+                              dense: true,
+                              contentPadding: EdgeInsets.zero,
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                    builder: (_) => const KnowledgeScreen()),
+                              ),
+                              leading: Icon(LucideIcons.sticky_note,
+                                  size: 18, color: cs.primary),
+                              title: Text(n.title,
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w700)),
+                              subtitle: Text('Knowledge Page · ${n.topicName}'),
+                              trailing: const Icon(LucideIcons.chevron_right,
+                                  size: 15),
+                            ),
+                          for (final i in libs)
+                            ListTile(
+                              dense: true,
+                              contentPadding: EdgeInsets.zero,
+                              onTap: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                    builder: (_) => const LibraryScreen()),
+                              ),
+                              leading: Icon(LucideIcons.bookmark,
+                                  size: 18, color: cs.primary),
+                              title: Text(i.title,
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w700)),
+                              subtitle: Text(
+                                  'Library · ${i.mediaType} (${i.status})'),
+                              trailing: const Icon(LucideIcons.chevron_right,
+                                  size: 15),
+                            ),
+                        ],
                       );
-                    }
-                    return Column(
-                      children: [
-                        for (final n in notes)
-                          ListTile(
-                            dense: true,
-                            contentPadding: EdgeInsets.zero,
-                            leading: const Icon(LucideIcons.sticky_note, size: 18),
-                            title: Text(n.title),
-                            subtitle: Text('Knowledge • ${n.topicName}'),
-                          ),
-                        for (final i in libs)
-                          ListTile(
-                            dense: true,
-                            contentPadding: EdgeInsets.zero,
-                            leading: const Icon(LucideIcons.bookmark, size: 18),
-                            title: Text(i.title),
-                            subtitle:
-                                Text('Library • ${i.mediaType} (${i.status})'),
-                          ),
-                      ],
-                    );
-                  },
-                );
-              },
-            ),
-          ],
-        ),
+                    },
+                  );
+                },
+              );
+            },
+          ),
+        ],
       ),
     );
   }
