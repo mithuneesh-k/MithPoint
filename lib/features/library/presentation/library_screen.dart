@@ -1,7 +1,9 @@
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/providers/core_providers.dart';
@@ -1470,6 +1472,121 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     );
   }
 
+  static String _normTitleKey(String raw) => raw
+      .toLowerCase()
+      .replaceAll(RegExp(r'\(\d{4}\)'), '')
+      .replaceAll(RegExp(r'[^a-z0-9]+'), ' ')
+      .trim();
+
+  static String _tasteCategoryForShelf(MithShelfId id) => switch (id) {
+        MithShelfId.book => 'Book',
+        MithShelfId.movie => 'Movie',
+        MithShelfId.show => 'TV Show',
+        MithShelfId.music => 'Music',
+        MithShelfId.video => 'Video',
+        MithShelfId.article => 'Article',
+        MithShelfId.podcast => 'Podcast',
+      };
+
+  Future<void> _saveItemToMithNicleTaste(
+    BuildContext context,
+    LibraryItem item,
+    MithShelfDef def,
+    TasteHistoryData? existingTaste,
+  ) async {
+    final db = ref.read(appDatabaseProvider);
+    var status = existingTaste?.preferenceStatus ?? 'favourite';
+    final picked = await showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          title: Text(existingTaste == null ? 'Link to MithNicle Tastes' : 'Update Taste Link'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(item.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                initialValue: const [
+                  'favourite',
+                  'enjoyed',
+                  'currently_interested',
+                  'previously_interested',
+                  'explored',
+                  'no_longer_interested',
+                ].contains(status)
+                    ? status
+                    : 'favourite',
+                decoration: const InputDecoration(labelText: 'Preference Status'),
+                items: const [
+                  DropdownMenuItem(value: 'favourite', child: Text('Favourite')),
+                  DropdownMenuItem(value: 'enjoyed', child: Text('Enjoyed')),
+                  DropdownMenuItem(
+                      value: 'currently_interested',
+                      child: Text('Currently Interested')),
+                  DropdownMenuItem(
+                      value: 'previously_interested',
+                      child: Text('Past Interest')),
+                  DropdownMenuItem(value: 'explored', child: Text('Explored')),
+                  DropdownMenuItem(
+                      value: 'no_longer_interested',
+                      child: Text('Avoided / Not For Me')),
+                ],
+                onChanged: (v) => setD(() => status = v ?? 'favourite'),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, status),
+              child: const Text('Save Taste'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null) return;
+    final now = DateTime.now().toUtc();
+    final cat = _tasteCategoryForShelf(def.id);
+    if (existingTaste != null) {
+      await (db.update(db.tasteHistory)
+            ..where((t) => t.id.equals(existingTaste.id)))
+          .write(TasteHistoryCompanion(
+        preferenceStatus: Value(picked),
+        category: Value(cat),
+        updatedAt: Value(now),
+      ));
+    } else {
+      final versions = await db.select(db.lifeVersions).get();
+      final currVer = versions
+              .where((v) => v.status.trim().toLowerCase() == 'current')
+              .firstOrNull ??
+          (versions.isNotEmpty ? versions.last : null);
+      await db.into(db.tasteHistory).insert(
+            TasteHistoryCompanion.insert(
+              id: const Uuid().v4(),
+              subject: item.title,
+              category: Value(cat),
+              preferenceStatus: Value(picked),
+              startPeriod: Value(item.releaseYear),
+              lifeVersionId: Value(currVer?.id),
+              notes: Value(item.notes.isNotEmpty ? item.notes : item.creator),
+              createdAt: now,
+              updatedAt: Value(now),
+            ),
+          );
+    }
+    ref.read(mithDbSyncServiceProvider).triggerImmediateSync();
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Linked "${item.title}" with MithNicle Tastes!')),
+      );
+    }
+  }
+
   Future<void> _openItemReaderSheet(
     BuildContext context,
     LibraryRepository repo,
@@ -1598,71 +1715,99 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                 ),
               ],
               const SizedBox(height: 16),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  if (item.pdfUrl.trim().isNotEmpty)
-                    FilledButton.icon(
-                      onPressed: () => _openUrl(item.pdfUrl),
-                      icon: const Icon(LucideIcons.file_text, size: 16),
-                      label: const Text('Read PDF'),
-                    ),
-                  if (item.url.trim().isNotEmpty)
-                    FilledButton.tonalIcon(
-                      onPressed: () => _openUrl(item.url),
-                      icon: const Icon(LucideIcons.external_link, size: 16),
-                      label: const Text('Open Link'),
-                    ),
-                  OutlinedButton.icon(
-                    onPressed: () async {
-                      final noteId = await kRepo.saveNote(
-                        title: item.title,
-                        contentMarkdown: [
-                          if (item.creator.isNotEmpty) '**By:** ${item.creator}',
-                          if (item.synopsis.isNotEmpty) item.synopsis,
-                          if (item.notes.isNotEmpty) item.notes,
-                        ].join('\n\n'),
-                        topicName: def.id == MithShelfId.book
-                            ? 'Philosophy'
-                            : 'Technology',
-                        externalUrl: item.url.isNotEmpty
-                            ? item.url
-                            : item.pdfUrl,
-                      );
-                      await kRepo.addSourceLink(
-                        libraryItemId: item.id,
-                        knowledgeNoteId: noteId,
-                        sourceType: item.mediaType,
-                        contextNote: 'Linked from ${def.label}',
-                      );
-                      if (ctx.mounted) {
-                        ScaffoldMessenger.of(ctx).showSnackBar(
-                          const SnackBar(
-                              content: Text('Saved as a Page in Knowledge!')),
-                        );
-                      }
-                    },
-                    icon: const Icon(LucideIcons.book_open_text, size: 16),
-                    label: const Text('+ Add to Knowledge'),
-                  ),
-                  if (def.id == MithShelfId.book)
-                    OutlinedButton.icon(
-                      onPressed: () async {
-                        Navigator.pop(ctx);
-                        await _openMoveRowSheet(
-                          context,
-                          repo,
-                          item,
-                          def,
-                          allCollections,
-                          currentRowId,
-                        );
-                      },
-                      icon: const Icon(LucideIcons.arrow_left_right, size: 16),
-                      label: const Text('Move Row'),
-                    ),
-                ],
+              StreamBuilder<List<TasteHistoryData>>(
+                stream: ref.read(appDatabaseProvider).select(ref.read(appDatabaseProvider).tasteHistory).watch(),
+                builder: (_, tSnap) {
+                  final tastes = tSnap.data ?? const <TasteHistoryData>[];
+                  final targetKey = _normTitleKey(item.title);
+                  final matchedTaste = tastes
+                      .where((t) => _normTitleKey(t.subject) == targetKey)
+                      .firstOrNull;
+                  return Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      if (item.pdfUrl.trim().isNotEmpty)
+                        FilledButton.icon(
+                          onPressed: () => _openUrl(item.pdfUrl),
+                          icon: const Icon(LucideIcons.file_text, size: 16),
+                          label: const Text('Read PDF'),
+                        ),
+                      if (item.url.trim().isNotEmpty)
+                        FilledButton.tonalIcon(
+                          onPressed: () => _openUrl(item.url),
+                          icon: const Icon(LucideIcons.external_link, size: 16),
+                          label: const Text('Open Link'),
+                        ),
+                      FilledButton.tonalIcon(
+                        onPressed: () => _saveItemToMithNicleTaste(
+                            context, item, def, matchedTaste),
+                        icon: Icon(
+                          matchedTaste != null
+                              ? LucideIcons.star
+                              : LucideIcons.sparkles,
+                          size: 16,
+                        ),
+                        label: Text(
+                          matchedTaste != null
+                              ? 'Taste: ${matchedTaste.preferenceStatus}'
+                              : '+ Link to MithNicle Taste',
+                        ),
+                      ),
+                      OutlinedButton.icon(
+                        onPressed: () async {
+                          final noteId = await kRepo.saveNote(
+                            title: item.title,
+                            contentMarkdown: [
+                              if (item.creator.isNotEmpty)
+                                '**By:** ${item.creator}',
+                              if (item.synopsis.isNotEmpty) item.synopsis,
+                              if (item.notes.isNotEmpty) item.notes,
+                            ].join('\n\n'),
+                            topicName: def.id == MithShelfId.book
+                                ? 'Philosophy'
+                                : 'Technology',
+                            externalUrl: item.url.isNotEmpty
+                                ? item.url
+                                : item.pdfUrl,
+                          );
+                          await kRepo.addSourceLink(
+                            libraryItemId: item.id,
+                            knowledgeNoteId: noteId,
+                            sourceType: item.mediaType,
+                            contextNote: 'Linked from ${def.label}',
+                          );
+                          if (ctx.mounted) {
+                            ScaffoldMessenger.of(ctx).showSnackBar(
+                              const SnackBar(
+                                  content:
+                                      Text('Saved as a Page in Knowledge!')),
+                            );
+                          }
+                        },
+                        icon: const Icon(LucideIcons.book_open_text, size: 16),
+                        label: const Text('+ Add to Knowledge'),
+                      ),
+                      if (def.id == MithShelfId.book)
+                        OutlinedButton.icon(
+                          onPressed: () async {
+                            Navigator.pop(ctx);
+                            await _openMoveRowSheet(
+                              context,
+                              repo,
+                              item,
+                              def,
+                              allCollections,
+                              currentRowId,
+                            );
+                          },
+                          icon: const Icon(LucideIcons.arrow_left_right,
+                              size: 16),
+                          label: const Text('Move Row'),
+                        ),
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: 18),
               Row(
