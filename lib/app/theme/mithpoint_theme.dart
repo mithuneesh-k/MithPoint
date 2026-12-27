@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 class MithPointTheme {
-  static const Color mithBlue = Color(0xFF2563EB);
+  static const Color mithBlue = Color(0xFF0866FF);
   static const Color mithDeepBlue = Color(0xFF1D4ED8);
   static const Color mithIceBlue = Color(0xFFEFF6FF);
   static const Color mithBlueTint = Color(0xFFDBEAFE);
-  static const Color mithCanvas = Color(0xFFF8FAFC);
-  static const Color mithInk = Color(0xFF0F172A);
-  static const Color mithMuted = Color(0xFF64748B);
-  static const Color mithBorder = Color(0xFFE2E8F0);
+  static const Color mithCanvas = Color(0xFFEEF4FF);
+  static const Color mithInk = Color(0xFF0B1426);
+  static const Color mithMuted = Color(0xFF52637D);
+  static const Color mithBorder = Color(0xFFDCE6F7);
 
   static ColorScheme buildLightColorScheme([Color primary = mithBlue]) {
     return ColorScheme.light(
@@ -42,8 +42,8 @@ class MithPointTheme {
     Color primary = const Color(0xFF3B82F6),
     bool amoled = false,
   }) {
-    final bg = amoled ? Colors.black : const Color(0xFF0B1120);
-    final surface = amoled ? const Color(0xFF0D1424) : const Color(0xFF111827);
+    final bg = amoled ? Colors.black : const Color(0xFF070C18);
+    final surface = amoled ? const Color(0xFF0E1524) : const Color(0xFF141D2F);
     return ColorScheme.dark(
       primary: primary,
       onPrimary: Colors.white,
@@ -71,15 +71,15 @@ class MithPointTheme {
   static ThemeData buildTheme({
     required ColorScheme colorScheme,
     bool amoledDark = false,
-    double cardRadius = 16.0,
+    double cardRadius = 22.0,
     bool compactDensity = false,
   }) {
     final isDark = colorScheme.brightness == Brightness.dark;
     final scaffoldBg = isDark
-        ? (amoledDark ? Colors.black : const Color(0xFF0B1120))
+        ? (amoledDark ? Colors.black : const Color(0xFF070C18))
         : mithCanvas;
     final cardColor = isDark
-        ? (amoledDark ? const Color(0xFF0D1424) : const Color(0xFF111827))
+        ? (amoledDark ? const Color(0xFF0E1524) : const Color(0xFF141D2F))
         : Colors.white;
     final borderColor = isDark
         ? const Color(0xFF1E293B)
