@@ -153,16 +153,36 @@ class HomeScreen extends ConsumerWidget {
                         stream: syncSvc.statusStream,
                         initialData: syncSvc.currentStatus,
                         builder: (context, syncSnap) {
-                          final st = syncSnap.data?.state ?? MithDbSyncState.idle;
+                          final res = syncSnap.data;
+                          final st = res?.state ?? MithDbSyncState.idle;
                           return Tooltip(
-                            message: 'Tap to sync MithDB',
+                            message: st == MithDbSyncState.error
+                                ? (res?.message ?? 'Sync failed — tap to retry')
+                                : 'Tap to sync MithDB',
                             child: InkWell(
                               borderRadius: BorderRadius.circular(14),
-                              onTap: () => syncSvc.syncNow(force: true),
+                              onTap: () async {
+                                final out = await syncSvc.syncNow(
+                                  force: true,
+                                  fullPull: st == MithDbSyncState.error,
+                                );
+                                if (context.mounted &&
+                                    out.state == MithDbSyncState.error) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        out.message ?? 'MithDB sync failed',
+                                      ),
+                                    ),
+                                  );
+                                }
+                              },
                               child: Container(
                                 padding: const EdgeInsets.all(8),
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: 0.16),
+                                  color: st == MithDbSyncState.error
+                                      ? Colors.red.withValues(alpha: 0.35)
+                                      : Colors.white.withValues(alpha: 0.16),
                                   borderRadius: BorderRadius.circular(12),
                                 ),
                                 child: Icon(
@@ -170,7 +190,9 @@ class HomeScreen extends ConsumerWidget {
                                       ? LucideIcons.refresh_cw
                                       : st == MithDbSyncState.offline
                                           ? LucideIcons.cloud_off
-                                          : LucideIcons.cloud_check,
+                                          : st == MithDbSyncState.error
+                                              ? Icons.warning_amber_rounded
+                                              : LucideIcons.cloud_check,
                                   size: 18,
                                   color: Colors.white,
                                 ),

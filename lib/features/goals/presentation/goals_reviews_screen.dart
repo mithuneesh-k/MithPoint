@@ -4326,11 +4326,16 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                 .watch(),
             builder: (context, gSnap) {
               final allGoals = gSnap.data ?? const <Goal>[];
+              final activeGoalIds = {
+                for (final g in allGoals)
+                  if (g.status != 'archived') g.id,
+              };
               final rootCandidates = allGoals
                   .where((g) =>
+                      g.status != 'archived' &&
                       (g.parentGoalId == null ||
-                          g.parentGoalId!.trim().isEmpty) &&
-                      g.status != 'archived')
+                          g.parentGoalId!.trim().isEmpty ||
+                          !activeGoalIds.contains(g.parentGoalId!.trim())))
                   .toList();
 
               return StreamBuilder<List<MithquestItem>>(

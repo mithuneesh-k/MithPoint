@@ -88,7 +88,7 @@ class MithPillars {
         .hasMatch(norm)) {
       return 'Mind';
     }
-    if (RegExp(r'career|cod|learn|project|business|idea|tech|ai|dsa|dbms|college|language')
+    if (RegExp(r'career|cod|learn|project|business|idea|tech|\bai\b|\bdsa\b|dbms|college|language')
         .hasMatch(norm)) {
       return 'Career';
     }

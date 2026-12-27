@@ -167,10 +167,17 @@ class PillarAnalyticsEngine {
       if (raw > maxRaw) maxRaw = raw;
     }
 
+    final minScale = switch (period) {
+      'week' => 50.0,
+      'month' => 150.0,
+      _ => 300.0,
+    };
+    final scaleMax = math.max(maxRaw, minScale);
+
     return MithPillars.all.map((meta) {
       final name = meta.name;
       final raw = rawScores[name] ?? 0.0;
-      final norm = maxRaw > 0 ? ((raw / maxRaw) * 100).round() : 0;
+      final norm = maxRaw > 0 ? ((raw / scaleMax) * 100).round().clamp(0, 100) : 0;
       return MithPillarStats(
         meta: meta,
         habitsCount: habitsCount[name] ?? 0,
@@ -310,6 +317,16 @@ class _PillarRadarCardState extends State<PillarRadarCard> {
                       },
                       dataSets: [
                         RadarDataSet(
+                          fillColor: Colors.transparent,
+                          borderColor: Colors.transparent,
+                          borderWidth: 0,
+                          entryRadius: 0,
+                          dataEntries: List.filled(
+                            stats.length,
+                            const RadarEntry(value: 100.0),
+                          ),
+                        ),
+                        RadarDataSet(
                           fillColor:
                               const Color(0xFF0866FF).withValues(alpha: 0.18),
                           borderColor: const Color(0xFF0866FF),
@@ -318,7 +335,7 @@ class _PillarRadarCardState extends State<PillarRadarCard> {
                           dataEntries: stats
                               .map((s) => RadarEntry(
                                     value: math.max(
-                                      12.0,
+                                      6.0,
                                       s.normalizedScore.toDouble(),
                                     ),
                                   ))
@@ -399,7 +416,7 @@ class _PillarRadarCardState extends State<PillarRadarCard> {
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Text(
-                    '${focused.meta.name}: ${focused.habitsCount} habits • ${focused.tasksCount} tasks • ${focused.focusMinutes}m focus • ${focused.learningsCount} learnings • ₹${(focused.spentMinor / 100).toStringAsFixed(0)} spent',
+                    '${focused.meta.name}: ${focused.habitsCount} habits • ${focused.tasksCount} tasks • ${focused.focusMinutes}m focus • ${focused.learningsCount} learnings • ${focused.journalCount} journal • ₹${(focused.spentMinor / 100).toStringAsFixed(0)} spent',
                     style: TextStyle(
                       fontSize: 11.5,
                       color: cs.onSurfaceVariant,
