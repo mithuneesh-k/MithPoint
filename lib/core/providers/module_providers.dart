@@ -211,13 +211,22 @@ final moduleRegistryProvider = Provider<MithModuleRegistry>((ref) {
     builder: (_) => const FocusScreen(),
   ));
   reg.registerModule(MithModuleDefinition(
-    id: 'goals',
-    name: 'MithQuest & MithNicle',
-    description: 'MithQuest (Future Goals) & MithNicle (Life Line & Reviews)',
+    id: 'mithnicle',
+    name: 'MithNicle',
+    description: 'The Recorded Past: Life Versions, Happiness Rewards, Health & Reviews',
+    icon: LucideIcons.clock,
+    selectedIcon: LucideIcons.clock,
+    routeKey: 'mithnicle',
+    builder: (_) => const MithNicleScreen(),
+  ));
+  reg.registerModule(MithModuleDefinition(
+    id: 'mithquest',
+    name: 'MithQuest',
+    description: 'The Future: Goals, Commitments, Jars, Weight Plans, Passions & Dreams',
     icon: LucideIcons.compass,
     selectedIcon: LucideIcons.compass,
-    routeKey: 'goals',
-    builder: (_) => const GoalsReviewsScreen(),
+    routeKey: 'mithquest',
+    builder: (_) => const MithQuestScreen(),
   ));
   // Phase 7 extension validation module (no core AppShell/HomeScreen rewrite needed)
   registerFitnessExtensionModule(reg);

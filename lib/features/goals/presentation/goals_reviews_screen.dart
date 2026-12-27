@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
+import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
@@ -14,15 +15,38 @@ import '../../../core/services/timezone_service.dart';
 import '../../../core/utils/category_icons.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/mith_glossy_ui.dart';
+import 'mason_jar_widget.dart';
+
+/// Dedicated MithNicle module screen (The Recorded Past: Versions, Happiness, Health & Reviews).
+class MithNicleScreen extends StatelessWidget {
+  const MithNicleScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      const GoalsReviewsScreen(initialTab: 0, singlePillarMode: 'nicle');
+}
+
+/// Dedicated MithQuest module screen (The Future: Goals, Commitments/Jars, Weight Plans, Passions, Dreams, Bucket List).
+class MithQuestScreen extends StatelessWidget {
+  const MithQuestScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) =>
+      const GoalsReviewsScreen(initialTab: 1, singlePillarMode: 'quest');
+}
 
 class GoalsReviewsScreen extends ConsumerStatefulWidget {
   const GoalsReviewsScreen({
     super.key,
     this.initialTab = 0,
+    this.singlePillarMode,
   });
 
   /// 0 = MithNicle (Past), 1 = MithQuest (Future), 2 = Reviews
   final int initialTab;
+
+  /// Optional standalone mode when opened as an independent module ('nicle' | 'quest').
+  final String? singlePillarMode;
 
   @override
   ConsumerState<GoalsReviewsScreen> createState() => _GoalsReviewsScreenState();
@@ -32,7 +56,7 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
     with SingleTickerProviderStateMixin {
   static const _uuid = Uuid();
   late final TabController _tabs;
-  String _questFilter = 'goal'; // goal, commitment, passion, dream, bucket_list
+  String _questFilter = 'goal'; // goal, commitment, weight_plan, passion, dream, bucket_list
   String _nicleSection = 'overview'; // overview, memories, tastes, travel
   String _memoryFilter = 'all';
   String _tasteQuery = '';
@@ -47,12 +71,36 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
   @override
   void initState() {
     super.initState();
+    final tabCount = switch (widget.singlePillarMode) {
+      'nicle' => 2,
+      'quest' => 1,
+      _ => 3,
+    };
+    final startIdx = switch (widget.singlePillarMode) {
+      'nicle' => 0,
+      'quest' => 0,
+      _ => widget.initialTab.clamp(0, 2),
+    };
     _tabs = TabController(
-      length: 3,
+      length: tabCount,
       vsync: this,
-      initialIndex: widget.initialTab.clamp(0, 2),
+      initialIndex: startIdx,
     );
     Future.microtask(_loadReviewPrefill);
+    Future.microtask(_syncIfEmptyOnOpen);
+  }
+
+  Future<void> _syncIfEmptyOnOpen() async {
+    try {
+      final db = ref.read(appDatabaseProvider);
+      final syncSvc = ref.read(mithDbSyncServiceProvider);
+      if (!await syncSvc.hasSession()) return;
+      final vCount = (await db.select(db.lifeVersions).get()).length;
+      final gCount = (await db.select(db.goals).get()).length;
+      if (vCount == 0 || gCount == 0) {
+        await syncSvc.syncNow();
+      }
+    } catch (_) {}
   }
 
   @override
@@ -63,6 +111,378 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
     _objectivesCtrl.dispose();
     _tasteSearchCtrl.dispose();
     super.dispose();
+  }
+
+  List<Map<String, String>> _decodeWeightSteps(String raw) {
+    try {
+      final list = jsonDecode(raw) as List<dynamic>;
+      return list
+          .whereType<Map>()
+          .map((m) => m.map((k, v) => MapEntry('$k', '$v')))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> _openMithQuestWeightPlanDialog(
+    AppDatabase db, {
+    FitnessPlan? existing,
+  }) async {
+    final steps = existing != null
+        ? _decodeWeightSteps(existing.exercisesJson)
+        : const <Map<String, String>>[];
+    final existingTarget = steps.isNotEmpty
+        ? (RegExp(r'[\d.]+')
+                .firstMatch(steps.first['sets_reps'] ?? '')
+                ?.group(0) ??
+            '')
+        : '';
+    final titleCtrl = TextEditingController(
+      text: existing?.title ?? 'Lean Body Weight Plan',
+    );
+    final targetCtrl = TextEditingController(text: existingTarget);
+    final descCtrl = TextEditingController(text: existing?.description ?? '');
+    final nutCtrl = TextEditingController(text: existing?.nutritionNotes ?? '');
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(existing == null ? 'New Weight Plan' : 'Edit Weight Plan'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: titleCtrl,
+                decoration: const InputDecoration(labelText: 'Plan Title'),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: targetCtrl,
+                keyboardType:
+                    const TextInputType.numberWithOptions(decimal: true),
+                decoration:
+                    const InputDecoration(labelText: 'Target Weight (kg)'),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: descCtrl,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                    labelText: 'Strategy / Target Date (DD-MM-YYYY)'),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: nutCtrl,
+                maxLines: 2,
+                decoration: const InputDecoration(
+                    labelText: 'Calorie / Nutrition Target'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () async {
+              final title = titleCtrl.text.trim();
+              if (title.isEmpty) return;
+              final now = DateTime.now().toUtc();
+              final tStr = targetCtrl.text.trim();
+              final payload = jsonEncode([
+                {
+                  'name': 'Target Weight',
+                  'sets_reps': tStr.isNotEmpty ? '$tStr kg' : '',
+                },
+              ]);
+              if (existing == null) {
+                await db.into(db.fitnessPlans).insert(
+                      FitnessPlansCompanion.insert(
+                        id: _uuid.v4(),
+                        title: title,
+                        planType: const Value('weight_plan'),
+                        focusArea: const Value('Weight Plan'),
+                        status: const Value('active'),
+                        description: Value(descCtrl.text.trim()),
+                        exercisesJson: Value(payload),
+                        nutritionNotes: Value(nutCtrl.text.trim()),
+                        createdAt: now,
+                      ),
+                    );
+              } else {
+                await (db.update(db.fitnessPlans)
+                      ..where((p) => p.id.equals(existing.id)))
+                    .write(
+                  FitnessPlansCompanion(
+                    title: Value(title),
+                    description: Value(descCtrl.text.trim()),
+                    exercisesJson: Value(payload),
+                    nutritionNotes: Value(nutCtrl.text.trim()),
+                    updatedAt: Value(now),
+                  ),
+                );
+              }
+              ref.read(mithDbSyncServiceProvider).triggerImmediateSync();
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            child: const Text('Save Plan'),
+          ),
+        ],
+      ),
+    );
+    titleCtrl.dispose();
+    targetCtrl.dispose();
+    descCtrl.dispose();
+    nutCtrl.dispose();
+  }
+
+  Future<void> _openMithQuestWeightLogDialog(AppDatabase db) async {
+    final valCtrl = TextEditingController();
+    var chosen = DateTime.now();
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) {
+          final dmy = DateFormat('dd-MM-yyyy').format(chosen);
+          return AlertDialog(
+            title: const Text('Log Weight Check-in'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: valCtrl,
+                  autofocus: true,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(labelText: 'Weight (kg)'),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final picked = await showDatePicker(
+                      context: ctx,
+                      initialDate: chosen,
+                      firstDate: DateTime(2020),
+                      lastDate: DateTime(2035),
+                    );
+                    if (picked != null) setD(() => chosen = picked);
+                  },
+                  icon: const Icon(LucideIcons.calendar, size: 16),
+                  label: Text('Date: $dmy'),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Cancel')),
+              FilledButton(
+                onPressed: () async {
+                  if (valCtrl.text.trim().isEmpty) return;
+                  final now = DateTime.now().toUtc();
+                  await db.into(db.healthRecords).insert(
+                        HealthRecordsCompanion.insert(
+                          id: _uuid.v4(),
+                          recordType: const Value('weight'),
+                          title: 'Weight',
+                          valueText: Value(valCtrl.text.trim()),
+                          unit: const Value('kg'),
+                          recordedDate: dmy,
+                          source: const Value('mithquest_weight'),
+                          createdAt: now,
+                        ),
+                      );
+                  ref.read(mithDbSyncServiceProvider).triggerImmediateSync();
+                  if (ctx.mounted) Navigator.pop(ctx);
+                },
+                child: const Text('Save'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    valCtrl.dispose();
+  }
+
+  Widget _buildMithQuestWeightPlansSection(AppDatabase db, ColorScheme cs) {
+    return StreamBuilder<List<FitnessPlan>>(
+      stream: (db.select(db.fitnessPlans)
+            ..where((f) => f.planType.equals('weight_plan'))
+            ..orderBy([(f) => OrderingTerm.desc(f.updatedAt)]))
+          .watch(),
+      builder: (context, pSnap) {
+        final plans = pSnap.data ?? const <FitnessPlan>[];
+        return StreamBuilder<List<HealthRecord>>(
+          stream: (db.select(db.healthRecords)
+                ..where((r) => r.recordType.equals('weight'))
+                ..orderBy([(r) => OrderingTerm.desc(r.createdAt)]))
+              .watch(),
+          builder: (context, wSnap) {
+            final recs = wSnap.data ?? const <HealthRecord>[];
+            final latestKg = recs.isNotEmpty
+                ? double.tryParse(RegExp(r'[\d.]+')
+                        .firstMatch(recs.first.valueText)
+                        ?.group(0) ??
+                    '')
+                : null;
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (plans.isEmpty)
+                  Column(
+                    children: [
+                      const EmptyState(
+                        icon: LucideIcons.scale,
+                        title: 'No Weight Plans yet',
+                        subtitle:
+                            'Set a Body Weight Goal synced seamlessly with Health & Fitness and MithDB.',
+                      ),
+                      const SizedBox(height: 10),
+                      FilledButton.icon(
+                        onPressed: () => _openMithQuestWeightPlanDialog(db),
+                        icon: const Icon(LucideIcons.plus, size: 17),
+                        label: const Text('Create Weight Plan'),
+                      ),
+                    ],
+                  )
+                else
+                  for (final p in plans) ...[
+                    Builder(builder: (_) {
+                      final steps = _decodeWeightSteps(p.exercisesJson);
+                      final targetKg = steps.isNotEmpty
+                          ? double.tryParse(RegExp(r'[\d.]+')
+                                  .firstMatch(steps.first['sets_reps'] ?? '')
+                                  ?.group(0) ??
+                              '')
+                          : null;
+                      final diff = (latestKg != null && targetKg != null)
+                          ? targetKg - latestKg
+                          : null;
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: MithGlossyCard(
+                          accentBorder: cs.primary.withValues(alpha: 0.35),
+                          padding: const EdgeInsets.all(14),
+                          onTap: () => _openMithQuestWeightPlanDialog(db,
+                              existing: p),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(LucideIcons.scale,
+                                      size: 18, color: cs.primary),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      p.title,
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 15.5),
+                                    ),
+                                  ),
+                                  IconButton(
+                                    visualDensity: VisualDensity.compact,
+                                    icon: const Icon(LucideIcons.trash,
+                                        size: 17),
+                                    onPressed: () async {
+                                      await (db.delete(db.fitnessPlans)
+                                            ..where((x) => x.id.equals(p.id)))
+                                          .go();
+                                      ref
+                                          .read(mithDbSyncServiceProvider)
+                                          .triggerImmediateSync();
+                                    },
+                                  ),
+                                ],
+                              ),
+                              if (p.description.isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                Text(p.description,
+                                    style: TextStyle(
+                                        fontSize: 12.5,
+                                        color: cs.onSurfaceVariant)),
+                              ],
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: [
+                                  MithGlassPill(
+                                    icon: LucideIcons.activity,
+                                    label: latestKg != null
+                                        ? 'Current: ${latestKg.toStringAsFixed(1)} kg'
+                                        : 'No weigh-ins',
+                                    color: cs.primary,
+                                  ),
+                                  if (targetKg != null)
+                                    MithGlassPill(
+                                      icon: LucideIcons.target,
+                                      label:
+                                          'Target: ${targetKg.toStringAsFixed(1)} kg',
+                                      color: const Color(0xFF16A36A),
+                                    ),
+                                  if (diff != null)
+                                    MithGlassPill(
+                                      label:
+                                          '${diff >= 0 ? '+' : ''}${diff.toStringAsFixed(1)} kg delta',
+                                    ),
+                                ],
+                              ),
+                              if (p.nutritionNotes.isNotEmpty) ...[
+                                const SizedBox(height: 6),
+                                Text('Nutrition: ${p.nutritionNotes}',
+                                    style: const TextStyle(
+                                        fontSize: 11.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: Color(0xFF047857))),
+                              ],
+                              const SizedBox(height: 8),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: FilledButton.tonalIcon(
+                                  onPressed: () =>
+                                      _openMithQuestWeightLogDialog(db),
+                                  icon:
+                                      const Icon(LucideIcons.plus, size: 15),
+                                  label: const Text('Log Weigh-in'),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }),
+                  ],
+                if (recs.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text('Recent Weigh-ins (${recs.length})',
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w800, fontSize: 13.5)),
+                  const SizedBox(height: 6),
+                  for (final r in recs.take(5))
+                    Card(
+                      child: ListTile(
+                        dense: true,
+                        leading: Icon(LucideIcons.scale, color: cs.primary),
+                        title: Text('${r.valueText} ${r.unit}',
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w700)),
+                        subtitle: Text(_fmtDmy(r.recordedDate).isNotEmpty
+                            ? _fmtDmy(r.recordedDate)
+                            : r.recordedDate),
+                      ),
+                    ),
+                ],
+              ],
+            );
+          },
+        );
+      },
+    );
   }
 
   String _fmtDmy(String raw) {
@@ -496,25 +916,53 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
-                              'Jar Progress: $jarCur / $jarCap ($style) · Lifetime: $jarLifetime',
-                              style:
-                                  const TextStyle(fontWeight: FontWeight.w700),
+                            Row(
+                              children: [
+                                MasonJarVisual(
+                                  current: jarCur,
+                                  capacity: jarCap,
+                                  style: style,
+                                  color: MithPillars.byName(curGoal.pillar).color,
+                                  width: 78,
+                                  height: 98,
+                                ),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Jar Progress: $jarCur / $jarCap ($style)',
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.w800),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        'Lifetime drops: $jarLifetime',
+                                        style: TextStyle(
+                                          fontSize: 12,
+                                          color: Theme.of(ctx)
+                                              .colorScheme
+                                              .onSurfaceVariant,
+                                        ),
+                                      ),
+                                      if (jarsCompleted > 0) ...[
+                                        const SizedBox(height: 6),
+                                        Text(
+                                          'Completed Jars: $jarsCompleted '
+                                          '(Liquid: ${completedJars.where((c) => (c as Map)['style'] == 'liquid').length}, '
+                                          'Coins: ${completedJars.where((c) => (c as Map)['style'] == 'coins').length})',
+                                          style: const TextStyle(
+                                              fontSize: 12,
+                                              fontWeight: FontWeight.w700),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ],
                             ),
-                            const SizedBox(height: 6),
-                            LinearProgressIndicator(
-                              value: (jarCur / jarCap).clamp(0.0, 1.0),
-                            ),
-                            if (jarsCompleted > 0) ...[
-                              const SizedBox(height: 6),
-                              Text(
-                                'Completed Jars: $jarsCompleted '
-                                '(Liquid: ${completedJars.where((c) => (c as Map)['style'] == 'liquid').length}, '
-                                'Coins: ${completedJars.where((c) => (c as Map)['style'] == 'coins').length})',
-                                style: const TextStyle(
-                                    fontSize: 12, fontWeight: FontWeight.w600),
-                              ),
-                            ],
                             const SizedBox(height: 10),
                             Wrap(
                               spacing: 8,
@@ -1638,7 +2086,11 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('MithNicle & MithQuest'),
+        title: Text(switch (widget.singlePillarMode) {
+          'nicle' => 'MithNicle — The Past',
+          'quest' => 'MithQuest — The Future',
+          _ => 'MithNicle & MithQuest',
+        }),
         actions: [
           if (_syncing)
             const Padding(
@@ -1656,20 +2108,28 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
               onPressed: _forceFullSync,
             ),
         ],
-        bottom: TabBar(
-          controller: _tabs,
-          tabs: const [
-            Tab(text: 'MithNicle'),
-            Tab(text: 'MithQuest'),
-            Tab(text: 'Reviews'),
-          ],
-        ),
+        bottom: widget.singlePillarMode == 'quest'
+            ? null
+            : TabBar(
+                controller: _tabs,
+                tabs: widget.singlePillarMode == 'nicle'
+                    ? const [
+                        Tab(text: 'MithNicle'),
+                        Tab(text: 'Reviews'),
+                      ]
+                    : const [
+                        Tab(text: 'MithNicle'),
+                        Tab(text: 'MithQuest'),
+                        Tab(text: 'Reviews'),
+                      ],
+              ),
       ),
       body: TabBarView(
         controller: _tabs,
         children: [
-          // TAB 1: MITHNICLE (Versions, All Life Memories, Tastes, Travel)
-          StreamBuilder<List<LifeVersion>>(
+          if (widget.singlePillarMode != 'quest')
+            // TAB 1: MITHNICLE (Versions, All Life Memories, Tastes, Travel)
+            StreamBuilder<List<LifeVersion>>(
             stream: (db.select(db.lifeVersions)
                   ..orderBy([(v) => OrderingTerm.asc(v.versionNumber)]))
                 .watch(),
@@ -2259,8 +2719,9 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
             },
           ),
 
-          // TAB 2: MITHQUEST (Goals, Commitments, Passions, Dreams, Bucket List)
-          StreamBuilder<List<Goal>>(
+          if (widget.singlePillarMode != 'nicle')
+            // TAB 2: MITHQUEST (Goals, Commitments, Passions, Dreams, Bucket List)
+            StreamBuilder<List<Goal>>(
             stream: (db.select(db.goals)
                   ..orderBy([(g) => OrderingTerm.desc(g.updatedAt)]))
                 .watch(),
@@ -2301,13 +2762,21 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
 
                       return Scaffold(
                         floatingActionButton: FloatingActionButton.extended(
-                          onPressed: () => _questFilter == 'bucket_list'
-                              ? _openAddBucketItemDialog()
-                              : _openCreateGoalDialog(happy),
+                          onPressed: () {
+                            if (_questFilter == 'bucket_list') {
+                              _openAddBucketItemDialog();
+                            } else if (_questFilter == 'weight_plan') {
+                              _openMithQuestWeightPlanDialog(db);
+                            } else {
+                              _openCreateGoalDialog(happy);
+                            }
+                          },
                           icon: const Icon(LucideIcons.plus),
                           label: Text(_questFilter == 'bucket_list'
                               ? 'New Bucket Item'
-                              : 'New $_questFilter'),
+                              : _questFilter == 'weight_plan'
+                                  ? 'New Weight Plan'
+                                  : 'New $_questFilter'),
                         ),
                         body: ListView(
                           padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
@@ -2316,7 +2785,7 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                               badgeText: 'The Future',
                               title: 'MithQuest · Life Pursuits',
                               subtitle:
-                                  'Goals, Lifelong Jar Commitments, Passions, Dreams & Bucket List.',
+                                  'Goals, Lifelong Jar Commitments, Weight Plans, Passions, Dreams & Bucket List.',
                               icon: LucideIcons.compass,
                               bottom: Wrap(
                                 spacing: 6,
@@ -2349,6 +2818,7 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                                   for (final p in const [
                                     ('goal', 'Goals'),
                                     ('commitment', 'Commitments'),
+                                    ('weight_plan', 'Weight Plans'),
                                     ('passion', 'Passions'),
                                     ('dream', 'Dreams'),
                                     ('bucket_list', 'Bucket List'),
@@ -2356,8 +2826,9 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                                     Padding(
                                       padding: const EdgeInsets.only(right: 8),
                                       child: ChoiceChip(
-                                        label:
-                                            Text('${p.$2} (${countFor(p.$1)})'),
+                                        label: Text(p.$1 == 'weight_plan'
+                                            ? p.$2
+                                            : '${p.$2} (${countFor(p.$1)})'),
                                         selected: _questFilter == p.$1,
                                         onSelected: (_) => setState(
                                             () => _questFilter = p.$1),
@@ -2432,6 +2903,8 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                                       ),
                                     ),
                                   ),
+                            ] else if (_questFilter == 'weight_plan') ...[
+                              _buildMithQuestWeightPlansSection(db, cs),
                             ] else if (roots.isEmpty)
                               EmptyState(
                                 icon: LucideIcons.compass,
@@ -2570,64 +3043,93 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                                                 borderRadius:
                                                     BorderRadius.circular(14),
                                               ),
-                                              child: Column(
-                                                crossAxisAlignment:
-                                                    CrossAxisAlignment.start,
+                                              child: Row(
                                                 children: [
-                                                  Row(
-                                                    children: [
-                                                      Icon(
-                                                        jarStyle == 'coins'
-                                                            ? LucideIcons.coins
-                                                            : LucideIcons
-                                                                .droplets,
-                                                        size: 15,
-                                                        color: cs.primary,
-                                                      ),
-                                                      const SizedBox(width: 6),
-                                                      Text(
-                                                        'Virtual Jar: $jarCur / $jarCap'
-                                                        '${jarsDone > 0 ? ' · 🏆 $jarsDone filled' : ''}',
-                                                        style: const TextStyle(
-                                                          fontSize: 12,
-                                                          fontWeight:
-                                                              FontWeight.w700,
-                                                        ),
-                                                      ),
-                                                      const Spacer(),
-                                                      FilledButton.tonalIcon(
-                                                        style: FilledButton
-                                                            .styleFrom(
-                                                          visualDensity:
-                                                              VisualDensity
-                                                                  .compact,
-                                                          padding:
-                                                              const EdgeInsets
-                                                                  .symmetric(
-                                                                  horizontal:
-                                                                      10,
-                                                                  vertical: 4),
-                                                        ),
-                                                        onPressed: () =>
-                                                            _openAddJarDropDialog(
-                                                                g, cfg),
-                                                        icon: const Icon(
-                                                            LucideIcons.plus,
-                                                            size: 14),
-                                                        label:
-                                                            const Text('Drop'),
-                                                      ),
-                                                    ],
+                                                  MasonJarVisual(
+                                                    current: jarCur,
+                                                    capacity: jarCap,
+                                                    style: jarStyle,
+                                                    color: pMeta.color,
+                                                    width: 68,
+                                                    height: 86,
                                                   ),
-                                                  const SizedBox(height: 6),
-                                                  ClipRRect(
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                            999),
-                                                    child:
-                                                        LinearProgressIndicator(
-                                                      value: jarCur / jarCap,
-                                                      minHeight: 8,
+                                                  const SizedBox(width: 12),
+                                                  Expanded(
+                                                    child: Column(
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .start,
+                                                      children: [
+                                                        Row(
+                                                          children: [
+                                                            Icon(
+                                                              jarStyle ==
+                                                                      'coins'
+                                                                  ? LucideIcons
+                                                                      .coins
+                                                                  : LucideIcons
+                                                                      .droplets,
+                                                              size: 15,
+                                                              color: cs.primary,
+                                                            ),
+                                                            const SizedBox(
+                                                                width: 6),
+                                                            Expanded(
+                                                              child: Text(
+                                                                'Virtual Jar: $jarCur / $jarCap',
+                                                                style:
+                                                                    const TextStyle(
+                                                                  fontSize: 13,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w800,
+                                                                ),
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                        if (jarsDone > 0) ...[
+                                                          const SizedBox(
+                                                              height: 4),
+                                                          Text(
+                                                            '🏆 $jarsDone filled ${jarStyle == 'coins' ? 'coin jars' : 'liquid jars'}',
+                                                            style: TextStyle(
+                                                              fontSize: 11.5,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w700,
+                                                              color: Colors
+                                                                  .amber
+                                                                  .shade800,
+                                                            ),
+                                                          ),
+                                                        ],
+                                                        const SizedBox(
+                                                            height: 8),
+                                                        FilledButton.tonalIcon(
+                                                          style: FilledButton
+                                                              .styleFrom(
+                                                            visualDensity:
+                                                                VisualDensity
+                                                                    .compact,
+                                                            padding:
+                                                                const EdgeInsets
+                                                                    .symmetric(
+                                                                    horizontal:
+                                                                        10,
+                                                                    vertical:
+                                                                        4),
+                                                          ),
+                                                          onPressed: () =>
+                                                              _openAddJarDropDialog(
+                                                                  g, cfg),
+                                                          icon: const Icon(
+                                                              LucideIcons.plus,
+                                                              size: 14),
+                                                          label: const Text(
+                                                              'Drop'),
+                                                        ),
+                                                      ],
                                                     ),
                                                   ),
                                                 ],
@@ -2649,8 +3151,9 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
             },
           ),
 
-          // TAB 3: REVIEWS (Synced Archive + Weekly Check-in)
-          StreamBuilder<List<Review>>(
+          if (widget.singlePillarMode != 'quest')
+            // TAB 3: REVIEWS (Synced Archive + Weekly Check-in)
+            StreamBuilder<List<Review>>(
             stream: (db.select(db.reviews)
                   ..orderBy([(r) => OrderingTerm.desc(r.startDate)]))
                 .watch(),

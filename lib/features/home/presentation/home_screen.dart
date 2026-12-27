@@ -212,9 +212,7 @@ class HomeScreen extends ConsumerWidget {
                                   borderRadius: BorderRadius.circular(14),
                                   onTap: () => Navigator.of(context).push(
                                     MaterialPageRoute(
-                                      builder: (_) =>
-                                          const GoalsReviewsScreen(
-                                              initialTab: 0),
+                                      builder: (_) => const MithNicleScreen(),
                                     ),
                                   ),
                                   child: Container(
@@ -259,9 +257,7 @@ class HomeScreen extends ConsumerWidget {
                                   borderRadius: BorderRadius.circular(14),
                                   onTap: () => Navigator.of(context).push(
                                     MaterialPageRoute(
-                                      builder: (_) =>
-                                          const GoalsReviewsScreen(
-                                              initialTab: 1),
+                                      builder: (_) => const MithQuestScreen(),
                                     ),
                                   ),
                                   child: Container(
