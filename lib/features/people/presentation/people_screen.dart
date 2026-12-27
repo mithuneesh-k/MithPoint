@@ -6,6 +6,7 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/module_providers.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../data/people_repository.dart';
@@ -98,6 +99,8 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                   }
                 } else if (v == 'tags') {
                   _manageTagsSheet(context, repo);
+                } else if (v == 'dedupe') {
+                  await _openMergeDuplicatesSheet(context, repo);
                 } else if (v == 'select') {
                   setState(() {
                     _selectionMode = true;
@@ -114,6 +117,8 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                     value: 'google_disconnect',
                     child: Text('Disconnect Google Contacts')),
                 PopupMenuItem(value: 'tags', child: Text('Manage Tags')),
+                PopupMenuItem(
+                    value: 'dedupe', child: Text('Merge Obsidian Duplicates')),
                 PopupMenuItem(value: 'select', child: Text('Select & Delete')),
               ],
             ),
@@ -578,6 +583,240 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
           },
         ),
       ),
+      ),
+    );
+  }
+
+  Future<void> _openMergeDuplicatesSheet(
+    BuildContext context,
+    PeopleRepository repo,
+  ) async {
+    final syncSvc = ref.read(mithDbSyncServiceProvider);
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const Center(child: CircularProgressIndicator()),
+    );
+    Map<String, dynamic> report;
+    try {
+      report = await repo.fetchDuplicatesReport(syncSvc);
+    } finally {
+      if (context.mounted) Navigator.of(context, rootNavigator: true).pop();
+    }
+    if (!context.mounted) return;
+
+    var confident =
+        List<Map<String, dynamic>>.from(report['confident_pairs'] ?? const []);
+    var uncertain =
+        List<Map<String, dynamic>>.from(report['uncertain_pairs'] ?? const []);
+    var mergingAll = false;
+
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) {
+          final cs = Theme.of(ctx).colorScheme;
+          return SizedBox(
+            height: MediaQuery.of(ctx).size.height * 0.78,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      Icon(LucideIcons.git_merge, color: cs.primary),
+                      const SizedBox(width: 8),
+                      const Expanded(
+                        child: Text(
+                          'Obsidian → Google Merge',
+                          style: TextStyle(
+                              fontSize: 18, fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                      if (confident.isNotEmpty)
+                        FilledButton.tonalIcon(
+                          onPressed: mergingAll
+                              ? null
+                              : () async {
+                                  setSheet(() => mergingAll = true);
+                                  final n = await repo
+                                      .runAutoDedupeObsidianContacts(syncSvc);
+                                  final fresh =
+                                      await repo.fetchDuplicatesReport(syncSvc);
+                                  if (ctx.mounted) {
+                                    setSheet(() {
+                                      mergingAll = false;
+                                      confident =
+                                          List<Map<String, dynamic>>.from(
+                                              fresh['confident_pairs'] ??
+                                                  const []);
+                                      uncertain =
+                                          List<Map<String, dynamic>>.from(
+                                              fresh['uncertain_pairs'] ??
+                                                  const []);
+                                    });
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      SnackBar(
+                                          content: Text(
+                                              'Merged $n confident duplicates into MithDB')),
+                                    );
+                                  }
+                                },
+                          icon: const Icon(LucideIcons.sparkles, size: 15),
+                          label: Text('Auto-Merge (${confident.length})'),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Preserves all Obsidian CRM notes inside MithDB Google-linked profiles without pushing personal traits to Google.',
+                    style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+                  ),
+                  const SizedBox(height: 12),
+                  Expanded(
+                    child: (confident.isEmpty && uncertain.isEmpty)
+                        ? const Center(
+                            child: Text(
+                              'All Obsidian & Google contacts are cleanly deduplicated!',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                          )
+                        : ListView(
+                            children: [
+                              if (confident.isNotEmpty) ...[
+                                Text(
+                                  'Exact Phone / Email / Name Matches (${confident.length})',
+                                  style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: cs.primary),
+                                ),
+                                const SizedBox(height: 6),
+                                for (final p in confident)
+                                  Card(
+                                    child: ListTile(
+                                      title: Text(
+                                        '${p['source_name']} → ${p['target_name']}',
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.w700),
+                                      ),
+                                      subtitle: Text('Match: ${p['reason']}'),
+                                      trailing: FilledButton(
+                                        onPressed: () async {
+                                          await repo.mergeContactsEverywhere(
+                                            syncSvc,
+                                            '${p['source_id']}',
+                                            '${p['target_id']}',
+                                          );
+                                          setSheet(() => confident.remove(p));
+                                        },
+                                        child: const Text('Merge'),
+                                      ),
+                                    ),
+                                  ),
+                                const SizedBox(height: 10),
+                              ],
+                              if (uncertain.isNotEmpty) ...[
+                                const Text(
+                                  'Possible Name / Nickname Matches (Review Side-by-Side)',
+                                  style: TextStyle(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w800,
+                                      color: Color(0xFFD97706)),
+                                ),
+                                const SizedBox(height: 6),
+                                for (final p in uncertain)
+                                  Card(
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(12),
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  '${p['source_name']}',
+                                                  style: const TextStyle(
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      fontSize: 13),
+                                                ),
+                                                if ('${p['source_notes'] ?? ''}'
+                                                    .isNotEmpty)
+                                                  Text(
+                                                    '${p['source_notes']}',
+                                                    maxLines: 2,
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                    style: TextStyle(
+                                                        fontSize: 11,
+                                                        color:
+                                                            cs.onSurfaceVariant),
+                                                  ),
+                                              ],
+                                            ),
+                                          ),
+                                          const Padding(
+                                            padding: EdgeInsets.symmetric(
+                                                horizontal: 6),
+                                            child: Icon(LucideIcons.arrow_right,
+                                                size: 16),
+                                          ),
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  '${p['target_name']}',
+                                                  style: TextStyle(
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                      fontSize: 13,
+                                                      color: cs.primary),
+                                                ),
+                                                Text(
+                                                  'Google • ${p['reason']}',
+                                                  style: TextStyle(
+                                                      fontSize: 11,
+                                                      color:
+                                                          cs.onSurfaceVariant),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                          const SizedBox(width: 8),
+                                          FilledButton.tonal(
+                                            onPressed: () async {
+                                              await repo
+                                                  .mergeContactsEverywhere(
+                                                syncSvc,
+                                                '${p['source_id']}',
+                                                '${p['target_id']}',
+                                              );
+                                              setSheet(
+                                                  () => uncertain.remove(p));
+                                            },
+                                            child: const Text('Merge'),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ],
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
       ),
     );
   }

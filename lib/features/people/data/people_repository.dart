@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/services/mithdb_sync_service.dart';
 import 'vcf_parser.dart';
 
 enum DuplicateResolution { skip, merge, importAsNew }
@@ -739,10 +740,104 @@ class PeopleRepository {
             .getSingleOrNull();
 
         if (existing == null) {
-          final contactId = _uuid.v4();
+          final matched = await findMatchingContactForGoogleImport(
+            fullName: fullName,
+            phones: phones,
+            emails: emails,
+          );
           final nameParts = fullName.split(RegExp(r'\s+'));
           final firstName = nameParts.isNotEmpty ? nameParts.first : '';
-          final lastName = nameParts.length > 1 ? nameParts.sublist(1).join(' ') : '';
+          final lastName =
+              nameParts.length > 1 ? nameParts.sublist(1).join(' ') : '';
+
+          if (matched != null) {
+            final mergedPhones = {
+              ...decodeStringList(matched.phonesJson),
+              ...phones,
+            }.toList();
+            final mergedEmails = {
+              ...decodeStringList(matched.emailsJson),
+              ...emails,
+            }.toList();
+            final mergedAddrs = {
+              ...decodeStringList(matched.addressesJson),
+              ...addresses,
+            }.toList();
+            final existingLinks = () {
+              try {
+                final m = jsonDecode(matched.socialLinksJson);
+                return m is Map
+                    ? m.map((k, v) => MapEntry('$k', '$v'))
+                    : <String, String>{};
+              } catch (_) {
+                return <String, String>{};
+              }
+            }();
+            final mergedLinks = {...urlsMap, ...existingLinks};
+            final existingNicks = decodeStringList(matched.nicknamesJson);
+            final mergedNicks = {
+              ...existingNicks,
+              if (nickname.trim().isNotEmpty) nickname.trim(),
+            }.toList();
+            final mergedBio = () {
+              final cur = matched.notes.trim();
+              final inc = bio.trim();
+              if (inc.isEmpty || cur.contains(inc)) return cur;
+              return cur.isEmpty ? inc : '$cur\n\n$inc';
+            }();
+
+            await (db.update(db.contacts)
+                  ..where((c) => c.id.equals(matched.id)))
+                .write(
+              ContactsCompanion(
+                firstName: Value(matched.firstName.trim().isNotEmpty
+                    ? matched.firstName
+                    : firstName),
+                lastName: Value(matched.lastName.trim().isNotEmpty
+                    ? matched.lastName
+                    : lastName),
+                nickname: Value(matched.nickname.trim().isNotEmpty
+                    ? matched.nickname
+                    : nickname),
+                nicknamesJson: Value(jsonEncode(mergedNicks)),
+                phonesJson: Value(jsonEncode(mergedPhones)),
+                emailsJson: Value(jsonEncode(mergedEmails)),
+                addressesJson: Value(jsonEncode(mergedAddrs)),
+                birthday: Value(matched.birthday ?? bdayStr),
+                organisation: Value(matched.organisation.trim().isNotEmpty
+                    ? matched.organisation
+                    : org),
+                jobTitle: Value(matched.jobTitle.trim().isNotEmpty
+                    ? matched.jobTitle
+                    : jobTitle),
+                relationshipCategory: Value(
+                    matched.relationshipCategory.trim().isNotEmpty
+                        ? matched.relationshipCategory
+                        : inferredRelCat),
+                notes: Value(mergedBio),
+                socialLinksJson: Value(jsonEncode(mergedLinks)),
+                googleResourceName: Value(resName),
+                googleEtag: Value(p.etag),
+                updatedAt: Value(now),
+              ),
+            );
+
+            for (final r in gRelations) {
+              final targetName = (r.person ?? '').trim();
+              final label = (r.formattedType ?? r.type ?? '').trim();
+              if (targetName.isNotEmpty && label.isNotEmpty) {
+                pendingRelations.add((
+                  fromId: matched.id,
+                  targetName: targetName,
+                  label: label,
+                ));
+              }
+            }
+            synced++;
+            continue;
+          }
+
+          final contactId = _uuid.v4();
           await db.into(db.contacts).insert(
                 ContactsCompanion.insert(
                   id: contactId,
@@ -750,7 +845,8 @@ class PeopleRepository {
                   firstName: Value(firstName),
                   lastName: Value(lastName),
                   nickname: Value(nickname),
-                  nicknamesJson: Value(nickname.isNotEmpty ? jsonEncode([nickname]) : '[]'),
+                  nicknamesJson: Value(
+                      nickname.isNotEmpty ? jsonEncode([nickname]) : '[]'),
                   phonesJson: Value(jsonEncode(phones)),
                   emailsJson: Value(jsonEncode(emails)),
                   addressesJson: Value(jsonEncode(addresses)),
@@ -1019,4 +1115,346 @@ class PeopleRepository {
   }
 
   static String _digitsOnly(String s) => s.replaceAll(RegExp(r'\D'), '');
+
+  static String _normName(String raw) =>
+      raw.toLowerCase().replaceAll(RegExp(r'[^a-z0-9]+'), ' ').trim();
+
+  static bool isGoogleContact(Contact c) =>
+      (c.googleResourceName ?? '').trim().isNotEmpty ||
+      c.source.trim().toLowerCase() == 'google';
+
+  static bool isObsidianContact(Contact c) =>
+      (c.id.startsWith('person_') ||
+          c.source.trim().toLowerCase() == 'obsidian') &&
+      !isGoogleContact(c);
+
+  static String _phoneTail(String raw) {
+    final d = _digitsOnly(raw);
+    if (d.length < 7) return '';
+    return d.length > 10 ? d.substring(d.length - 10) : d;
+  }
+
+  /// Match an existing MithDB/local contact during Google Contacts sync so we link
+  /// into canonical MithDB rows instead of inserting duplicates.
+  Future<Contact?> findMatchingContactForGoogleImport({
+    required String fullName,
+    required List<String> phones,
+    required List<String> emails,
+  }) async {
+    final active = await getAllActiveContacts();
+    final incomingPhones =
+        phones.map(_phoneTail).where((p) => p.isNotEmpty).toSet();
+    final incomingEmails =
+        emails.map((e) => e.trim().toLowerCase()).where((e) => e.contains('@')).toSet();
+    final incomingName = _normName(fullName);
+
+    // 1. Exact phone tail match
+    if (incomingPhones.isNotEmpty) {
+      for (final c in active) {
+        final cPhones = decodeStringList(c.phonesJson)
+            .map(_phoneTail)
+            .where((p) => p.isNotEmpty);
+        if (cPhones.any(incomingPhones.contains)) return c;
+      }
+    }
+
+    // 2. Exact email match
+    if (incomingEmails.isNotEmpty) {
+      for (final c in active) {
+        final cEmails = decodeStringList(c.emailsJson)
+            .map((e) => e.trim().toLowerCase());
+        if (cEmails.any(incomingEmails.contains)) return c;
+      }
+    }
+
+    // 3. Unique exact normalized name match
+    if (incomingName.isNotEmpty) {
+      final matches =
+          active.where((c) => _normName(c.fullName) == incomingName).toList();
+      if (matches.length == 1) return matches.first;
+    }
+    return null;
+  }
+
+  /// Discover local duplicate candidate pairs (Obsidian/manual -> Google/canonical).
+  Future<List<Map<String, dynamic>>> findLocalDuplicatePairs() async {
+    final active = await getAllActiveContacts();
+    final googleRows = active.where(isGoogleContact).toList();
+    final obsidianRows = active.where(isObsidianContact).toList();
+    final pairs = <Map<String, dynamic>>[];
+
+    for (final obs in obsidianRows) {
+      final oPhones = decodeStringList(obs.phonesJson)
+          .map(_phoneTail)
+          .where((p) => p.isNotEmpty)
+          .toSet();
+      final oEmails = decodeStringList(obs.emailsJson)
+          .map((e) => e.trim().toLowerCase())
+          .where((e) => e.contains('@'))
+          .toSet();
+      final oName = _normName(obs.fullName);
+      final oNick = _normName(obs.nickname);
+      final oTok = oName.isNotEmpty ? oName.split(' ').first : '';
+
+      Contact? best;
+      var reason = '';
+
+      for (final g in googleRows) {
+        final gPhones = decodeStringList(g.phonesJson).map(_phoneTail).toSet();
+        if (oPhones.isNotEmpty && oPhones.any(gPhones.contains)) {
+          best = g;
+          reason = 'phone_match';
+          break;
+        }
+        final gEmails = decodeStringList(g.emailsJson)
+            .map((e) => e.trim().toLowerCase())
+            .toSet();
+        if (oEmails.isNotEmpty && oEmails.any(gEmails.contains)) {
+          best = g;
+          reason = 'email_match';
+          break;
+        }
+        final gName = _normName(g.fullName);
+        if (oName.isNotEmpty && gName == oName) {
+          best = g;
+          reason = 'exact_name';
+          break;
+        }
+      }
+
+      if (best != null) {
+        pairs.add({
+          'source_id': obs.id,
+          'source_name': obs.fullName,
+          'source_notes': obs.notes,
+          'target_id': best.id,
+          'target_name': best.fullName,
+          'target_phones': decodeStringList(best.phonesJson),
+          'reason': reason,
+          'confident': true,
+        });
+        continue;
+      }
+
+      // Uncertain candidates (shared first token or nickname substring)
+      for (final g in googleRows) {
+        final gName = _normName(g.fullName);
+        final firstMatch =
+            oTok.length >= 4 && gName.split(' ').first == oTok;
+        final nickMatch = oNick.length >= 4 && gName.contains(oNick);
+        final subMatch = oName.length >= 5 && gName.contains(oName);
+        if (firstMatch || nickMatch || subMatch) {
+          pairs.add({
+            'source_id': obs.id,
+            'source_name': obs.fullName,
+            'source_notes': obs.notes,
+            'target_id': g.id,
+            'target_name': g.fullName,
+            'target_phones': decodeStringList(g.phonesJson),
+            'reason': 'similar_name',
+            'confident': false,
+          });
+        }
+      }
+    }
+    return pairs;
+  }
+
+  /// Offline-safe merge of `sourceId` CRM fields & child links into `targetId`.
+  Future<void> mergeContactsLocally(String sourceId, String targetId) async {
+    if (sourceId == targetId) return;
+    final src = await (db.select(db.contacts)
+          ..where((c) => c.id.equals(sourceId)))
+        .getSingleOrNull();
+    final tgt = await (db.select(db.contacts)
+          ..where((c) => c.id.equals(targetId)))
+        .getSingleOrNull();
+    if (src == null || tgt == null) return;
+
+    String pickStr(String t, String s) =>
+        t.trim().isNotEmpty ? t.trim() : s.trim();
+
+    final tPhones = decodeStringList(tgt.phonesJson);
+    final sPhones = decodeStringList(src.phonesJson);
+    final mergedPhones = {...tPhones, ...sPhones}.toList();
+
+    final tEmails = decodeStringList(tgt.emailsJson);
+    final sEmails = decodeStringList(src.emailsJson);
+    final mergedEmails = {...tEmails, ...sEmails}.toList();
+
+    final tAddrs = decodeStringList(tgt.addressesJson);
+    final sAddrs = decodeStringList(src.addressesJson);
+    final mergedAddrs = {...tAddrs, ...sAddrs}.toList();
+
+    final tNicks = decodeStringList(tgt.nicknamesJson);
+    final sNicks = decodeStringList(src.nicknamesJson);
+    final mergedNicks = {...tNicks, ...sNicks}.toList();
+
+    final mergedNotes = () {
+      final tn = tgt.notes.trim();
+      final sn = src.notes.trim();
+      if (sn.isEmpty || tn.contains(sn)) return tn;
+      return tn.isEmpty ? sn : '$tn\n\n$sn';
+    }();
+
+    final now = DateTime.now().toUtc();
+    await db.transaction(() async {
+      await (db.update(db.contacts)..where((c) => c.id.equals(targetId))).write(
+        ContactsCompanion(
+          firstName: Value(pickStr(tgt.firstName, src.firstName)),
+          lastName: Value(pickStr(tgt.lastName, src.lastName)),
+          phoneticName: Value(pickStr(tgt.phoneticName, src.phoneticName)),
+          nickname: Value(pickStr(tgt.nickname, src.nickname)),
+          nicknamesJson: Value(jsonEncode(mergedNicks)),
+          gender: Value(pickStr(tgt.gender, src.gender)),
+          nationality: Value(pickStr(tgt.nationality, src.nationality)),
+          language: Value(pickStr(tgt.language, src.language)),
+          photoPath: Value(tgt.photoPath ?? src.photoPath),
+          phonesJson: Value(jsonEncode(mergedPhones)),
+          emailsJson: Value(jsonEncode(mergedEmails)),
+          addressesJson: Value(jsonEncode(mergedAddrs)),
+          birthday: Value(tgt.birthday ?? src.birthday),
+          organisation: Value(pickStr(tgt.organisation, src.organisation)),
+          jobTitle: Value(pickStr(tgt.jobTitle, src.jobTitle)),
+          school: Value(pickStr(tgt.school, src.school)),
+          college: Value(pickStr(tgt.college, src.college)),
+          relationshipCategory: Value(
+              pickStr(tgt.relationshipCategory, src.relationshipCategory)),
+          relationshipStrength: Value(
+              pickStr(tgt.relationshipStrength, src.relationshipStrength)),
+          howWeMet: Value(pickStr(tgt.howWeMet, src.howWeMet)),
+          firstMet: Value(pickStr(tgt.firstMet, src.firstMet)),
+          interests: Value(pickStr(tgt.interests, src.interests)),
+          strengths: Value(pickStr(tgt.strengths, src.strengths)),
+          weaknesses: Value(pickStr(tgt.weaknesses, src.weaknesses)),
+          valuesText: Value(pickStr(tgt.valuesText, src.valuesText)),
+          career: Value(pickStr(tgt.career, src.career)),
+          goals: Value(pickStr(tgt.goals, src.goals)),
+          favoriteTopics:
+              Value(pickStr(tgt.favoriteTopics, src.favoriteTopics)),
+          dislikes: Value(pickStr(tgt.dislikes, src.dislikes)),
+          funFacts: Value(pickStr(tgt.funFacts, src.funFacts)),
+          notes: Value(mergedNotes),
+          googleResourceName: Value(
+            (tgt.googleResourceName ?? '').trim().isNotEmpty
+                ? tgt.googleResourceName
+                : src.googleResourceName,
+          ),
+          updatedAt: Value(now),
+        ),
+      );
+
+      // Re-link child rows safely
+      final srcTagLinks = await (db.select(db.contactTagLinks)
+            ..where((l) => l.contactId.equals(sourceId)))
+          .get();
+      for (final l in srcTagLinks) {
+        await db.into(db.contactTagLinks).insert(
+              ContactTagLinksCompanion.insert(
+                contactId: targetId,
+                tagId: l.tagId,
+              ),
+              mode: InsertMode.insertOrIgnore,
+            );
+      }
+      await (db.delete(db.contactTagLinks)
+            ..where((l) => l.contactId.equals(sourceId)))
+          .go();
+
+      await (db.update(db.personInteractions)
+            ..where((p) => p.contactId.equals(sourceId)))
+          .write(PersonInteractionsCompanion(contactId: Value(targetId)));
+      await (db.update(db.personFollowups)
+            ..where((p) => p.contactId.equals(sourceId)))
+          .write(PersonFollowupsCompanion(contactId: Value(targetId)));
+      await (db.update(db.transactions)
+            ..where((t) => t.contactId.equals(sourceId)))
+          .write(TransactionsCompanion(contactId: Value(targetId)));
+
+      await (db.delete(db.contacts)..where((c) => c.id.equals(sourceId)))
+          .go();
+    });
+  }
+
+  /// Fetch duplicate report from central MithDB API (falling back to local detection offline).
+  Future<Map<String, dynamic>> fetchDuplicatesReport(
+    MithDbSyncService syncSvc,
+  ) async {
+    final base = syncSvc.baseUrl;
+    final jwt = await syncSvc.readJwt();
+    if (base.isNotEmpty && jwt != null) {
+      try {
+        final resp = await http
+            .get(
+              Uri.parse('$base/api/v1/contacts/duplicates'),
+              headers: {'Authorization': 'Bearer $jwt'},
+            )
+            .timeout(const Duration(seconds: 20));
+        if (resp.statusCode == 200) {
+          return jsonDecode(resp.body) as Map<String, dynamic>;
+        }
+      } catch (_) {}
+    }
+    final local = await findLocalDuplicatePairs();
+    return {
+      'confident_pairs': local.where((p) => p['confident'] == true).toList(),
+      'uncertain_pairs': local.where((p) => p['confident'] != true).toList(),
+      'offline_fallback': true,
+    };
+  }
+
+  /// Run automatic confident Obsidian -> Google Contact deduplication on MithDB & locally.
+  Future<int> runAutoDedupeObsidianContacts(MithDbSyncService syncSvc) async {
+    final base = syncSvc.baseUrl;
+    final jwt = await syncSvc.readJwt();
+    if (base.isNotEmpty && jwt != null) {
+      try {
+        final resp = await http
+            .post(
+              Uri.parse('$base/api/v1/contacts/dedupe-obsidian'),
+              headers: {'Authorization': 'Bearer $jwt'},
+            )
+            .timeout(const Duration(seconds: 30));
+        if (resp.statusCode == 200) {
+          final data = jsonDecode(resp.body) as Map<String, dynamic>;
+          final merged = (data['merged_count'] as num?)?.toInt() ?? 0;
+          await syncSvc.syncNow(force: true);
+          return merged;
+        }
+      } catch (_) {}
+    }
+    final local = await findLocalDuplicatePairs();
+    var count = 0;
+    for (final p in local.where((p) => p['confident'] == true)) {
+      await mergeContactsLocally('${p['source_id']}', '${p['target_id']}');
+      count++;
+    }
+    return count;
+  }
+
+  /// Merge a selected Obsidian/duplicate contact into a target Google contact on MithDB & locally.
+  Future<void> mergeContactsEverywhere(
+    MithDbSyncService syncSvc,
+    String sourceId,
+    String targetId,
+  ) async {
+    final base = syncSvc.baseUrl;
+    final jwt = await syncSvc.readJwt();
+    await mergeContactsLocally(sourceId, targetId);
+    if (base.isNotEmpty && jwt != null) {
+      try {
+        await http
+            .post(
+              Uri.parse('$base/api/v1/contacts/merge'),
+              headers: {
+                'Authorization': 'Bearer $jwt',
+                'Content-Type': 'application/json',
+              },
+              body: jsonEncode({'source_id': sourceId, 'target_id': targetId}),
+            )
+            .timeout(const Duration(seconds: 20));
+        await syncSvc.syncNow(force: true);
+      } catch (_) {}
+    }
+  }
 }
