@@ -60,7 +60,7 @@ class MithDbSyncService {
   static const _kPasswordVerifiedKey = 'mithdb_password_verified';
   static const _kTokenWeekKey = 'mithdb_token_week_key';
   static const _kSyncSchemaGenKey = 'mithdb_sync_schema_gen';
-  static const int _currentSyncSchemaGen = 17;
+  static const int _currentSyncSchemaGen = 18;
   static const _syncTimeout = Duration(seconds: 60);
 
   bool _isSyncing = false;
@@ -476,9 +476,12 @@ class MithDbSyncService {
           await db.customSelect('SELECT COUNT(*) AS c FROM taste_history').getSingle();
       final goalsRow =
           await db.customSelect('SELECT COUNT(*) AS c FROM goals').getSingle();
+      final memoriesRow =
+          await db.customSelect('SELECT COUNT(*) AS c FROM life_memories').getSingle();
       return goalsRow.read<int>('c') == 0 ||
           versionsRow.read<int>('c') == 0 ||
-          tastesRow.read<int>('c') == 0;
+          tastesRow.read<int>('c') == 0 ||
+          memoriesRow.read<int>('c') == 0;
     } catch (_) {
       return false;
     }
@@ -995,6 +998,8 @@ class MithDbSyncService {
 
   Future<int> applyRemoteChangesForTest(Map<String, dynamic> remoteChanges) =>
       _applyRemoteChanges(remoteChanges);
+
+  Future<bool> isTwoPillarCacheEmptyForTest() => _isTwoPillarCacheEmpty();
 
   Map<String, dynamic> sqliteRowToApiForTest(
     Map<String, dynamic> raw, [
