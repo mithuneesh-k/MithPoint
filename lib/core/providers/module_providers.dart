@@ -90,7 +90,11 @@ final learningRepositoryProvider = Provider<LearningRepository>((ref) {
 });
 
 final peopleRepositoryProvider = Provider<PeopleRepository>((ref) {
-  return PeopleRepository(ref.watch(appDatabaseProvider));
+  return PeopleRepository(
+    ref.watch(appDatabaseProvider),
+    prefs: ref.watch(preferencesServiceProvider),
+    syncSvc: ref.watch(mithDbSyncServiceProvider),
+  );
 });
 
 final googleTasksRepositoryProvider = Provider<GoogleTasksRepository>((ref) {

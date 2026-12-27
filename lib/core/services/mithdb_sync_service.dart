@@ -60,7 +60,7 @@ class MithDbSyncService {
   static const _kPasswordVerifiedKey = 'mithdb_password_verified';
   static const _kTokenWeekKey = 'mithdb_token_week_key';
   static const _kSyncSchemaGenKey = 'mithdb_sync_schema_gen';
-  static const int _currentSyncSchemaGen = 16;
+  static const int _currentSyncSchemaGen = 17;
   static const _syncTimeout = Duration(seconds: 60);
 
   bool _isSyncing = false;
@@ -476,10 +476,9 @@ class MithDbSyncService {
           await db.customSelect('SELECT COUNT(*) AS c FROM taste_history').getSingle();
       final goalsRow =
           await db.customSelect('SELECT COUNT(*) AS c FROM goals').getSingle();
-      return (versionsRow.read<int>('c') == 0 &&
-              tastesRow.read<int>('c') == 0) ||
-          (goalsRow.read<int>('c') == 0 &&
-              versionsRow.read<int>('c') == 0);
+      return goalsRow.read<int>('c') == 0 ||
+          versionsRow.read<int>('c') == 0 ||
+          tastesRow.read<int>('c') == 0;
     } catch (_) {
       return false;
     }

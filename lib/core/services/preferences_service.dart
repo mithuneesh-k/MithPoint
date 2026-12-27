@@ -46,6 +46,8 @@ class PreferencesService {
   static const _keyTasksSyncMode = 'tasks_sync_mode';
   static const _keyGoogleTaskLists = 'google_task_lists';
   static const _keySelectedTaskListId = 'selected_task_list_id';
+  static const _keySuppressedGoogleContacts = 'suppressed_google_resource_names';
+  static const _keyDismissedContactMergePairs = 'dismissed_contact_merge_pairs';
 
   static const List<String> defaultLearningSources = [
     'College',
@@ -496,6 +498,31 @@ class PreferencesService {
 
   Future<void> setSelectedTaskListId(String id) async {
     await _prefs.setString(_keySelectedTaskListId, id);
+  }
+
+  Set<String> get suppressedGoogleResourceNames =>
+      (_prefs.getStringList(_keySuppressedGoogleContacts) ?? const []).toSet();
+
+  Future<void> addSuppressedGoogleResourceNames(Iterable<String> names) async {
+    final clean = names.map((s) => s.trim()).where((s) => s.isNotEmpty);
+    if (clean.isEmpty) return;
+    final next = {...suppressedGoogleResourceNames, ...clean}.toList();
+    await _prefs.setStringList(_keySuppressedGoogleContacts, next);
+  }
+
+  Set<String> get dismissedContactMergePairs =>
+      (_prefs.getStringList(_keyDismissedContactMergePairs) ?? const []).toSet();
+
+  Future<void> dismissContactMergePair(String aId, String bId) async {
+    final pair = [aId, bId]..sort();
+    final token = '${pair[0]}::${pair[1]}';
+    final next = {...dismissedContactMergePairs, token}.toList();
+    await _prefs.setStringList(_keyDismissedContactMergePairs, next);
+  }
+
+  bool isContactMergePairDismissed(String aId, String bId) {
+    final pair = [aId, bId]..sort();
+    return dismissedContactMergePairs.contains('${pair[0]}::${pair[1]}');
   }
 
   Map<String, dynamic> exportForBackup() {
