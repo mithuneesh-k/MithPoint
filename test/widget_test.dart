@@ -3,14 +3,19 @@ import 'dart:convert';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mithpoint/core/database/app_database.dart';
 import 'package:mithpoint/core/events/activity_repository.dart';
+import 'package:mithpoint/core/providers/core_providers.dart';
+import 'package:mithpoint/core/providers/module_providers.dart';
 import 'package:mithpoint/core/registry/module_registry.dart';
 import 'package:mithpoint/core/services/app_update_service.dart';
 import 'package:mithpoint/core/services/mithdb_sync_service.dart';
 import 'package:mithpoint/core/services/preferences_service.dart';
+import 'package:mithpoint/core/services/security_service.dart';
 import 'package:mithpoint/core/services/timezone_service.dart';
 import 'package:mithpoint/core/utils/category_icons.dart';
 import 'package:mithpoint/features/data_management/data/data_management_service.dart';
@@ -641,7 +646,7 @@ END:VCALENDAR''';
 
     final mod = registry.getModule('fitness');
     expect(mod, isNotNull);
-    expect(mod!.isExtension, isTrue);
+    expect(mod!.isExtension, isFalse);
     expect(registry.bottomNavEligible().any((m) => m.id == 'fitness'), isTrue);
     expect(registry.bottomNavEligible(disabled: {'fitness'}), isEmpty);
     expect(registry.homeWidgets().any((w) => w.id == 'fitness_summary'), isTrue);
@@ -1006,5 +1011,171 @@ END:VCALENDAR''';
       LibraryShelvesSpec.cleanCollectionLabel('Playlist: \u00f0\u009f\u008e\u00b5 Feelio', 'Playlist:'),
       '🎵 Feelio',
     );
+  });
+
+  test('PreferencesService defaults biometrics off and migrates legacy fitness slot disablement',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    final spFresh = await SharedPreferences.getInstance();
+    final prefsFresh = PreferencesService(spFresh);
+    expect(prefsFresh.biometricEnabled, isFalse);
+    expect(prefsFresh.disabledModuleIds, isEmpty);
+
+    SharedPreferences.setMockInitialValues({
+      'disabled_module_ids': ['fitness'],
+    });
+    final spLegacy = await SharedPreferences.getInstance();
+    final prefsLegacy = PreferencesService(spLegacy);
+    expect(prefsLegacy.disabledModuleIds.contains('fitness'), isFalse);
+  });
+
+  test('SecurityService enforces biometric linking and has no hardcoded fallback password',
+      () async {
+    final memStore = <String, String>{};
+    const channel = MethodChannel('plugins.it_nomads.com/flutter_secure_storage');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(channel, (call) async {
+      final args = Map<String, dynamic>.from(call.arguments as Map? ?? const {});
+      final key = args['key']?.toString();
+      switch (call.method) {
+        case 'write':
+          if (key != null && args['value'] != null) {
+            memStore[key] = args['value'].toString();
+          }
+          return null;
+        case 'read':
+          return key != null ? memStore[key] : null;
+        case 'delete':
+          if (key != null) memStore.remove(key);
+          return null;
+        default:
+          return null;
+      }
+    });
+    addTearDown(() {
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+    });
+
+    final sec = SecurityService();
+    expect(await sec.isBiometricLinked(), isFalse);
+    expect(await sec.hasCachedPassword(), isFalse);
+    expect(await sec.verifyOfflinePassword('MithunTesting'), isFalse);
+
+    await sec.cachePassword('MyRealMithDbPass!');
+    await sec.setBiometricLinked(true);
+    expect(await sec.hasCachedPassword(), isTrue);
+    expect(await sec.isBiometricLinked(), isTrue);
+    expect(await sec.verifyOfflinePassword('MyRealMithDbPass!'), isTrue);
+    expect(await sec.verifyOfflinePassword('MithunTesting'), isFalse);
+  });
+
+  test('ModuleRegistry exposes independent MithNicle & MithQuest modules without combined goals',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    final sp = await SharedPreferences.getInstance();
+    final container = ProviderContainer(
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(sp),
+        appDatabaseProvider.overrideWithValue(db),
+      ],
+    );
+    addTearDown(container.dispose);
+
+    final reg = container.read(moduleRegistryProvider);
+    expect(reg.getModule('mithnicle'), isNotNull);
+    expect(reg.getModule('mithquest'), isNotNull);
+    expect(reg.getModule('fitness'), isNotNull);
+    expect(reg.getModule('fitness')!.isExtension, isFalse);
+    expect(reg.getModule('goals'), isNull);
+  });
+
+  test('Weight Plan and Weight Check-ins share FitnessPlans and HealthRecords cleanly',
+      () async {
+    final now = DateTime.now().toUtc();
+    await db.into(db.fitnessPlans).insert(
+          FitnessPlansCompanion.insert(
+            id: 'wp_1',
+            title: 'Summer Lean Plan',
+            planType: const Value('weight_plan'),
+            focusArea: const Value('Weight Plan'),
+            exercisesJson: Value(jsonEncode([
+              {'name': 'Target Weight', 'sets_reps': '70.0 kg'}
+            ])),
+            createdAt: now,
+          ),
+        );
+    await db.into(db.healthRecords).insert(
+          HealthRecordsCompanion.insert(
+            id: 'wr_1',
+            recordType: const Value('weight'),
+            title: 'Weight',
+            valueText: const Value('73.5'),
+            unit: const Value('kg'),
+            recordedDate: '27-12-2026',
+            createdAt: now,
+          ),
+        );
+
+    final plans = await (db.select(db.fitnessPlans)
+          ..where((p) => p.planType.equals('weight_plan')))
+        .get();
+    final weights = await (db.select(db.healthRecords)
+          ..where((r) => r.recordType.equals('weight')))
+        .get();
+    expect(plans.single.title, 'Summer Lean Plan');
+    expect(weights.single.valueText, '73.5');
+    expect(weights.single.recordedDate, '27-12-2026');
+  });
+
+  test('PeopleRepository detects Obsidian-to-Google duplicates and merges CRM fields safely',
+      () async {
+    final now = DateTime.now().toUtc();
+    await db.into(db.contacts).insert(
+          ContactsCompanion.insert(
+            id: 'person_ammu',
+            fullName: 'Ammu',
+            phonesJson: Value(jsonEncode(['9876543210'])),
+            relationshipCategory: const Value('Family'),
+            notes: const Value('Childhood nickname and memories'),
+            source: const Value('obsidian'),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    await db.into(db.contacts).insert(
+          ContactsCompanion.insert(
+            id: 'g_ammu',
+            fullName: 'Ammu Sister',
+            phonesJson: Value(jsonEncode(['+91 98765 43210'])),
+            googleResourceName: const Value('people/c777'),
+            source: const Value('google'),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+
+    final matchForImport = await peopleRepo.findMatchingContactForGoogleImport(
+      fullName: 'Ammu',
+      phones: const ['+919876543210'],
+      emails: const [],
+    );
+    expect(matchForImport, isNotNull);
+    expect(matchForImport!.id, 'person_ammu');
+
+    final pairs = await peopleRepo.findLocalDuplicatePairs();
+    expect(pairs.length, 1);
+    expect(pairs.first['source_id'], 'person_ammu');
+    expect(pairs.first['target_id'], 'g_ammu');
+    expect(pairs.first['confident'], isTrue);
+
+    await peopleRepo.mergeContactsLocally('person_ammu', 'g_ammu');
+    final remaining = await peopleRepo.getAllActiveContacts();
+    expect(remaining.length, 1);
+    final merged = remaining.single;
+    expect(merged.id, 'g_ammu');
+    expect(merged.googleResourceName, 'people/c777');
+    expect(merged.relationshipCategory, 'Family');
+    expect(merged.notes, contains('Childhood nickname and memories'));
   });
 }
