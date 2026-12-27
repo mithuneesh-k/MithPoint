@@ -1451,4 +1451,220 @@ END:VCALENDAR''';
     final afterDismiss = await repo.findLocalDuplicatePairs();
     expect(afterDismiss, isEmpty);
   });
+
+  test('MithNicle sync pulls Current version, Happiness divisions, Tastes & triggers re-pull when memories empty', () async {
+    final prefs = await SharedPreferences.getInstance();
+    final syncSvc = MithDbSyncService(db: db, prefs: prefs);
+
+    // Seed goals, versions, and tastes while leaving life_memories empty:
+    // _isTwoPillarCacheEmpty must still return true so older local caches pull happiness entries.
+    await syncSvc.applyRemoteChangesForTest({
+      'goals': [
+        {
+          'id': 'g_mithnicle_test',
+          'user_id': 'owner',
+          'name': 'Stay Healthy',
+          'quest_pillar': 'goal',
+          'pillar': 'Body',
+          'created_at': '2026-12-26T08:00:00Z',
+          'updated_at': '2026-12-26T08:00:00Z',
+        },
+      ],
+      'life_versions': [
+        {
+          'id': 'ver_past_1',
+          'user_id': 'owner',
+          'version_number': 1,
+          'name': 'V1 - Foundation',
+          'life_stage': 'School',
+          'status': 'Finished',
+          'color_hex': '#64748B',
+          'defining_quote': 'Start where you are',
+          'created_at': '2026-12-26T08:00:00Z',
+          'updated_at': '2026-12-26T08:00:00Z',
+        },
+        {
+          'id': 'ver_curr_5',
+          'user_id': 'owner',
+          'version_number': 5,
+          'name': 'V5 - Builder Era',
+          'life_stage': 'College',
+          'status': 'Current',
+          'color_hex': '#2563EB',
+          'defining_quote': 'Build once, live forever',
+          'created_at': '2026-12-26T08:05:00Z',
+          'updated_at': '2026-12-26T08:05:00Z',
+        },
+      ],
+      'taste_history': [
+        {
+          'id': 'taste_wm_2013',
+          'user_id': 'owner',
+          'subject': 'The Secret Life of Walter Mitty (2013)',
+          'category': 'Movie',
+          'preference_status': 'favourite',
+          'notes': 'Cinematography & courage',
+          'created_at': '2026-12-26T08:10:00Z',
+          'updated_at': '2026-12-26T08:10:00Z',
+        },
+        {
+          'id': 'taste_atomic',
+          'user_id': 'owner',
+          'subject': 'Atomic Habits',
+          'category': 'Book',
+          'preference_status': 'enjoyed',
+          'notes': '1% better daily',
+          'created_at': '2026-12-26T08:12:00Z',
+          'updated_at': '2026-12-26T08:12:00Z',
+        },
+      ],
+    });
+
+    expect(await syncSvc.isTwoPillarCacheEmptyForTest(), isTrue);
+
+    await syncSvc.applyRemoteChangesForTest({
+      'life_memories': [
+        {
+          'id': 'mem_happy_thing_1',
+          'user_id': 'owner',
+          'memory_type': 'happiness',
+          'title': 'Morning Filter Coffee',
+          'content': 'Quiet sunrise cup',
+          'date_precision': 'thing',
+          'life_version_id': 'ver_curr_5',
+          'created_at': '2026-12-26T08:15:00Z',
+          'updated_at': '2026-12-26T08:15:00Z',
+        },
+        {
+          'id': 'mem_happy_place_1',
+          'user_id': 'owner',
+          'memory_type': 'happiness',
+          'title': 'Quiet Corner Library',
+          'content': 'Deep focus spot',
+          'date_precision': 'place',
+          'life_version_id': 'ver_curr_5',
+          'created_at': '2026-12-26T08:16:00Z',
+          'updated_at': '2026-12-26T08:16:00Z',
+        },
+        {
+          'id': 'mem_happy_place_legacy',
+          'user_id': 'owner',
+          'memory_type': 'happiness_place',
+          'title': 'Besant Nagar Beach',
+          'content': 'Evening breeze walk',
+          'date_precision': 'confirmed',
+          'life_version_id': 'ver_curr_5',
+          'created_at': '2026-12-26T08:17:00Z',
+          'updated_at': '2026-12-26T08:17:00Z',
+        },
+      ],
+      'library_items': [
+        {
+          'id': 'lib_walter_mitty',
+          'media_type': 'movie',
+          'title': 'The Secret Life of Walter Mitty',
+          'creator': 'Ben Stiller',
+          'status': 'completed',
+          'rating': 10,
+          'release_year': '2013',
+          'created_at': '2026-12-26T08:20:00Z',
+          'updated_at': '2026-12-26T08:20:00Z',
+        },
+      ],
+    });
+
+    expect(await syncSvc.isTwoPillarCacheEmptyForTest(), isFalse);
+
+    final versions = await db.select(db.lifeVersions).get();
+    final currentVersions = versions
+        .where((v) => v.status.trim().toLowerCase() == 'current')
+        .toList();
+    final pastVersions = versions
+        .where((v) => v.status.trim().toLowerCase() != 'current')
+        .toList();
+    expect(currentVersions.map((v) => v.name), ['V5 - Builder Era']);
+    expect(pastVersions.map((v) => v.name), ['V1 - Foundation']);
+
+    final memories = await db.select(db.lifeMemories).get();
+    final happyThings = memories
+        .where((m) => m.memoryType == 'happiness' && m.datePrecision != 'place')
+        .toList();
+    final happyPlaces = memories
+        .where((m) =>
+            (m.memoryType == 'happiness' && m.datePrecision == 'place') ||
+            m.memoryType == 'happiness_place')
+        .toList();
+    expect(happyThings.map((m) => m.title), ['Morning Filter Coffee']);
+    expect(happyPlaces.map((m) => m.title),
+        containsAll(['Quiet Corner Library', 'Besant Nagar Beach']));
+  });
+
+  test('Taste and Library linking normalizes parenthetical years and persists via LibraryRepository', () async {
+    String normKey(String s) =>
+        s.replaceAll(RegExp(r'\s*\([^)]*\)\s*$'), '').trim().toLowerCase();
+
+    final prefs = await SharedPreferences.getInstance();
+    final syncSvc = MithDbSyncService(db: db, prefs: prefs);
+    final libRepo = LibraryRepository(db);
+
+    await syncSvc.applyRemoteChangesForTest({
+      'taste_history': [
+        {
+          'id': 'taste_wm_year',
+          'user_id': 'owner',
+          'subject': 'The Secret Life of Walter Mitty (2013)',
+          'category': 'Movie',
+          'preference_status': 'favourite',
+          'created_at': '2026-12-26T09:00:00Z',
+          'updated_at': '2026-12-26T09:00:00Z',
+        },
+        {
+          'id': 'taste_book_atomic',
+          'user_id': 'owner',
+          'subject': 'Atomic Habits',
+          'category': 'Book',
+          'preference_status': 'enjoyed',
+          'created_at': '2026-12-26T09:01:00Z',
+          'updated_at': '2026-12-26T09:01:00Z',
+        },
+      ],
+      'library_items': [
+        {
+          'id': 'lib_wm_clean',
+          'media_type': 'movie',
+          'title': 'The Secret Life of Walter Mitty',
+          'creator': 'Ben Stiller',
+          'status': 'completed',
+          'rating': 10,
+          'release_year': '2013',
+          'created_at': '2026-12-26T09:05:00Z',
+          'updated_at': '2026-12-26T09:05:00Z',
+        },
+      ],
+    });
+
+    // Save Atomic Habits from Taste into Library via LibraryRepository.saveItem
+    final savedLibId = await libRepo.saveItem(
+      mediaType: 'book',
+      title: 'Atomic Habits',
+      creator: 'James Clear',
+      status: 'completed',
+      rating: 9,
+      notes: 'Linked from MithNicle Taste',
+    );
+
+    final tastes = await db.select(db.tasteHistory).get();
+    final items = await db.select(db.libraryItems).get();
+    final libraryByKey = {for (final i in items) normKey(i.title): i};
+
+    expect(libraryByKey[normKey(tastes.firstWhere((t) => t.id == 'taste_wm_year').subject)]?.id,
+        'lib_wm_clean');
+    expect(libraryByKey[normKey('Atomic Habits')]?.rating, 9);
+
+    final outgoing = await syncSvc.collectLocalChangesForTest();
+    final pushedLibIds = (outgoing['library_items'] ?? []).map((r) => r['id']).toSet();
+    final pushedTasteIds = (outgoing['taste_history'] ?? []).map((r) => r['id']).toSet();
+    expect(pushedLibIds, contains(savedLibId));
+    expect(pushedTasteIds, containsAll(['taste_wm_year', 'taste_book_atomic']));
+  });
 }
