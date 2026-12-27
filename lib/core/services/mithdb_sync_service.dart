@@ -60,7 +60,7 @@ class MithDbSyncService {
   static const _kPasswordVerifiedKey = 'mithdb_password_verified';
   static const _kTokenWeekKey = 'mithdb_token_week_key';
   static const _kSyncSchemaGenKey = 'mithdb_sync_schema_gen';
-  static const int _currentSyncSchemaGen = 18;
+  static const int _currentSyncSchemaGen = 19;
   static const _syncTimeout = Duration(seconds: 60);
 
   bool _isSyncing = false;
@@ -542,13 +542,10 @@ class MithDbSyncService {
     try {
       final schemaGen = prefs.getInt(_kSyncSchemaGenKey) ?? 0;
       final twoPillarEmpty = await _isTwoPillarCacheEmpty();
-      if (fullPull || schemaGen < _currentSyncSchemaGen || twoPillarEmpty) {
-        await prefs.remove(_kLastPulledAtKey);
-        if (schemaGen < _currentSyncSchemaGen) {
-          await prefs.setInt(_kSyncSchemaGenKey, _currentSyncSchemaGen);
-        }
-      }
-      final lastPulledAt = prefs.getString(_kLastPulledAtKey);
+      final forceResetPull =
+          fullPull || schemaGen < _currentSyncSchemaGen || twoPillarEmpty;
+      final lastPulledAt =
+          forceResetPull ? null : prefs.getString(_kLastPulledAtKey);
       final lastPushedAt = prefs.getString(_kLastPushedAtKey);
 
       final changes = await _collectLocalChanges(sinceIso: lastPushedAt);
@@ -598,6 +595,9 @@ class MithDbSyncService {
       final syncStamp = serverTime ?? DateTime.now().toUtc().toIso8601String();
       await prefs.setString(_kLastPulledAtKey, syncStamp);
       await prefs.setString(_kLastPushedAtKey, syncStamp);
+      if (schemaGen < _currentSyncSchemaGen) {
+        await prefs.setInt(_kSyncSchemaGenKey, _currentSyncSchemaGen);
+      }
       _lastEventCursor ??= syncStamp;
 
       final conflictNote = conflicts.isEmpty
@@ -810,29 +810,9 @@ class MithDbSyncService {
           final localCols = colMeta.keys.toSet();
 
           final orderedRows = table == 'goals'
-              ? [
-                  ...rawRows.where((e) =>
-                      ((e as Map<String, dynamic>)['parent_goal_id'] ?? '')
-                          .toString()
-                          .isEmpty),
-                  ...rawRows.where((e) =>
-                      ((e as Map<String, dynamic>)['parent_goal_id'] ?? '')
-                          .toString()
-                          .isNotEmpty),
-                ]
+              ? _orderRowsParentFirst(rawRows, 'parent_goal_id')
               : table == 'finance_categories'
-                  ? [
-                      ...rawRows.where((e) =>
-                          ((e as Map<String, dynamic>)['parent_category_id'] ??
-                                  '')
-                              .toString()
-                              .isEmpty),
-                      ...rawRows.where((e) =>
-                          ((e as Map<String, dynamic>)['parent_category_id'] ??
-                                  '')
-                              .toString()
-                              .isNotEmpty),
-                    ]
+                  ? _orderRowsParentFirst(rawRows, 'parent_category_id')
                   : rawRows;
 
           for (final item in orderedRows) {
@@ -841,44 +821,62 @@ class MithDbSyncService {
             final id = row['id'];
             if (id == null) continue;
 
-            if (deletedAt != null) {
-              await db.customStatement(
-                'DELETE FROM $table WHERE id = ?',
-                [id],
-              );
-              await db.customStatement(
-                'DELETE FROM sync_tombstones WHERE table_name = ? AND record_id = ?',
-                [table, id],
-              );
-              touchedTables.add(TableUpdate(table, kind: UpdateKind.delete));
+            await db.customStatement('SAVEPOINT sp_sync_row');
+            try {
+              if (deletedAt != null) {
+                await db.customStatement(
+                  'DELETE FROM $table WHERE id = ?',
+                  [id],
+                );
+                await db.customStatement(
+                  'DELETE FROM sync_tombstones WHERE table_name = ? AND record_id = ?',
+                  [table, id],
+                );
+                await db.customStatement('RELEASE SAVEPOINT sp_sync_row');
+                touchedTables.add(TableUpdate(table, kind: UpdateKind.delete));
+                totalApplied++;
+                continue;
+              }
+
+              await _clearSecondaryUniqueConflicts(table, row, id);
+
+              final cols = row.keys.where(localCols.contains).toList();
+              if (cols.isEmpty) {
+                await db.customStatement('RELEASE SAVEPOINT sp_sync_row');
+                continue;
+              }
+
+              final placeholders = List.filled(cols.length, '?').join(', ');
+              final values = cols
+                  .map((c) => _apiValueToSqlite(c, row[c], colMeta[c]))
+                  .toList();
+              final updateCols = cols.where((c) => c != 'id').toList();
+
+              if (updateCols.isEmpty) {
+                await db.customStatement(
+                  'INSERT OR IGNORE INTO $table (${cols.join(', ')}) VALUES ($placeholders)',
+                  values,
+                );
+              } else {
+                final updates =
+                    updateCols.map((c) => '$c = excluded.$c').join(', ');
+                await db.customStatement(
+                  'INSERT INTO $table (${cols.join(', ')}) VALUES ($placeholders) '
+                  'ON CONFLICT(id) DO UPDATE SET $updates',
+                  values,
+                );
+              }
+              await db.customStatement('RELEASE SAVEPOINT sp_sync_row');
+              touchedTables.add(TableUpdate(table, kind: UpdateKind.insert));
               totalApplied++;
-              continue;
+            } catch (_) {
+              // Preserve the rest of the sync transaction if one orphan FK or
+              // legacy row violates a local SQLite constraint.
+              try {
+                await db.customStatement('ROLLBACK TO SAVEPOINT sp_sync_row');
+                await db.customStatement('RELEASE SAVEPOINT sp_sync_row');
+              } catch (_) {}
             }
-
-            final cols = row.keys.where(localCols.contains).toList();
-            if (cols.isEmpty) continue;
-
-            final placeholders = List.filled(cols.length, '?').join(', ');
-            final values =
-                cols.map((c) => _apiValueToSqlite(c, row[c], colMeta[c])).toList();
-            final updateCols = cols.where((c) => c != 'id').toList();
-
-            if (updateCols.isEmpty) {
-              await db.customStatement(
-                'INSERT OR IGNORE INTO $table (${cols.join(', ')}) VALUES ($placeholders)',
-                values,
-              );
-            } else {
-              final updates =
-                  updateCols.map((c) => '$c = excluded.$c').join(', ');
-              await db.customStatement(
-                'INSERT INTO $table (${cols.join(', ')}) VALUES ($placeholders) '
-                'ON CONFLICT(id) DO UPDATE SET $updates',
-                values,
-              );
-            }
-            touchedTables.add(TableUpdate(table, kind: UpdateKind.insert));
-            totalApplied++;
           }
         }
 
@@ -890,27 +888,36 @@ class MithDbSyncService {
             final cId = row['contact_id'];
             final tId = row['tag_id'];
             if (cId == null || tId == null) continue;
-            if (row['deleted_at'] != null) {
-              await db.customStatement(
-                'DELETE FROM contact_tag_links WHERE contact_id = ? AND tag_id = ?',
-                [cId, tId],
-              );
-              await db.customStatement(
-                'DELETE FROM sync_tombstones WHERE table_name = ? AND record_id = ?',
-                ['contact_tag_links', '$cId::$tId'],
-              );
-            } else {
-              final updatedAt = _apiValueToSqlite('updated_at', row['updated_at']) ??
-                  (DateTime.now().millisecondsSinceEpoch ~/ 1000);
-              await db.customStatement(
-                'INSERT INTO contact_tag_links (contact_id, tag_id, updated_at) VALUES (?, ?, ?) '
-                'ON CONFLICT(contact_id, tag_id) DO UPDATE SET updated_at = excluded.updated_at',
-                [cId, tId, updatedAt],
-              );
+            await db.customStatement('SAVEPOINT sp_sync_row');
+            try {
+              if (row['deleted_at'] != null) {
+                await db.customStatement(
+                  'DELETE FROM contact_tag_links WHERE contact_id = ? AND tag_id = ?',
+                  [cId, tId],
+                );
+                await db.customStatement(
+                  'DELETE FROM sync_tombstones WHERE table_name = ? AND record_id = ?',
+                  ['contact_tag_links', '$cId::$tId'],
+                );
+              } else {
+                final updatedAt = _apiValueToSqlite('updated_at', row['updated_at']) ??
+                    (DateTime.now().millisecondsSinceEpoch ~/ 1000);
+                await db.customStatement(
+                  'INSERT INTO contact_tag_links (contact_id, tag_id, updated_at) VALUES (?, ?, ?) '
+                  'ON CONFLICT(contact_id, tag_id) DO UPDATE SET updated_at = excluded.updated_at',
+                  [cId, tId, updatedAt],
+                );
+              }
+              await db.customStatement('RELEASE SAVEPOINT sp_sync_row');
+              touchedTables.add(
+                  const TableUpdate('contact_tag_links', kind: UpdateKind.insert));
+              totalApplied++;
+            } catch (_) {
+              try {
+                await db.customStatement('ROLLBACK TO SAVEPOINT sp_sync_row');
+                await db.customStatement('RELEASE SAVEPOINT sp_sync_row');
+              } catch (_) {}
             }
-            touchedTables.add(
-                const TableUpdate('contact_tag_links', kind: UpdateKind.insert));
-            totalApplied++;
           }
         }
         // Apply remote library_collection_items
@@ -922,28 +929,37 @@ class MithDbSyncService {
             final colId = row['collection_id'];
             final resId = row['resource_id'];
             if (colId == null || resId == null) continue;
-            if (row['deleted_at'] != null) {
-              await db.customStatement(
-                'DELETE FROM library_collection_items WHERE collection_id = ? AND resource_id = ?',
-                [colId, resId],
-              );
-              await db.customStatement(
-                'DELETE FROM sync_tombstones WHERE table_name = ? AND record_id = ?',
-                ['library_collection_items', '$colId::$resId'],
-              );
-            } else {
-              final updatedAt =
-                  _apiValueToSqlite('updated_at', row['updated_at']) ??
-                      (DateTime.now().millisecondsSinceEpoch ~/ 1000);
-              await db.customStatement(
-                'INSERT INTO library_collection_items (collection_id, resource_id, updated_at) VALUES (?, ?, ?) '
-                'ON CONFLICT(collection_id, resource_id) DO UPDATE SET updated_at = excluded.updated_at',
-                [colId, resId, updatedAt],
-              );
+            await db.customStatement('SAVEPOINT sp_sync_row');
+            try {
+              if (row['deleted_at'] != null) {
+                await db.customStatement(
+                  'DELETE FROM library_collection_items WHERE collection_id = ? AND resource_id = ?',
+                  [colId, resId],
+                );
+                await db.customStatement(
+                  'DELETE FROM sync_tombstones WHERE table_name = ? AND record_id = ?',
+                  ['library_collection_items', '$colId::$resId'],
+                );
+              } else {
+                final updatedAt =
+                    _apiValueToSqlite('updated_at', row['updated_at']) ??
+                        (DateTime.now().millisecondsSinceEpoch ~/ 1000);
+                await db.customStatement(
+                  'INSERT INTO library_collection_items (collection_id, resource_id, updated_at) VALUES (?, ?, ?) '
+                  'ON CONFLICT(collection_id, resource_id) DO UPDATE SET updated_at = excluded.updated_at',
+                  [colId, resId, updatedAt],
+                );
+              }
+              await db.customStatement('RELEASE SAVEPOINT sp_sync_row');
+              touchedTables.add(const TableUpdate('library_collection_items',
+                  kind: UpdateKind.insert));
+              totalApplied++;
+            } catch (_) {
+              try {
+                await db.customStatement('ROLLBACK TO SAVEPOINT sp_sync_row');
+                await db.customStatement('RELEASE SAVEPOINT sp_sync_row');
+              } catch (_) {}
             }
-            touchedTables.add(const TableUpdate('library_collection_items',
-                kind: UpdateKind.insert));
-            totalApplied++;
           }
         }
 
@@ -956,28 +972,37 @@ class MithDbSyncService {
             final eType = row['entity_type'];
             final eId = row['entity_id'];
             if (tagId == null || eType == null || eId == null) continue;
-            if (row['deleted_at'] != null) {
-              await db.customStatement(
-                'DELETE FROM entity_tags WHERE tag_id = ? AND entity_type = ? AND entity_id = ?',
-                [tagId, eType, eId],
-              );
-              await db.customStatement(
-                'DELETE FROM sync_tombstones WHERE table_name = ? AND record_id = ?',
-                ['entity_tags', '$tagId::$eType::$eId'],
-              );
-            } else {
-              final updatedAt =
-                  _apiValueToSqlite('updated_at', row['updated_at']) ??
-                      (DateTime.now().millisecondsSinceEpoch ~/ 1000);
-              await db.customStatement(
-                'INSERT INTO entity_tags (tag_id, entity_type, entity_id, updated_at) VALUES (?, ?, ?, ?) '
-                'ON CONFLICT(tag_id, entity_type, entity_id) DO UPDATE SET updated_at = excluded.updated_at',
-                [tagId, eType, eId, updatedAt],
-              );
+            await db.customStatement('SAVEPOINT sp_sync_row');
+            try {
+              if (row['deleted_at'] != null) {
+                await db.customStatement(
+                  'DELETE FROM entity_tags WHERE tag_id = ? AND entity_type = ? AND entity_id = ?',
+                  [tagId, eType, eId],
+                );
+                await db.customStatement(
+                  'DELETE FROM sync_tombstones WHERE table_name = ? AND record_id = ?',
+                  ['entity_tags', '$tagId::$eType::$eId'],
+                );
+              } else {
+                final updatedAt =
+                    _apiValueToSqlite('updated_at', row['updated_at']) ??
+                        (DateTime.now().millisecondsSinceEpoch ~/ 1000);
+                await db.customStatement(
+                  'INSERT INTO entity_tags (tag_id, entity_type, entity_id, updated_at) VALUES (?, ?, ?, ?) '
+                  'ON CONFLICT(tag_id, entity_type, entity_id) DO UPDATE SET updated_at = excluded.updated_at',
+                  [tagId, eType, eId, updatedAt],
+                );
+              }
+              await db.customStatement('RELEASE SAVEPOINT sp_sync_row');
+              touchedTables.add(
+                  const TableUpdate('entity_tags', kind: UpdateKind.insert));
+              totalApplied++;
+            } catch (_) {
+              try {
+                await db.customStatement('ROLLBACK TO SAVEPOINT sp_sync_row');
+                await db.customStatement('RELEASE SAVEPOINT sp_sync_row');
+              } catch (_) {}
             }
-            touchedTables.add(
-                const TableUpdate('entity_tags', kind: UpdateKind.insert));
-            totalApplied++;
           }
         }
       });
@@ -989,6 +1014,93 @@ class MithDbSyncService {
     }
 
     return totalApplied;
+  }
+
+  List<dynamic> _orderRowsParentFirst(List<dynamic> rawRows, String parentCol) {
+    final pending = rawRows.whereType<Map<String, dynamic>>().toList();
+    final ordered = <Map<String, dynamic>>[];
+    final placed = <String>{};
+    var progressed = true;
+    while (pending.isNotEmpty && progressed) {
+      progressed = false;
+      final remaining = <Map<String, dynamic>>[];
+      for (final row in pending) {
+        final parentId = (row[parentCol] ?? '').toString().trim();
+        final id = (row['id'] ?? '').toString();
+        if (parentId.isEmpty || placed.contains(parentId)) {
+          ordered.add(row);
+          if (id.isNotEmpty) placed.add(id);
+          progressed = true;
+        } else {
+          remaining.add(row);
+        }
+      }
+      pending
+        ..clear()
+        ..addAll(remaining);
+    }
+    ordered.addAll(pending);
+    return ordered;
+  }
+
+  Future<void> _clearSecondaryUniqueConflicts(
+    String table,
+    Map<String, dynamic> row,
+    Object id,
+  ) async {
+    switch (table) {
+      case 'activity_events':
+        final k = (row['dedupe_key'] ?? '').toString();
+        if (k.isNotEmpty) {
+          await db.customStatement(
+            'DELETE FROM activity_events WHERE dedupe_key = ? AND id != ?',
+            [k, id],
+          );
+        }
+      case 'calendar_events':
+        final gId = (row['google_event_id'] ?? '').toString();
+        if (gId.isNotEmpty) {
+          await db.customStatement(
+            'DELETE FROM calendar_events WHERE google_event_id = ? AND id != ?',
+            [gId, id],
+          );
+        }
+      case 'contact_tags':
+        final name = (row['name'] ?? '').toString();
+        if (name.isNotEmpty) {
+          await db.customStatement(
+            'DELETE FROM contact_tags WHERE name = ? AND id != ?',
+            [name, id],
+          );
+        }
+      case 'habit_completions':
+        final hId = row['habit_id'];
+        final dKey = row['date_key'];
+        if (hId != null && dKey != null) {
+          await db.customStatement(
+            'DELETE FROM habit_completions WHERE habit_id = ? AND date_key = ? AND id != ?',
+            [hId, dKey, id],
+          );
+        }
+      case 'journal_contact_links':
+        final dKey = row['date_key'];
+        final cId = row['contact_id'];
+        if (dKey != null && cId != null) {
+          await db.customStatement(
+            'DELETE FROM journal_contact_links WHERE date_key = ? AND contact_id = ? AND id != ?',
+            [dKey, cId, id],
+          );
+        }
+      case 'daily_clothing_logs':
+        final dKey = row['date_key'];
+        final clId = row['clothing_item_id'];
+        if (dKey != null && clId != null) {
+          await db.customStatement(
+            'DELETE FROM daily_clothing_logs WHERE date_key = ? AND clothing_item_id = ? AND id != ?',
+            [dKey, clId, id],
+          );
+        }
+    }
   }
 
   Future<Map<String, List<Map<String, dynamic>>>> collectLocalChangesForTest({
