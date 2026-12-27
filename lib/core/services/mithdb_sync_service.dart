@@ -60,7 +60,7 @@ class MithDbSyncService {
   static const _kPasswordVerifiedKey = 'mithdb_password_verified';
   static const _kTokenWeekKey = 'mithdb_token_week_key';
   static const _kSyncSchemaGenKey = 'mithdb_sync_schema_gen';
-  static const int _currentSyncSchemaGen = 15;
+  static const int _currentSyncSchemaGen = 16;
   static const _syncTimeout = Duration(seconds: 60);
 
   bool _isSyncing = false;
@@ -166,6 +166,7 @@ class MithDbSyncService {
     'travel_history',
     'life_memories',
     'reviews',
+    'automation_rules',
   ];
 
   static const Set<String> _boolColumns = {
@@ -183,6 +184,9 @@ class MithDbSyncService {
     'is_sensitive',
     'hide_from_timeline',
     'allow_ai',
+    'auto_complete',
+    'streak_paused',
+    'is_enabled',
   };
 
   static const Set<String> _jsonColumns = {
@@ -213,6 +217,20 @@ class MithDbSyncService {
     'actions_json',
     'milestones_json',
     'metrics_json',
+    'condition_json',
+    'action_config_json',
+  };
+
+  static const Set<String> _jsonObjectColumns = {
+    'metadata_json',
+    'social_links_json',
+    'custom_fields_json',
+    'source_config_json',
+    'narrative_json',
+    'stats_snapshot_json',
+    'reflections_json',
+    'condition_json',
+    'action_config_json',
   };
 
   static const Set<String> _dateTimeColumns = {
@@ -693,6 +711,19 @@ class MithDbSyncService {
           }
           continue;
         }
+        if (table == 'entity_tags') {
+          final parts = recordId.split('::');
+          if (parts.length == 3) {
+            result.putIfAbsent(table, () => []).add({
+              'tag_id': parts[0],
+              'entity_type': parts[1],
+              'entity_id': parts[2],
+              'deleted_at': iso,
+              'updated_at': iso,
+            });
+          }
+          continue;
+        }
         if (!syncTables.contains(table)) continue;
         result.putIfAbsent(table, () => []).add({
           'id': recordId,
@@ -740,7 +771,20 @@ class MithDbSyncService {
                           .toString()
                           .isNotEmpty),
                 ]
-              : rawRows;
+              : table == 'finance_categories'
+                  ? [
+                      ...rawRows.where((e) =>
+                          ((e as Map<String, dynamic>)['parent_category_id'] ??
+                                  '')
+                              .toString()
+                              .isEmpty),
+                      ...rawRows.where((e) =>
+                          ((e as Map<String, dynamic>)['parent_category_id'] ??
+                                  '')
+                              .toString()
+                              .isNotEmpty),
+                    ]
+                  : rawRows;
 
           for (final item in orderedRows) {
             final row = item as Map<String, dynamic>;
@@ -834,6 +878,10 @@ class MithDbSyncService {
                 'DELETE FROM library_collection_items WHERE collection_id = ? AND resource_id = ?',
                 [colId, resId],
               );
+              await db.customStatement(
+                'DELETE FROM sync_tombstones WHERE table_name = ? AND record_id = ?',
+                ['library_collection_items', '$colId::$resId'],
+              );
             } else {
               final updatedAt =
                   _apiValueToSqlite('updated_at', row['updated_at']) ??
@@ -863,6 +911,10 @@ class MithDbSyncService {
               await db.customStatement(
                 'DELETE FROM entity_tags WHERE tag_id = ? AND entity_type = ? AND entity_id = ?',
                 [tagId, eType, eId],
+              );
+              await db.customStatement(
+                'DELETE FROM sync_tombstones WHERE table_name = ? AND record_id = ?',
+                ['entity_tags', '$tagId::$eType::$eId'],
               );
             } else {
               final updatedAt =
@@ -957,7 +1009,7 @@ class MithDbSyncService {
         if (_boolColumns.contains(col) || isIntCol) return 0;
         if (isRealCol) return 0.0;
         if (_jsonColumns.contains(col)) {
-          return (col == 'narrative_json' ||
+          return (_jsonObjectColumns.contains(col) ||
                   col.endsWith('_meta') ||
                   col.endsWith('_metadata') ||
                   col.endsWith('_data'))

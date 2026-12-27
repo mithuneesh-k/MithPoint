@@ -847,6 +847,16 @@ class $FinanceCategoriesTable extends FinanceCategories
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _pillarMeta = const VerificationMeta('pillar');
+  @override
+  late final GeneratedColumn<String> pillar = GeneratedColumn<String>(
+    'pillar',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -881,6 +891,7 @@ class $FinanceCategoriesTable extends FinanceCategories
     sortOrder,
     isHidden,
     isBuiltIn,
+    pillar,
     createdAt,
     updatedAt,
   ];
@@ -954,6 +965,12 @@ class $FinanceCategoriesTable extends FinanceCategories
         isBuiltIn.isAcceptableOrUnknown(data['is_built_in']!, _isBuiltInMeta),
       );
     }
+    if (data.containsKey('pillar')) {
+      context.handle(
+        _pillarMeta,
+        pillar.isAcceptableOrUnknown(data['pillar']!, _pillarMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -1013,6 +1030,10 @@ class $FinanceCategoriesTable extends FinanceCategories
         DriftSqlType.bool,
         data['${effectivePrefix}is_built_in'],
       )!,
+      pillar: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pillar'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -1040,6 +1061,7 @@ class FinanceCategory extends DataClass implements Insertable<FinanceCategory> {
   final int sortOrder;
   final bool isHidden;
   final bool isBuiltIn;
+  final String pillar;
   final DateTime createdAt;
   final DateTime updatedAt;
   const FinanceCategory({
@@ -1052,6 +1074,7 @@ class FinanceCategory extends DataClass implements Insertable<FinanceCategory> {
     required this.sortOrder,
     required this.isHidden,
     required this.isBuiltIn,
+    required this.pillar,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -1069,6 +1092,7 @@ class FinanceCategory extends DataClass implements Insertable<FinanceCategory> {
     map['sort_order'] = Variable<int>(sortOrder);
     map['is_hidden'] = Variable<bool>(isHidden);
     map['is_built_in'] = Variable<bool>(isBuiltIn);
+    map['pillar'] = Variable<String>(pillar);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -1087,6 +1111,7 @@ class FinanceCategory extends DataClass implements Insertable<FinanceCategory> {
       sortOrder: Value(sortOrder),
       isHidden: Value(isHidden),
       isBuiltIn: Value(isBuiltIn),
+      pillar: Value(pillar),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -1107,6 +1132,7 @@ class FinanceCategory extends DataClass implements Insertable<FinanceCategory> {
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
       isHidden: serializer.fromJson<bool>(json['isHidden']),
       isBuiltIn: serializer.fromJson<bool>(json['isBuiltIn']),
+      pillar: serializer.fromJson<String>(json['pillar']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -1124,6 +1150,7 @@ class FinanceCategory extends DataClass implements Insertable<FinanceCategory> {
       'sortOrder': serializer.toJson<int>(sortOrder),
       'isHidden': serializer.toJson<bool>(isHidden),
       'isBuiltIn': serializer.toJson<bool>(isBuiltIn),
+      'pillar': serializer.toJson<String>(pillar),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -1139,6 +1166,7 @@ class FinanceCategory extends DataClass implements Insertable<FinanceCategory> {
     int? sortOrder,
     bool? isHidden,
     bool? isBuiltIn,
+    String? pillar,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => FinanceCategory(
@@ -1153,6 +1181,7 @@ class FinanceCategory extends DataClass implements Insertable<FinanceCategory> {
     sortOrder: sortOrder ?? this.sortOrder,
     isHidden: isHidden ?? this.isHidden,
     isBuiltIn: isBuiltIn ?? this.isBuiltIn,
+    pillar: pillar ?? this.pillar,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -1169,6 +1198,7 @@ class FinanceCategory extends DataClass implements Insertable<FinanceCategory> {
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
       isHidden: data.isHidden.present ? data.isHidden.value : this.isHidden,
       isBuiltIn: data.isBuiltIn.present ? data.isBuiltIn.value : this.isBuiltIn,
+      pillar: data.pillar.present ? data.pillar.value : this.pillar,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -1186,6 +1216,7 @@ class FinanceCategory extends DataClass implements Insertable<FinanceCategory> {
           ..write('sortOrder: $sortOrder, ')
           ..write('isHidden: $isHidden, ')
           ..write('isBuiltIn: $isBuiltIn, ')
+          ..write('pillar: $pillar, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -1203,6 +1234,7 @@ class FinanceCategory extends DataClass implements Insertable<FinanceCategory> {
     sortOrder,
     isHidden,
     isBuiltIn,
+    pillar,
     createdAt,
     updatedAt,
   );
@@ -1219,6 +1251,7 @@ class FinanceCategory extends DataClass implements Insertable<FinanceCategory> {
           other.sortOrder == this.sortOrder &&
           other.isHidden == this.isHidden &&
           other.isBuiltIn == this.isBuiltIn &&
+          other.pillar == this.pillar &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -1233,6 +1266,7 @@ class FinanceCategoriesCompanion extends UpdateCompanion<FinanceCategory> {
   final Value<int> sortOrder;
   final Value<bool> isHidden;
   final Value<bool> isBuiltIn;
+  final Value<String> pillar;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -1246,6 +1280,7 @@ class FinanceCategoriesCompanion extends UpdateCompanion<FinanceCategory> {
     this.sortOrder = const Value.absent(),
     this.isHidden = const Value.absent(),
     this.isBuiltIn = const Value.absent(),
+    this.pillar = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1260,6 +1295,7 @@ class FinanceCategoriesCompanion extends UpdateCompanion<FinanceCategory> {
     this.sortOrder = const Value.absent(),
     this.isHidden = const Value.absent(),
     this.isBuiltIn = const Value.absent(),
+    this.pillar = const Value.absent(),
     required DateTime createdAt,
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1276,6 +1312,7 @@ class FinanceCategoriesCompanion extends UpdateCompanion<FinanceCategory> {
     Expression<int>? sortOrder,
     Expression<bool>? isHidden,
     Expression<bool>? isBuiltIn,
+    Expression<String>? pillar,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -1290,6 +1327,7 @@ class FinanceCategoriesCompanion extends UpdateCompanion<FinanceCategory> {
       if (sortOrder != null) 'sort_order': sortOrder,
       if (isHidden != null) 'is_hidden': isHidden,
       if (isBuiltIn != null) 'is_built_in': isBuiltIn,
+      if (pillar != null) 'pillar': pillar,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -1306,6 +1344,7 @@ class FinanceCategoriesCompanion extends UpdateCompanion<FinanceCategory> {
     Value<int>? sortOrder,
     Value<bool>? isHidden,
     Value<bool>? isBuiltIn,
+    Value<String>? pillar,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -1320,6 +1359,7 @@ class FinanceCategoriesCompanion extends UpdateCompanion<FinanceCategory> {
       sortOrder: sortOrder ?? this.sortOrder,
       isHidden: isHidden ?? this.isHidden,
       isBuiltIn: isBuiltIn ?? this.isBuiltIn,
+      pillar: pillar ?? this.pillar,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -1356,6 +1396,9 @@ class FinanceCategoriesCompanion extends UpdateCompanion<FinanceCategory> {
     if (isBuiltIn.present) {
       map['is_built_in'] = Variable<bool>(isBuiltIn.value);
     }
+    if (pillar.present) {
+      map['pillar'] = Variable<String>(pillar.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -1380,6 +1423,7 @@ class FinanceCategoriesCompanion extends UpdateCompanion<FinanceCategory> {
           ..write('sortOrder: $sortOrder, ')
           ..write('isHidden: $isHidden, ')
           ..write('isBuiltIn: $isBuiltIn, ')
+          ..write('pillar: $pillar, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -6352,6 +6396,72 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _ruleTypeMeta = const VerificationMeta(
+    'ruleType',
+  );
+  @override
+  late final GeneratedColumn<String> ruleType = GeneratedColumn<String>(
+    'rule_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('manual'),
+  );
+  static const VerificationMeta _autoCompleteMeta = const VerificationMeta(
+    'autoComplete',
+  );
+  @override
+  late final GeneratedColumn<bool> autoComplete = GeneratedColumn<bool>(
+    'auto_complete',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("auto_complete" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _recoveryPassesMeta = const VerificationMeta(
+    'recoveryPasses',
+  );
+  @override
+  late final GeneratedColumn<int> recoveryPasses = GeneratedColumn<int>(
+    'recovery_passes',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _graceDaysMeta = const VerificationMeta(
+    'graceDays',
+  );
+  @override
+  late final GeneratedColumn<int> graceDays = GeneratedColumn<int>(
+    'grace_days',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _streakPausedMeta = const VerificationMeta(
+    'streakPaused',
+  );
+  @override
+  late final GeneratedColumn<bool> streakPaused = GeneratedColumn<bool>(
+    'streak_paused',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("streak_paused" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -6392,6 +6502,11 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
     iconName,
     sortOrder,
     isArchived,
+    ruleType,
+    autoComplete,
+    recoveryPasses,
+    graceDays,
+    streakPaused,
     createdAt,
     updatedAt,
   ];
@@ -6528,6 +6643,45 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
         isArchived.isAcceptableOrUnknown(data['is_archived']!, _isArchivedMeta),
       );
     }
+    if (data.containsKey('rule_type')) {
+      context.handle(
+        _ruleTypeMeta,
+        ruleType.isAcceptableOrUnknown(data['rule_type']!, _ruleTypeMeta),
+      );
+    }
+    if (data.containsKey('auto_complete')) {
+      context.handle(
+        _autoCompleteMeta,
+        autoComplete.isAcceptableOrUnknown(
+          data['auto_complete']!,
+          _autoCompleteMeta,
+        ),
+      );
+    }
+    if (data.containsKey('recovery_passes')) {
+      context.handle(
+        _recoveryPassesMeta,
+        recoveryPasses.isAcceptableOrUnknown(
+          data['recovery_passes']!,
+          _recoveryPassesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('grace_days')) {
+      context.handle(
+        _graceDaysMeta,
+        graceDays.isAcceptableOrUnknown(data['grace_days']!, _graceDaysMeta),
+      );
+    }
+    if (data.containsKey('streak_paused')) {
+      context.handle(
+        _streakPausedMeta,
+        streakPaused.isAcceptableOrUnknown(
+          data['streak_paused']!,
+          _streakPausedMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -6617,6 +6771,26 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
         DriftSqlType.bool,
         data['${effectivePrefix}is_archived'],
       )!,
+      ruleType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rule_type'],
+      )!,
+      autoComplete: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}auto_complete'],
+      )!,
+      recoveryPasses: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}recovery_passes'],
+      )!,
+      graceDays: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}grace_days'],
+      )!,
+      streakPaused: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}streak_paused'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -6651,6 +6825,11 @@ class Habit extends DataClass implements Insertable<Habit> {
   final String iconName;
   final int sortOrder;
   final bool isArchived;
+  final String ruleType;
+  final bool autoComplete;
+  final int recoveryPasses;
+  final int graceDays;
+  final bool streakPaused;
   final DateTime createdAt;
   final DateTime updatedAt;
   const Habit({
@@ -6670,6 +6849,11 @@ class Habit extends DataClass implements Insertable<Habit> {
     required this.iconName,
     required this.sortOrder,
     required this.isArchived,
+    required this.ruleType,
+    required this.autoComplete,
+    required this.recoveryPasses,
+    required this.graceDays,
+    required this.streakPaused,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -6694,6 +6878,11 @@ class Habit extends DataClass implements Insertable<Habit> {
     map['icon_name'] = Variable<String>(iconName);
     map['sort_order'] = Variable<int>(sortOrder);
     map['is_archived'] = Variable<bool>(isArchived);
+    map['rule_type'] = Variable<String>(ruleType);
+    map['auto_complete'] = Variable<bool>(autoComplete);
+    map['recovery_passes'] = Variable<int>(recoveryPasses);
+    map['grace_days'] = Variable<int>(graceDays);
+    map['streak_paused'] = Variable<bool>(streakPaused);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -6719,6 +6908,11 @@ class Habit extends DataClass implements Insertable<Habit> {
       iconName: Value(iconName),
       sortOrder: Value(sortOrder),
       isArchived: Value(isArchived),
+      ruleType: Value(ruleType),
+      autoComplete: Value(autoComplete),
+      recoveryPasses: Value(recoveryPasses),
+      graceDays: Value(graceDays),
+      streakPaused: Value(streakPaused),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -6748,6 +6942,11 @@ class Habit extends DataClass implements Insertable<Habit> {
       iconName: serializer.fromJson<String>(json['iconName']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
       isArchived: serializer.fromJson<bool>(json['isArchived']),
+      ruleType: serializer.fromJson<String>(json['ruleType']),
+      autoComplete: serializer.fromJson<bool>(json['autoComplete']),
+      recoveryPasses: serializer.fromJson<int>(json['recoveryPasses']),
+      graceDays: serializer.fromJson<int>(json['graceDays']),
+      streakPaused: serializer.fromJson<bool>(json['streakPaused']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -6772,6 +6971,11 @@ class Habit extends DataClass implements Insertable<Habit> {
       'iconName': serializer.toJson<String>(iconName),
       'sortOrder': serializer.toJson<int>(sortOrder),
       'isArchived': serializer.toJson<bool>(isArchived),
+      'ruleType': serializer.toJson<String>(ruleType),
+      'autoComplete': serializer.toJson<bool>(autoComplete),
+      'recoveryPasses': serializer.toJson<int>(recoveryPasses),
+      'graceDays': serializer.toJson<int>(graceDays),
+      'streakPaused': serializer.toJson<bool>(streakPaused),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -6794,6 +6998,11 @@ class Habit extends DataClass implements Insertable<Habit> {
     String? iconName,
     int? sortOrder,
     bool? isArchived,
+    String? ruleType,
+    bool? autoComplete,
+    int? recoveryPasses,
+    int? graceDays,
+    bool? streakPaused,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => Habit(
@@ -6815,6 +7024,11 @@ class Habit extends DataClass implements Insertable<Habit> {
     iconName: iconName ?? this.iconName,
     sortOrder: sortOrder ?? this.sortOrder,
     isArchived: isArchived ?? this.isArchived,
+    ruleType: ruleType ?? this.ruleType,
+    autoComplete: autoComplete ?? this.autoComplete,
+    recoveryPasses: recoveryPasses ?? this.recoveryPasses,
+    graceDays: graceDays ?? this.graceDays,
+    streakPaused: streakPaused ?? this.streakPaused,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -6854,6 +7068,17 @@ class Habit extends DataClass implements Insertable<Habit> {
       isArchived: data.isArchived.present
           ? data.isArchived.value
           : this.isArchived,
+      ruleType: data.ruleType.present ? data.ruleType.value : this.ruleType,
+      autoComplete: data.autoComplete.present
+          ? data.autoComplete.value
+          : this.autoComplete,
+      recoveryPasses: data.recoveryPasses.present
+          ? data.recoveryPasses.value
+          : this.recoveryPasses,
+      graceDays: data.graceDays.present ? data.graceDays.value : this.graceDays,
+      streakPaused: data.streakPaused.present
+          ? data.streakPaused.value
+          : this.streakPaused,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -6878,6 +7103,11 @@ class Habit extends DataClass implements Insertable<Habit> {
           ..write('iconName: $iconName, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('isArchived: $isArchived, ')
+          ..write('ruleType: $ruleType, ')
+          ..write('autoComplete: $autoComplete, ')
+          ..write('recoveryPasses: $recoveryPasses, ')
+          ..write('graceDays: $graceDays, ')
+          ..write('streakPaused: $streakPaused, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -6885,7 +7115,7 @@ class Habit extends DataClass implements Insertable<Habit> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     name,
     description,
@@ -6902,9 +7132,14 @@ class Habit extends DataClass implements Insertable<Habit> {
     iconName,
     sortOrder,
     isArchived,
+    ruleType,
+    autoComplete,
+    recoveryPasses,
+    graceDays,
+    streakPaused,
     createdAt,
     updatedAt,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -6925,6 +7160,11 @@ class Habit extends DataClass implements Insertable<Habit> {
           other.iconName == this.iconName &&
           other.sortOrder == this.sortOrder &&
           other.isArchived == this.isArchived &&
+          other.ruleType == this.ruleType &&
+          other.autoComplete == this.autoComplete &&
+          other.recoveryPasses == this.recoveryPasses &&
+          other.graceDays == this.graceDays &&
+          other.streakPaused == this.streakPaused &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -6946,6 +7186,11 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
   final Value<String> iconName;
   final Value<int> sortOrder;
   final Value<bool> isArchived;
+  final Value<String> ruleType;
+  final Value<bool> autoComplete;
+  final Value<int> recoveryPasses;
+  final Value<int> graceDays;
+  final Value<bool> streakPaused;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -6966,6 +7211,11 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     this.iconName = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.isArchived = const Value.absent(),
+    this.ruleType = const Value.absent(),
+    this.autoComplete = const Value.absent(),
+    this.recoveryPasses = const Value.absent(),
+    this.graceDays = const Value.absent(),
+    this.streakPaused = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -6987,6 +7237,11 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     this.iconName = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.isArchived = const Value.absent(),
+    this.ruleType = const Value.absent(),
+    this.autoComplete = const Value.absent(),
+    this.recoveryPasses = const Value.absent(),
+    this.graceDays = const Value.absent(),
+    this.streakPaused = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
@@ -7011,6 +7266,11 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     Expression<String>? iconName,
     Expression<int>? sortOrder,
     Expression<bool>? isArchived,
+    Expression<String>? ruleType,
+    Expression<bool>? autoComplete,
+    Expression<int>? recoveryPasses,
+    Expression<int>? graceDays,
+    Expression<bool>? streakPaused,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -7033,6 +7293,11 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
       if (iconName != null) 'icon_name': iconName,
       if (sortOrder != null) 'sort_order': sortOrder,
       if (isArchived != null) 'is_archived': isArchived,
+      if (ruleType != null) 'rule_type': ruleType,
+      if (autoComplete != null) 'auto_complete': autoComplete,
+      if (recoveryPasses != null) 'recovery_passes': recoveryPasses,
+      if (graceDays != null) 'grace_days': graceDays,
+      if (streakPaused != null) 'streak_paused': streakPaused,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -7056,6 +7321,11 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     Value<String>? iconName,
     Value<int>? sortOrder,
     Value<bool>? isArchived,
+    Value<String>? ruleType,
+    Value<bool>? autoComplete,
+    Value<int>? recoveryPasses,
+    Value<int>? graceDays,
+    Value<bool>? streakPaused,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -7077,6 +7347,11 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
       iconName: iconName ?? this.iconName,
       sortOrder: sortOrder ?? this.sortOrder,
       isArchived: isArchived ?? this.isArchived,
+      ruleType: ruleType ?? this.ruleType,
+      autoComplete: autoComplete ?? this.autoComplete,
+      recoveryPasses: recoveryPasses ?? this.recoveryPasses,
+      graceDays: graceDays ?? this.graceDays,
+      streakPaused: streakPaused ?? this.streakPaused,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -7134,6 +7409,21 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     if (isArchived.present) {
       map['is_archived'] = Variable<bool>(isArchived.value);
     }
+    if (ruleType.present) {
+      map['rule_type'] = Variable<String>(ruleType.value);
+    }
+    if (autoComplete.present) {
+      map['auto_complete'] = Variable<bool>(autoComplete.value);
+    }
+    if (recoveryPasses.present) {
+      map['recovery_passes'] = Variable<int>(recoveryPasses.value);
+    }
+    if (graceDays.present) {
+      map['grace_days'] = Variable<int>(graceDays.value);
+    }
+    if (streakPaused.present) {
+      map['streak_paused'] = Variable<bool>(streakPaused.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -7165,6 +7455,11 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
           ..write('iconName: $iconName, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('isArchived: $isArchived, ')
+          ..write('ruleType: $ruleType, ')
+          ..write('autoComplete: $autoComplete, ')
+          ..write('recoveryPasses: $recoveryPasses, ')
+          ..write('graceDays: $graceDays, ')
+          ..write('streakPaused: $streakPaused, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -7260,6 +7555,27 @@ class $HabitCompletionsTable extends HabitCompletions
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('completed'),
+  );
+  static const VerificationMeta _sourceEventIdMeta = const VerificationMeta(
+    'sourceEventId',
+  );
+  @override
+  late final GeneratedColumn<String> sourceEventId = GeneratedColumn<String>(
+    'source_event_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
   );
@@ -7281,6 +7597,8 @@ class $HabitCompletionsTable extends HabitCompletions
     count,
     progressValue,
     note,
+    status,
+    sourceEventId,
     updatedAt,
   ];
   @override
@@ -7348,6 +7666,21 @@ class $HabitCompletionsTable extends HabitCompletions
         note.isAcceptableOrUnknown(data['note']!, _noteMeta),
       );
     }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('source_event_id')) {
+      context.handle(
+        _sourceEventIdMeta,
+        sourceEventId.isAcceptableOrUnknown(
+          data['source_event_id']!,
+          _sourceEventIdMeta,
+        ),
+      );
+    }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
@@ -7391,6 +7724,14 @@ class $HabitCompletionsTable extends HabitCompletions
         DriftSqlType.string,
         data['${effectivePrefix}note'],
       )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      sourceEventId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_event_id'],
+      ),
       updatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}updated_at'],
@@ -7412,6 +7753,8 @@ class HabitCompletion extends DataClass implements Insertable<HabitCompletion> {
   final int count;
   final int progressValue;
   final String note;
+  final String status;
+  final String? sourceEventId;
   final DateTime updatedAt;
   const HabitCompletion({
     required this.id,
@@ -7421,6 +7764,8 @@ class HabitCompletion extends DataClass implements Insertable<HabitCompletion> {
     required this.count,
     required this.progressValue,
     required this.note,
+    required this.status,
+    this.sourceEventId,
     required this.updatedAt,
   });
   @override
@@ -7433,6 +7778,10 @@ class HabitCompletion extends DataClass implements Insertable<HabitCompletion> {
     map['count'] = Variable<int>(count);
     map['progress_value'] = Variable<int>(progressValue);
     map['note'] = Variable<String>(note);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || sourceEventId != null) {
+      map['source_event_id'] = Variable<String>(sourceEventId);
+    }
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
   }
@@ -7446,6 +7795,10 @@ class HabitCompletion extends DataClass implements Insertable<HabitCompletion> {
       count: Value(count),
       progressValue: Value(progressValue),
       note: Value(note),
+      status: Value(status),
+      sourceEventId: sourceEventId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(sourceEventId),
       updatedAt: Value(updatedAt),
     );
   }
@@ -7463,6 +7816,8 @@ class HabitCompletion extends DataClass implements Insertable<HabitCompletion> {
       count: serializer.fromJson<int>(json['count']),
       progressValue: serializer.fromJson<int>(json['progressValue']),
       note: serializer.fromJson<String>(json['note']),
+      status: serializer.fromJson<String>(json['status']),
+      sourceEventId: serializer.fromJson<String?>(json['sourceEventId']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
   }
@@ -7477,6 +7832,8 @@ class HabitCompletion extends DataClass implements Insertable<HabitCompletion> {
       'count': serializer.toJson<int>(count),
       'progressValue': serializer.toJson<int>(progressValue),
       'note': serializer.toJson<String>(note),
+      'status': serializer.toJson<String>(status),
+      'sourceEventId': serializer.toJson<String?>(sourceEventId),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
   }
@@ -7489,6 +7846,8 @@ class HabitCompletion extends DataClass implements Insertable<HabitCompletion> {
     int? count,
     int? progressValue,
     String? note,
+    String? status,
+    Value<String?> sourceEventId = const Value.absent(),
     DateTime? updatedAt,
   }) => HabitCompletion(
     id: id ?? this.id,
@@ -7498,6 +7857,10 @@ class HabitCompletion extends DataClass implements Insertable<HabitCompletion> {
     count: count ?? this.count,
     progressValue: progressValue ?? this.progressValue,
     note: note ?? this.note,
+    status: status ?? this.status,
+    sourceEventId: sourceEventId.present
+        ? sourceEventId.value
+        : this.sourceEventId,
     updatedAt: updatedAt ?? this.updatedAt,
   );
   HabitCompletion copyWithCompanion(HabitCompletionsCompanion data) {
@@ -7513,6 +7876,10 @@ class HabitCompletion extends DataClass implements Insertable<HabitCompletion> {
           ? data.progressValue.value
           : this.progressValue,
       note: data.note.present ? data.note.value : this.note,
+      status: data.status.present ? data.status.value : this.status,
+      sourceEventId: data.sourceEventId.present
+          ? data.sourceEventId.value
+          : this.sourceEventId,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
@@ -7527,6 +7894,8 @@ class HabitCompletion extends DataClass implements Insertable<HabitCompletion> {
           ..write('count: $count, ')
           ..write('progressValue: $progressValue, ')
           ..write('note: $note, ')
+          ..write('status: $status, ')
+          ..write('sourceEventId: $sourceEventId, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
@@ -7541,6 +7910,8 @@ class HabitCompletion extends DataClass implements Insertable<HabitCompletion> {
     count,
     progressValue,
     note,
+    status,
+    sourceEventId,
     updatedAt,
   );
   @override
@@ -7554,6 +7925,8 @@ class HabitCompletion extends DataClass implements Insertable<HabitCompletion> {
           other.count == this.count &&
           other.progressValue == this.progressValue &&
           other.note == this.note &&
+          other.status == this.status &&
+          other.sourceEventId == this.sourceEventId &&
           other.updatedAt == this.updatedAt);
 }
 
@@ -7565,6 +7938,8 @@ class HabitCompletionsCompanion extends UpdateCompanion<HabitCompletion> {
   final Value<int> count;
   final Value<int> progressValue;
   final Value<String> note;
+  final Value<String> status;
+  final Value<String?> sourceEventId;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
   const HabitCompletionsCompanion({
@@ -7575,6 +7950,8 @@ class HabitCompletionsCompanion extends UpdateCompanion<HabitCompletion> {
     this.count = const Value.absent(),
     this.progressValue = const Value.absent(),
     this.note = const Value.absent(),
+    this.status = const Value.absent(),
+    this.sourceEventId = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -7586,6 +7963,8 @@ class HabitCompletionsCompanion extends UpdateCompanion<HabitCompletion> {
     this.count = const Value.absent(),
     this.progressValue = const Value.absent(),
     this.note = const Value.absent(),
+    this.status = const Value.absent(),
+    this.sourceEventId = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -7600,6 +7979,8 @@ class HabitCompletionsCompanion extends UpdateCompanion<HabitCompletion> {
     Expression<int>? count,
     Expression<int>? progressValue,
     Expression<String>? note,
+    Expression<String>? status,
+    Expression<String>? sourceEventId,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
   }) {
@@ -7611,6 +7992,8 @@ class HabitCompletionsCompanion extends UpdateCompanion<HabitCompletion> {
       if (count != null) 'count': count,
       if (progressValue != null) 'progress_value': progressValue,
       if (note != null) 'note': note,
+      if (status != null) 'status': status,
+      if (sourceEventId != null) 'source_event_id': sourceEventId,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -7624,6 +8007,8 @@ class HabitCompletionsCompanion extends UpdateCompanion<HabitCompletion> {
     Value<int>? count,
     Value<int>? progressValue,
     Value<String>? note,
+    Value<String>? status,
+    Value<String?>? sourceEventId,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
   }) {
@@ -7635,6 +8020,8 @@ class HabitCompletionsCompanion extends UpdateCompanion<HabitCompletion> {
       count: count ?? this.count,
       progressValue: progressValue ?? this.progressValue,
       note: note ?? this.note,
+      status: status ?? this.status,
+      sourceEventId: sourceEventId ?? this.sourceEventId,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -7664,6 +8051,12 @@ class HabitCompletionsCompanion extends UpdateCompanion<HabitCompletion> {
     if (note.present) {
       map['note'] = Variable<String>(note.value);
     }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (sourceEventId.present) {
+      map['source_event_id'] = Variable<String>(sourceEventId.value);
+    }
     if (updatedAt.present) {
       map['updated_at'] = Variable<DateTime>(updatedAt.value);
     }
@@ -7683,6 +8076,8 @@ class HabitCompletionsCompanion extends UpdateCompanion<HabitCompletion> {
           ..write('count: $count, ')
           ..write('progressValue: $progressValue, ')
           ..write('note: $note, ')
+          ..write('status: $status, ')
+          ..write('sourceEventId: $sourceEventId, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -8657,6 +9052,16 @@ class $LifeCategoriesTable extends LifeCategories
         type: DriftSqlType.string,
         requiredDuringInsert: false,
       );
+  static const VerificationMeta _pillarMeta = const VerificationMeta('pillar');
+  @override
+  late final GeneratedColumn<String> pillar = GeneratedColumn<String>(
+    'pillar',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -8687,6 +9092,7 @@ class $LifeCategoriesTable extends LifeCategories
     colorHex,
     sortOrder,
     linkedFinanceCategoryId,
+    pillar,
     createdAt,
     updatedAt,
   ];
@@ -8742,6 +9148,12 @@ class $LifeCategoriesTable extends LifeCategories
         ),
       );
     }
+    if (data.containsKey('pillar')) {
+      context.handle(
+        _pillarMeta,
+        pillar.isAcceptableOrUnknown(data['pillar']!, _pillarMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -8791,6 +9203,10 @@ class $LifeCategoriesTable extends LifeCategories
         DriftSqlType.string,
         data['${effectivePrefix}linked_finance_category_id'],
       ),
+      pillar: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pillar'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -8815,6 +9231,7 @@ class LifeCategory extends DataClass implements Insertable<LifeCategory> {
   final String colorHex;
   final int sortOrder;
   final String? linkedFinanceCategoryId;
+  final String pillar;
   final DateTime createdAt;
   final DateTime updatedAt;
   const LifeCategory({
@@ -8824,6 +9241,7 @@ class LifeCategory extends DataClass implements Insertable<LifeCategory> {
     required this.colorHex,
     required this.sortOrder,
     this.linkedFinanceCategoryId,
+    required this.pillar,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -8840,6 +9258,7 @@ class LifeCategory extends DataClass implements Insertable<LifeCategory> {
         linkedFinanceCategoryId,
       );
     }
+    map['pillar'] = Variable<String>(pillar);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -8855,6 +9274,7 @@ class LifeCategory extends DataClass implements Insertable<LifeCategory> {
       linkedFinanceCategoryId: linkedFinanceCategoryId == null && nullToAbsent
           ? const Value.absent()
           : Value(linkedFinanceCategoryId),
+      pillar: Value(pillar),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -8874,6 +9294,7 @@ class LifeCategory extends DataClass implements Insertable<LifeCategory> {
       linkedFinanceCategoryId: serializer.fromJson<String?>(
         json['linkedFinanceCategoryId'],
       ),
+      pillar: serializer.fromJson<String>(json['pillar']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -8890,6 +9311,7 @@ class LifeCategory extends DataClass implements Insertable<LifeCategory> {
       'linkedFinanceCategoryId': serializer.toJson<String?>(
         linkedFinanceCategoryId,
       ),
+      'pillar': serializer.toJson<String>(pillar),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -8902,6 +9324,7 @@ class LifeCategory extends DataClass implements Insertable<LifeCategory> {
     String? colorHex,
     int? sortOrder,
     Value<String?> linkedFinanceCategoryId = const Value.absent(),
+    String? pillar,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => LifeCategory(
@@ -8913,6 +9336,7 @@ class LifeCategory extends DataClass implements Insertable<LifeCategory> {
     linkedFinanceCategoryId: linkedFinanceCategoryId.present
         ? linkedFinanceCategoryId.value
         : this.linkedFinanceCategoryId,
+    pillar: pillar ?? this.pillar,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -8926,6 +9350,7 @@ class LifeCategory extends DataClass implements Insertable<LifeCategory> {
       linkedFinanceCategoryId: data.linkedFinanceCategoryId.present
           ? data.linkedFinanceCategoryId.value
           : this.linkedFinanceCategoryId,
+      pillar: data.pillar.present ? data.pillar.value : this.pillar,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -8940,6 +9365,7 @@ class LifeCategory extends DataClass implements Insertable<LifeCategory> {
           ..write('colorHex: $colorHex, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('linkedFinanceCategoryId: $linkedFinanceCategoryId, ')
+          ..write('pillar: $pillar, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -8954,6 +9380,7 @@ class LifeCategory extends DataClass implements Insertable<LifeCategory> {
     colorHex,
     sortOrder,
     linkedFinanceCategoryId,
+    pillar,
     createdAt,
     updatedAt,
   );
@@ -8967,6 +9394,7 @@ class LifeCategory extends DataClass implements Insertable<LifeCategory> {
           other.colorHex == this.colorHex &&
           other.sortOrder == this.sortOrder &&
           other.linkedFinanceCategoryId == this.linkedFinanceCategoryId &&
+          other.pillar == this.pillar &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -8978,6 +9406,7 @@ class LifeCategoriesCompanion extends UpdateCompanion<LifeCategory> {
   final Value<String> colorHex;
   final Value<int> sortOrder;
   final Value<String?> linkedFinanceCategoryId;
+  final Value<String> pillar;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -8988,6 +9417,7 @@ class LifeCategoriesCompanion extends UpdateCompanion<LifeCategory> {
     this.colorHex = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.linkedFinanceCategoryId = const Value.absent(),
+    this.pillar = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -8999,6 +9429,7 @@ class LifeCategoriesCompanion extends UpdateCompanion<LifeCategory> {
     this.colorHex = const Value.absent(),
     this.sortOrder = const Value.absent(),
     this.linkedFinanceCategoryId = const Value.absent(),
+    this.pillar = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
@@ -9013,6 +9444,7 @@ class LifeCategoriesCompanion extends UpdateCompanion<LifeCategory> {
     Expression<String>? colorHex,
     Expression<int>? sortOrder,
     Expression<String>? linkedFinanceCategoryId,
+    Expression<String>? pillar,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -9025,6 +9457,7 @@ class LifeCategoriesCompanion extends UpdateCompanion<LifeCategory> {
       if (sortOrder != null) 'sort_order': sortOrder,
       if (linkedFinanceCategoryId != null)
         'linked_finance_category_id': linkedFinanceCategoryId,
+      if (pillar != null) 'pillar': pillar,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -9038,6 +9471,7 @@ class LifeCategoriesCompanion extends UpdateCompanion<LifeCategory> {
     Value<String>? colorHex,
     Value<int>? sortOrder,
     Value<String?>? linkedFinanceCategoryId,
+    Value<String>? pillar,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -9050,6 +9484,7 @@ class LifeCategoriesCompanion extends UpdateCompanion<LifeCategory> {
       sortOrder: sortOrder ?? this.sortOrder,
       linkedFinanceCategoryId:
           linkedFinanceCategoryId ?? this.linkedFinanceCategoryId,
+      pillar: pillar ?? this.pillar,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -9079,6 +9514,9 @@ class LifeCategoriesCompanion extends UpdateCompanion<LifeCategory> {
         linkedFinanceCategoryId.value,
       );
     }
+    if (pillar.present) {
+      map['pillar'] = Variable<String>(pillar.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -9100,6 +9538,7 @@ class LifeCategoriesCompanion extends UpdateCompanion<LifeCategory> {
           ..write('colorHex: $colorHex, ')
           ..write('sortOrder: $sortOrder, ')
           ..write('linkedFinanceCategoryId: $linkedFinanceCategoryId, ')
+          ..write('pillar: $pillar, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -18570,6 +19009,30 @@ class $KnowledgeCategoriesTable extends KnowledgeCategories
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _coverImageMeta = const VerificationMeta(
+    'coverImage',
+  );
+  @override
+  late final GeneratedColumn<String> coverImage = GeneratedColumn<String>(
+    'cover_image',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -18601,6 +19064,8 @@ class $KnowledgeCategoriesTable extends KnowledgeCategories
     iconName,
     colorHex,
     sortOrder,
+    description,
+    coverImage,
     createdAt,
     updatedAt,
   ];
@@ -18653,6 +19118,21 @@ class $KnowledgeCategoriesTable extends KnowledgeCategories
         sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
       );
     }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('cover_image')) {
+      context.handle(
+        _coverImageMeta,
+        coverImage.isAcceptableOrUnknown(data['cover_image']!, _coverImageMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -18700,6 +19180,14 @@ class $KnowledgeCategoriesTable extends KnowledgeCategories
         DriftSqlType.int,
         data['${effectivePrefix}sort_order'],
       )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      )!,
+      coverImage: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cover_image'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -18725,6 +19213,8 @@ class KnowledgeCategory extends DataClass
   final String iconName;
   final String colorHex;
   final int sortOrder;
+  final String description;
+  final String coverImage;
   final DateTime createdAt;
   final DateTime updatedAt;
   const KnowledgeCategory({
@@ -18734,6 +19224,8 @@ class KnowledgeCategory extends DataClass
     required this.iconName,
     required this.colorHex,
     required this.sortOrder,
+    required this.description,
+    required this.coverImage,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -18746,6 +19238,8 @@ class KnowledgeCategory extends DataClass
     map['icon_name'] = Variable<String>(iconName);
     map['color_hex'] = Variable<String>(colorHex);
     map['sort_order'] = Variable<int>(sortOrder);
+    map['description'] = Variable<String>(description);
+    map['cover_image'] = Variable<String>(coverImage);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -18759,6 +19253,8 @@ class KnowledgeCategory extends DataClass
       iconName: Value(iconName),
       colorHex: Value(colorHex),
       sortOrder: Value(sortOrder),
+      description: Value(description),
+      coverImage: Value(coverImage),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -18776,6 +19272,8 @@ class KnowledgeCategory extends DataClass
       iconName: serializer.fromJson<String>(json['iconName']),
       colorHex: serializer.fromJson<String>(json['colorHex']),
       sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      description: serializer.fromJson<String>(json['description']),
+      coverImage: serializer.fromJson<String>(json['coverImage']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -18790,6 +19288,8 @@ class KnowledgeCategory extends DataClass
       'iconName': serializer.toJson<String>(iconName),
       'colorHex': serializer.toJson<String>(colorHex),
       'sortOrder': serializer.toJson<int>(sortOrder),
+      'description': serializer.toJson<String>(description),
+      'coverImage': serializer.toJson<String>(coverImage),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -18802,6 +19302,8 @@ class KnowledgeCategory extends DataClass
     String? iconName,
     String? colorHex,
     int? sortOrder,
+    String? description,
+    String? coverImage,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => KnowledgeCategory(
@@ -18811,6 +19313,8 @@ class KnowledgeCategory extends DataClass
     iconName: iconName ?? this.iconName,
     colorHex: colorHex ?? this.colorHex,
     sortOrder: sortOrder ?? this.sortOrder,
+    description: description ?? this.description,
+    coverImage: coverImage ?? this.coverImage,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -18824,6 +19328,12 @@ class KnowledgeCategory extends DataClass
       iconName: data.iconName.present ? data.iconName.value : this.iconName,
       colorHex: data.colorHex.present ? data.colorHex.value : this.colorHex,
       sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      coverImage: data.coverImage.present
+          ? data.coverImage.value
+          : this.coverImage,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -18838,6 +19348,8 @@ class KnowledgeCategory extends DataClass
           ..write('iconName: $iconName, ')
           ..write('colorHex: $colorHex, ')
           ..write('sortOrder: $sortOrder, ')
+          ..write('description: $description, ')
+          ..write('coverImage: $coverImage, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -18852,6 +19364,8 @@ class KnowledgeCategory extends DataClass
     iconName,
     colorHex,
     sortOrder,
+    description,
+    coverImage,
     createdAt,
     updatedAt,
   );
@@ -18865,6 +19379,8 @@ class KnowledgeCategory extends DataClass
           other.iconName == this.iconName &&
           other.colorHex == this.colorHex &&
           other.sortOrder == this.sortOrder &&
+          other.description == this.description &&
+          other.coverImage == this.coverImage &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -18876,6 +19392,8 @@ class KnowledgeCategoriesCompanion extends UpdateCompanion<KnowledgeCategory> {
   final Value<String> iconName;
   final Value<String> colorHex;
   final Value<int> sortOrder;
+  final Value<String> description;
+  final Value<String> coverImage;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -18886,6 +19404,8 @@ class KnowledgeCategoriesCompanion extends UpdateCompanion<KnowledgeCategory> {
     this.iconName = const Value.absent(),
     this.colorHex = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.description = const Value.absent(),
+    this.coverImage = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -18897,6 +19417,8 @@ class KnowledgeCategoriesCompanion extends UpdateCompanion<KnowledgeCategory> {
     this.iconName = const Value.absent(),
     this.colorHex = const Value.absent(),
     this.sortOrder = const Value.absent(),
+    this.description = const Value.absent(),
+    this.coverImage = const Value.absent(),
     required DateTime createdAt,
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -18910,6 +19432,8 @@ class KnowledgeCategoriesCompanion extends UpdateCompanion<KnowledgeCategory> {
     Expression<String>? iconName,
     Expression<String>? colorHex,
     Expression<int>? sortOrder,
+    Expression<String>? description,
+    Expression<String>? coverImage,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -18921,6 +19445,8 @@ class KnowledgeCategoriesCompanion extends UpdateCompanion<KnowledgeCategory> {
       if (iconName != null) 'icon_name': iconName,
       if (colorHex != null) 'color_hex': colorHex,
       if (sortOrder != null) 'sort_order': sortOrder,
+      if (description != null) 'description': description,
+      if (coverImage != null) 'cover_image': coverImage,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -18934,6 +19460,8 @@ class KnowledgeCategoriesCompanion extends UpdateCompanion<KnowledgeCategory> {
     Value<String>? iconName,
     Value<String>? colorHex,
     Value<int>? sortOrder,
+    Value<String>? description,
+    Value<String>? coverImage,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -18945,6 +19473,8 @@ class KnowledgeCategoriesCompanion extends UpdateCompanion<KnowledgeCategory> {
       iconName: iconName ?? this.iconName,
       colorHex: colorHex ?? this.colorHex,
       sortOrder: sortOrder ?? this.sortOrder,
+      description: description ?? this.description,
+      coverImage: coverImage ?? this.coverImage,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -18972,6 +19502,12 @@ class KnowledgeCategoriesCompanion extends UpdateCompanion<KnowledgeCategory> {
     if (sortOrder.present) {
       map['sort_order'] = Variable<int>(sortOrder.value);
     }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (coverImage.present) {
+      map['cover_image'] = Variable<String>(coverImage.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -18993,6 +19529,8 @@ class KnowledgeCategoriesCompanion extends UpdateCompanion<KnowledgeCategory> {
           ..write('iconName: $iconName, ')
           ..write('colorHex: $colorHex, ')
           ..write('sortOrder: $sortOrder, ')
+          ..write('description: $description, ')
+          ..write('coverImage: $coverImage, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -19102,6 +19640,62 @@ class $LibraryItemsTable extends LibraryItems
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _coverUrlMeta = const VerificationMeta(
+    'coverUrl',
+  );
+  @override
+  late final GeneratedColumn<String> coverUrl = GeneratedColumn<String>(
+    'cover_url',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _pdfUrlMeta = const VerificationMeta('pdfUrl');
+  @override
+  late final GeneratedColumn<String> pdfUrl = GeneratedColumn<String>(
+    'pdf_url',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _synopsisMeta = const VerificationMeta(
+    'synopsis',
+  );
+  @override
+  late final GeneratedColumn<String> synopsis = GeneratedColumn<String>(
+    'synopsis',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _releaseYearMeta = const VerificationMeta(
+    'releaseYear',
+  );
+  @override
+  late final GeneratedColumn<String> releaseYear = GeneratedColumn<String>(
+    'release_year',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _genresMeta = const VerificationMeta('genres');
+  @override
+  late final GeneratedColumn<String> genres = GeneratedColumn<String>(
+    'genres',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -19136,6 +19730,11 @@ class $LibraryItemsTable extends LibraryItems
     url,
     notes,
     consumedDateKey,
+    coverUrl,
+    pdfUrl,
+    synopsis,
+    releaseYear,
+    genres,
     createdAt,
     updatedAt,
   ];
@@ -19211,6 +19810,39 @@ class $LibraryItemsTable extends LibraryItems
         ),
       );
     }
+    if (data.containsKey('cover_url')) {
+      context.handle(
+        _coverUrlMeta,
+        coverUrl.isAcceptableOrUnknown(data['cover_url']!, _coverUrlMeta),
+      );
+    }
+    if (data.containsKey('pdf_url')) {
+      context.handle(
+        _pdfUrlMeta,
+        pdfUrl.isAcceptableOrUnknown(data['pdf_url']!, _pdfUrlMeta),
+      );
+    }
+    if (data.containsKey('synopsis')) {
+      context.handle(
+        _synopsisMeta,
+        synopsis.isAcceptableOrUnknown(data['synopsis']!, _synopsisMeta),
+      );
+    }
+    if (data.containsKey('release_year')) {
+      context.handle(
+        _releaseYearMeta,
+        releaseYear.isAcceptableOrUnknown(
+          data['release_year']!,
+          _releaseYearMeta,
+        ),
+      );
+    }
+    if (data.containsKey('genres')) {
+      context.handle(
+        _genresMeta,
+        genres.isAcceptableOrUnknown(data['genres']!, _genresMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -19270,6 +19902,26 @@ class $LibraryItemsTable extends LibraryItems
         DriftSqlType.string,
         data['${effectivePrefix}consumed_date_key'],
       ),
+      coverUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}cover_url'],
+      )!,
+      pdfUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pdf_url'],
+      )!,
+      synopsis: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}synopsis'],
+      )!,
+      releaseYear: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}release_year'],
+      )!,
+      genres: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}genres'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -19297,6 +19949,11 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
   final String url;
   final String notes;
   final String? consumedDateKey;
+  final String coverUrl;
+  final String pdfUrl;
+  final String synopsis;
+  final String releaseYear;
+  final String genres;
   final DateTime createdAt;
   final DateTime updatedAt;
   const LibraryItem({
@@ -19309,6 +19966,11 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
     required this.url,
     required this.notes,
     this.consumedDateKey,
+    required this.coverUrl,
+    required this.pdfUrl,
+    required this.synopsis,
+    required this.releaseYear,
+    required this.genres,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -19328,6 +19990,11 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
     if (!nullToAbsent || consumedDateKey != null) {
       map['consumed_date_key'] = Variable<String>(consumedDateKey);
     }
+    map['cover_url'] = Variable<String>(coverUrl);
+    map['pdf_url'] = Variable<String>(pdfUrl);
+    map['synopsis'] = Variable<String>(synopsis);
+    map['release_year'] = Variable<String>(releaseYear);
+    map['genres'] = Variable<String>(genres);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -19348,6 +20015,11 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
       consumedDateKey: consumedDateKey == null && nullToAbsent
           ? const Value.absent()
           : Value(consumedDateKey),
+      coverUrl: Value(coverUrl),
+      pdfUrl: Value(pdfUrl),
+      synopsis: Value(synopsis),
+      releaseYear: Value(releaseYear),
+      genres: Value(genres),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -19368,6 +20040,11 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
       url: serializer.fromJson<String>(json['url']),
       notes: serializer.fromJson<String>(json['notes']),
       consumedDateKey: serializer.fromJson<String?>(json['consumedDateKey']),
+      coverUrl: serializer.fromJson<String>(json['coverUrl']),
+      pdfUrl: serializer.fromJson<String>(json['pdfUrl']),
+      synopsis: serializer.fromJson<String>(json['synopsis']),
+      releaseYear: serializer.fromJson<String>(json['releaseYear']),
+      genres: serializer.fromJson<String>(json['genres']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -19385,6 +20062,11 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
       'url': serializer.toJson<String>(url),
       'notes': serializer.toJson<String>(notes),
       'consumedDateKey': serializer.toJson<String?>(consumedDateKey),
+      'coverUrl': serializer.toJson<String>(coverUrl),
+      'pdfUrl': serializer.toJson<String>(pdfUrl),
+      'synopsis': serializer.toJson<String>(synopsis),
+      'releaseYear': serializer.toJson<String>(releaseYear),
+      'genres': serializer.toJson<String>(genres),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -19400,6 +20082,11 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
     String? url,
     String? notes,
     Value<String?> consumedDateKey = const Value.absent(),
+    String? coverUrl,
+    String? pdfUrl,
+    String? synopsis,
+    String? releaseYear,
+    String? genres,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => LibraryItem(
@@ -19414,6 +20101,11 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
     consumedDateKey: consumedDateKey.present
         ? consumedDateKey.value
         : this.consumedDateKey,
+    coverUrl: coverUrl ?? this.coverUrl,
+    pdfUrl: pdfUrl ?? this.pdfUrl,
+    synopsis: synopsis ?? this.synopsis,
+    releaseYear: releaseYear ?? this.releaseYear,
+    genres: genres ?? this.genres,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -19430,6 +20122,13 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
       consumedDateKey: data.consumedDateKey.present
           ? data.consumedDateKey.value
           : this.consumedDateKey,
+      coverUrl: data.coverUrl.present ? data.coverUrl.value : this.coverUrl,
+      pdfUrl: data.pdfUrl.present ? data.pdfUrl.value : this.pdfUrl,
+      synopsis: data.synopsis.present ? data.synopsis.value : this.synopsis,
+      releaseYear: data.releaseYear.present
+          ? data.releaseYear.value
+          : this.releaseYear,
+      genres: data.genres.present ? data.genres.value : this.genres,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -19447,6 +20146,11 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
           ..write('url: $url, ')
           ..write('notes: $notes, ')
           ..write('consumedDateKey: $consumedDateKey, ')
+          ..write('coverUrl: $coverUrl, ')
+          ..write('pdfUrl: $pdfUrl, ')
+          ..write('synopsis: $synopsis, ')
+          ..write('releaseYear: $releaseYear, ')
+          ..write('genres: $genres, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -19464,6 +20168,11 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
     url,
     notes,
     consumedDateKey,
+    coverUrl,
+    pdfUrl,
+    synopsis,
+    releaseYear,
+    genres,
     createdAt,
     updatedAt,
   );
@@ -19480,6 +20189,11 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
           other.url == this.url &&
           other.notes == this.notes &&
           other.consumedDateKey == this.consumedDateKey &&
+          other.coverUrl == this.coverUrl &&
+          other.pdfUrl == this.pdfUrl &&
+          other.synopsis == this.synopsis &&
+          other.releaseYear == this.releaseYear &&
+          other.genres == this.genres &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -19494,6 +20208,11 @@ class LibraryItemsCompanion extends UpdateCompanion<LibraryItem> {
   final Value<String> url;
   final Value<String> notes;
   final Value<String?> consumedDateKey;
+  final Value<String> coverUrl;
+  final Value<String> pdfUrl;
+  final Value<String> synopsis;
+  final Value<String> releaseYear;
+  final Value<String> genres;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -19507,6 +20226,11 @@ class LibraryItemsCompanion extends UpdateCompanion<LibraryItem> {
     this.url = const Value.absent(),
     this.notes = const Value.absent(),
     this.consumedDateKey = const Value.absent(),
+    this.coverUrl = const Value.absent(),
+    this.pdfUrl = const Value.absent(),
+    this.synopsis = const Value.absent(),
+    this.releaseYear = const Value.absent(),
+    this.genres = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -19521,6 +20245,11 @@ class LibraryItemsCompanion extends UpdateCompanion<LibraryItem> {
     this.url = const Value.absent(),
     this.notes = const Value.absent(),
     this.consumedDateKey = const Value.absent(),
+    this.coverUrl = const Value.absent(),
+    this.pdfUrl = const Value.absent(),
+    this.synopsis = const Value.absent(),
+    this.releaseYear = const Value.absent(),
+    this.genres = const Value.absent(),
     required DateTime createdAt,
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -19538,6 +20267,11 @@ class LibraryItemsCompanion extends UpdateCompanion<LibraryItem> {
     Expression<String>? url,
     Expression<String>? notes,
     Expression<String>? consumedDateKey,
+    Expression<String>? coverUrl,
+    Expression<String>? pdfUrl,
+    Expression<String>? synopsis,
+    Expression<String>? releaseYear,
+    Expression<String>? genres,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -19552,6 +20286,11 @@ class LibraryItemsCompanion extends UpdateCompanion<LibraryItem> {
       if (url != null) 'url': url,
       if (notes != null) 'notes': notes,
       if (consumedDateKey != null) 'consumed_date_key': consumedDateKey,
+      if (coverUrl != null) 'cover_url': coverUrl,
+      if (pdfUrl != null) 'pdf_url': pdfUrl,
+      if (synopsis != null) 'synopsis': synopsis,
+      if (releaseYear != null) 'release_year': releaseYear,
+      if (genres != null) 'genres': genres,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -19568,6 +20307,11 @@ class LibraryItemsCompanion extends UpdateCompanion<LibraryItem> {
     Value<String>? url,
     Value<String>? notes,
     Value<String?>? consumedDateKey,
+    Value<String>? coverUrl,
+    Value<String>? pdfUrl,
+    Value<String>? synopsis,
+    Value<String>? releaseYear,
+    Value<String>? genres,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -19582,6 +20326,11 @@ class LibraryItemsCompanion extends UpdateCompanion<LibraryItem> {
       url: url ?? this.url,
       notes: notes ?? this.notes,
       consumedDateKey: consumedDateKey ?? this.consumedDateKey,
+      coverUrl: coverUrl ?? this.coverUrl,
+      pdfUrl: pdfUrl ?? this.pdfUrl,
+      synopsis: synopsis ?? this.synopsis,
+      releaseYear: releaseYear ?? this.releaseYear,
+      genres: genres ?? this.genres,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -19618,6 +20367,21 @@ class LibraryItemsCompanion extends UpdateCompanion<LibraryItem> {
     if (consumedDateKey.present) {
       map['consumed_date_key'] = Variable<String>(consumedDateKey.value);
     }
+    if (coverUrl.present) {
+      map['cover_url'] = Variable<String>(coverUrl.value);
+    }
+    if (pdfUrl.present) {
+      map['pdf_url'] = Variable<String>(pdfUrl.value);
+    }
+    if (synopsis.present) {
+      map['synopsis'] = Variable<String>(synopsis.value);
+    }
+    if (releaseYear.present) {
+      map['release_year'] = Variable<String>(releaseYear.value);
+    }
+    if (genres.present) {
+      map['genres'] = Variable<String>(genres.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -19642,6 +20406,11 @@ class LibraryItemsCompanion extends UpdateCompanion<LibraryItem> {
           ..write('url: $url, ')
           ..write('notes: $notes, ')
           ..write('consumedDateKey: $consumedDateKey, ')
+          ..write('coverUrl: $coverUrl, ')
+          ..write('pdfUrl: $pdfUrl, ')
+          ..write('synopsis: $synopsis, ')
+          ..write('releaseYear: $releaseYear, ')
+          ..write('genres: $genres, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -27025,6 +27794,18 @@ class $HealthRecordsTable extends HealthRecords
     requiredDuringInsert: false,
     defaultValue: const Constant('manual'),
   );
+  static const VerificationMeta _sourcePathMeta = const VerificationMeta(
+    'sourcePath',
+  );
+  @override
+  late final GeneratedColumn<String> sourcePath = GeneratedColumn<String>(
+    'source_path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _revisionMeta = const VerificationMeta(
     'revision',
   );
@@ -27071,6 +27852,7 @@ class $HealthRecordsTable extends HealthRecords
     recordedDate,
     notes,
     source,
+    sourcePath,
     revision,
     createdAt,
     updatedAt,
@@ -27147,6 +27929,12 @@ class $HealthRecordsTable extends HealthRecords
         source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
       );
     }
+    if (data.containsKey('source_path')) {
+      context.handle(
+        _sourcePathMeta,
+        sourcePath.isAcceptableOrUnknown(data['source_path']!, _sourcePathMeta),
+      );
+    }
     if (data.containsKey('revision')) {
       context.handle(
         _revisionMeta,
@@ -27212,6 +28000,10 @@ class $HealthRecordsTable extends HealthRecords
         DriftSqlType.string,
         data['${effectivePrefix}source'],
       )!,
+      sourcePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_path'],
+      )!,
       revision: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}revision'],
@@ -27243,6 +28035,7 @@ class HealthRecord extends DataClass implements Insertable<HealthRecord> {
   final String recordedDate;
   final String notes;
   final String source;
+  final String sourcePath;
   final int revision;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -27256,6 +28049,7 @@ class HealthRecord extends DataClass implements Insertable<HealthRecord> {
     required this.recordedDate,
     required this.notes,
     required this.source,
+    required this.sourcePath,
     required this.revision,
     required this.createdAt,
     required this.updatedAt,
@@ -27272,6 +28066,7 @@ class HealthRecord extends DataClass implements Insertable<HealthRecord> {
     map['recorded_date'] = Variable<String>(recordedDate);
     map['notes'] = Variable<String>(notes);
     map['source'] = Variable<String>(source);
+    map['source_path'] = Variable<String>(sourcePath);
     map['revision'] = Variable<int>(revision);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -27289,6 +28084,7 @@ class HealthRecord extends DataClass implements Insertable<HealthRecord> {
       recordedDate: Value(recordedDate),
       notes: Value(notes),
       source: Value(source),
+      sourcePath: Value(sourcePath),
       revision: Value(revision),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -27310,6 +28106,7 @@ class HealthRecord extends DataClass implements Insertable<HealthRecord> {
       recordedDate: serializer.fromJson<String>(json['recordedDate']),
       notes: serializer.fromJson<String>(json['notes']),
       source: serializer.fromJson<String>(json['source']),
+      sourcePath: serializer.fromJson<String>(json['sourcePath']),
       revision: serializer.fromJson<int>(json['revision']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -27328,6 +28125,7 @@ class HealthRecord extends DataClass implements Insertable<HealthRecord> {
       'recordedDate': serializer.toJson<String>(recordedDate),
       'notes': serializer.toJson<String>(notes),
       'source': serializer.toJson<String>(source),
+      'sourcePath': serializer.toJson<String>(sourcePath),
       'revision': serializer.toJson<int>(revision),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -27344,6 +28142,7 @@ class HealthRecord extends DataClass implements Insertable<HealthRecord> {
     String? recordedDate,
     String? notes,
     String? source,
+    String? sourcePath,
     int? revision,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -27357,6 +28156,7 @@ class HealthRecord extends DataClass implements Insertable<HealthRecord> {
     recordedDate: recordedDate ?? this.recordedDate,
     notes: notes ?? this.notes,
     source: source ?? this.source,
+    sourcePath: sourcePath ?? this.sourcePath,
     revision: revision ?? this.revision,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -27376,6 +28176,9 @@ class HealthRecord extends DataClass implements Insertable<HealthRecord> {
           : this.recordedDate,
       notes: data.notes.present ? data.notes.value : this.notes,
       source: data.source.present ? data.source.value : this.source,
+      sourcePath: data.sourcePath.present
+          ? data.sourcePath.value
+          : this.sourcePath,
       revision: data.revision.present ? data.revision.value : this.revision,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -27394,6 +28197,7 @@ class HealthRecord extends DataClass implements Insertable<HealthRecord> {
           ..write('recordedDate: $recordedDate, ')
           ..write('notes: $notes, ')
           ..write('source: $source, ')
+          ..write('sourcePath: $sourcePath, ')
           ..write('revision: $revision, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -27412,6 +28216,7 @@ class HealthRecord extends DataClass implements Insertable<HealthRecord> {
     recordedDate,
     notes,
     source,
+    sourcePath,
     revision,
     createdAt,
     updatedAt,
@@ -27429,6 +28234,7 @@ class HealthRecord extends DataClass implements Insertable<HealthRecord> {
           other.recordedDate == this.recordedDate &&
           other.notes == this.notes &&
           other.source == this.source &&
+          other.sourcePath == this.sourcePath &&
           other.revision == this.revision &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
@@ -27444,6 +28250,7 @@ class HealthRecordsCompanion extends UpdateCompanion<HealthRecord> {
   final Value<String> recordedDate;
   final Value<String> notes;
   final Value<String> source;
+  final Value<String> sourcePath;
   final Value<int> revision;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -27458,6 +28265,7 @@ class HealthRecordsCompanion extends UpdateCompanion<HealthRecord> {
     this.recordedDate = const Value.absent(),
     this.notes = const Value.absent(),
     this.source = const Value.absent(),
+    this.sourcePath = const Value.absent(),
     this.revision = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -27473,6 +28281,7 @@ class HealthRecordsCompanion extends UpdateCompanion<HealthRecord> {
     required String recordedDate,
     this.notes = const Value.absent(),
     this.source = const Value.absent(),
+    this.sourcePath = const Value.absent(),
     this.revision = const Value.absent(),
     required DateTime createdAt,
     this.updatedAt = const Value.absent(),
@@ -27491,6 +28300,7 @@ class HealthRecordsCompanion extends UpdateCompanion<HealthRecord> {
     Expression<String>? recordedDate,
     Expression<String>? notes,
     Expression<String>? source,
+    Expression<String>? sourcePath,
     Expression<int>? revision,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -27506,6 +28316,7 @@ class HealthRecordsCompanion extends UpdateCompanion<HealthRecord> {
       if (recordedDate != null) 'recorded_date': recordedDate,
       if (notes != null) 'notes': notes,
       if (source != null) 'source': source,
+      if (sourcePath != null) 'source_path': sourcePath,
       if (revision != null) 'revision': revision,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -27523,6 +28334,7 @@ class HealthRecordsCompanion extends UpdateCompanion<HealthRecord> {
     Value<String>? recordedDate,
     Value<String>? notes,
     Value<String>? source,
+    Value<String>? sourcePath,
     Value<int>? revision,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -27538,6 +28350,7 @@ class HealthRecordsCompanion extends UpdateCompanion<HealthRecord> {
       recordedDate: recordedDate ?? this.recordedDate,
       notes: notes ?? this.notes,
       source: source ?? this.source,
+      sourcePath: sourcePath ?? this.sourcePath,
       revision: revision ?? this.revision,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -27575,6 +28388,9 @@ class HealthRecordsCompanion extends UpdateCompanion<HealthRecord> {
     if (source.present) {
       map['source'] = Variable<String>(source.value);
     }
+    if (sourcePath.present) {
+      map['source_path'] = Variable<String>(sourcePath.value);
+    }
     if (revision.present) {
       map['revision'] = Variable<int>(revision.value);
     }
@@ -27602,6 +28418,7 @@ class HealthRecordsCompanion extends UpdateCompanion<HealthRecord> {
           ..write('recordedDate: $recordedDate, ')
           ..write('notes: $notes, ')
           ..write('source: $source, ')
+          ..write('sourcePath: $sourcePath, ')
           ..write('revision: $revision, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -30946,6 +31763,18 @@ class $TasteHistoryTable extends TasteHistory
     requiredDuringInsert: false,
     defaultValue: const Constant('manual'),
   );
+  static const VerificationMeta _sourcePathMeta = const VerificationMeta(
+    'sourcePath',
+  );
+  @override
+  late final GeneratedColumn<String> sourcePath = GeneratedColumn<String>(
+    'source_path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _revisionMeta = const VerificationMeta(
     'revision',
   );
@@ -30993,6 +31822,7 @@ class $TasteHistoryTable extends TasteHistory
     lifeVersionId,
     notes,
     source,
+    sourcePath,
     revision,
     createdAt,
     updatedAt,
@@ -31079,6 +31909,12 @@ class $TasteHistoryTable extends TasteHistory
         source.isAcceptableOrUnknown(data['source']!, _sourceMeta),
       );
     }
+    if (data.containsKey('source_path')) {
+      context.handle(
+        _sourcePathMeta,
+        sourcePath.isAcceptableOrUnknown(data['source_path']!, _sourcePathMeta),
+      );
+    }
     if (data.containsKey('revision')) {
       context.handle(
         _revisionMeta,
@@ -31148,6 +31984,10 @@ class $TasteHistoryTable extends TasteHistory
         DriftSqlType.string,
         data['${effectivePrefix}source'],
       )!,
+      sourcePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_path'],
+      )!,
       revision: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}revision'],
@@ -31181,6 +32021,7 @@ class TasteHistoryData extends DataClass
   final String? lifeVersionId;
   final String notes;
   final String source;
+  final String sourcePath;
   final int revision;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -31195,6 +32036,7 @@ class TasteHistoryData extends DataClass
     this.lifeVersionId,
     required this.notes,
     required this.source,
+    required this.sourcePath,
     required this.revision,
     required this.createdAt,
     required this.updatedAt,
@@ -31214,6 +32056,7 @@ class TasteHistoryData extends DataClass
     }
     map['notes'] = Variable<String>(notes);
     map['source'] = Variable<String>(source);
+    map['source_path'] = Variable<String>(sourcePath);
     map['revision'] = Variable<int>(revision);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -31234,6 +32077,7 @@ class TasteHistoryData extends DataClass
           : Value(lifeVersionId),
       notes: Value(notes),
       source: Value(source),
+      sourcePath: Value(sourcePath),
       revision: Value(revision),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -31256,6 +32100,7 @@ class TasteHistoryData extends DataClass
       lifeVersionId: serializer.fromJson<String?>(json['lifeVersionId']),
       notes: serializer.fromJson<String>(json['notes']),
       source: serializer.fromJson<String>(json['source']),
+      sourcePath: serializer.fromJson<String>(json['sourcePath']),
       revision: serializer.fromJson<int>(json['revision']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -31275,6 +32120,7 @@ class TasteHistoryData extends DataClass
       'lifeVersionId': serializer.toJson<String?>(lifeVersionId),
       'notes': serializer.toJson<String>(notes),
       'source': serializer.toJson<String>(source),
+      'sourcePath': serializer.toJson<String>(sourcePath),
       'revision': serializer.toJson<int>(revision),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -31292,6 +32138,7 @@ class TasteHistoryData extends DataClass
     Value<String?> lifeVersionId = const Value.absent(),
     String? notes,
     String? source,
+    String? sourcePath,
     int? revision,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -31308,6 +32155,7 @@ class TasteHistoryData extends DataClass
         : this.lifeVersionId,
     notes: notes ?? this.notes,
     source: source ?? this.source,
+    sourcePath: sourcePath ?? this.sourcePath,
     revision: revision ?? this.revision,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -31330,6 +32178,9 @@ class TasteHistoryData extends DataClass
           : this.lifeVersionId,
       notes: data.notes.present ? data.notes.value : this.notes,
       source: data.source.present ? data.source.value : this.source,
+      sourcePath: data.sourcePath.present
+          ? data.sourcePath.value
+          : this.sourcePath,
       revision: data.revision.present ? data.revision.value : this.revision,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -31349,6 +32200,7 @@ class TasteHistoryData extends DataClass
           ..write('lifeVersionId: $lifeVersionId, ')
           ..write('notes: $notes, ')
           ..write('source: $source, ')
+          ..write('sourcePath: $sourcePath, ')
           ..write('revision: $revision, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -31368,6 +32220,7 @@ class TasteHistoryData extends DataClass
     lifeVersionId,
     notes,
     source,
+    sourcePath,
     revision,
     createdAt,
     updatedAt,
@@ -31386,6 +32239,7 @@ class TasteHistoryData extends DataClass
           other.lifeVersionId == this.lifeVersionId &&
           other.notes == this.notes &&
           other.source == this.source &&
+          other.sourcePath == this.sourcePath &&
           other.revision == this.revision &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
@@ -31402,6 +32256,7 @@ class TasteHistoryCompanion extends UpdateCompanion<TasteHistoryData> {
   final Value<String?> lifeVersionId;
   final Value<String> notes;
   final Value<String> source;
+  final Value<String> sourcePath;
   final Value<int> revision;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -31417,6 +32272,7 @@ class TasteHistoryCompanion extends UpdateCompanion<TasteHistoryData> {
     this.lifeVersionId = const Value.absent(),
     this.notes = const Value.absent(),
     this.source = const Value.absent(),
+    this.sourcePath = const Value.absent(),
     this.revision = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -31433,6 +32289,7 @@ class TasteHistoryCompanion extends UpdateCompanion<TasteHistoryData> {
     this.lifeVersionId = const Value.absent(),
     this.notes = const Value.absent(),
     this.source = const Value.absent(),
+    this.sourcePath = const Value.absent(),
     this.revision = const Value.absent(),
     required DateTime createdAt,
     this.updatedAt = const Value.absent(),
@@ -31451,6 +32308,7 @@ class TasteHistoryCompanion extends UpdateCompanion<TasteHistoryData> {
     Expression<String>? lifeVersionId,
     Expression<String>? notes,
     Expression<String>? source,
+    Expression<String>? sourcePath,
     Expression<int>? revision,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -31467,6 +32325,7 @@ class TasteHistoryCompanion extends UpdateCompanion<TasteHistoryData> {
       if (lifeVersionId != null) 'life_version_id': lifeVersionId,
       if (notes != null) 'notes': notes,
       if (source != null) 'source': source,
+      if (sourcePath != null) 'source_path': sourcePath,
       if (revision != null) 'revision': revision,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -31485,6 +32344,7 @@ class TasteHistoryCompanion extends UpdateCompanion<TasteHistoryData> {
     Value<String?>? lifeVersionId,
     Value<String>? notes,
     Value<String>? source,
+    Value<String>? sourcePath,
     Value<int>? revision,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -31501,6 +32361,7 @@ class TasteHistoryCompanion extends UpdateCompanion<TasteHistoryData> {
       lifeVersionId: lifeVersionId ?? this.lifeVersionId,
       notes: notes ?? this.notes,
       source: source ?? this.source,
+      sourcePath: sourcePath ?? this.sourcePath,
       revision: revision ?? this.revision,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -31541,6 +32402,9 @@ class TasteHistoryCompanion extends UpdateCompanion<TasteHistoryData> {
     if (source.present) {
       map['source'] = Variable<String>(source.value);
     }
+    if (sourcePath.present) {
+      map['source_path'] = Variable<String>(sourcePath.value);
+    }
     if (revision.present) {
       map['revision'] = Variable<int>(revision.value);
     }
@@ -31569,6 +32433,7 @@ class TasteHistoryCompanion extends UpdateCompanion<TasteHistoryData> {
           ..write('lifeVersionId: $lifeVersionId, ')
           ..write('notes: $notes, ')
           ..write('source: $source, ')
+          ..write('sourcePath: $sourcePath, ')
           ..write('revision: $revision, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -31699,6 +32564,18 @@ class $TravelHistoryTable extends TravelHistory
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _sourcePathMeta = const VerificationMeta(
+    'sourcePath',
+  );
+  @override
+  late final GeneratedColumn<String> sourcePath = GeneratedColumn<String>(
+    'source_path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _revisionMeta = const VerificationMeta(
     'revision',
   );
@@ -31746,6 +32623,7 @@ class $TravelHistoryTable extends TravelHistory
     companions,
     notes,
     lifeVersionId,
+    sourcePath,
     revision,
     createdAt,
     updatedAt,
@@ -31835,6 +32713,12 @@ class $TravelHistoryTable extends TravelHistory
         ),
       );
     }
+    if (data.containsKey('source_path')) {
+      context.handle(
+        _sourcePathMeta,
+        sourcePath.isAcceptableOrUnknown(data['source_path']!, _sourcePathMeta),
+      );
+    }
     if (data.containsKey('revision')) {
       context.handle(
         _revisionMeta,
@@ -31904,6 +32788,10 @@ class $TravelHistoryTable extends TravelHistory
         DriftSqlType.string,
         data['${effectivePrefix}life_version_id'],
       ),
+      sourcePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_path'],
+      )!,
       revision: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}revision'],
@@ -31937,6 +32825,7 @@ class TravelHistoryData extends DataClass
   final String companions;
   final String notes;
   final String? lifeVersionId;
+  final String sourcePath;
   final int revision;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -31951,6 +32840,7 @@ class TravelHistoryData extends DataClass
     required this.companions,
     required this.notes,
     this.lifeVersionId,
+    required this.sourcePath,
     required this.revision,
     required this.createdAt,
     required this.updatedAt,
@@ -31970,6 +32860,7 @@ class TravelHistoryData extends DataClass
     if (!nullToAbsent || lifeVersionId != null) {
       map['life_version_id'] = Variable<String>(lifeVersionId);
     }
+    map['source_path'] = Variable<String>(sourcePath);
     map['revision'] = Variable<int>(revision);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -31990,6 +32881,7 @@ class TravelHistoryData extends DataClass
       lifeVersionId: lifeVersionId == null && nullToAbsent
           ? const Value.absent()
           : Value(lifeVersionId),
+      sourcePath: Value(sourcePath),
       revision: Value(revision),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -32012,6 +32904,7 @@ class TravelHistoryData extends DataClass
       companions: serializer.fromJson<String>(json['companions']),
       notes: serializer.fromJson<String>(json['notes']),
       lifeVersionId: serializer.fromJson<String?>(json['lifeVersionId']),
+      sourcePath: serializer.fromJson<String>(json['sourcePath']),
       revision: serializer.fromJson<int>(json['revision']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -32031,6 +32924,7 @@ class TravelHistoryData extends DataClass
       'companions': serializer.toJson<String>(companions),
       'notes': serializer.toJson<String>(notes),
       'lifeVersionId': serializer.toJson<String?>(lifeVersionId),
+      'sourcePath': serializer.toJson<String>(sourcePath),
       'revision': serializer.toJson<int>(revision),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -32048,6 +32942,7 @@ class TravelHistoryData extends DataClass
     String? companions,
     String? notes,
     Value<String?> lifeVersionId = const Value.absent(),
+    String? sourcePath,
     int? revision,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -32064,6 +32959,7 @@ class TravelHistoryData extends DataClass
     lifeVersionId: lifeVersionId.present
         ? lifeVersionId.value
         : this.lifeVersionId,
+    sourcePath: sourcePath ?? this.sourcePath,
     revision: revision ?? this.revision,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -32090,6 +32986,9 @@ class TravelHistoryData extends DataClass
       lifeVersionId: data.lifeVersionId.present
           ? data.lifeVersionId.value
           : this.lifeVersionId,
+      sourcePath: data.sourcePath.present
+          ? data.sourcePath.value
+          : this.sourcePath,
       revision: data.revision.present ? data.revision.value : this.revision,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -32109,6 +33008,7 @@ class TravelHistoryData extends DataClass
           ..write('companions: $companions, ')
           ..write('notes: $notes, ')
           ..write('lifeVersionId: $lifeVersionId, ')
+          ..write('sourcePath: $sourcePath, ')
           ..write('revision: $revision, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -32128,6 +33028,7 @@ class TravelHistoryData extends DataClass
     companions,
     notes,
     lifeVersionId,
+    sourcePath,
     revision,
     createdAt,
     updatedAt,
@@ -32146,6 +33047,7 @@ class TravelHistoryData extends DataClass
           other.companions == this.companions &&
           other.notes == this.notes &&
           other.lifeVersionId == this.lifeVersionId &&
+          other.sourcePath == this.sourcePath &&
           other.revision == this.revision &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
@@ -32162,6 +33064,7 @@ class TravelHistoryCompanion extends UpdateCompanion<TravelHistoryData> {
   final Value<String> companions;
   final Value<String> notes;
   final Value<String?> lifeVersionId;
+  final Value<String> sourcePath;
   final Value<int> revision;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -32177,6 +33080,7 @@ class TravelHistoryCompanion extends UpdateCompanion<TravelHistoryData> {
     this.companions = const Value.absent(),
     this.notes = const Value.absent(),
     this.lifeVersionId = const Value.absent(),
+    this.sourcePath = const Value.absent(),
     this.revision = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -32193,6 +33097,7 @@ class TravelHistoryCompanion extends UpdateCompanion<TravelHistoryData> {
     this.companions = const Value.absent(),
     this.notes = const Value.absent(),
     this.lifeVersionId = const Value.absent(),
+    this.sourcePath = const Value.absent(),
     this.revision = const Value.absent(),
     required DateTime createdAt,
     this.updatedAt = const Value.absent(),
@@ -32211,6 +33116,7 @@ class TravelHistoryCompanion extends UpdateCompanion<TravelHistoryData> {
     Expression<String>? companions,
     Expression<String>? notes,
     Expression<String>? lifeVersionId,
+    Expression<String>? sourcePath,
     Expression<int>? revision,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -32227,6 +33133,7 @@ class TravelHistoryCompanion extends UpdateCompanion<TravelHistoryData> {
       if (companions != null) 'companions': companions,
       if (notes != null) 'notes': notes,
       if (lifeVersionId != null) 'life_version_id': lifeVersionId,
+      if (sourcePath != null) 'source_path': sourcePath,
       if (revision != null) 'revision': revision,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -32245,6 +33152,7 @@ class TravelHistoryCompanion extends UpdateCompanion<TravelHistoryData> {
     Value<String>? companions,
     Value<String>? notes,
     Value<String?>? lifeVersionId,
+    Value<String>? sourcePath,
     Value<int>? revision,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -32261,6 +33169,7 @@ class TravelHistoryCompanion extends UpdateCompanion<TravelHistoryData> {
       companions: companions ?? this.companions,
       notes: notes ?? this.notes,
       lifeVersionId: lifeVersionId ?? this.lifeVersionId,
+      sourcePath: sourcePath ?? this.sourcePath,
       revision: revision ?? this.revision,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -32301,6 +33210,9 @@ class TravelHistoryCompanion extends UpdateCompanion<TravelHistoryData> {
     if (lifeVersionId.present) {
       map['life_version_id'] = Variable<String>(lifeVersionId.value);
     }
+    if (sourcePath.present) {
+      map['source_path'] = Variable<String>(sourcePath.value);
+    }
     if (revision.present) {
       map['revision'] = Variable<int>(revision.value);
     }
@@ -32329,6 +33241,7 @@ class TravelHistoryCompanion extends UpdateCompanion<TravelHistoryData> {
           ..write('companions: $companions, ')
           ..write('notes: $notes, ')
           ..write('lifeVersionId: $lifeVersionId, ')
+          ..write('sourcePath: $sourcePath, ')
           ..write('revision: $revision, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -32502,6 +33415,18 @@ class $LifeMemoriesTable extends LifeMemories
     ),
     defaultValue: const Constant(true),
   );
+  static const VerificationMeta _sourcePathMeta = const VerificationMeta(
+    'sourcePath',
+  );
+  @override
+  late final GeneratedColumn<String> sourcePath = GeneratedColumn<String>(
+    'source_path',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _revisionMeta = const VerificationMeta(
     'revision',
   );
@@ -32552,6 +33477,7 @@ class $LifeMemoriesTable extends LifeMemories
     isSensitive,
     hideFromTimeline,
     allowAi,
+    sourcePath,
     revision,
     createdAt,
     updatedAt,
@@ -32665,6 +33591,12 @@ class $LifeMemoriesTable extends LifeMemories
         allowAi.isAcceptableOrUnknown(data['allow_ai']!, _allowAiMeta),
       );
     }
+    if (data.containsKey('source_path')) {
+      context.handle(
+        _sourcePathMeta,
+        sourcePath.isAcceptableOrUnknown(data['source_path']!, _sourcePathMeta),
+      );
+    }
     if (data.containsKey('revision')) {
       context.handle(
         _revisionMeta,
@@ -32746,6 +33678,10 @@ class $LifeMemoriesTable extends LifeMemories
         DriftSqlType.bool,
         data['${effectivePrefix}allow_ai'],
       )!,
+      sourcePath: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_path'],
+      )!,
       revision: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}revision'],
@@ -32781,6 +33717,7 @@ class LifeMemory extends DataClass implements Insertable<LifeMemory> {
   final bool isSensitive;
   final bool hideFromTimeline;
   final bool allowAi;
+  final String sourcePath;
   final int revision;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -32798,6 +33735,7 @@ class LifeMemory extends DataClass implements Insertable<LifeMemory> {
     required this.isSensitive,
     required this.hideFromTimeline,
     required this.allowAi,
+    required this.sourcePath,
     required this.revision,
     required this.createdAt,
     required this.updatedAt,
@@ -32824,6 +33762,7 @@ class LifeMemory extends DataClass implements Insertable<LifeMemory> {
     map['is_sensitive'] = Variable<bool>(isSensitive);
     map['hide_from_timeline'] = Variable<bool>(hideFromTimeline);
     map['allow_ai'] = Variable<bool>(allowAi);
+    map['source_path'] = Variable<String>(sourcePath);
     map['revision'] = Variable<int>(revision);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -32851,6 +33790,7 @@ class LifeMemory extends DataClass implements Insertable<LifeMemory> {
       isSensitive: Value(isSensitive),
       hideFromTimeline: Value(hideFromTimeline),
       allowAi: Value(allowAi),
+      sourcePath: Value(sourcePath),
       revision: Value(revision),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -32876,6 +33816,7 @@ class LifeMemory extends DataClass implements Insertable<LifeMemory> {
       isSensitive: serializer.fromJson<bool>(json['isSensitive']),
       hideFromTimeline: serializer.fromJson<bool>(json['hideFromTimeline']),
       allowAi: serializer.fromJson<bool>(json['allowAi']),
+      sourcePath: serializer.fromJson<String>(json['sourcePath']),
       revision: serializer.fromJson<int>(json['revision']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -32898,6 +33839,7 @@ class LifeMemory extends DataClass implements Insertable<LifeMemory> {
       'isSensitive': serializer.toJson<bool>(isSensitive),
       'hideFromTimeline': serializer.toJson<bool>(hideFromTimeline),
       'allowAi': serializer.toJson<bool>(allowAi),
+      'sourcePath': serializer.toJson<String>(sourcePath),
       'revision': serializer.toJson<int>(revision),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -32918,6 +33860,7 @@ class LifeMemory extends DataClass implements Insertable<LifeMemory> {
     bool? isSensitive,
     bool? hideFromTimeline,
     bool? allowAi,
+    String? sourcePath,
     int? revision,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -32939,6 +33882,7 @@ class LifeMemory extends DataClass implements Insertable<LifeMemory> {
     isSensitive: isSensitive ?? this.isSensitive,
     hideFromTimeline: hideFromTimeline ?? this.hideFromTimeline,
     allowAi: allowAi ?? this.allowAi,
+    sourcePath: sourcePath ?? this.sourcePath,
     revision: revision ?? this.revision,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -32972,6 +33916,9 @@ class LifeMemory extends DataClass implements Insertable<LifeMemory> {
           ? data.hideFromTimeline.value
           : this.hideFromTimeline,
       allowAi: data.allowAi.present ? data.allowAi.value : this.allowAi,
+      sourcePath: data.sourcePath.present
+          ? data.sourcePath.value
+          : this.sourcePath,
       revision: data.revision.present ? data.revision.value : this.revision,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -32994,6 +33941,7 @@ class LifeMemory extends DataClass implements Insertable<LifeMemory> {
           ..write('isSensitive: $isSensitive, ')
           ..write('hideFromTimeline: $hideFromTimeline, ')
           ..write('allowAi: $allowAi, ')
+          ..write('sourcePath: $sourcePath, ')
           ..write('revision: $revision, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -33016,6 +33964,7 @@ class LifeMemory extends DataClass implements Insertable<LifeMemory> {
     isSensitive,
     hideFromTimeline,
     allowAi,
+    sourcePath,
     revision,
     createdAt,
     updatedAt,
@@ -33037,6 +33986,7 @@ class LifeMemory extends DataClass implements Insertable<LifeMemory> {
           other.isSensitive == this.isSensitive &&
           other.hideFromTimeline == this.hideFromTimeline &&
           other.allowAi == this.allowAi &&
+          other.sourcePath == this.sourcePath &&
           other.revision == this.revision &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
@@ -33056,6 +34006,7 @@ class LifeMemoriesCompanion extends UpdateCompanion<LifeMemory> {
   final Value<bool> isSensitive;
   final Value<bool> hideFromTimeline;
   final Value<bool> allowAi;
+  final Value<String> sourcePath;
   final Value<int> revision;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -33074,6 +34025,7 @@ class LifeMemoriesCompanion extends UpdateCompanion<LifeMemory> {
     this.isSensitive = const Value.absent(),
     this.hideFromTimeline = const Value.absent(),
     this.allowAi = const Value.absent(),
+    this.sourcePath = const Value.absent(),
     this.revision = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -33093,6 +34045,7 @@ class LifeMemoriesCompanion extends UpdateCompanion<LifeMemory> {
     this.isSensitive = const Value.absent(),
     this.hideFromTimeline = const Value.absent(),
     this.allowAi = const Value.absent(),
+    this.sourcePath = const Value.absent(),
     this.revision = const Value.absent(),
     required DateTime createdAt,
     this.updatedAt = const Value.absent(),
@@ -33114,6 +34067,7 @@ class LifeMemoriesCompanion extends UpdateCompanion<LifeMemory> {
     Expression<bool>? isSensitive,
     Expression<bool>? hideFromTimeline,
     Expression<bool>? allowAi,
+    Expression<String>? sourcePath,
     Expression<int>? revision,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -33133,6 +34087,7 @@ class LifeMemoriesCompanion extends UpdateCompanion<LifeMemory> {
       if (isSensitive != null) 'is_sensitive': isSensitive,
       if (hideFromTimeline != null) 'hide_from_timeline': hideFromTimeline,
       if (allowAi != null) 'allow_ai': allowAi,
+      if (sourcePath != null) 'source_path': sourcePath,
       if (revision != null) 'revision': revision,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -33154,6 +34109,7 @@ class LifeMemoriesCompanion extends UpdateCompanion<LifeMemory> {
     Value<bool>? isSensitive,
     Value<bool>? hideFromTimeline,
     Value<bool>? allowAi,
+    Value<String>? sourcePath,
     Value<int>? revision,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -33173,6 +34129,7 @@ class LifeMemoriesCompanion extends UpdateCompanion<LifeMemory> {
       isSensitive: isSensitive ?? this.isSensitive,
       hideFromTimeline: hideFromTimeline ?? this.hideFromTimeline,
       allowAi: allowAi ?? this.allowAi,
+      sourcePath: sourcePath ?? this.sourcePath,
       revision: revision ?? this.revision,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -33222,6 +34179,9 @@ class LifeMemoriesCompanion extends UpdateCompanion<LifeMemory> {
     if (allowAi.present) {
       map['allow_ai'] = Variable<bool>(allowAi.value);
     }
+    if (sourcePath.present) {
+      map['source_path'] = Variable<String>(sourcePath.value);
+    }
     if (revision.present) {
       map['revision'] = Variable<int>(revision.value);
     }
@@ -33253,6 +34213,7 @@ class LifeMemoriesCompanion extends UpdateCompanion<LifeMemory> {
           ..write('isSensitive: $isSensitive, ')
           ..write('hideFromTimeline: $hideFromTimeline, ')
           ..write('allowAi: $allowAi, ')
+          ..write('sourcePath: $sourcePath, ')
           ..write('revision: $revision, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -34113,6 +35074,723 @@ class ReviewsCompanion extends UpdateCompanion<Review> {
   }
 }
 
+class $AutomationRulesTable extends AutomationRules
+    with TableInfo<$AutomationRulesTable, AutomationRule> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AutomationRulesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('owner'),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 160,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _triggerEventMeta = const VerificationMeta(
+    'triggerEvent',
+  );
+  @override
+  late final GeneratedColumn<String> triggerEvent = GeneratedColumn<String>(
+    'trigger_event',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _conditionJsonMeta = const VerificationMeta(
+    'conditionJson',
+  );
+  @override
+  late final GeneratedColumn<String> conditionJson = GeneratedColumn<String>(
+    'condition_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _targetModuleMeta = const VerificationMeta(
+    'targetModule',
+  );
+  @override
+  late final GeneratedColumn<String> targetModule = GeneratedColumn<String>(
+    'target_module',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _actionTypeMeta = const VerificationMeta(
+    'actionType',
+  );
+  @override
+  late final GeneratedColumn<String> actionType = GeneratedColumn<String>(
+    'action_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _actionConfigJsonMeta = const VerificationMeta(
+    'actionConfigJson',
+  );
+  @override
+  late final GeneratedColumn<String> actionConfigJson = GeneratedColumn<String>(
+    'action_config_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
+  static const VerificationMeta _isEnabledMeta = const VerificationMeta(
+    'isEnabled',
+  );
+  @override
+  late final GeneratedColumn<bool> isEnabled = GeneratedColumn<bool>(
+    'is_enabled',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_enabled" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _revisionMeta = const VerificationMeta(
+    'revision',
+  );
+  @override
+  late final GeneratedColumn<int> revision = GeneratedColumn<int>(
+    'revision',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    userId,
+    name,
+    triggerEvent,
+    conditionJson,
+    targetModule,
+    actionType,
+    actionConfigJson,
+    isEnabled,
+    revision,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'automation_rules';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AutomationRule> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('trigger_event')) {
+      context.handle(
+        _triggerEventMeta,
+        triggerEvent.isAcceptableOrUnknown(
+          data['trigger_event']!,
+          _triggerEventMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_triggerEventMeta);
+    }
+    if (data.containsKey('condition_json')) {
+      context.handle(
+        _conditionJsonMeta,
+        conditionJson.isAcceptableOrUnknown(
+          data['condition_json']!,
+          _conditionJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('target_module')) {
+      context.handle(
+        _targetModuleMeta,
+        targetModule.isAcceptableOrUnknown(
+          data['target_module']!,
+          _targetModuleMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_targetModuleMeta);
+    }
+    if (data.containsKey('action_type')) {
+      context.handle(
+        _actionTypeMeta,
+        actionType.isAcceptableOrUnknown(data['action_type']!, _actionTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_actionTypeMeta);
+    }
+    if (data.containsKey('action_config_json')) {
+      context.handle(
+        _actionConfigJsonMeta,
+        actionConfigJson.isAcceptableOrUnknown(
+          data['action_config_json']!,
+          _actionConfigJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_enabled')) {
+      context.handle(
+        _isEnabledMeta,
+        isEnabled.isAcceptableOrUnknown(data['is_enabled']!, _isEnabledMeta),
+      );
+    }
+    if (data.containsKey('revision')) {
+      context.handle(
+        _revisionMeta,
+        revision.isAcceptableOrUnknown(data['revision']!, _revisionMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AutomationRule map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AutomationRule(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      triggerEvent: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}trigger_event'],
+      )!,
+      conditionJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}condition_json'],
+      )!,
+      targetModule: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}target_module'],
+      )!,
+      actionType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}action_type'],
+      )!,
+      actionConfigJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}action_config_json'],
+      )!,
+      isEnabled: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_enabled'],
+      )!,
+      revision: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}revision'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $AutomationRulesTable createAlias(String alias) {
+    return $AutomationRulesTable(attachedDatabase, alias);
+  }
+}
+
+class AutomationRule extends DataClass implements Insertable<AutomationRule> {
+  final String id;
+  final String userId;
+  final String name;
+  final String triggerEvent;
+  final String conditionJson;
+  final String targetModule;
+  final String actionType;
+  final String actionConfigJson;
+  final bool isEnabled;
+  final int revision;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const AutomationRule({
+    required this.id,
+    required this.userId,
+    required this.name,
+    required this.triggerEvent,
+    required this.conditionJson,
+    required this.targetModule,
+    required this.actionType,
+    required this.actionConfigJson,
+    required this.isEnabled,
+    required this.revision,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['user_id'] = Variable<String>(userId);
+    map['name'] = Variable<String>(name);
+    map['trigger_event'] = Variable<String>(triggerEvent);
+    map['condition_json'] = Variable<String>(conditionJson);
+    map['target_module'] = Variable<String>(targetModule);
+    map['action_type'] = Variable<String>(actionType);
+    map['action_config_json'] = Variable<String>(actionConfigJson);
+    map['is_enabled'] = Variable<bool>(isEnabled);
+    map['revision'] = Variable<int>(revision);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  AutomationRulesCompanion toCompanion(bool nullToAbsent) {
+    return AutomationRulesCompanion(
+      id: Value(id),
+      userId: Value(userId),
+      name: Value(name),
+      triggerEvent: Value(triggerEvent),
+      conditionJson: Value(conditionJson),
+      targetModule: Value(targetModule),
+      actionType: Value(actionType),
+      actionConfigJson: Value(actionConfigJson),
+      isEnabled: Value(isEnabled),
+      revision: Value(revision),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory AutomationRule.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AutomationRule(
+      id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String>(json['userId']),
+      name: serializer.fromJson<String>(json['name']),
+      triggerEvent: serializer.fromJson<String>(json['triggerEvent']),
+      conditionJson: serializer.fromJson<String>(json['conditionJson']),
+      targetModule: serializer.fromJson<String>(json['targetModule']),
+      actionType: serializer.fromJson<String>(json['actionType']),
+      actionConfigJson: serializer.fromJson<String>(json['actionConfigJson']),
+      isEnabled: serializer.fromJson<bool>(json['isEnabled']),
+      revision: serializer.fromJson<int>(json['revision']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String>(userId),
+      'name': serializer.toJson<String>(name),
+      'triggerEvent': serializer.toJson<String>(triggerEvent),
+      'conditionJson': serializer.toJson<String>(conditionJson),
+      'targetModule': serializer.toJson<String>(targetModule),
+      'actionType': serializer.toJson<String>(actionType),
+      'actionConfigJson': serializer.toJson<String>(actionConfigJson),
+      'isEnabled': serializer.toJson<bool>(isEnabled),
+      'revision': serializer.toJson<int>(revision),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  AutomationRule copyWith({
+    String? id,
+    String? userId,
+    String? name,
+    String? triggerEvent,
+    String? conditionJson,
+    String? targetModule,
+    String? actionType,
+    String? actionConfigJson,
+    bool? isEnabled,
+    int? revision,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => AutomationRule(
+    id: id ?? this.id,
+    userId: userId ?? this.userId,
+    name: name ?? this.name,
+    triggerEvent: triggerEvent ?? this.triggerEvent,
+    conditionJson: conditionJson ?? this.conditionJson,
+    targetModule: targetModule ?? this.targetModule,
+    actionType: actionType ?? this.actionType,
+    actionConfigJson: actionConfigJson ?? this.actionConfigJson,
+    isEnabled: isEnabled ?? this.isEnabled,
+    revision: revision ?? this.revision,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  AutomationRule copyWithCompanion(AutomationRulesCompanion data) {
+    return AutomationRule(
+      id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      name: data.name.present ? data.name.value : this.name,
+      triggerEvent: data.triggerEvent.present
+          ? data.triggerEvent.value
+          : this.triggerEvent,
+      conditionJson: data.conditionJson.present
+          ? data.conditionJson.value
+          : this.conditionJson,
+      targetModule: data.targetModule.present
+          ? data.targetModule.value
+          : this.targetModule,
+      actionType: data.actionType.present
+          ? data.actionType.value
+          : this.actionType,
+      actionConfigJson: data.actionConfigJson.present
+          ? data.actionConfigJson.value
+          : this.actionConfigJson,
+      isEnabled: data.isEnabled.present ? data.isEnabled.value : this.isEnabled,
+      revision: data.revision.present ? data.revision.value : this.revision,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AutomationRule(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('name: $name, ')
+          ..write('triggerEvent: $triggerEvent, ')
+          ..write('conditionJson: $conditionJson, ')
+          ..write('targetModule: $targetModule, ')
+          ..write('actionType: $actionType, ')
+          ..write('actionConfigJson: $actionConfigJson, ')
+          ..write('isEnabled: $isEnabled, ')
+          ..write('revision: $revision, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    userId,
+    name,
+    triggerEvent,
+    conditionJson,
+    targetModule,
+    actionType,
+    actionConfigJson,
+    isEnabled,
+    revision,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AutomationRule &&
+          other.id == this.id &&
+          other.userId == this.userId &&
+          other.name == this.name &&
+          other.triggerEvent == this.triggerEvent &&
+          other.conditionJson == this.conditionJson &&
+          other.targetModule == this.targetModule &&
+          other.actionType == this.actionType &&
+          other.actionConfigJson == this.actionConfigJson &&
+          other.isEnabled == this.isEnabled &&
+          other.revision == this.revision &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class AutomationRulesCompanion extends UpdateCompanion<AutomationRule> {
+  final Value<String> id;
+  final Value<String> userId;
+  final Value<String> name;
+  final Value<String> triggerEvent;
+  final Value<String> conditionJson;
+  final Value<String> targetModule;
+  final Value<String> actionType;
+  final Value<String> actionConfigJson;
+  final Value<bool> isEnabled;
+  final Value<int> revision;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const AutomationRulesCompanion({
+    this.id = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.triggerEvent = const Value.absent(),
+    this.conditionJson = const Value.absent(),
+    this.targetModule = const Value.absent(),
+    this.actionType = const Value.absent(),
+    this.actionConfigJson = const Value.absent(),
+    this.isEnabled = const Value.absent(),
+    this.revision = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AutomationRulesCompanion.insert({
+    required String id,
+    this.userId = const Value.absent(),
+    required String name,
+    required String triggerEvent,
+    this.conditionJson = const Value.absent(),
+    required String targetModule,
+    required String actionType,
+    this.actionConfigJson = const Value.absent(),
+    this.isEnabled = const Value.absent(),
+    this.revision = const Value.absent(),
+    required DateTime createdAt,
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       triggerEvent = Value(triggerEvent),
+       targetModule = Value(targetModule),
+       actionType = Value(actionType),
+       createdAt = Value(createdAt);
+  static Insertable<AutomationRule> custom({
+    Expression<String>? id,
+    Expression<String>? userId,
+    Expression<String>? name,
+    Expression<String>? triggerEvent,
+    Expression<String>? conditionJson,
+    Expression<String>? targetModule,
+    Expression<String>? actionType,
+    Expression<String>? actionConfigJson,
+    Expression<bool>? isEnabled,
+    Expression<int>? revision,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
+      if (name != null) 'name': name,
+      if (triggerEvent != null) 'trigger_event': triggerEvent,
+      if (conditionJson != null) 'condition_json': conditionJson,
+      if (targetModule != null) 'target_module': targetModule,
+      if (actionType != null) 'action_type': actionType,
+      if (actionConfigJson != null) 'action_config_json': actionConfigJson,
+      if (isEnabled != null) 'is_enabled': isEnabled,
+      if (revision != null) 'revision': revision,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AutomationRulesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? userId,
+    Value<String>? name,
+    Value<String>? triggerEvent,
+    Value<String>? conditionJson,
+    Value<String>? targetModule,
+    Value<String>? actionType,
+    Value<String>? actionConfigJson,
+    Value<bool>? isEnabled,
+    Value<int>? revision,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return AutomationRulesCompanion(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      name: name ?? this.name,
+      triggerEvent: triggerEvent ?? this.triggerEvent,
+      conditionJson: conditionJson ?? this.conditionJson,
+      targetModule: targetModule ?? this.targetModule,
+      actionType: actionType ?? this.actionType,
+      actionConfigJson: actionConfigJson ?? this.actionConfigJson,
+      isEnabled: isEnabled ?? this.isEnabled,
+      revision: revision ?? this.revision,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (triggerEvent.present) {
+      map['trigger_event'] = Variable<String>(triggerEvent.value);
+    }
+    if (conditionJson.present) {
+      map['condition_json'] = Variable<String>(conditionJson.value);
+    }
+    if (targetModule.present) {
+      map['target_module'] = Variable<String>(targetModule.value);
+    }
+    if (actionType.present) {
+      map['action_type'] = Variable<String>(actionType.value);
+    }
+    if (actionConfigJson.present) {
+      map['action_config_json'] = Variable<String>(actionConfigJson.value);
+    }
+    if (isEnabled.present) {
+      map['is_enabled'] = Variable<bool>(isEnabled.value);
+    }
+    if (revision.present) {
+      map['revision'] = Variable<int>(revision.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AutomationRulesCompanion(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('name: $name, ')
+          ..write('triggerEvent: $triggerEvent, ')
+          ..write('conditionJson: $conditionJson, ')
+          ..write('targetModule: $targetModule, ')
+          ..write('actionType: $actionType, ')
+          ..write('actionConfigJson: $actionConfigJson, ')
+          ..write('isEnabled: $isEnabled, ')
+          ..write('revision: $revision, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -34189,6 +35867,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $TravelHistoryTable travelHistory = $TravelHistoryTable(this);
   late final $LifeMemoriesTable lifeMemories = $LifeMemoriesTable(this);
   late final $ReviewsTable reviews = $ReviewsTable(this);
+  late final $AutomationRulesTable automationRules = $AutomationRulesTable(
+    this,
+  );
   late final Index idxTransactionsDateKey = Index(
     'idx_transactions_date_key',
     'CREATE INDEX idx_transactions_date_key ON transactions (date_key)',
@@ -34335,6 +36016,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     travelHistory,
     lifeMemories,
     reviews,
+    automationRules,
     idxTransactionsDateKey,
     idxTransactionsAccount,
     idxTransactionsCategory,
@@ -34912,6 +36594,7 @@ typedef $$FinanceCategoriesTableCreateCompanionBuilder =
       Value<int> sortOrder,
       Value<bool> isHidden,
       Value<bool> isBuiltIn,
+      Value<String> pillar,
       required DateTime createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -34927,6 +36610,7 @@ typedef $$FinanceCategoriesTableUpdateCompanionBuilder =
       Value<int> sortOrder,
       Value<bool> isHidden,
       Value<bool> isBuiltIn,
+      Value<String> pillar,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -35048,6 +36732,11 @@ class $$FinanceCategoriesTableFilterComposer
 
   ColumnFilters<bool> get isBuiltIn => $composableBuilder(
     column: $table.isBuiltIn,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pillar => $composableBuilder(
+    column: $table.pillar,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -35184,6 +36873,11 @@ class $$FinanceCategoriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get pillar => $composableBuilder(
+    column: $table.pillar,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -35250,6 +36944,9 @@ class $$FinanceCategoriesTableAnnotationComposer
 
   GeneratedColumn<bool> get isBuiltIn =>
       $composableBuilder(column: $table.isBuiltIn, builder: (column) => column);
+
+  GeneratedColumn<String> get pillar =>
+      $composableBuilder(column: $table.pillar, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -35378,6 +37075,7 @@ class $$FinanceCategoriesTableTableManager
                 Value<int> sortOrder = const Value.absent(),
                 Value<bool> isHidden = const Value.absent(),
                 Value<bool> isBuiltIn = const Value.absent(),
+                Value<String> pillar = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -35391,6 +37089,7 @@ class $$FinanceCategoriesTableTableManager
                 sortOrder: sortOrder,
                 isHidden: isHidden,
                 isBuiltIn: isBuiltIn,
+                pillar: pillar,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -35406,6 +37105,7 @@ class $$FinanceCategoriesTableTableManager
                 Value<int> sortOrder = const Value.absent(),
                 Value<bool> isHidden = const Value.absent(),
                 Value<bool> isBuiltIn = const Value.absent(),
+                Value<String> pillar = const Value.absent(),
                 required DateTime createdAt,
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -35419,6 +37119,7 @@ class $$FinanceCategoriesTableTableManager
                 sortOrder: sortOrder,
                 isHidden: isHidden,
                 isBuiltIn: isBuiltIn,
+                pillar: pillar,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -38866,6 +40567,11 @@ typedef $$HabitsTableCreateCompanionBuilder = HabitsCompanion Function({
   Value<String> iconName,
   Value<int> sortOrder,
   Value<bool> isArchived,
+  Value<String> ruleType,
+  Value<bool> autoComplete,
+  Value<int> recoveryPasses,
+  Value<int> graceDays,
+  Value<bool> streakPaused,
   required DateTime createdAt,
   required DateTime updatedAt,
   Value<int> rowid,
@@ -38887,6 +40593,11 @@ typedef $$HabitsTableUpdateCompanionBuilder = HabitsCompanion Function({
   Value<String> iconName,
   Value<int> sortOrder,
   Value<bool> isArchived,
+  Value<String> ruleType,
+  Value<bool> autoComplete,
+  Value<int> recoveryPasses,
+  Value<int> graceDays,
+  Value<bool> streakPaused,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
   Value<int> rowid,
@@ -39003,6 +40714,31 @@ class $$HabitsTableFilterComposer
 
   ColumnFilters<bool> get isArchived => $composableBuilder(
     column: $table.isArchived,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get ruleType => $composableBuilder(
+    column: $table.ruleType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get autoComplete => $composableBuilder(
+    column: $table.autoComplete,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get recoveryPasses => $composableBuilder(
+    column: $table.recoveryPasses,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get graceDays => $composableBuilder(
+    column: $table.graceDays,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get streakPaused => $composableBuilder(
+    column: $table.streakPaused,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -39131,6 +40867,31 @@ class $$HabitsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get ruleType => $composableBuilder(
+    column: $table.ruleType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get autoComplete => $composableBuilder(
+    column: $table.autoComplete,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get recoveryPasses => $composableBuilder(
+    column: $table.recoveryPasses,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get graceDays => $composableBuilder(
+    column: $table.graceDays,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get streakPaused => $composableBuilder(
+    column: $table.streakPaused,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -39217,6 +40978,27 @@ class $$HabitsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get ruleType =>
+      $composableBuilder(column: $table.ruleType, builder: (column) => column);
+
+  GeneratedColumn<bool> get autoComplete => $composableBuilder(
+    column: $table.autoComplete,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get recoveryPasses => $composableBuilder(
+    column: $table.recoveryPasses,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get graceDays =>
+      $composableBuilder(column: $table.graceDays, builder: (column) => column);
+
+  GeneratedColumn<bool> get streakPaused => $composableBuilder(
+    column: $table.streakPaused,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -39293,6 +41075,11 @@ class $$HabitsTableTableManager
                 Value<String> iconName = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 Value<bool> isArchived = const Value.absent(),
+                Value<String> ruleType = const Value.absent(),
+                Value<bool> autoComplete = const Value.absent(),
+                Value<int> recoveryPasses = const Value.absent(),
+                Value<int> graceDays = const Value.absent(),
+                Value<bool> streakPaused = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -39313,6 +41100,11 @@ class $$HabitsTableTableManager
                 iconName: iconName,
                 sortOrder: sortOrder,
                 isArchived: isArchived,
+                ruleType: ruleType,
+                autoComplete: autoComplete,
+                recoveryPasses: recoveryPasses,
+                graceDays: graceDays,
+                streakPaused: streakPaused,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -39335,6 +41127,11 @@ class $$HabitsTableTableManager
                 Value<String> iconName = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 Value<bool> isArchived = const Value.absent(),
+                Value<String> ruleType = const Value.absent(),
+                Value<bool> autoComplete = const Value.absent(),
+                Value<int> recoveryPasses = const Value.absent(),
+                Value<int> graceDays = const Value.absent(),
+                Value<bool> streakPaused = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
@@ -39355,6 +41152,11 @@ class $$HabitsTableTableManager
                 iconName: iconName,
                 sortOrder: sortOrder,
                 isArchived: isArchived,
+                ruleType: ruleType,
+                autoComplete: autoComplete,
+                recoveryPasses: recoveryPasses,
+                graceDays: graceDays,
+                streakPaused: streakPaused,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -39426,6 +41228,8 @@ typedef $$HabitCompletionsTableCreateCompanionBuilder =
       Value<int> count,
       Value<int> progressValue,
       Value<String> note,
+      Value<String> status,
+      Value<String?> sourceEventId,
       Value<DateTime> updatedAt,
       Value<int> rowid,
     });
@@ -39438,6 +41242,8 @@ typedef $$HabitCompletionsTableUpdateCompanionBuilder =
       Value<int> count,
       Value<int> progressValue,
       Value<String> note,
+      Value<String> status,
+      Value<String?> sourceEventId,
       Value<DateTime> updatedAt,
       Value<int> rowid,
     });
@@ -39505,6 +41311,16 @@ class $$HabitCompletionsTableFilterComposer
 
   ColumnFilters<String> get note => $composableBuilder(
     column: $table.note,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceEventId => $composableBuilder(
+    column: $table.sourceEventId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -39576,6 +41392,16 @@ class $$HabitCompletionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceEventId => $composableBuilder(
+    column: $table.sourceEventId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
@@ -39635,6 +41461,14 @@ class $$HabitCompletionsTableAnnotationComposer
 
   GeneratedColumn<String> get note =>
       $composableBuilder(column: $table.note, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceEventId => $composableBuilder(
+    column: $table.sourceEventId,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
@@ -39700,6 +41534,8 @@ class $$HabitCompletionsTableTableManager
                 Value<int> count = const Value.absent(),
                 Value<int> progressValue = const Value.absent(),
                 Value<String> note = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> sourceEventId = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => HabitCompletionsCompanion(
@@ -39710,6 +41546,8 @@ class $$HabitCompletionsTableTableManager
                 count: count,
                 progressValue: progressValue,
                 note: note,
+                status: status,
+                sourceEventId: sourceEventId,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),
@@ -39722,6 +41560,8 @@ class $$HabitCompletionsTableTableManager
                 Value<int> count = const Value.absent(),
                 Value<int> progressValue = const Value.absent(),
                 Value<String> note = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<String?> sourceEventId = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => HabitCompletionsCompanion.insert(
@@ -39732,6 +41572,8 @@ class $$HabitCompletionsTableTableManager
                 count: count,
                 progressValue: progressValue,
                 note: note,
+                status: status,
+                sourceEventId: sourceEventId,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),
@@ -40316,6 +42158,7 @@ typedef $$LifeCategoriesTableCreateCompanionBuilder =
       Value<String> colorHex,
       Value<int> sortOrder,
       Value<String?> linkedFinanceCategoryId,
+      Value<String> pillar,
       required DateTime createdAt,
       required DateTime updatedAt,
       Value<int> rowid,
@@ -40328,6 +42171,7 @@ typedef $$LifeCategoriesTableUpdateCompanionBuilder =
       Value<String> colorHex,
       Value<int> sortOrder,
       Value<String?> linkedFinanceCategoryId,
+      Value<String> pillar,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -40369,6 +42213,11 @@ class $$LifeCategoriesTableFilterComposer
 
   ColumnFilters<String> get linkedFinanceCategoryId => $composableBuilder(
     column: $table.linkedFinanceCategoryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pillar => $composableBuilder(
+    column: $table.pillar,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -40422,6 +42271,11 @@ class $$LifeCategoriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get pillar => $composableBuilder(
+    column: $table.pillar,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -40461,6 +42315,9 @@ class $$LifeCategoriesTableAnnotationComposer
     column: $table.linkedFinanceCategoryId,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get pillar =>
+      $composableBuilder(column: $table.pillar, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -40508,6 +42365,7 @@ class $$LifeCategoriesTableTableManager
                 Value<String> colorHex = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 Value<String?> linkedFinanceCategoryId = const Value.absent(),
+                Value<String> pillar = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -40518,6 +42376,7 @@ class $$LifeCategoriesTableTableManager
                 colorHex: colorHex,
                 sortOrder: sortOrder,
                 linkedFinanceCategoryId: linkedFinanceCategoryId,
+                pillar: pillar,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -40530,6 +42389,7 @@ class $$LifeCategoriesTableTableManager
                 Value<String> colorHex = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
                 Value<String?> linkedFinanceCategoryId = const Value.absent(),
+                Value<String> pillar = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
@@ -40540,6 +42400,7 @@ class $$LifeCategoriesTableTableManager
                 colorHex: colorHex,
                 sortOrder: sortOrder,
                 linkedFinanceCategoryId: linkedFinanceCategoryId,
+                pillar: pillar,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -46787,6 +48648,8 @@ typedef $$KnowledgeCategoriesTableCreateCompanionBuilder =
       Value<String> iconName,
       Value<String> colorHex,
       Value<int> sortOrder,
+      Value<String> description,
+      Value<String> coverImage,
       required DateTime createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -46799,6 +48662,8 @@ typedef $$KnowledgeCategoriesTableUpdateCompanionBuilder =
       Value<String> iconName,
       Value<String> colorHex,
       Value<int> sortOrder,
+      Value<String> description,
+      Value<String> coverImage,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -46840,6 +48705,16 @@ class $$KnowledgeCategoriesTableFilterComposer
 
   ColumnFilters<int> get sortOrder => $composableBuilder(
     column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get coverImage => $composableBuilder(
+    column: $table.coverImage,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -46893,6 +48768,16 @@ class $$KnowledgeCategoriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get coverImage => $composableBuilder(
+    column: $table.coverImage,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -46932,6 +48817,16 @@ class $$KnowledgeCategoriesTableAnnotationComposer
 
   GeneratedColumn<int> get sortOrder =>
       $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get coverImage => $composableBuilder(
+    column: $table.coverImage,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -46989,6 +48884,8 @@ class $$KnowledgeCategoriesTableTableManager
                 Value<String> iconName = const Value.absent(),
                 Value<String> colorHex = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
+                Value<String> description = const Value.absent(),
+                Value<String> coverImage = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -46999,6 +48896,8 @@ class $$KnowledgeCategoriesTableTableManager
                 iconName: iconName,
                 colorHex: colorHex,
                 sortOrder: sortOrder,
+                description: description,
+                coverImage: coverImage,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -47011,6 +48910,8 @@ class $$KnowledgeCategoriesTableTableManager
                 Value<String> iconName = const Value.absent(),
                 Value<String> colorHex = const Value.absent(),
                 Value<int> sortOrder = const Value.absent(),
+                Value<String> description = const Value.absent(),
+                Value<String> coverImage = const Value.absent(),
                 required DateTime createdAt,
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -47021,6 +48922,8 @@ class $$KnowledgeCategoriesTableTableManager
                 iconName: iconName,
                 colorHex: colorHex,
                 sortOrder: sortOrder,
+                description: description,
+                coverImage: coverImage,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -47076,6 +48979,11 @@ typedef $$LibraryItemsTableCreateCompanionBuilder =
       Value<String> url,
       Value<String> notes,
       Value<String?> consumedDateKey,
+      Value<String> coverUrl,
+      Value<String> pdfUrl,
+      Value<String> synopsis,
+      Value<String> releaseYear,
+      Value<String> genres,
       required DateTime createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -47091,6 +48999,11 @@ typedef $$LibraryItemsTableUpdateCompanionBuilder =
       Value<String> url,
       Value<String> notes,
       Value<String?> consumedDateKey,
+      Value<String> coverUrl,
+      Value<String> pdfUrl,
+      Value<String> synopsis,
+      Value<String> releaseYear,
+      Value<String> genres,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -47177,6 +49090,31 @@ class $$LibraryItemsTableFilterComposer
 
   ColumnFilters<String> get consumedDateKey => $composableBuilder(
     column: $table.consumedDateKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get coverUrl => $composableBuilder(
+    column: $table.coverUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pdfUrl => $composableBuilder(
+    column: $table.pdfUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get synopsis => $composableBuilder(
+    column: $table.synopsis,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get releaseYear => $composableBuilder(
+    column: $table.releaseYear,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get genres => $composableBuilder(
+    column: $table.genres,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -47271,6 +49209,31 @@ class $$LibraryItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get coverUrl => $composableBuilder(
+    column: $table.coverUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pdfUrl => $composableBuilder(
+    column: $table.pdfUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get synopsis => $composableBuilder(
+    column: $table.synopsis,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get releaseYear => $composableBuilder(
+    column: $table.releaseYear,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get genres => $composableBuilder(
+    column: $table.genres,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -47319,6 +49282,23 @@ class $$LibraryItemsTableAnnotationComposer
     column: $table.consumedDateKey,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get coverUrl =>
+      $composableBuilder(column: $table.coverUrl, builder: (column) => column);
+
+  GeneratedColumn<String> get pdfUrl =>
+      $composableBuilder(column: $table.pdfUrl, builder: (column) => column);
+
+  GeneratedColumn<String> get synopsis =>
+      $composableBuilder(column: $table.synopsis, builder: (column) => column);
+
+  GeneratedColumn<String> get releaseYear => $composableBuilder(
+    column: $table.releaseYear,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get genres =>
+      $composableBuilder(column: $table.genres, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -47390,6 +49370,11 @@ class $$LibraryItemsTableTableManager
                 Value<String> url = const Value.absent(),
                 Value<String> notes = const Value.absent(),
                 Value<String?> consumedDateKey = const Value.absent(),
+                Value<String> coverUrl = const Value.absent(),
+                Value<String> pdfUrl = const Value.absent(),
+                Value<String> synopsis = const Value.absent(),
+                Value<String> releaseYear = const Value.absent(),
+                Value<String> genres = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -47403,6 +49388,11 @@ class $$LibraryItemsTableTableManager
                 url: url,
                 notes: notes,
                 consumedDateKey: consumedDateKey,
+                coverUrl: coverUrl,
+                pdfUrl: pdfUrl,
+                synopsis: synopsis,
+                releaseYear: releaseYear,
+                genres: genres,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -47418,6 +49408,11 @@ class $$LibraryItemsTableTableManager
                 Value<String> url = const Value.absent(),
                 Value<String> notes = const Value.absent(),
                 Value<String?> consumedDateKey = const Value.absent(),
+                Value<String> coverUrl = const Value.absent(),
+                Value<String> pdfUrl = const Value.absent(),
+                Value<String> synopsis = const Value.absent(),
+                Value<String> releaseYear = const Value.absent(),
+                Value<String> genres = const Value.absent(),
                 required DateTime createdAt,
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -47431,6 +49426,11 @@ class $$LibraryItemsTableTableManager
                 url: url,
                 notes: notes,
                 consumedDateKey: consumedDateKey,
+                coverUrl: coverUrl,
+                pdfUrl: pdfUrl,
+                synopsis: synopsis,
+                releaseYear: releaseYear,
+                genres: genres,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -52137,6 +54137,7 @@ typedef $$HealthRecordsTableCreateCompanionBuilder =
       required String recordedDate,
       Value<String> notes,
       Value<String> source,
+      Value<String> sourcePath,
       Value<int> revision,
       required DateTime createdAt,
       Value<DateTime> updatedAt,
@@ -52153,6 +54154,7 @@ typedef $$HealthRecordsTableUpdateCompanionBuilder =
       Value<String> recordedDate,
       Value<String> notes,
       Value<String> source,
+      Value<String> sourcePath,
       Value<int> revision,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
@@ -52210,6 +54212,11 @@ class $$HealthRecordsTableFilterComposer
 
   ColumnFilters<String> get source => $composableBuilder(
     column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourcePath => $composableBuilder(
+    column: $table.sourcePath,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -52283,6 +54290,11 @@ class $$HealthRecordsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get sourcePath => $composableBuilder(
+    column: $table.sourcePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get revision => $composableBuilder(
     column: $table.revision,
     builder: (column) => ColumnOrderings(column),
@@ -52339,6 +54351,11 @@ class $$HealthRecordsTableAnnotationComposer
   GeneratedColumn<String> get source =>
       $composableBuilder(column: $table.source, builder: (column) => column);
 
+  GeneratedColumn<String> get sourcePath => $composableBuilder(
+    column: $table.sourcePath,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get revision =>
       $composableBuilder(column: $table.revision, builder: (column) => column);
 
@@ -52389,6 +54406,7 @@ class $$HealthRecordsTableTableManager
                 Value<String> recordedDate = const Value.absent(),
                 Value<String> notes = const Value.absent(),
                 Value<String> source = const Value.absent(),
+                Value<String> sourcePath = const Value.absent(),
                 Value<int> revision = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -52403,6 +54421,7 @@ class $$HealthRecordsTableTableManager
                 recordedDate: recordedDate,
                 notes: notes,
                 source: source,
+                sourcePath: sourcePath,
                 revision: revision,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -52419,6 +54438,7 @@ class $$HealthRecordsTableTableManager
                 required String recordedDate,
                 Value<String> notes = const Value.absent(),
                 Value<String> source = const Value.absent(),
+                Value<String> sourcePath = const Value.absent(),
                 Value<int> revision = const Value.absent(),
                 required DateTime createdAt,
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -52433,6 +54453,7 @@ class $$HealthRecordsTableTableManager
                 recordedDate: recordedDate,
                 notes: notes,
                 source: source,
+                sourcePath: sourcePath,
                 revision: revision,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -54260,6 +56281,7 @@ typedef $$TasteHistoryTableCreateCompanionBuilder =
       Value<String?> lifeVersionId,
       Value<String> notes,
       Value<String> source,
+      Value<String> sourcePath,
       Value<int> revision,
       required DateTime createdAt,
       Value<DateTime> updatedAt,
@@ -54277,6 +56299,7 @@ typedef $$TasteHistoryTableUpdateCompanionBuilder =
       Value<String?> lifeVersionId,
       Value<String> notes,
       Value<String> source,
+      Value<String> sourcePath,
       Value<int> revision,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
@@ -54339,6 +56362,11 @@ class $$TasteHistoryTableFilterComposer
 
   ColumnFilters<String> get source => $composableBuilder(
     column: $table.source,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourcePath => $composableBuilder(
+    column: $table.sourcePath,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -54417,6 +56445,11 @@ class $$TasteHistoryTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get sourcePath => $composableBuilder(
+    column: $table.sourcePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get revision => $composableBuilder(
     column: $table.revision,
     builder: (column) => ColumnOrderings(column),
@@ -54478,6 +56511,11 @@ class $$TasteHistoryTableAnnotationComposer
   GeneratedColumn<String> get source =>
       $composableBuilder(column: $table.source, builder: (column) => column);
 
+  GeneratedColumn<String> get sourcePath => $composableBuilder(
+    column: $table.sourcePath,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get revision =>
       $composableBuilder(column: $table.revision, builder: (column) => column);
 
@@ -54529,6 +56567,7 @@ class $$TasteHistoryTableTableManager
                 Value<String?> lifeVersionId = const Value.absent(),
                 Value<String> notes = const Value.absent(),
                 Value<String> source = const Value.absent(),
+                Value<String> sourcePath = const Value.absent(),
                 Value<int> revision = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -54544,6 +56583,7 @@ class $$TasteHistoryTableTableManager
                 lifeVersionId: lifeVersionId,
                 notes: notes,
                 source: source,
+                sourcePath: sourcePath,
                 revision: revision,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -54561,6 +56601,7 @@ class $$TasteHistoryTableTableManager
                 Value<String?> lifeVersionId = const Value.absent(),
                 Value<String> notes = const Value.absent(),
                 Value<String> source = const Value.absent(),
+                Value<String> sourcePath = const Value.absent(),
                 Value<int> revision = const Value.absent(),
                 required DateTime createdAt,
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -54576,6 +56617,7 @@ class $$TasteHistoryTableTableManager
                 lifeVersionId: lifeVersionId,
                 notes: notes,
                 source: source,
+                sourcePath: sourcePath,
                 revision: revision,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -54627,6 +56669,7 @@ typedef $$TravelHistoryTableCreateCompanionBuilder =
       Value<String> companions,
       Value<String> notes,
       Value<String?> lifeVersionId,
+      Value<String> sourcePath,
       Value<int> revision,
       required DateTime createdAt,
       Value<DateTime> updatedAt,
@@ -54644,6 +56687,7 @@ typedef $$TravelHistoryTableUpdateCompanionBuilder =
       Value<String> companions,
       Value<String> notes,
       Value<String?> lifeVersionId,
+      Value<String> sourcePath,
       Value<int> revision,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
@@ -54706,6 +56750,11 @@ class $$TravelHistoryTableFilterComposer
 
   ColumnFilters<String> get lifeVersionId => $composableBuilder(
     column: $table.lifeVersionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourcePath => $composableBuilder(
+    column: $table.sourcePath,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -54784,6 +56833,11 @@ class $$TravelHistoryTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get sourcePath => $composableBuilder(
+    column: $table.sourcePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get revision => $composableBuilder(
     column: $table.revision,
     builder: (column) => ColumnOrderings(column),
@@ -54849,6 +56903,11 @@ class $$TravelHistoryTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get sourcePath => $composableBuilder(
+    column: $table.sourcePath,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get revision =>
       $composableBuilder(column: $table.revision, builder: (column) => column);
 
@@ -54904,6 +56963,7 @@ class $$TravelHistoryTableTableManager
                 Value<String> companions = const Value.absent(),
                 Value<String> notes = const Value.absent(),
                 Value<String?> lifeVersionId = const Value.absent(),
+                Value<String> sourcePath = const Value.absent(),
                 Value<int> revision = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -54919,6 +56979,7 @@ class $$TravelHistoryTableTableManager
                 companions: companions,
                 notes: notes,
                 lifeVersionId: lifeVersionId,
+                sourcePath: sourcePath,
                 revision: revision,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -54936,6 +56997,7 @@ class $$TravelHistoryTableTableManager
                 Value<String> companions = const Value.absent(),
                 Value<String> notes = const Value.absent(),
                 Value<String?> lifeVersionId = const Value.absent(),
+                Value<String> sourcePath = const Value.absent(),
                 Value<int> revision = const Value.absent(),
                 required DateTime createdAt,
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -54951,6 +57013,7 @@ class $$TravelHistoryTableTableManager
                 companions: companions,
                 notes: notes,
                 lifeVersionId: lifeVersionId,
+                sourcePath: sourcePath,
                 revision: revision,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -55005,6 +57068,7 @@ typedef $$LifeMemoriesTableCreateCompanionBuilder =
       Value<bool> isSensitive,
       Value<bool> hideFromTimeline,
       Value<bool> allowAi,
+      Value<String> sourcePath,
       Value<int> revision,
       required DateTime createdAt,
       Value<DateTime> updatedAt,
@@ -55025,6 +57089,7 @@ typedef $$LifeMemoriesTableUpdateCompanionBuilder =
       Value<bool> isSensitive,
       Value<bool> hideFromTimeline,
       Value<bool> allowAi,
+      Value<String> sourcePath,
       Value<int> revision,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
@@ -55102,6 +57167,11 @@ class $$LifeMemoriesTableFilterComposer
 
   ColumnFilters<bool> get allowAi => $composableBuilder(
     column: $table.allowAi,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourcePath => $composableBuilder(
+    column: $table.sourcePath,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -55195,6 +57265,11 @@ class $$LifeMemoriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get sourcePath => $composableBuilder(
+    column: $table.sourcePath,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get revision => $composableBuilder(
     column: $table.revision,
     builder: (column) => ColumnOrderings(column),
@@ -55273,6 +57348,11 @@ class $$LifeMemoriesTableAnnotationComposer
   GeneratedColumn<bool> get allowAi =>
       $composableBuilder(column: $table.allowAi, builder: (column) => column);
 
+  GeneratedColumn<String> get sourcePath => $composableBuilder(
+    column: $table.sourcePath,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get revision =>
       $composableBuilder(column: $table.revision, builder: (column) => column);
 
@@ -55327,6 +57407,7 @@ class $$LifeMemoriesTableTableManager
                 Value<bool> isSensitive = const Value.absent(),
                 Value<bool> hideFromTimeline = const Value.absent(),
                 Value<bool> allowAi = const Value.absent(),
+                Value<String> sourcePath = const Value.absent(),
                 Value<int> revision = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -55345,6 +57426,7 @@ class $$LifeMemoriesTableTableManager
                 isSensitive: isSensitive,
                 hideFromTimeline: hideFromTimeline,
                 allowAi: allowAi,
+                sourcePath: sourcePath,
                 revision: revision,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -55365,6 +57447,7 @@ class $$LifeMemoriesTableTableManager
                 Value<bool> isSensitive = const Value.absent(),
                 Value<bool> hideFromTimeline = const Value.absent(),
                 Value<bool> allowAi = const Value.absent(),
+                Value<String> sourcePath = const Value.absent(),
                 Value<int> revision = const Value.absent(),
                 required DateTime createdAt,
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -55383,6 +57466,7 @@ class $$LifeMemoriesTableTableManager
                 isSensitive: isSensitive,
                 hideFromTimeline: hideFromTimeline,
                 allowAi: allowAi,
+                sourcePath: sourcePath,
                 revision: revision,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -55825,6 +57909,364 @@ typedef $$ReviewsTableProcessedTableManager =
       Review,
       PrefetchHooks Function()
     >;
+typedef $$AutomationRulesTableCreateCompanionBuilder =
+    AutomationRulesCompanion Function({
+      required String id,
+      Value<String> userId,
+      required String name,
+      required String triggerEvent,
+      Value<String> conditionJson,
+      required String targetModule,
+      required String actionType,
+      Value<String> actionConfigJson,
+      Value<bool> isEnabled,
+      Value<int> revision,
+      required DateTime createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$AutomationRulesTableUpdateCompanionBuilder =
+    AutomationRulesCompanion Function({
+      Value<String> id,
+      Value<String> userId,
+      Value<String> name,
+      Value<String> triggerEvent,
+      Value<String> conditionJson,
+      Value<String> targetModule,
+      Value<String> actionType,
+      Value<String> actionConfigJson,
+      Value<bool> isEnabled,
+      Value<int> revision,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$AutomationRulesTableFilterComposer
+    extends Composer<_$AppDatabase, $AutomationRulesTable> {
+  $$AutomationRulesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get triggerEvent => $composableBuilder(
+    column: $table.triggerEvent,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get conditionJson => $composableBuilder(
+    column: $table.conditionJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get targetModule => $composableBuilder(
+    column: $table.targetModule,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get actionType => $composableBuilder(
+    column: $table.actionType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get actionConfigJson => $composableBuilder(
+    column: $table.actionConfigJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isEnabled => $composableBuilder(
+    column: $table.isEnabled,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AutomationRulesTableOrderingComposer
+    extends Composer<_$AppDatabase, $AutomationRulesTable> {
+  $$AutomationRulesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get triggerEvent => $composableBuilder(
+    column: $table.triggerEvent,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get conditionJson => $composableBuilder(
+    column: $table.conditionJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get targetModule => $composableBuilder(
+    column: $table.targetModule,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get actionType => $composableBuilder(
+    column: $table.actionType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get actionConfigJson => $composableBuilder(
+    column: $table.actionConfigJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isEnabled => $composableBuilder(
+    column: $table.isEnabled,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get revision => $composableBuilder(
+    column: $table.revision,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AutomationRulesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AutomationRulesTable> {
+  $$AutomationRulesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get triggerEvent => $composableBuilder(
+    column: $table.triggerEvent,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get conditionJson => $composableBuilder(
+    column: $table.conditionJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get targetModule => $composableBuilder(
+    column: $table.targetModule,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get actionType => $composableBuilder(
+    column: $table.actionType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get actionConfigJson => $composableBuilder(
+    column: $table.actionConfigJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isEnabled =>
+      $composableBuilder(column: $table.isEnabled, builder: (column) => column);
+
+  GeneratedColumn<int> get revision =>
+      $composableBuilder(column: $table.revision, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$AutomationRulesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AutomationRulesTable,
+          AutomationRule,
+          $$AutomationRulesTableFilterComposer,
+          $$AutomationRulesTableOrderingComposer,
+          $$AutomationRulesTableAnnotationComposer,
+          $$AutomationRulesTableCreateCompanionBuilder,
+          $$AutomationRulesTableUpdateCompanionBuilder,
+          (
+            AutomationRule,
+            BaseReferences<
+              _$AppDatabase,
+              $AutomationRulesTable,
+              AutomationRule
+            >,
+          ),
+          AutomationRule,
+          PrefetchHooks Function()
+        > {
+  $$AutomationRulesTableTableManager(
+    _$AppDatabase db,
+    $AutomationRulesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AutomationRulesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AutomationRulesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AutomationRulesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> userId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> triggerEvent = const Value.absent(),
+                Value<String> conditionJson = const Value.absent(),
+                Value<String> targetModule = const Value.absent(),
+                Value<String> actionType = const Value.absent(),
+                Value<String> actionConfigJson = const Value.absent(),
+                Value<bool> isEnabled = const Value.absent(),
+                Value<int> revision = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AutomationRulesCompanion(
+                id: id,
+                userId: userId,
+                name: name,
+                triggerEvent: triggerEvent,
+                conditionJson: conditionJson,
+                targetModule: targetModule,
+                actionType: actionType,
+                actionConfigJson: actionConfigJson,
+                isEnabled: isEnabled,
+                revision: revision,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String> userId = const Value.absent(),
+                required String name,
+                required String triggerEvent,
+                Value<String> conditionJson = const Value.absent(),
+                required String targetModule,
+                required String actionType,
+                Value<String> actionConfigJson = const Value.absent(),
+                Value<bool> isEnabled = const Value.absent(),
+                Value<int> revision = const Value.absent(),
+                required DateTime createdAt,
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AutomationRulesCompanion.insert(
+                id: id,
+                userId: userId,
+                name: name,
+                triggerEvent: triggerEvent,
+                conditionJson: conditionJson,
+                targetModule: targetModule,
+                actionType: actionType,
+                actionConfigJson: actionConfigJson,
+                isEnabled: isEnabled,
+                revision: revision,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AutomationRulesTable, AutomationRule>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $AutomationRulesTable,
+                    AutomationRule
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AutomationRulesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AutomationRulesTable,
+      AutomationRule,
+      $$AutomationRulesTableFilterComposer,
+      $$AutomationRulesTableOrderingComposer,
+      $$AutomationRulesTableAnnotationComposer,
+      $$AutomationRulesTableCreateCompanionBuilder,
+      $$AutomationRulesTableUpdateCompanionBuilder,
+      (
+        AutomationRule,
+        BaseReferences<_$AppDatabase, $AutomationRulesTable, AutomationRule>,
+      ),
+      AutomationRule,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -55930,4 +58372,6 @@ class $AppDatabaseManager {
       $$LifeMemoriesTableTableManager(_db, _db.lifeMemories);
   $$ReviewsTableTableManager get reviews =>
       $$ReviewsTableTableManager(_db, _db.reviews);
+  $$AutomationRulesTableTableManager get automationRules =>
+      $$AutomationRulesTableTableManager(_db, _db.automationRules);
 }

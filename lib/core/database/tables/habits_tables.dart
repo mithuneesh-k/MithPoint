@@ -17,6 +17,13 @@ class Habits extends Table {
   TextColumn get iconName => text().withDefault(const Constant('check_circle'))();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
   BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
+  TextColumn get ruleType => text().withDefault(const Constant('manual'))();
+  BoolColumn get autoComplete =>
+      boolean().withDefault(const Constant(false))();
+  IntColumn get recoveryPasses => integer().withDefault(const Constant(0))();
+  IntColumn get graceDays => integer().withDefault(const Constant(0))();
+  BoolColumn get streakPaused =>
+      boolean().withDefault(const Constant(false))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 
@@ -34,6 +41,8 @@ class HabitCompletions extends Table {
   IntColumn get count => integer().withDefault(const Constant(1))();
   IntColumn get progressValue => integer().withDefault(const Constant(1))();
   TextColumn get note => text().withDefault(const Constant(''))();
+  TextColumn get status => text().withDefault(const Constant('completed'))();
+  TextColumn get sourceEventId => text().nullable()();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 
   @override
@@ -70,6 +79,7 @@ class LifeCategories extends Table {
   TextColumn get colorHex => text().withDefault(const Constant('#1565C0'))();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
   TextColumn get linkedFinanceCategoryId => text().nullable()();
+  TextColumn get pillar => text().withDefault(const Constant(''))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 

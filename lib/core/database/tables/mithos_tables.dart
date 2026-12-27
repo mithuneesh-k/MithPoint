@@ -12,6 +12,11 @@ class LibraryItems extends Table {
   TextColumn get url => text().withDefault(const Constant(''))();
   TextColumn get notes => text().withDefault(const Constant(''))();
   TextColumn get consumedDateKey => text().nullable()();
+  TextColumn get coverUrl => text().withDefault(const Constant(''))();
+  TextColumn get pdfUrl => text().withDefault(const Constant(''))();
+  TextColumn get synopsis => text().withDefault(const Constant(''))();
+  TextColumn get releaseYear => text().withDefault(const Constant(''))();
+  TextColumn get genres => text().withDefault(const Constant(''))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 
@@ -81,4 +86,23 @@ class EntityTags extends Table {
 
   @override
   Set<Column> get primaryKey => {tagId, entityType, entityId};
+}
+
+class AutomationRules extends Table {
+  TextColumn get id => text()();
+  TextColumn get userId => text().withDefault(const Constant('owner'))();
+  TextColumn get name => text().withLength(min: 1, max: 160)();
+  TextColumn get triggerEvent => text()();
+  TextColumn get conditionJson => text().withDefault(const Constant('{}'))();
+  TextColumn get targetModule => text()();
+  TextColumn get actionType => text()();
+  TextColumn get actionConfigJson =>
+      text().withDefault(const Constant('{}'))();
+  BoolColumn get isEnabled => boolean().withDefault(const Constant(true))();
+  IntColumn get revision => integer().withDefault(const Constant(1))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
 }

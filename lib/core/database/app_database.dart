@@ -147,6 +147,7 @@ class _SyncNotifyingExecutor extends QueryExecutor {
     TravelHistory,
     LifeMemories,
     Reviews,
+    AutomationRules,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -168,7 +169,7 @@ class AppDatabase extends _$AppDatabase {
   set suppressWriteNotifications(bool v) => _notifier.suppress = v;
 
   @override
-  int get schemaVersion => 14;
+  int get schemaVersion => 15;
 
   @override
   MigrationStrategy get migration {
@@ -372,6 +373,62 @@ class AppDatabase extends _$AppDatabase {
           await m.createTable(travelHistory);
           await m.createTable(lifeMemories);
           await m.createTable(reviews);
+        }
+        if (from < 15) {
+          await _addColIfMissing('library_items', 'cover_url', "TEXT NOT NULL DEFAULT ''");
+          await _addColIfMissing('library_items', 'pdf_url', "TEXT NOT NULL DEFAULT ''");
+          await _addColIfMissing('library_items', 'synopsis', "TEXT NOT NULL DEFAULT ''");
+          await _addColIfMissing('library_items', 'release_year', "TEXT NOT NULL DEFAULT ''");
+          await _addColIfMissing('library_items', 'genres', "TEXT NOT NULL DEFAULT ''");
+          await _addColIfMissing('knowledge_categories', 'description', "TEXT NOT NULL DEFAULT ''");
+          await _addColIfMissing('knowledge_categories', 'cover_image', "TEXT NOT NULL DEFAULT ''");
+          await _addColIfMissing('habits', 'rule_type', "TEXT NOT NULL DEFAULT 'manual'");
+          await _addColIfMissing('habits', 'auto_complete', 'INTEGER NOT NULL DEFAULT 0');
+          await _addColIfMissing('habits', 'recovery_passes', 'INTEGER NOT NULL DEFAULT 0');
+          await _addColIfMissing('habits', 'grace_days', 'INTEGER NOT NULL DEFAULT 0');
+          await _addColIfMissing('habits', 'streak_paused', 'INTEGER NOT NULL DEFAULT 0');
+          await _addColIfMissing('habit_completions', 'status', "TEXT NOT NULL DEFAULT 'completed'");
+          await _addColIfMissing('habit_completions', 'source_event_id', 'TEXT');
+          await _addColIfMissing('life_categories', 'pillar', "TEXT NOT NULL DEFAULT ''");
+          await _addColIfMissing('finance_categories', 'pillar', "TEXT NOT NULL DEFAULT ''");
+          await _addColIfMissing('taste_history', 'source_path', "TEXT NOT NULL DEFAULT ''");
+          await _addColIfMissing('travel_history', 'source_path', "TEXT NOT NULL DEFAULT ''");
+          await _addColIfMissing('health_records', 'source_path', "TEXT NOT NULL DEFAULT ''");
+          await _addColIfMissing('life_memories', 'source_path', "TEXT NOT NULL DEFAULT ''");
+          if (!await _tableExists('automation_rules')) {
+            await m.createTable(automationRules);
+          }
+          // Backfill 5-Pillar labels idempotently on existing seeded rows
+          await customStatement(
+            "UPDATE life_categories SET pillar = 'Body' WHERE pillar = '' AND id IN ('lcat_pillar_body', 'lcat_health', 'lcat_fitness', 'lcat_nutrition', 'lcat_sleep')",
+          );
+          await customStatement(
+            "UPDATE life_categories SET pillar = 'Mind' WHERE pillar = '' AND id IN ('lcat_pillar_mind', 'lcat_reading', 'lcat_mindfulness', 'lcat_journaling', 'lcat_detox', 'lcat_spirituality')",
+          );
+          await customStatement(
+            "UPDATE life_categories SET pillar = 'Career' WHERE pillar = '' AND id IN ('lcat_pillar_career', 'lcat_learning', 'lcat_coding', 'lcat_career', 'lcat_projects', 'lcat_language')",
+          );
+          await customStatement(
+            "UPDATE life_categories SET pillar = 'Heart' WHERE pillar = '' AND id IN ('lcat_pillar_heart', 'lcat_social', 'lcat_family')",
+          );
+          await customStatement(
+            "UPDATE life_categories SET pillar = 'Life' WHERE pillar = ''",
+          );
+          await customStatement(
+            "UPDATE finance_categories SET pillar = 'Body' WHERE pillar = '' AND id IN ('cat_pillar_body', 'cat_food', 'cat_groceries', 'cat_dining', 'cat_coffee', 'cat_snacks', 'cat_delivery', 'cat_health', 'cat_medicine', 'cat_doctor', 'cat_gym')",
+          );
+          await customStatement(
+            "UPDATE finance_categories SET pillar = 'Mind' WHERE pillar = '' AND id IN ('cat_pillar_mind', 'cat_books_courses', 'cat_personal')",
+          );
+          await customStatement(
+            "UPDATE finance_categories SET pillar = 'Career' WHERE pillar = '' AND id IN ('cat_pillar_career', 'cat_education', 'cat_tuition', 'cat_college', 'cat_electronics', 'cat_salary', 'cat_freelance', 'cat_business')",
+          );
+          await customStatement(
+            "UPDATE finance_categories SET pillar = 'Heart' WHERE pillar = '' AND id IN ('cat_pillar_heart', 'cat_friends', 'cat_family', 'cat_gifts', 'cat_gifts_inc', 'cat_charity', 'cat_reimbursement')",
+          );
+          await customStatement(
+            "UPDATE finance_categories SET pillar = 'Life' WHERE pillar = ''",
+          );
         }
       },
       beforeOpen: (details) async {
@@ -605,35 +662,35 @@ class AppDatabase extends _$AppDatabase {
     final now = DateTime.now().toUtc();
     final categories = <FinanceCategoriesCompanion>[
       // 5 Central Pillars (Top-level Finance Parents)
-      _cat('cat_pillar_body', 'Body', false, 'fitness_center', '#EAB308', 1, now),
-      _cat('cat_food', 'Food', false, 'restaurant', '#EAB308', 2, now, parentId: 'cat_pillar_body'),
-      _cat('cat_groceries', 'Groceries', false, 'shopping_basket', '#EAB308', 3, now, parentId: 'cat_pillar_body'),
-      _cat('cat_dining', 'Dining & Coffee', false, 'local_dining', '#EAB308', 4, now, parentId: 'cat_pillar_body'),
-      _cat('cat_health', 'Health & Gym', false, 'favorite', '#EAB308', 5, now, parentId: 'cat_pillar_body'),
+      _cat('cat_pillar_body', 'Body', false, 'fitness_center', '#EAB308', 1, now, pillar: 'Body'),
+      _cat('cat_food', 'Food', false, 'restaurant', '#EAB308', 2, now, parentId: 'cat_pillar_body', pillar: 'Body'),
+      _cat('cat_groceries', 'Groceries', false, 'shopping_basket', '#EAB308', 3, now, parentId: 'cat_pillar_body', pillar: 'Body'),
+      _cat('cat_dining', 'Dining & Coffee', false, 'local_dining', '#EAB308', 4, now, parentId: 'cat_pillar_body', pillar: 'Body'),
+      _cat('cat_health', 'Health & Gym', false, 'favorite', '#EAB308', 5, now, parentId: 'cat_pillar_body', pillar: 'Body'),
 
-      _cat('cat_pillar_mind', 'Mind', false, 'self_improvement', '#16A34A', 6, now),
-      _cat('cat_books_courses', 'Books & Courses', false, 'menu_book', '#16A34A', 7, now, parentId: 'cat_pillar_mind'),
-      _cat('cat_personal', 'Personal Growth', false, 'spa', '#16A34A', 8, now, parentId: 'cat_pillar_mind'),
+      _cat('cat_pillar_mind', 'Mind', false, 'self_improvement', '#16A34A', 6, now, pillar: 'Mind'),
+      _cat('cat_books_courses', 'Books & Courses', false, 'menu_book', '#16A34A', 7, now, parentId: 'cat_pillar_mind', pillar: 'Mind'),
+      _cat('cat_personal', 'Personal Growth', false, 'spa', '#16A34A', 8, now, parentId: 'cat_pillar_mind', pillar: 'Mind'),
 
-      _cat('cat_pillar_career', 'Career', false, 'work', '#2563EB', 9, now),
-      _cat('cat_education', 'Education & College', false, 'school', '#2563EB', 10, now, parentId: 'cat_pillar_career'),
-      _cat('cat_electronics', 'Tech & Tools', false, 'laptop_mac', '#2563EB', 11, now, parentId: 'cat_pillar_career'),
-      _cat('cat_salary', 'Salary', true, 'work', '#2563EB', 12, now, parentId: 'cat_pillar_career'),
-      _cat('cat_freelance', 'Freelance & Projects', true, 'laptop_mac', '#2563EB', 13, now, parentId: 'cat_pillar_career'),
+      _cat('cat_pillar_career', 'Career', false, 'work', '#2563EB', 9, now, pillar: 'Career'),
+      _cat('cat_education', 'Education & College', false, 'school', '#2563EB', 10, now, parentId: 'cat_pillar_career', pillar: 'Career'),
+      _cat('cat_electronics', 'Tech & Tools', false, 'laptop_mac', '#2563EB', 11, now, parentId: 'cat_pillar_career', pillar: 'Career'),
+      _cat('cat_salary', 'Salary', true, 'work', '#2563EB', 12, now, parentId: 'cat_pillar_career', pillar: 'Career'),
+      _cat('cat_freelance', 'Freelance & Projects', true, 'laptop_mac', '#2563EB', 13, now, parentId: 'cat_pillar_career', pillar: 'Career'),
 
-      _cat('cat_pillar_heart', 'Heart', false, 'favorite', '#EF4444', 14, now),
-      _cat('cat_family', 'Family & Friends', false, 'family_restroom', '#EF4444', 15, now, parentId: 'cat_pillar_heart'),
-      _cat('cat_gifts', 'Gifts & Charity', false, 'card_giftcard', '#EF4444', 16, now, parentId: 'cat_pillar_heart'),
-      _cat('cat_gifts_inc', 'Gifts & Reimbursements', true, 'redeem', '#EF4444', 17, now, parentId: 'cat_pillar_heart'),
+      _cat('cat_pillar_heart', 'Heart', false, 'favorite', '#EF4444', 14, now, pillar: 'Heart'),
+      _cat('cat_family', 'Family & Friends', false, 'family_restroom', '#EF4444', 15, now, parentId: 'cat_pillar_heart', pillar: 'Heart'),
+      _cat('cat_gifts', 'Gifts & Charity', false, 'card_giftcard', '#EF4444', 16, now, parentId: 'cat_pillar_heart', pillar: 'Heart'),
+      _cat('cat_gifts_inc', 'Gifts & Reimbursements', true, 'redeem', '#EF4444', 17, now, parentId: 'cat_pillar_heart', pillar: 'Heart'),
 
-      _cat('cat_pillar_life', 'Life', false, 'public', '#64748B', 18, now),
-      _cat('cat_transport', 'Transport & Fuel', false, 'directions_car', '#64748B', 19, now, parentId: 'cat_pillar_life'),
-      _cat('cat_bills', 'Bills & Subscriptions', false, 'receipt_long', '#64748B', 20, now, parentId: 'cat_pillar_life'),
-      _cat('cat_shopping', 'Shopping & Clothing', false, 'shopping_bag', '#64748B', 21, now, parentId: 'cat_pillar_life'),
-      _cat('cat_housing', 'Housing & Rent', false, 'home', '#64748B', 22, now, parentId: 'cat_pillar_life'),
-      _cat('cat_travel', 'Travel & Outings', false, 'flight', '#64748B', 23, now, parentId: 'cat_pillar_life'),
-      _cat('cat_balance_correction', 'Balance Correction', false, 'sync', '#64748B', 24, now, parentId: 'cat_pillar_life'),
-      _cat('cat_other_inc', 'Other Income', true, 'attach_money', '#64748B', 25, now, parentId: 'cat_pillar_life'),
+      _cat('cat_pillar_life', 'Life', false, 'public', '#64748B', 18, now, pillar: 'Life'),
+      _cat('cat_transport', 'Transport & Fuel', false, 'directions_car', '#64748B', 19, now, parentId: 'cat_pillar_life', pillar: 'Life'),
+      _cat('cat_bills', 'Bills & Subscriptions', false, 'receipt_long', '#64748B', 20, now, parentId: 'cat_pillar_life', pillar: 'Life'),
+      _cat('cat_shopping', 'Shopping & Clothing', false, 'shopping_bag', '#64748B', 21, now, parentId: 'cat_pillar_life', pillar: 'Life'),
+      _cat('cat_housing', 'Housing & Rent', false, 'home', '#64748B', 22, now, parentId: 'cat_pillar_life', pillar: 'Life'),
+      _cat('cat_travel', 'Travel & Outings', false, 'flight', '#64748B', 23, now, parentId: 'cat_pillar_life', pillar: 'Life'),
+      _cat('cat_balance_correction', 'Balance Correction', false, 'sync', '#64748B', 24, now, parentId: 'cat_pillar_life', pillar: 'Life'),
+      _cat('cat_other_inc', 'Other Income', true, 'attach_money', '#64748B', 25, now, parentId: 'cat_pillar_life', pillar: 'Life'),
     ];
 
     for (final cat in categories) {
@@ -643,28 +700,28 @@ class AppDatabase extends _$AppDatabase {
 
   Future<void> seedDefaultLifeCategories() async {
     final now = DateTime.now().toUtc();
-    final defaults = <(String id, String name, String icon, String color, int order, String? finId)>[
+    final defaults = <(String id, String name, String icon, String color, int order, String? finId, String pillar)>[
       // 5 Central Pillars
-      ('lcat_pillar_body', 'Body', 'fitness_center', '#EAB308', 1, 'cat_pillar_body'),
-      ('lcat_pillar_mind', 'Mind', 'self_improvement', '#16A34A', 2, 'cat_pillar_mind'),
-      ('lcat_pillar_heart', 'Heart', 'favorite', '#EF4444', 3, 'cat_pillar_heart'),
-      ('lcat_pillar_career', 'Career', 'work', '#2563EB', 4, 'cat_pillar_career'),
-      ('lcat_pillar_life', 'Life', 'public', '#64748B', 5, 'cat_pillar_life'),
+      ('lcat_pillar_body', 'Body', 'fitness_center', '#EAB308', 1, 'cat_pillar_body', 'Body'),
+      ('lcat_pillar_mind', 'Mind', 'self_improvement', '#16A34A', 2, 'cat_pillar_mind', 'Mind'),
+      ('lcat_pillar_heart', 'Heart', 'favorite', '#EF4444', 3, 'cat_pillar_heart', 'Heart'),
+      ('lcat_pillar_career', 'Career', 'work', '#2563EB', 4, 'cat_pillar_career', 'Career'),
+      ('lcat_pillar_life', 'Life', 'public', '#64748B', 5, 'cat_pillar_life', 'Life'),
       // Subcategories under the 5 Pillars
-      ('lcat_fitness', 'Fitness', 'fitness_center', '#EAB308', 6, 'cat_health'),
-      ('lcat_nutrition', 'Nutrition', 'restaurant', '#EAB308', 7, 'cat_food'),
-      ('lcat_sleep', 'Sleep', 'bedtime', '#EAB308', 8, null),
-      ('lcat_reading', 'Reading', 'menu_book', '#16A34A', 9, 'cat_books_courses'),
-      ('lcat_mindfulness', 'Mindfulness', 'spa', '#16A34A', 10, 'cat_personal'),
-      ('lcat_journaling', 'Journaling', 'edit_note', '#16A34A', 11, null),
-      ('lcat_coding', 'Coding', 'code', '#2563EB', 12, null),
-      ('lcat_learning', 'Learning', 'school', '#2563EB', 13, 'cat_education'),
-      ('lcat_projects', 'Projects', 'rocket_launch', '#2563EB', 14, null),
-      ('lcat_family', 'Family', 'family_restroom', '#EF4444', 15, 'cat_family'),
-      ('lcat_social', 'Friends', 'groups', '#EF4444', 16, 'cat_family'),
-      ('lcat_finance', 'Finance', 'savings', '#64748B', 17, 'cat_pillar_life'),
-      ('lcat_home', 'Home', 'home', '#64748B', 18, 'cat_housing'),
-      ('lcat_travel', 'Travel', 'flight', '#64748B', 19, 'cat_travel'),
+      ('lcat_fitness', 'Fitness', 'fitness_center', '#EAB308', 6, 'cat_health', 'Body'),
+      ('lcat_nutrition', 'Nutrition', 'restaurant', '#EAB308', 7, 'cat_food', 'Body'),
+      ('lcat_sleep', 'Sleep', 'bedtime', '#EAB308', 8, null, 'Body'),
+      ('lcat_reading', 'Reading', 'menu_book', '#16A34A', 9, 'cat_books_courses', 'Mind'),
+      ('lcat_mindfulness', 'Mindfulness', 'spa', '#16A34A', 10, 'cat_personal', 'Mind'),
+      ('lcat_journaling', 'Journaling', 'edit_note', '#16A34A', 11, null, 'Mind'),
+      ('lcat_coding', 'Coding', 'code', '#2563EB', 12, null, 'Career'),
+      ('lcat_learning', 'Learning', 'school', '#2563EB', 13, 'cat_education', 'Career'),
+      ('lcat_projects', 'Projects', 'rocket_launch', '#2563EB', 14, null, 'Career'),
+      ('lcat_family', 'Family', 'family_restroom', '#EF4444', 15, 'cat_family', 'Heart'),
+      ('lcat_social', 'Friends', 'groups', '#EF4444', 16, 'cat_family', 'Heart'),
+      ('lcat_finance', 'Finance', 'savings', '#64748B', 17, 'cat_pillar_life', 'Life'),
+      ('lcat_home', 'Home', 'home', '#64748B', 18, 'cat_housing', 'Life'),
+      ('lcat_travel', 'Travel', 'flight', '#64748B', 19, 'cat_travel', 'Life'),
     ];
 
     for (final d in defaults) {
@@ -676,6 +733,7 @@ class AppDatabase extends _$AppDatabase {
           colorHex: Value(d.$4),
           sortOrder: Value(d.$5),
           linkedFinanceCategoryId: Value(d.$6),
+          pillar: Value(d.$7),
           createdAt: now,
           updatedAt: now,
         ),
@@ -693,6 +751,7 @@ class AppDatabase extends _$AppDatabase {
     int order,
     DateTime now, {
     String? parentId,
+    String pillar = '',
   }) {
     return FinanceCategoriesCompanion.insert(
       id: id,
@@ -704,8 +763,25 @@ class AppDatabase extends _$AppDatabase {
       sortOrder: Value(order),
       isHidden: const Value(false),
       isBuiltIn: const Value(true),
+      pillar: Value(pillar),
       createdAt: now,
     );
+  }
+
+  Future<bool> _tableExists(String table) async {
+    final rows = await customSelect(
+      "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+      variables: [Variable.withString(table)],
+    ).get();
+    return rows.isNotEmpty;
+  }
+
+  Future<void> _addColIfMissing(String table, String column, String sqlTypeAndDefault) async {
+    final info = await customSelect('PRAGMA table_info($table)').get();
+    final cols = info.map((r) => r.read<String>('name')).toSet();
+    if (!cols.contains(column)) {
+      await customStatement('ALTER TABLE $table ADD COLUMN $column $sqlTypeAndDefault');
+    }
   }
 
   Future<void> _seedV2Defaults() async {
@@ -895,6 +971,7 @@ class AppDatabase extends _$AppDatabase {
       'travel_history',
       'life_memories',
       'reviews',
+      'automation_rules',
     ];
 
     for (final t in syncedIdTables) {
@@ -924,6 +1001,24 @@ class AppDatabase extends _$AppDatabase {
       BEGIN
         INSERT OR REPLACE INTO sync_tombstones (table_name, record_id, deleted_at)
         VALUES ('contact_tag_links', OLD.contact_id || '::' || OLD.tag_id, unixepoch());
+      END;
+    ''');
+
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS trg_library_collection_items_delete_tombstone
+      AFTER DELETE ON library_collection_items
+      BEGIN
+        INSERT OR REPLACE INTO sync_tombstones (table_name, record_id, deleted_at)
+        VALUES ('library_collection_items', OLD.collection_id || '::' || OLD.resource_id, unixepoch());
+      END;
+    ''');
+
+    await customStatement('''
+      CREATE TRIGGER IF NOT EXISTS trg_entity_tags_delete_tombstone
+      AFTER DELETE ON entity_tags
+      BEGIN
+        INSERT OR REPLACE INTO sync_tombstones (table_name, record_id, deleted_at)
+        VALUES ('entity_tags', OLD.tag_id || '::' || OLD.entity_type || '::' || OLD.entity_id, unixepoch());
       END;
     ''');
   }

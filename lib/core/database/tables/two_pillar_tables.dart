@@ -96,6 +96,7 @@ class TasteHistory extends Table {
   TextColumn get lifeVersionId => text().nullable()();
   TextColumn get notes => text().withDefault(const Constant(''))();
   TextColumn get source => text().withDefault(const Constant('manual'))();
+  TextColumn get sourcePath => text().withDefault(const Constant(''))();
   IntColumn get revision => integer().withDefault(const Constant(1))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
@@ -115,6 +116,7 @@ class TravelHistory extends Table {
   TextColumn get companions => text().withDefault(const Constant(''))();
   TextColumn get notes => text().withDefault(const Constant(''))();
   TextColumn get lifeVersionId => text().nullable()();
+  TextColumn get sourcePath => text().withDefault(const Constant(''))();
   IntColumn get revision => integer().withDefault(const Constant(1))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
@@ -140,6 +142,7 @@ class LifeMemories extends Table {
   BoolColumn get hideFromTimeline =>
       boolean().withDefault(const Constant(false))();
   BoolColumn get allowAi => boolean().withDefault(const Constant(true))();
+  TextColumn get sourcePath => text().withDefault(const Constant(''))();
   IntColumn get revision => integer().withDefault(const Constant(1))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();

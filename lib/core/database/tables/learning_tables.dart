@@ -31,6 +31,8 @@ class KnowledgeCategories extends Table {
   TextColumn get iconName => text().withDefault(const Constant('school'))();
   TextColumn get colorHex => text().withDefault(const Constant('#1565C0'))();
   IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+  TextColumn get description => text().withDefault(const Constant(''))();
+  TextColumn get coverImage => text().withDefault(const Constant(''))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 

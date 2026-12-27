@@ -61,6 +61,7 @@ class HealthRecords extends Table {
   TextColumn get recordedDate => text()();
   TextColumn get notes => text().withDefault(const Constant(''))();
   TextColumn get source => text().withDefault(const Constant('manual'))();
+  TextColumn get sourcePath => text().withDefault(const Constant(''))();
   IntColumn get revision => integer().withDefault(const Constant(1))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
