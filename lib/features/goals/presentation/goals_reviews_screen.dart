@@ -10,11 +10,13 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/providers/core_providers.dart';
+import '../../../core/providers/module_providers.dart';
 import '../../../core/services/mithdb_sync_service.dart';
 import '../../../core/services/timezone_service.dart';
 import '../../../core/utils/category_icons.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/mith_glossy_ui.dart';
+import 'goal_mind_map_widget.dart';
 import 'mason_jar_widget.dart';
 
 /// Dedicated MithNicle module screen (The Recorded Past: Versions, Happiness, Health & Reviews).
@@ -57,6 +59,10 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
   static const _uuid = Uuid();
   late final TabController _tabs;
   String _questFilter = 'goal'; // goal, commitment, weight_plan, passion, dream, bucket_list
+  String? _selectedPortalPillar; // null = 4-Pillar Portal Hub; goal|commitment|passion|dream|weight_plan|bucket_list|all_map
+  String _questStatusFilter = 'active'; // active, completed, paused, all
+  String _commTypeFilter = 'all'; // all, finite, ongoing_jar
+  String _questSearch = '';
   String _nicleSection = 'overview'; // overview, memories, tastes, travel
   String _memoryFilter = 'all';
   String _tasteQuery = '';
@@ -830,6 +836,270 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
     );
   }
 
+  Future<void> _openEditGoalDialog(
+    Goal g,
+    List<LifeMemory> happinessItems,
+  ) async {
+    final db = ref.read(appDatabaseProvider);
+    final nameCtrl = TextEditingController(text: g.name);
+    final descCtrl = TextEditingController(text: g.description);
+    final cfg = Map<String, dynamic>.from(_decodeJson(g.sourceConfigJson));
+    final rewardCtrl = TextEditingController(text: '${cfg['jar_reward'] ?? ''}');
+    var lifePillar = g.pillar.isNotEmpty ? g.pillar : 'Career';
+    var questPillar = g.questPillar.isNotEmpty ? g.questPillar : 'goal';
+    var targetDate = g.targetDate;
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          title: const Text('Edit Quest Item'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameCtrl,
+                  decoration: const InputDecoration(labelText: 'Title'),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: descCtrl,
+                  maxLines: 3,
+                  decoration: const InputDecoration(labelText: 'Description / Notes'),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        initialValue: const ['goal', 'commitment', 'passion', 'dream']
+                                .contains(questPillar)
+                            ? questPillar
+                            : 'goal',
+                        decoration: const InputDecoration(labelText: 'Quest Pillar'),
+                        items: const [
+                          DropdownMenuItem(value: 'goal', child: Text('Goal')),
+                          DropdownMenuItem(value: 'commitment', child: Text('Commitment')),
+                          DropdownMenuItem(value: 'passion', child: Text('Passion')),
+                          DropdownMenuItem(value: 'dream', child: Text('Dream')),
+                        ],
+                        onChanged: (v) => setD(() => questPillar = v ?? 'goal'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: DropdownButtonFormField<String>(
+                        initialValue: const ['Body', 'Mind', 'Career', 'Heart', 'Life']
+                                .contains(lifePillar)
+                            ? lifePillar
+                            : 'Life',
+                        decoration: const InputDecoration(labelText: 'Life Pillar'),
+                        items: const [
+                          DropdownMenuItem(value: 'Body', child: Text('Body')),
+                          DropdownMenuItem(value: 'Mind', child: Text('Mind')),
+                          DropdownMenuItem(value: 'Career', child: Text('Career')),
+                          DropdownMenuItem(value: 'Heart', child: Text('Heart')),
+                          DropdownMenuItem(value: 'Life', child: Text('Life')),
+                        ],
+                        onChanged: (v) => setD(() => lifePillar = v ?? 'Life'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final picked = await showDatePicker(
+                      context: ctx,
+                      initialDate: DateTime.tryParse(targetDate) ?? DateTime.now(),
+                      firstDate: DateTime(2020),
+                      lastDate: DateTime(2040),
+                    );
+                    if (picked != null) {
+                      setD(() => targetDate = DateFormat('yyyy-MM-dd').format(picked));
+                    }
+                  },
+                  icon: const Icon(LucideIcons.calendar, size: 16),
+                  label: Text(
+                    targetDate.isEmpty
+                        ? 'Set Deadline (Optional)'
+                        : 'Deadline: ${_fmtDmy(targetDate)}',
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: rewardCtrl,
+                  decoration: const InputDecoration(labelText: 'Reward (Optional)'),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            FilledButton(
+              onPressed: () async {
+                if (nameCtrl.text.trim().isEmpty) return;
+                cfg['jar_reward'] = rewardCtrl.text.trim();
+                await (db.update(db.goals)..where((r) => r.id.equals(g.id))).write(
+                  GoalsCompanion(
+                    name: Value(nameCtrl.text.trim()),
+                    description: Value(descCtrl.text.trim()),
+                    pillar: Value(lifePillar),
+                    category: Value(lifePillar),
+                    questPillar: Value(questPillar),
+                    targetDate: Value(targetDate),
+                    sourceConfigJson: Value(jsonEncode(cfg)),
+                    revision: Value(g.revision + 1),
+                    updatedAt: Value(DateTime.now().toUtc()),
+                  ),
+                );
+                ref.read(mithDbSyncServiceProvider).triggerImmediateSync();
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+    nameCtrl.dispose();
+    descCtrl.dispose();
+    rewardCtrl.dispose();
+  }
+
+  Future<void> _toggleGoalHabitLink(Goal g, String habitId, bool add) async {
+    final db = ref.read(appDatabaseProvider);
+    final cfg = Map<String, dynamic>.from(_decodeJson(g.sourceConfigJson));
+    final current = ((cfg['linked_habit_ids'] as List?) ?? const [])
+        .map((e) => '$e')
+        .where((s) => s.isNotEmpty)
+        .toList();
+    if (add && !current.contains(habitId)) {
+      current.add(habitId);
+    } else if (!add) {
+      current.remove(habitId);
+    }
+    cfg['linked_habit_ids'] = current;
+    await (db.update(db.goals)..where((r) => r.id.equals(g.id))).write(
+      GoalsCompanion(
+        sourceConfigJson: Value(jsonEncode(cfg)),
+        revision: Value(g.revision + 1),
+        updatedAt: Value(DateTime.now().toUtc()),
+      ),
+    );
+    ref.read(mithDbSyncServiceProvider).triggerImmediateSync();
+  }
+
+  Future<void> _openCreateLinkedHabitDialog(Goal g) async {
+    final nameCtrl = TextEditingController();
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Create & Link Habit'),
+        content: TextField(
+          controller: nameCtrl,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Habit Name',
+            hintText: 'e.g. 20 mins deep study',
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () async {
+              if (nameCtrl.text.trim().isEmpty) return;
+              final hid = await ref.read(habitsRepositoryProvider).createHabit(
+                    name: nameCtrl.text.trim(),
+                    categoryName: g.pillar.isNotEmpty ? g.pillar : 'Career',
+                  );
+              await _toggleGoalHabitLink(g, hid, true);
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            child: const Text('Create & Link'),
+          ),
+        ],
+      ),
+    );
+    nameCtrl.dispose();
+  }
+
+  Future<void> _openConnectQuestDialog(Goal g, List<Goal> allGoals) async {
+    final db = ref.read(appDatabaseProvider);
+    final candidates = allGoals.where((o) => o.id != g.id && o.status != 'archived').toList();
+    if (candidates.isEmpty) return;
+    var selectedTarget = candidates.first.id;
+    var relType = 'supports';
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) => AlertDialog(
+          title: const Text('Connect Another Quest'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonFormField<String>(
+                initialValue: relType,
+                decoration: const InputDecoration(labelText: 'Relationship'),
+                items: const [
+                  DropdownMenuItem(value: 'supports', child: Text('Supports')),
+                  DropdownMenuItem(value: 'depends_on', child: Text('Depends On')),
+                  DropdownMenuItem(value: 'enables', child: Text('Enables')),
+                  DropdownMenuItem(value: 'related_to', child: Text('Related To')),
+                ],
+                onChanged: (v) => setD(() => relType = v ?? 'supports'),
+              ),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                initialValue: selectedTarget,
+                decoration: const InputDecoration(labelText: 'Target Quest'),
+                isExpanded: true,
+                items: [
+                  for (final c in candidates)
+                    DropdownMenuItem(
+                      value: c.id,
+                      child: Text(
+                        '${c.name} (${c.questPillar})',
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                ],
+                onChanged: (v) {
+                  if (v != null) setD(() => selectedTarget = v);
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+            FilledButton(
+              onPressed: () async {
+                final now = DateTime.now().toUtc();
+                await db.into(db.goalRelationships).insert(
+                      GoalRelationshipsCompanion.insert(
+                        id: _uuid.v4(),
+                        fromGoalId: g.id,
+                        toGoalId: selectedTarget,
+                        relationType: Value(relType),
+                        createdAt: now,
+                      ),
+                    );
+                ref.read(mithDbSyncServiceProvider).triggerImmediateSync();
+                if (ctx.mounted) Navigator.pop(ctx);
+              },
+              child: const Text('Connect'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _openGoalDetailSheet(
     Goal g,
     List<Goal> allGoals,
@@ -838,370 +1108,906 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
     final cfg = _decodeJson(g.sourceConfigJson);
     final isJar = g.questPillar == 'commitment' &&
         cfg['commitment_type'] == 'ongoing_jar';
+    var showMindMap = false;
 
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.only(
-          left: 20,
-          right: 20,
-          top: 14,
-          bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
-        ),
-        child: StreamBuilder<Goal?>(
-          stream: (db.select(db.goals)..where((r) => r.id.equals(g.id)))
-              .watchSingleOrNull(),
-          builder: (ctx, gSnap) {
-            final curGoal = gSnap.data ?? g;
-            final curCfg = _decodeJson(curGoal.sourceConfigJson);
-            final kids = allGoals
-                .where((x) => x.parentGoalId == curGoal.id)
-                .toList();
-            final jarCap = ((curCfg['jar_capacity'] as num?)?.toInt() ?? 5)
-                .clamp(1, 999);
-            final jarCur = (curCfg['jar_current'] as num?)?.toInt() ?? 0;
-            final jarLifetime =
-                (curCfg['jar_lifetime_total'] as num?)?.toInt() ?? jarCur;
-            final jarsCompleted =
-                (curCfg['jars_completed'] as num?)?.toInt() ?? 0;
-            final completedJars =
-                (curCfg['completed_jars'] as List<dynamic>?) ?? const [];
-            final jarLogs = (curCfg['jar_logs'] as List<dynamic>?) ?? const [];
-            final reward = '${curCfg['jar_reward'] ?? ''}';
-            final style =
-                curCfg['jar_style'] == 'coins' ? 'coins' : 'liquid';
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => SizedBox(
+          height: MediaQuery.of(ctx).size.height * 0.88,
+          child: Padding(
+            padding: EdgeInsets.only(
+              left: 18,
+              right: 18,
+              top: 12,
+              bottom: MediaQuery.of(ctx).viewInsets.bottom + 20,
+            ),
+            child: StreamBuilder<List<Goal>>(
+              stream: db.select(db.goals).watch(),
+              builder: (ctx, allGSnap) {
+                final liveAllGoals = allGSnap.data ?? allGoals;
+                final curGoal =
+                    liveAllGoals.where((r) => r.id == g.id).firstOrNull ?? g;
+                final curCfg = _decodeJson(curGoal.sourceConfigJson);
+                final kids = liveAllGoals
+                    .where((x) => x.parentGoalId == curGoal.id)
+                    .toList();
+                final jarCap =
+                    ((curCfg['jar_capacity'] as num?)?.toInt() ?? 5)
+                        .clamp(1, 999);
+                final jarCur = (curCfg['jar_current'] as num?)?.toInt() ?? 0;
+                final jarLifetime =
+                    (curCfg['jar_lifetime_total'] as num?)?.toInt() ?? jarCur;
+                final jarsCompleted =
+                    (curCfg['jars_completed'] as num?)?.toInt() ?? 0;
+                final completedJars =
+                    (curCfg['completed_jars'] as List<dynamic>?) ?? const [];
+                final jarLogs =
+                    (curCfg['jar_logs'] as List<dynamic>?) ?? const [];
+                final reward = '${curCfg['jar_reward'] ?? ''}';
+                final style =
+                    curCfg['jar_style'] == 'coins' ? 'coins' : 'liquid';
+                final qMeta = questMetaFor(curGoal.questPillar);
+                final todayKey = TimezoneService.instance.todayKey();
 
-            return SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(curGoal.name,
-                            style: const TextStyle(
-                                fontSize: 18, fontWeight: FontWeight.w800)),
-                      ),
-                      IconButton(
-                        icon: const Icon(LucideIcons.trash,
-                            color: Colors.red),
-                        onPressed: () async {
-                          await _deleteGoalCascade(curGoal.id, allGoals);
-                          if (ctx.mounted) Navigator.pop(ctx);
-                        },
-                      ),
-                    ],
-                  ),
-                  Text(
-                    '${curGoal.questPillar.toUpperCase()} • ${curGoal.pillar} • ${curGoal.status}',
-                    style: TextStyle(
-                        fontSize: 12,
-                        color: Theme.of(ctx).colorScheme.onSurfaceVariant),
-                  ),
-                  if (reward.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Chip(
-                      avatar: const Icon(LucideIcons.gift,
-                          size: 16, color: Color(0xFFD97706)),
-                      label: Text('Reward: $reward'),
-                    ),
-                  ],
-                  if (isJar) ...[
-                    const SizedBox(height: 12),
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                MasonJarVisual(
-                                  current: jarCur,
-                                  capacity: jarCap,
-                                  style: style,
-                                  color: MithPillars.byName(curGoal.pillar).color,
-                                  width: 78,
-                                  height: 98,
-                                ),
-                                const SizedBox(width: 14),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'Jar Progress: $jarCur / $jarCap ($style)',
-                                        style: const TextStyle(
-                                            fontWeight: FontWeight.w800),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        'Lifetime drops: $jarLifetime',
-                                        style: TextStyle(
-                                          fontSize: 12,
-                                          color: Theme.of(ctx)
-                                              .colorScheme
-                                              .onSurfaceVariant,
+                return StreamBuilder<List<Habit>>(
+                  stream: (db.select(db.habits)
+                        ..where((h) => h.isArchived.equals(false)))
+                      .watch(),
+                  builder: (ctx, hSnap) {
+                    final allHabits = hSnap.data ?? const <Habit>[];
+                    return StreamBuilder<List<HabitCompletion>>(
+                      stream: (db.select(db.habitCompletions)
+                            ..where((c) => c.dateKey.equals(todayKey)))
+                          .watch(),
+                      builder: (ctx, hcSnap) {
+                        final todayComps =
+                            hcSnap.data ?? const <HabitCompletion>[];
+                        final compHabitIds = <String>{};
+                        for (final hc in todayComps) {
+                          final h = allHabits
+                              .where((x) => x.id == hc.habitId)
+                              .firstOrNull;
+                          final tgt = h?.targetValue ?? 1;
+                          if (hc.progressValue >= tgt || hc.count >= tgt) {
+                            compHabitIds.add(hc.habitId);
+                          }
+                        }
+                        return StreamBuilder<List<GoalMilestone>>(
+                          stream: db.select(db.goalMilestones).watch(),
+                          builder: (ctx, allMsSnap) {
+                            final allMilestones =
+                                allMsSnap.data ?? const <GoalMilestone>[];
+                            final milestones = allMilestones
+                                .where((m) => m.goalId == curGoal.id)
+                                .toList()
+                              ..sort(
+                                  (a, b) => a.sortOrder.compareTo(b.sortOrder));
+                            return StreamBuilder<List<GoalRelationship>>(
+                              stream: db.select(db.goalRelationships).watch(),
+                              builder: (ctx, relSnap) {
+                                final allRels =
+                                    relSnap.data ?? const <GoalRelationship>[];
+                                final curRels = allRels
+                                    .where((r) =>
+                                        r.fromGoalId == curGoal.id ||
+                                        r.toGoalId == curGoal.id)
+                                    .toList();
+                                final pct = computeGoalProgressPct(
+                                  curGoal,
+                                  liveAllGoals,
+                                  allMilestones,
+                                  compHabitIds,
+                                );
+                                final linkedHabitIds =
+                                    getLinkedHabitIdsFromGoal(curGoal);
+                                final linkedHabits = allHabits
+                                    .where(
+                                        (h) => linkedHabitIds.contains(h.id))
+                                    .toList();
+                                final unlinkedHabits = allHabits
+                                    .where(
+                                        (h) => !linkedHabitIds.contains(h.id))
+                                    .toList();
+
+                                return Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    // Top Overview / Mind Map switcher
+                                    Row(
+                                      children: [
+                                        SegmentedButton<bool>(
+                                          segments: const [
+                                            ButtonSegment(
+                                              value: false,
+                                              icon: Icon(
+                                                  LucideIcons.layout_list,
+                                                  size: 15),
+                                              label: Text('Overview'),
+                                            ),
+                                            ButtonSegment(
+                                              value: true,
+                                              icon: Icon(
+                                                  LucideIcons.git_branch,
+                                                  size: 15),
+                                              label: Text('Mind Map'),
+                                            ),
+                                          ],
+                                          selected: {showMindMap},
+                                          onSelectionChanged: (s) => setSheet(
+                                              () => showMindMap = s.first),
                                         ),
-                                      ),
-                                      if (jarsCompleted > 0) ...[
-                                        const SizedBox(height: 6),
-                                        Text(
-                                          'Completed Jars: $jarsCompleted '
-                                          '(Liquid: ${completedJars.where((c) => (c as Map)['style'] == 'liquid').length}, '
-                                          'Coins: ${completedJars.where((c) => (c as Map)['style'] == 'coins').length})',
-                                          style: const TextStyle(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w700),
+                                        const Spacer(),
+                                        IconButton(
+                                          tooltip: 'Edit',
+                                          icon: const Icon(LucideIcons.pencil,
+                                              size: 18),
+                                          onPressed: () async {
+                                            final hItems = await db
+                                                .select(db.lifeMemories)
+                                                .get();
+                                            if (ctx.mounted) {
+                                              await _openEditGoalDialog(
+                                                  curGoal, hItems);
+                                            }
+                                          },
+                                        ),
+                                        IconButton(
+                                          tooltip: 'Delete',
+                                          icon: const Icon(LucideIcons.trash,
+                                              size: 18, color: Colors.red),
+                                          onPressed: () async {
+                                            await _deleteGoalCascade(
+                                                curGoal.id, liveAllGoals);
+                                            if (ctx.mounted) {
+                                              Navigator.pop(ctx);
+                                            }
+                                          },
                                         ),
                                       ],
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 10),
-                            Wrap(
-                              spacing: 8,
-                              children: [
-                                FilledButton.icon(
-                                  onPressed: () =>
-                                      _openAddJarDropDialog(curGoal, curCfg),
-                                  icon: const Icon(LucideIcons.plus, size: 17),
-                                  label: Text(
-                                      'Add ${style == 'coins' ? 'Coin' : 'Drop'}'),
-                                ),
-                                if (jarCur >= jarCap)
-                                  FilledButton.tonal(
-                                    onPressed: () async {
-                                      final nextJars = jarsCompleted + 1;
-                                      final overflow =
-                                          (jarCur - jarCap).clamp(0, 99999);
-                                      final updatedCfg =
-                                          Map<String, dynamic>.from(curCfg);
-                                      updatedCfg['jar_current'] = overflow;
-                                      updatedCfg['jars_completed'] = nextJars;
-                                      updatedCfg['completed_jars'] = [
-                                        {
-                                          'id': _uuid.v4(),
-                                          'jar_number': nextJars,
-                                          'style': style,
-                                          'capacity': jarCap,
-                                          'reward': reward,
-                                          'completed_date':
-                                              TimezoneService.instance.todayKey(),
-                                        },
-                                        ...completedJars,
-                                      ];
-                                      await (db.update(db.goals)
-                                            ..where((r) =>
-                                                r.id.equals(curGoal.id)))
-                                          .write(GoalsCompanion(
-                                        currentValue: Value(overflow),
-                                        revision: Value(curGoal.revision + 1),
-                                        sourceConfigJson:
-                                            Value(jsonEncode(updatedCfg)),
-                                        updatedAt:
-                                            Value(DateTime.now().toUtc()),
-                                      ));
-                                      ref
-                                          .read(mithDbSyncServiceProvider)
-                                          .triggerImmediateSync();
-                                      if (reward.isNotEmpty) {
-                                        await _showRewardUnlockedDialog(
-                                            curGoal.name, reward);
-                                      }
-                                    },
-                                    child: const Text('Claim Jar Reward'),
-                                  ),
-                              ],
-                            ),
-                            if (jarLogs.isNotEmpty) ...[
-                              const SizedBox(height: 10),
-                              const Text('Contributions:',
-                                  style: TextStyle(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700)),
-                              for (final rawLog in jarLogs.take(8))
-                                Builder(builder: (_) {
-                                  final log = rawLog as Map<String, dynamic>;
-                                  final lid = '${log['id'] ?? ''}';
-                                  final calId = log['calendar_event_id'];
-                                  return ListTile(
-                                    dense: true,
-                                    contentPadding: EdgeInsets.zero,
-                                    title: Text(
-                                      '${log['date_key'] ?? ''} ${log['location'] ?? ''}'
-                                          .trim(),
                                     ),
-                                    subtitle: Text(
-                                      '${log['metric'] ?? ''} ${log['note'] ?? ''}'
-                                          .trim(),
-                                    ),
-                                    trailing: IconButton(
-                                      icon: const Icon(
-                                          LucideIcons.trash,
-                                          size: 17),
-                                      onPressed: () async {
-                                        final updatedCfg =
-                                            Map<String, dynamic>.from(curCfg);
-                                        updatedCfg['jar_logs'] = jarLogs
-                                            .where((x) =>
-                                                (x as Map)['id'] != lid)
-                                            .toList();
-                                        updatedCfg['jar_current'] =
-                                            (jarCur - 1).clamp(0, 99999);
-                                        updatedCfg['jar_lifetime_total'] =
-                                            (jarLifetime - 1).clamp(0, 999999);
-                                        if (calId is String &&
-                                            calId.isNotEmpty) {
-                                          await (db.delete(db.calendarEvents)
-                                                ..where((c) => c.id.equals(calId)))
-                                              .go();
-                                        }
-                                        await (db.update(db.goals)
-                                              ..where((r) =>
-                                                  r.id.equals(curGoal.id)))
-                                            .write(GoalsCompanion(
-                                          currentValue: Value(
-                                              (jarCur - 1).clamp(0, 99999)),
-                                          revision: Value(curGoal.revision + 1),
-                                          sourceConfigJson:
-                                              Value(jsonEncode(updatedCfg)),
-                                          updatedAt:
-                                              Value(DateTime.now().toUtc()),
-                                        ));
-                                        ref
-                                            .read(mithDbSyncServiceProvider)
-                                            .triggerImmediateSync();
-                                      },
-                                    ),
-                                  );
-                                }),
-                            ],
-                          ],
-                        ),
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('Sub-goals & Actions (${kids.length})',
-                          style: const TextStyle(fontWeight: FontWeight.w700)),
-                      TextButton.icon(
-                        onPressed: () => _openAddSubgoalDialog(curGoal),
-                        icon: const Icon(LucideIcons.plus, size: 17),
-                        label: const Text('Add'),
-                      ),
-                    ],
-                  ),
-                  for (final child in kids)
-                    ListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      leading: Checkbox(
-                        value: child.status == 'completed',
-                        onChanged: (_) => _toggleGoalComplete(child),
-                      ),
-                      title: Text(child.name,
-                          style: const TextStyle(fontWeight: FontWeight.w600)),
-                      onTap: () => _openGoalDetailSheet(child, allGoals),
-                      trailing: IconButton(
-                        icon: const Icon(LucideIcons.trash, size: 17),
-                        onPressed: () => _deleteGoalCascade(child.id, allGoals),
-                      ),
-                    ),
-                  const SizedBox(height: 10),
-                  StreamBuilder<List<GoalMilestone>>(
-                    stream: (db.select(db.goalMilestones)
-                          ..where((m) => m.goalId.equals(curGoal.id))
-                          ..orderBy([(m) => OrderingTerm.asc(m.sortOrder)]))
-                        .watch(),
-                    builder: (context, msSnap) {
-                      final milestones = msSnap.data ?? const [];
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Text('Milestones & Actions (${milestones.length})',
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.w700)),
-                              TextButton.icon(
-                                onPressed: () =>
-                                    _openAddMilestoneDialog(curGoal),
-                                icon: const Icon(LucideIcons.plus, size: 16),
-                                label: const Text('Milestone'),
-                              ),
-                            ],
-                          ),
-                          for (final m in milestones)
-                            ListTile(
-                              dense: true,
-                              contentPadding: EdgeInsets.zero,
-                              leading: Checkbox(
-                                value: m.isCompleted,
-                                onChanged: (val) async {
-                                  final now = DateTime.now().toUtc();
-                                  final done = val == true;
-                                  await (db.update(db.goalMilestones)
-                                        ..where((r) => r.id.equals(m.id)))
-                                      .write(GoalMilestonesCompanion(
-                                    isCompleted: Value(done),
-                                    completedAt: Value(done ? now : null),
-                                    revision: Value(m.revision + 1),
-                                    updatedAt: Value(now),
-                                  ));
-                                  ref
-                                      .read(mithDbSyncServiceProvider)
-                                      .triggerImmediateSync();
-                                },
-                              ),
-                              title: Text(
-                                m.title,
-                                style: TextStyle(
-                                  decoration: m.isCompleted
-                                      ? TextDecoration.lineThrough
-                                      : null,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              trailing: IconButton(
-                                icon: const Icon(LucideIcons.trash, size: 16),
-                                onPressed: () async {
-                                  await (db.delete(db.goalMilestones)
-                                        ..where((r) => r.id.equals(m.id)))
-                                      .go();
-                                  ref
-                                      .read(mithDbSyncServiceProvider)
-                                      .triggerImmediateSync();
-                                },
-                              ),
-                            ),
-                        ],
-                      );
-                    },
-                  ),
-                  if (!isJar) ...[
-                    const SizedBox(height: 10),
-                    FilledButton.icon(
-                      onPressed: () => _toggleGoalComplete(curGoal),
-                      icon: const Icon(LucideIcons.check),
-                      label: Text(curGoal.status == 'completed'
-                          ? 'Completed (Tap to Reopen)'
-                          : 'Mark Completed'),
-                    ),
-                  ],
-                ],
-              ),
-            );
-          },
+                                    const SizedBox(height: 10),
+                                    if (showMindMap)
+                                      Expanded(
+                                        child: GoalMindMapCanvas(
+                                          rootGoals: [curGoal],
+                                          allGoals: liveAllGoals,
+                                          allMilestones: allMilestones,
+                                          allRelationships: allRels,
+                                          completedHabitIdsToday: compHabitIds,
+                                          selectedGoalId: curGoal.id,
+                                          title:
+                                              '${curGoal.name} — Hierarchy',
+                                          height: double.infinity,
+                                          onToggleDone: _toggleGoalComplete,
+                                          onSelectGoal: (picked) {
+                                            if (picked.id == curGoal.id) return;
+                                            Navigator.pop(ctx);
+                                            _openGoalDetailSheet(
+                                                picked, liveAllGoals);
+                                          },
+                                        ),
+                                      )
+                                    else
+                                      Expanded(
+                                        child: SingleChildScrollView(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.stretch,
+                                            children: [
+                                              Row(
+                                                children: [
+                                                  QuestProgressRing(
+                                                    pct: pct,
+                                                    color: qMeta.accent,
+                                                    size: 54,
+                                                    strokeWidth: 5.5,
+                                                  ),
+                                                  const SizedBox(width: 12),
+                                                  Expanded(
+                                                    child: Column(
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .start,
+                                                      children: [
+                                                        Text(
+                                                          curGoal.name,
+                                                          style: const TextStyle(
+                                                            fontSize: 18,
+                                                            fontWeight:
+                                                                FontWeight.w800,
+                                                          ),
+                                                        ),
+                                                        const SizedBox(
+                                                            height: 3),
+                                                        Wrap(
+                                                          spacing: 6,
+                                                          runSpacing: 4,
+                                                          children: [
+                                                            MithGlassPill(
+                                                              label: qMeta
+                                                                  .singular,
+                                                              color:
+                                                                  qMeta.accent,
+                                                            ),
+                                                            MithGlassPill(
+                                                              label: curGoal
+                                                                  .pillar,
+                                                            ),
+                                                            if (curGoal
+                                                                .targetDate
+                                                                .isNotEmpty)
+                                                              MithGlassPill(
+                                                                icon: LucideIcons
+                                                                    .calendar,
+                                                                label:
+                                                                    'Due ${_fmtDmy(curGoal.targetDate)}',
+                                                              ),
+                                                          ],
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                              if (curGoal
+                                                  .description.isNotEmpty) ...[
+                                                const SizedBox(height: 10),
+                                                Text(curGoal.description,
+                                                    style: TextStyle(
+                                                        fontSize: 13,
+                                                        color: Theme.of(ctx)
+                                                            .colorScheme
+                                                            .onSurfaceVariant)),
+                                              ],
+                                              if (reward.isNotEmpty) ...[
+                                                const SizedBox(height: 8),
+                                                Align(
+                                                  alignment:
+                                                      Alignment.centerLeft,
+                                                  child: Chip(
+                                                    avatar: const Icon(
+                                                        LucideIcons.gift,
+                                                        size: 16,
+                                                        color:
+                                                            Color(0xFFD97706)),
+                                                    label: Text(
+                                                        'Reward: $reward'),
+                                                  ),
+                                                ),
+                                              ],
+                                              if (isJar) ...[
+                                                const SizedBox(height: 12),
+                                                Card(
+                                                  child: Padding(
+                                                    padding:
+                                                        const EdgeInsets.all(
+                                                            14),
+                                                    child: Column(
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .start,
+                                                      children: [
+                                                        Row(
+                                                          children: [
+                                                            MasonJarVisual(
+                                                              current: jarCur,
+                                                              capacity: jarCap,
+                                                              style: style,
+                                                              color: MithPillars
+                                                                      .byName(curGoal
+                                                                          .pillar)
+                                                                  .color,
+                                                              width: 78,
+                                                              height: 98,
+                                                            ),
+                                                            const SizedBox(
+                                                                width: 14),
+                                                            Expanded(
+                                                              child: Column(
+                                                                crossAxisAlignment:
+                                                                    CrossAxisAlignment
+                                                                        .start,
+                                                                children: [
+                                                                  Text(
+                                                                    'Jar Progress: $jarCur / $jarCap ($style)',
+                                                                    style: const TextStyle(
+                                                                        fontWeight:
+                                                                            FontWeight.w800),
+                                                                  ),
+                                                                  const SizedBox(
+                                                                      height:
+                                                                          2),
+                                                                  Text(
+                                                                    'Lifetime drops: $jarLifetime',
+                                                                    style:
+                                                                        TextStyle(
+                                                                      fontSize:
+                                                                          12,
+                                                                      color: Theme.of(ctx)
+                                                                          .colorScheme
+                                                                          .onSurfaceVariant,
+                                                                    ),
+                                                                  ),
+                                                                  if (jarsCompleted >
+                                                                      0) ...[
+                                                                    const SizedBox(
+                                                                        height:
+                                                                            6),
+                                                                    Text(
+                                                                      'Completed Jars: $jarsCompleted '
+                                                                      '(Liquid: ${completedJars.where((c) => (c as Map)['style'] == 'liquid').length}, '
+                                                                      'Coins: ${completedJars.where((c) => (c as Map)['style'] == 'coins').length})',
+                                                                      style: const TextStyle(
+                                                                          fontSize:
+                                                                              12,
+                                                                          fontWeight:
+                                                                              FontWeight.w700),
+                                                                    ),
+                                                                  ],
+                                                                ],
+                                                              ),
+                                                            ),
+                                                          ],
+                                                        ),
+                                                        const SizedBox(
+                                                            height: 10),
+                                                        Wrap(
+                                                          spacing: 8,
+                                                          children: [
+                                                            FilledButton.icon(
+                                                              onPressed: () =>
+                                                                  _openAddJarDropDialog(
+                                                                      curGoal,
+                                                                      curCfg),
+                                                              icon: const Icon(
+                                                                  LucideIcons
+                                                                      .plus,
+                                                                  size: 17),
+                                                              label: Text(
+                                                                  'Add ${style == 'coins' ? 'Coin' : 'Drop'}'),
+                                                            ),
+                                                            if (jarCur >=
+                                                                jarCap)
+                                                              FilledButton
+                                                                  .tonal(
+                                                                onPressed:
+                                                                    () async {
+                                                                  final nextJars =
+                                                                      jarsCompleted +
+                                                                          1;
+                                                                  final overflow =
+                                                                      (jarCur -
+                                                                              jarCap)
+                                                                          .clamp(
+                                                                              0,
+                                                                              99999);
+                                                                  final updatedCfg =
+                                                                      Map<String,
+                                                                              dynamic>.from(
+                                                                          curCfg);
+                                                                  updatedCfg[
+                                                                          'jar_current'] =
+                                                                      overflow;
+                                                                  updatedCfg[
+                                                                          'jars_completed'] =
+                                                                      nextJars;
+                                                                  updatedCfg[
+                                                                      'completed_jars'] = [
+                                                                    {
+                                                                      'id': _uuid
+                                                                          .v4(),
+                                                                      'jar_number':
+                                                                          nextJars,
+                                                                      'style':
+                                                                          style,
+                                                                      'capacity':
+                                                                          jarCap,
+                                                                      'reward':
+                                                                          reward,
+                                                                      'completed_date':
+                                                                          TimezoneService.instance.todayKey(),
+                                                                    },
+                                                                    ...completedJars,
+                                                                  ];
+                                                                  await (db.update(
+                                                                          db.goals)
+                                                                        ..where((r) =>
+                                                                            r.id.equals(curGoal.id)))
+                                                                      .write(
+                                                                          GoalsCompanion(
+                                                                    currentValue:
+                                                                        Value(
+                                                                            overflow),
+                                                                    revision: Value(
+                                                                        curGoal.revision +
+                                                                            1),
+                                                                    sourceConfigJson:
+                                                                        Value(jsonEncode(
+                                                                            updatedCfg)),
+                                                                    updatedAt: Value(
+                                                                        DateTime.now()
+                                                                            .toUtc()),
+                                                                  ));
+                                                                  ref
+                                                                      .read(
+                                                                          mithDbSyncServiceProvider)
+                                                                      .triggerImmediateSync();
+                                                                  if (reward
+                                                                      .isNotEmpty) {
+                                                                    await _showRewardUnlockedDialog(
+                                                                        curGoal
+                                                                            .name,
+                                                                        reward);
+                                                                  }
+                                                                },
+                                                                child: const Text(
+                                                                    'Claim Jar Reward'),
+                                                              ),
+                                                          ],
+                                                        ),
+                                                        if (jarLogs
+                                                            .isNotEmpty) ...[
+                                                          const SizedBox(
+                                                              height: 10),
+                                                          const Text(
+                                                              'Contributions:',
+                                                              style: TextStyle(
+                                                                  fontSize: 12,
+                                                                  fontWeight:
+                                                                      FontWeight
+                                                                          .w700)),
+                                                          for (final rawLog
+                                                              in jarLogs
+                                                                  .take(8))
+                                                            Builder(
+                                                                builder: (_) {
+                                                              final log = rawLog
+                                                                  as Map<String,
+                                                                      dynamic>;
+                                                              final lid =
+                                                                  '${log['id'] ?? ''}';
+                                                              final calId = log[
+                                                                  'calendar_event_id'];
+                                                              return ListTile(
+                                                                dense: true,
+                                                                contentPadding:
+                                                                    EdgeInsets
+                                                                        .zero,
+                                                                title: Text(
+                                                                  '${log['date_key'] ?? ''} ${log['location'] ?? ''}'
+                                                                      .trim(),
+                                                                ),
+                                                                subtitle: Text(
+                                                                  '${log['metric'] ?? ''} ${log['note'] ?? ''}'
+                                                                      .trim(),
+                                                                ),
+                                                                trailing:
+                                                                    IconButton(
+                                                                  icon: const Icon(
+                                                                      LucideIcons
+                                                                          .trash,
+                                                                      size: 17),
+                                                                  onPressed:
+                                                                      () async {
+                                                                    final updatedCfg =
+                                                                        Map<String, dynamic>.from(
+                                                                            curCfg);
+                                                                    updatedCfg[
+                                                                        'jar_logs'] = jarLogs
+                                                                        .where((x) =>
+                                                                            (x as Map)['id'] !=
+                                                                            lid)
+                                                                        .toList();
+                                                                    updatedCfg['jar_current'] =
+                                                                        (jarCur -
+                                                                                1)
+                                                                            .clamp(0,
+                                                                                99999);
+                                                                    updatedCfg['jar_lifetime_total'] =
+                                                                        (jarLifetime -
+                                                                                1)
+                                                                            .clamp(0,
+                                                                                999999);
+                                                                    if (calId
+                                                                            is String &&
+                                                                        calId
+                                                                            .isNotEmpty) {
+                                                                      await (db.delete(db.calendarEvents)
+                                                                            ..where((c) => c.id.equals(calId)))
+                                                                          .go();
+                                                                    }
+                                                                    await (db.update(
+                                                                            db.goals)
+                                                                          ..where((r) =>
+                                                                              r.id.equals(curGoal.id)))
+                                                                        .write(
+                                                                            GoalsCompanion(
+                                                                      currentValue:
+                                                                          Value((jarCur - 1).clamp(
+                                                                              0,
+                                                                              99999)),
+                                                                      revision:
+                                                                          Value(curGoal.revision +
+                                                                              1),
+                                                                      sourceConfigJson:
+                                                                          Value(jsonEncode(updatedCfg)),
+                                                                      updatedAt:
+                                                                          Value(DateTime.now().toUtc()),
+                                                                    ));
+                                                                    ref
+                                                                        .read(
+                                                                            mithDbSyncServiceProvider)
+                                                                        .triggerImmediateSync();
+                                                                  },
+                                                                ),
+                                                              );
+                                                            }),
+                                                        ],
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                              const SizedBox(height: 12),
+                                              Row(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment
+                                                        .spaceBetween,
+                                                children: [
+                                                  Text(
+                                                      'Sub-goals & Actions (${kids.length})',
+                                                      style: const TextStyle(
+                                                          fontWeight:
+                                                              FontWeight.w700)),
+                                                  TextButton.icon(
+                                                    onPressed: () =>
+                                                        _openAddSubgoalDialog(
+                                                            curGoal),
+                                                    icon: const Icon(
+                                                        LucideIcons.plus,
+                                                        size: 17),
+                                                    label: const Text('Add'),
+                                                  ),
+                                                ],
+                                              ),
+                                              for (final child in kids)
+                                                Builder(builder: (_) {
+                                                  final cCfg = _decodeJson(
+                                                      child.sourceConfigJson);
+                                                  final isAct =
+                                                      cCfg['is_action'] == true;
+                                                  return ListTile(
+                                                    dense: true,
+                                                    contentPadding:
+                                                        EdgeInsets.zero,
+                                                    leading: Checkbox(
+                                                      value: child.status ==
+                                                          'completed',
+                                                      onChanged: (_) =>
+                                                          _toggleGoalComplete(
+                                                              child),
+                                                    ),
+                                                    title: Text(child.name,
+                                                        style: TextStyle(
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                          decoration: child
+                                                                      .status ==
+                                                                  'completed'
+                                                              ? TextDecoration
+                                                                  .lineThrough
+                                                              : null,
+                                                        )),
+                                                    subtitle: Text(
+                                                      isAct
+                                                          ? 'Action'
+                                                          : 'Sub-goal',
+                                                      style: const TextStyle(
+                                                          fontSize: 11),
+                                                    ),
+                                                    onTap: () {
+                                                      Navigator.pop(ctx);
+                                                      _openGoalDetailSheet(
+                                                          child, liveAllGoals);
+                                                    },
+                                                    trailing: IconButton(
+                                                      icon: const Icon(
+                                                          LucideIcons.trash,
+                                                          size: 17),
+                                                      onPressed: () =>
+                                                          _deleteGoalCascade(
+                                                              child.id,
+                                                              liveAllGoals),
+                                                    ),
+                                                  );
+                                                }),
+                                              const SizedBox(height: 10),
+                                              Row(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment
+                                                        .spaceBetween,
+                                                children: [
+                                                  Text(
+                                                      'Habits (${linkedHabits.length})',
+                                                      style: const TextStyle(
+                                                          fontWeight:
+                                                              FontWeight.w700)),
+                                                  Row(
+                                                    mainAxisSize:
+                                                        MainAxisSize.min,
+                                                    children: [
+                                                      TextButton(
+                                                        onPressed: () =>
+                                                            _openCreateLinkedHabitDialog(
+                                                                curGoal),
+                                                        child: const Text(
+                                                            '+ New Habit'),
+                                                      ),
+                                                      if (unlinkedHabits
+                                                          .isNotEmpty)
+                                                        PopupMenuButton<String>(
+                                                          icon: const Icon(
+                                                              LucideIcons.link,
+                                                              size: 17),
+                                                          tooltip:
+                                                              'Link Existing Habit',
+                                                          onSelected: (hid) =>
+                                                              _toggleGoalHabitLink(
+                                                                  curGoal,
+                                                                  hid,
+                                                                  true),
+                                                          itemBuilder: (_) => [
+                                                            for (final uh
+                                                                in unlinkedHabits)
+                                                              PopupMenuItem(
+                                                                value: uh.id,
+                                                                child: Text(
+                                                                    uh.name),
+                                                              ),
+                                                          ],
+                                                        ),
+                                                    ],
+                                                  ),
+                                                ],
+                                              ),
+                                              if (linkedHabits.isNotEmpty)
+                                                Wrap(
+                                                  spacing: 6,
+                                                  runSpacing: 6,
+                                                  children: [
+                                                    for (final lh
+                                                        in linkedHabits)
+                                                      InputChip(
+                                                        avatar: Icon(
+                                                          compHabitIds.contains(
+                                                                  lh.id)
+                                                              ? LucideIcons
+                                                                  .circle_check
+                                                              : LucideIcons
+                                                                  .flame,
+                                                          size: 15,
+                                                          color: compHabitIds
+                                                                  .contains(
+                                                                      lh.id)
+                                                              ? const Color(
+                                                                  0xFF16A36A)
+                                                              : Colors.orange
+                                                                  .shade700,
+                                                        ),
+                                                        label: Text(lh.name),
+                                                        onPressed: () => ref
+                                                            .read(
+                                                                habitsRepositoryProvider)
+                                                            .toggleHabitCompletion(
+                                                              habitId: lh.id,
+                                                              dateKey: todayKey,
+                                                            ),
+                                                        onDeleted: () =>
+                                                            _toggleGoalHabitLink(
+                                                                curGoal,
+                                                                lh.id,
+                                                                false),
+                                                      ),
+                                                  ],
+                                                ),
+                                              const SizedBox(height: 10),
+                                              Row(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment
+                                                        .spaceBetween,
+                                                children: [
+                                                  Text(
+                                                      'Connected Quests (${curRels.length})',
+                                                      style: const TextStyle(
+                                                          fontWeight:
+                                                              FontWeight.w700)),
+                                                  TextButton.icon(
+                                                    onPressed: () =>
+                                                        _openConnectQuestDialog(
+                                                            curGoal,
+                                                            liveAllGoals),
+                                                    icon: const Icon(
+                                                        LucideIcons.link,
+                                                        size: 16),
+                                                    label:
+                                                        const Text('Connect'),
+                                                  ),
+                                                ],
+                                              ),
+                                              for (final rel in curRels)
+                                                Builder(builder: (_) {
+                                                  final otherId =
+                                                      rel.fromGoalId ==
+                                                              curGoal.id
+                                                          ? rel.toGoalId
+                                                          : rel.fromGoalId;
+                                                  final other = liveAllGoals
+                                                      .where((o) =>
+                                                          o.id == otherId)
+                                                      .firstOrNull;
+                                                  if (other == null) {
+                                                    return const SizedBox
+                                                        .shrink();
+                                                  }
+                                                  return ListTile(
+                                                    dense: true,
+                                                    contentPadding:
+                                                        EdgeInsets.zero,
+                                                    leading: const Icon(
+                                                        LucideIcons.git_branch,
+                                                        size: 16),
+                                                    title: Text(other.name,
+                                                        style: const TextStyle(
+                                                            fontWeight:
+                                                                FontWeight
+                                                                    .w600)),
+                                                    subtitle:
+                                                        Text(rel.relationType),
+                                                    onTap: () {
+                                                      Navigator.pop(ctx);
+                                                      _openGoalDetailSheet(
+                                                          other, liveAllGoals);
+                                                    },
+                                                    trailing: IconButton(
+                                                      icon: const Icon(
+                                                          LucideIcons.trash,
+                                                          size: 16),
+                                                      onPressed: () async {
+                                                        await (db.delete(db
+                                                                .goalRelationships)
+                                                              ..where((r) => r
+                                                                  .id
+                                                                  .equals(
+                                                                      rel.id)))
+                                                            .go();
+                                                        ref
+                                                            .read(
+                                                                mithDbSyncServiceProvider)
+                                                            .triggerImmediateSync();
+                                                      },
+                                                    ),
+                                                  );
+                                                }),
+                                              const SizedBox(height: 10),
+                                              Row(
+                                                mainAxisAlignment:
+                                                    MainAxisAlignment
+                                                        .spaceBetween,
+                                                children: [
+                                                  Text(
+                                                      'Milestones (${milestones.length})',
+                                                      style: const TextStyle(
+                                                          fontWeight:
+                                                              FontWeight.w700)),
+                                                  TextButton.icon(
+                                                    onPressed: () =>
+                                                        _openAddMilestoneDialog(
+                                                            curGoal),
+                                                    icon: const Icon(
+                                                        LucideIcons.plus,
+                                                        size: 16),
+                                                    label:
+                                                        const Text('Milestone'),
+                                                  ),
+                                                ],
+                                              ),
+                                              for (final m in milestones)
+                                                ListTile(
+                                                  dense: true,
+                                                  contentPadding:
+                                                      EdgeInsets.zero,
+                                                  leading: Checkbox(
+                                                    value: m.isCompleted,
+                                                    onChanged: (val) async {
+                                                      final now = DateTime.now()
+                                                          .toUtc();
+                                                      final done = val == true;
+                                                      await (db.update(db
+                                                                  .goalMilestones)
+                                                                ..where((r) => r
+                                                                    .id
+                                                                    .equals(
+                                                                        m.id)))
+                                                          .write(
+                                                              GoalMilestonesCompanion(
+                                                        isCompleted:
+                                                            Value(done),
+                                                        completedAt: Value(
+                                                            done ? now : null),
+                                                        revision: Value(
+                                                            m.revision + 1),
+                                                        updatedAt: Value(now),
+                                                      ));
+                                                      ref
+                                                          .read(
+                                                              mithDbSyncServiceProvider)
+                                                          .triggerImmediateSync();
+                                                    },
+                                                  ),
+                                                  title: Text(
+                                                    m.title,
+                                                    style: TextStyle(
+                                                      decoration: m.isCompleted
+                                                          ? TextDecoration
+                                                              .lineThrough
+                                                          : null,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                    ),
+                                                  ),
+                                                  trailing: IconButton(
+                                                    icon: const Icon(
+                                                        LucideIcons.trash,
+                                                        size: 16),
+                                                    onPressed: () async {
+                                                      await (db.delete(db
+                                                                  .goalMilestones)
+                                                                ..where((r) => r
+                                                                    .id
+                                                                    .equals(
+                                                                        m.id)))
+                                                          .go();
+                                                      ref
+                                                          .read(
+                                                              mithDbSyncServiceProvider)
+                                                          .triggerImmediateSync();
+                                                    },
+                                                  ),
+                                                ),
+                                              if (!isJar) ...[
+                                                const SizedBox(height: 12),
+                                                FilledButton.icon(
+                                                  onPressed: () =>
+                                                      _toggleGoalComplete(
+                                                          curGoal),
+                                                  icon: const Icon(
+                                                      LucideIcons.check),
+                                                  label: Text(curGoal.status ==
+                                                          'completed'
+                                                      ? 'Completed (Tap to Reopen)'
+                                                      : 'Mark Completed'),
+                                                ),
+                                              ],
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                );
+                              },
+                            );
+                          },
+                        );
+                      },
+                    );
+                  },
+                );
+              },
+            ),
+          ),
         ),
       ),
     );
@@ -2720,19 +3526,18 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
           ),
 
           if (widget.singlePillarMode != 'nicle')
-            // TAB 2: MITHQUEST (Goals, Commitments, Passions, Dreams, Bucket List)
+            // TAB 2: MITHQUEST (4-Pillar Portal Hub + Dedicated Pillar Pages + Interactive Mind Map + Bucket List)
             StreamBuilder<List<Goal>>(
             stream: (db.select(db.goals)
                   ..orderBy([(g) => OrderingTerm.desc(g.updatedAt)]))
                 .watch(),
             builder: (context, gSnap) {
-              final allGoals = gSnap.data ?? const [];
+              final allGoals = gSnap.data ?? const <Goal>[];
               final rootCandidates = allGoals
                   .where((g) =>
-                      g.parentGoalId == null || g.parentGoalId!.trim().isEmpty)
-                  .toList();
-              final roots = rootCandidates
-                  .where((g) => g.questPillar.toLowerCase() == _questFilter)
+                      (g.parentGoalId == null ||
+                          g.parentGoalId!.trim().isEmpty) &&
+                      g.status != 'archived')
                   .toList();
 
               return StreamBuilder<List<MithquestItem>>(
@@ -2740,7 +3545,11 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                       ..orderBy([(b) => OrderingTerm.desc(b.updatedAt)]))
                     .watch(),
                 builder: (context, bSnap) {
-                  final bucketItems = bSnap.data ?? const [];
+                  final allMqItems = bSnap.data ?? const <MithquestItem>[];
+                  final bucketItems = allMqItems
+                      .where((b) =>
+                          b.pillar.trim().toLowerCase() == 'bucket_list')
+                      .toList();
 
                   return StreamBuilder<List<LifeMemory>>(
                     stream: db.select(db.lifeMemories).watch(),
@@ -2752,307 +3561,859 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                               m.memoryType == 'happiness_place')
                           .toList();
 
-                      int countFor(String pillar) {
-                        if (pillar == 'bucket_list') return bucketItems.length;
-                        return rootCandidates
-                            .where(
-                                (g) => g.questPillar.toLowerCase() == pillar)
-                            .length;
-                      }
+                      final todayKey = TimezoneService.instance.todayKey();
+                      return StreamBuilder<List<GoalMilestone>>(
+                        stream: db.select(db.goalMilestones).watch(),
+                        builder: (ctx, msSnap) {
+                          final allMilestones =
+                              msSnap.data ?? const <GoalMilestone>[];
+                          return StreamBuilder<List<GoalRelationship>>(
+                            stream: db.select(db.goalRelationships).watch(),
+                            builder: (ctx, relSnap) {
+                              final allRels =
+                                  relSnap.data ?? const <GoalRelationship>[];
+                              return StreamBuilder<List<Habit>>(
+                                stream: (db.select(db.habits)
+                                      ..where(
+                                          (h) => h.isArchived.equals(false)))
+                                    .watch(),
+                                builder: (ctx, hSnap) {
+                                  final allHabits =
+                                      hSnap.data ?? const <Habit>[];
+                                  return StreamBuilder<List<HabitCompletion>>(
+                                    stream: (db.select(db.habitCompletions)
+                                          ..where(
+                                              (c) => c.dateKey.equals(todayKey)))
+                                        .watch(),
+                                    builder: (ctx, hcSnap) {
+                                      final todayComps =
+                                          hcSnap.data ?? const <HabitCompletion>[];
+                                      final compHabitIds = <String>{};
+                                      for (final hc in todayComps) {
+                                        final h = allHabits
+                                            .where((x) => x.id == hc.habitId)
+                                            .firstOrNull;
+                                        final tgt = h?.targetValue ?? 1;
+                                        if (hc.progressValue >= tgt ||
+                                            hc.count >= tgt) {
+                                          compHabitIds.add(hc.habitId);
+                                        }
+                                      }
 
-                      return Scaffold(
-                        floatingActionButton: FloatingActionButton.extended(
-                          onPressed: () {
-                            if (_questFilter == 'bucket_list') {
-                              _openAddBucketItemDialog();
-                            } else if (_questFilter == 'weight_plan') {
-                              _openMithQuestWeightPlanDialog(db);
-                            } else {
-                              _openCreateGoalDialog(happy);
-                            }
-                          },
-                          icon: const Icon(LucideIcons.plus),
-                          label: Text(_questFilter == 'bucket_list'
-                              ? 'New Bucket Item'
-                              : _questFilter == 'weight_plan'
-                                  ? 'New Weight Plan'
-                                  : 'New $_questFilter'),
-                        ),
-                        body: ListView(
-                          padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
-                          children: [
-                            MithHeroBanner(
-                              badgeText: 'The Future',
-                              title: 'MithQuest · Life Pursuits',
-                              subtitle:
-                                  'Goals, Lifelong Jar Commitments, Weight Plans, Passions, Dreams & Bucket List.',
-                              icon: LucideIcons.compass,
-                              bottom: Wrap(
-                                spacing: 6,
-                                runSpacing: 6,
-                                children: [
-                                  MithGlassPill(
-                                    icon: LucideIcons.target,
-                                    label: '${rootCandidates.length} quests',
-                                    onDarkBanner: true,
-                                  ),
-                                  MithGlassPill(
-                                    icon: LucideIcons.circle_check,
-                                    label:
-                                        '${rootCandidates.where((g) => g.status == 'completed').length} completed',
-                                    onDarkBanner: true,
-                                  ),
-                                  MithGlassPill(
-                                    icon: LucideIcons.list_checks,
-                                    label: '${bucketItems.length} bucket list',
-                                    onDarkBanner: true,
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: Row(
-                                children: [
-                                  for (final p in const [
-                                    ('goal', 'Goals'),
-                                    ('commitment', 'Commitments'),
-                                    ('weight_plan', 'Weight Plans'),
-                                    ('passion', 'Passions'),
-                                    ('dream', 'Dreams'),
-                                    ('bucket_list', 'Bucket List'),
-                                  ])
-                                    Padding(
-                                      padding: const EdgeInsets.only(right: 8),
-                                      child: ChoiceChip(
-                                        label: Text(p.$1 == 'weight_plan'
-                                            ? p.$2
-                                            : '${p.$2} (${countFor(p.$1)})'),
-                                        selected: _questFilter == p.$1,
-                                        onSelected: (_) => setState(
-                                            () => _questFilter = p.$1),
-                                      ),
-                                    ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            if (_questFilter == 'bucket_list') ...[
-                              if (bucketItems.isEmpty)
-                                const EmptyState(
-                                  icon: LucideIcons.list_checks,
-                                  title: 'Bucket List is empty',
-                                  subtitle:
-                                      'Your MithQuest Bucket List items sync cleanly with MithHQ.',
-                                )
-                              else
-                                for (final b in bucketItems)
-                                  Card(
-                                    child: ListTile(
-                                      leading: IconButton(
-                                        icon: Icon(
-                                          b.status == 'completed'
-                                              ? LucideIcons.circle_check
-                                              : LucideIcons.circle,
-                                          color: b.status == 'completed'
-                                              ? const Color(0xFF16A36A)
-                                              : cs.primary,
-                                        ),
-                                        onPressed: () async {
-                                          final next = b.status == 'completed'
-                                              ? 'pending'
-                                              : 'completed';
-                                          await (db.update(db.mithquestItems)
-                                                ..where(
-                                                    (r) => r.id.equals(b.id)))
-                                              .write(MithquestItemsCompanion(
-                                            status: Value(next),
-                                            updatedAt: Value(
-                                                DateTime.now().toUtc()),
-                                          ));
-                                          ref
-                                              .read(mithDbSyncServiceProvider)
-                                              .triggerImmediateSync();
-                                        },
-                                      ),
-                                      title: Text(
-                                        b.title,
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.w700,
-                                          decoration: b.status == 'completed'
-                                              ? TextDecoration.lineThrough
-                                              : null,
-                                        ),
-                                      ),
-                                      subtitle: Text(
-                                        '${b.pillar}${b.description.isNotEmpty ? ' • ${b.description}' : ''}',
-                                      ),
-                                      trailing: IconButton(
-                                        icon: const Icon(LucideIcons.trash,
-                                            size: 18),
-                                        onPressed: () async {
-                                          await (db.delete(db.mithquestItems)
-                                                ..where(
-                                                    (r) => r.id.equals(b.id)))
-                                              .go();
-                                          ref
-                                              .read(mithDbSyncServiceProvider)
-                                              .triggerImmediateSync();
-                                        },
-                                      ),
-                                    ),
-                                  ),
-                            ] else if (_questFilter == 'weight_plan') ...[
-                              _buildMithQuestWeightPlansSection(db, cs),
-                            ] else if (roots.isEmpty)
-                              EmptyState(
-                                icon: LucideIcons.compass,
-                                title: 'No ${_questFilter}s yet',
-                                subtitle:
-                                    'Synced seamlessly with MithHQ via MithDB.',
-                              )
-                            else
-                              for (final g in roots)
-                                Builder(builder: (_) {
-                                  final cfg = _decodeJson(g.sourceConfigJson);
-                                  final reward = '${cfg['jar_reward'] ?? ''}';
-                                  final isJar = g.questPillar == 'commitment' &&
-                                      cfg['commitment_type'] == 'ongoing_jar';
-                                  final jarStyle =
-                                      '${cfg['jar_style'] ?? 'liquid'}';
-                                  final jarCap =
-                                      ((cfg['jar_capacity'] as num?) ?? 5)
-                                          .toInt()
-                                          .clamp(1, 1000);
-                                  final jarCur =
-                                      ((cfg['jar_current'] as num?) ?? 0)
-                                          .toInt()
-                                          .clamp(0, jarCap);
-                                  final jarsDone =
-                                      ((cfg['jars_completed'] as num?) ?? 0)
-                                          .toInt();
-                                  final subGoals = allGoals
-                                      .where((s) => s.parentGoalId == g.id)
-                                      .toList();
-                                  final subDone = subGoals
-                                      .where((s) => s.status == 'completed')
-                                      .length;
-                                  final pMeta = MithPillars.byName(g.pillar);
-                                  final targetStr = g.targetDate.isNotEmpty
-                                      ? 'Due ${_fmtDmy(g.targetDate)}'
-                                      : '';
-                                  return Padding(
-                                    padding: const EdgeInsets.only(bottom: 10),
-                                    child: MithGlossyCard(
-                                      accentBorder: g.status == 'completed'
-                                          ? const Color(0xFF16A36A)
-                                          : pMeta.color.withValues(alpha: 0.35),
-                                      padding: const EdgeInsets.all(14),
-                                      onTap: () =>
-                                          _openGoalDetailSheet(g, allGoals),
-                                      child: Column(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          Row(
-                                            children: [
-                                              InkWell(
-                                                borderRadius:
-                                                    BorderRadius.circular(20),
-                                                onTap: () =>
-                                                    _toggleGoalComplete(g),
-                                                child: Padding(
+                                      final activePortal = _selectedPortalPillar;
+
+                                      Widget buildGoalCard(Goal g) {
+                                        final cfg =
+                                            _decodeJson(g.sourceConfigJson);
+                                        final reward =
+                                            '${cfg['jar_reward'] ?? ''}';
+                                        final isJar =
+                                            g.questPillar == 'commitment' &&
+                                                cfg['commitment_type'] ==
+                                                    'ongoing_jar';
+                                        final jarStyle =
+                                            '${cfg['jar_style'] ?? 'liquid'}';
+                                        final jarCap =
+                                            ((cfg['jar_capacity'] as num?) ?? 5)
+                                                .toInt()
+                                                .clamp(1, 1000);
+                                        final jarCur =
+                                            ((cfg['jar_current'] as num?) ?? 0)
+                                                .toInt()
+                                                .clamp(0, jarCap);
+                                        final jarsDone =
+                                            ((cfg['jars_completed'] as num?) ??
+                                                    0)
+                                                .toInt();
+                                        final subGoals = allGoals
+                                            .where(
+                                                (s) => s.parentGoalId == g.id)
+                                            .toList();
+                                        final subDone = subGoals
+                                            .where(
+                                                (s) => s.status == 'completed')
+                                            .length;
+                                        final qMeta =
+                                            questMetaFor(g.questPillar);
+                                        final pMeta =
+                                            MithPillars.byName(g.pillar);
+                                        final pct = computeGoalProgressPct(
+                                          g,
+                                          allGoals,
+                                          allMilestones,
+                                          compHabitIds,
+                                        );
+                                        final targetStr =
+                                            g.targetDate.isNotEmpty
+                                                ? 'Due ${_fmtDmy(g.targetDate)}'
+                                                : '';
+                                        final linkedHabitIds =
+                                            getLinkedHabitIdsFromGoal(g);
+                                        final linkedHabits = allHabits
+                                            .where((h) =>
+                                                linkedHabitIds.contains(h.id))
+                                            .toList();
+
+                                        return Padding(
+                                          padding:
+                                              const EdgeInsets.only(bottom: 10),
+                                          child: MithGlossyCard(
+                                            accentBorder: g.status == 'completed'
+                                                ? const Color(0xFF16A36A)
+                                                : qMeta.accent
+                                                    .withValues(alpha: 0.35),
+                                            padding: const EdgeInsets.all(14),
+                                            onTap: () => _openGoalDetailSheet(
+                                                g, allGoals),
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Row(
+                                                  children: [
+                                                    InkWell(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              20),
+                                                      onTap: () =>
+                                                          _toggleGoalComplete(
+                                                              g),
+                                                      child: Padding(
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .only(right: 8),
+                                                        child: Icon(
+                                                          g.status ==
+                                                                  'completed'
+                                                              ? LucideIcons
+                                                                  .circle_check
+                                                              : LucideIcons
+                                                                  .circle,
+                                                          color: g.status ==
+                                                                  'completed'
+                                                              ? const Color(
+                                                                  0xFF16A36A)
+                                                              : qMeta.accent,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                    Expanded(
+                                                      child: Column(
+                                                        crossAxisAlignment:
+                                                            CrossAxisAlignment
+                                                                .start,
+                                                        children: [
+                                                          Text(
+                                                            g.name,
+                                                            style: TextStyle(
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w800,
+                                                              fontSize: 15.5,
+                                                              decoration: g
+                                                                          .status ==
+                                                                      'completed'
+                                                                  ? TextDecoration
+                                                                      .lineThrough
+                                                                  : null,
+                                                            ),
+                                                          ),
+                                                          if (g.description
+                                                              .isNotEmpty)
+                                                            Text(
+                                                              g.description,
+                                                              maxLines: 2,
+                                                              overflow:
+                                                                  TextOverflow
+                                                                      .ellipsis,
+                                                              style: TextStyle(
+                                                                fontSize: 12,
+                                                                color: cs
+                                                                    .onSurfaceVariant,
+                                                              ),
+                                                            ),
+                                                        ],
+                                                      ),
+                                                    ),
+                                                    const SizedBox(width: 8),
+                                                    QuestProgressRing(
+                                                      pct: pct,
+                                                      color: qMeta.accent,
+                                                      size: 42,
+                                                      strokeWidth: 4.2,
+                                                    ),
+                                                    IconButton(
+                                                      visualDensity:
+                                                          VisualDensity.compact,
+                                                      icon: const Icon(
+                                                          LucideIcons.trash,
+                                                          size: 17),
+                                                      onPressed: () =>
+                                                          _deleteGoalCascade(
+                                                              g.id, allGoals),
+                                                    ),
+                                                  ],
+                                                ),
+                                                const SizedBox(height: 8),
+                                                Wrap(
+                                                  spacing: 6,
+                                                  runSpacing: 6,
+                                                  children: [
+                                                    MithGlassPill(
+                                                      icon: pMeta.icon,
+                                                      label: g.pillar,
+                                                      color: pMeta.color,
+                                                    ),
+                                                    if (subGoals.isNotEmpty)
+                                                      MithGlassPill(
+                                                        icon: LucideIcons
+                                                            .git_branch,
+                                                        label:
+                                                            '$subDone/${subGoals.length} sub-goals',
+                                                      ),
+                                                    if (targetStr.isNotEmpty)
+                                                      MithGlassPill(
+                                                        icon: LucideIcons
+                                                            .calendar,
+                                                        label: targetStr,
+                                                      ),
+                                                    if (reward.isNotEmpty)
+                                                      MithGlassPill(
+                                                        icon: LucideIcons.gift,
+                                                        label: reward,
+                                                        color: Colors
+                                                            .amber.shade800,
+                                                      ),
+                                                  ],
+                                                ),
+                                                if (linkedHabits.isNotEmpty) ...[
+                                                  const SizedBox(height: 8),
+                                                  Wrap(
+                                                    spacing: 6,
+                                                    runSpacing: 4,
+                                                    children: [
+                                                      for (final lh
+                                                          in linkedHabits)
+                                                        ActionChip(
+                                                          avatar: Icon(
+                                                            compHabitIds
+                                                                    .contains(
+                                                                        lh.id)
+                                                                ? LucideIcons
+                                                                    .circle_check
+                                                                : LucideIcons
+                                                                    .flame,
+                                                            size: 14,
+                                                            color: compHabitIds
+                                                                    .contains(
+                                                                        lh.id)
+                                                                ? const Color(
+                                                                    0xFF16A36A)
+                                                                : Colors.orange
+                                                                    .shade700,
+                                                          ),
+                                                          label: Text(
+                                                            lh.name,
+                                                            style:
+                                                                const TextStyle(
+                                                              fontSize: 11.5,
+                                                              fontWeight:
+                                                                  FontWeight
+                                                                      .w600,
+                                                            ),
+                                                          ),
+                                                          visualDensity:
+                                                              VisualDensity
+                                                                  .compact,
+                                                          onPressed: () => ref
+                                                              .read(
+                                                                  habitsRepositoryProvider)
+                                                              .toggleHabitCompletion(
+                                                                habitId: lh.id,
+                                                                dateKey:
+                                                                    todayKey,
+                                                              ),
+                                                        ),
+                                                    ],
+                                                  ),
+                                                ],
+                                                if (isJar) ...[
+                                                  const SizedBox(height: 10),
+                                                  Container(
+                                                    padding:
+                                                        const EdgeInsets.all(
+                                                            10),
+                                                    decoration: BoxDecoration(
+                                                      color: cs
+                                                          .surfaceContainerLow,
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                              14),
+                                                    ),
+                                                    child: Row(
+                                                      children: [
+                                                        MasonJarVisual(
+                                                          current: jarCur,
+                                                          capacity: jarCap,
+                                                          style: jarStyle,
+                                                          color: pMeta.color,
+                                                          width: 68,
+                                                          height: 86,
+                                                        ),
+                                                        const SizedBox(
+                                                            width: 12),
+                                                        Expanded(
+                                                          child: Column(
+                                                            crossAxisAlignment:
+                                                                CrossAxisAlignment
+                                                                    .start,
+                                                            children: [
+                                                              Row(
+                                                                children: [
+                                                                  Icon(
+                                                                    jarStyle ==
+                                                                            'coins'
+                                                                        ? LucideIcons
+                                                                            .coins
+                                                                        : LucideIcons
+                                                                            .droplets,
+                                                                    size: 15,
+                                                                    color: cs
+                                                                        .primary,
+                                                                  ),
+                                                                  const SizedBox(
+                                                                      width: 6),
+                                                                  Expanded(
+                                                                    child: Text(
+                                                                      'Virtual Jar: $jarCur / $jarCap',
+                                                                      style:
+                                                                          const TextStyle(
+                                                                        fontSize:
+                                                                            13,
+                                                                        fontWeight:
+                                                                            FontWeight.w800,
+                                                                      ),
+                                                                    ),
+                                                                  ),
+                                                                ],
+                                                              ),
+                                                              if (jarsDone >
+                                                                  0) ...[
+                                                                const SizedBox(
+                                                                    height: 4),
+                                                                Text(
+                                                                  '🏆 $jarsDone filled ${jarStyle == 'coins' ? 'coin jars' : 'liquid jars'}',
+                                                                  style:
+                                                                      TextStyle(
+                                                                    fontSize:
+                                                                        11.5,
+                                                                    fontWeight:
+                                                                        FontWeight
+                                                                            .w700,
+                                                                    color: Colors
+                                                                        .amber
+                                                                        .shade800,
+                                                                  ),
+                                                                ),
+                                                              ],
+                                                              const SizedBox(
+                                                                  height: 8),
+                                                              FilledButton
+                                                                  .tonalIcon(
+                                                                style:
+                                                                    FilledButton
+                                                                        .styleFrom(
+                                                                  visualDensity:
+                                                                      VisualDensity
+                                                                          .compact,
+                                                                  padding:
+                                                                      const EdgeInsets
+                                                                          .symmetric(
+                                                                          horizontal:
+                                                                              10,
+                                                                          vertical:
+                                                                              4),
+                                                                ),
+                                                                onPressed: () =>
+                                                                    _openAddJarDropDialog(
+                                                                        g, cfg),
+                                                                icon: const Icon(
+                                                                    LucideIcons
+                                                                        .plus,
+                                                                    size: 14),
+                                                                label:
+                                                                    const Text(
+                                                                        'Drop'),
+                                                              ),
+                                                            ],
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
+                                                  ),
+                                                ],
+                                              ],
+                                            ),
+                                          ),
+                                        );
+                                      }
+
+                                      Widget buildPortalHub() {
+                                        final doneCount = rootCandidates
+                                            .where(
+                                                (g) => g.status == 'completed')
+                                            .length;
+                                        return ListView(
+                                          padding: const EdgeInsets.fromLTRB(
+                                              16, 12, 16, 108),
+                                          children: [
+                                            MithHeroBanner(
+                                              badgeText: 'MithOS · The Future',
+                                              title: 'MithQuest',
+                                              subtitle:
+                                                  'Four distinct pillars for the life you intend to live, plus your Bucket List.',
+                                              icon: LucideIcons.compass,
+                                              bottom: Wrap(
+                                                spacing: 8,
+                                                runSpacing: 6,
+                                                children: [
+                                                  ActionChip(
+                                                    avatar: const Icon(
+                                                        LucideIcons.git_branch,
+                                                        size: 15),
+                                                    label: const Text(
+                                                        'Open All Goals Map'),
+                                                    onPressed: () => setState(
+                                                        () =>
+                                                            _selectedPortalPillar =
+                                                                'all_map'),
+                                                  ),
+                                                  MithGlassPill(
+                                                    icon: LucideIcons.target,
+                                                    label:
+                                                        '${rootCandidates.length} items',
+                                                    onDarkBanner: true,
+                                                  ),
+                                                  MithGlassPill(
+                                                    icon: LucideIcons
+                                                        .circle_check,
+                                                    label: '$doneCount done',
+                                                    onDarkBanner: true,
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                            const SizedBox(height: 14),
+                                            for (final meta
+                                                in questPillarMetas) ...[
+                                              Builder(builder: (_) {
+                                                final pillarList = rootCandidates
+                                                    .where((g) =>
+                                                        g.questPillar
+                                                            .toLowerCase() ==
+                                                        meta.id)
+                                                    .toList();
+                                                final legacyList = allMqItems
+                                                    .where((q) =>
+                                                        q.pillar
+                                                            .trim()
+                                                            .toLowerCase() ==
+                                                        meta.id)
+                                                    .toList();
+                                                final totalCount =
+                                                    pillarList.length +
+                                                        legacyList.length;
+                                                final avgPct = pillarList.isEmpty
+                                                    ? 0
+                                                    : (pillarList
+                                                                .map((g) =>
+                                                                    computeGoalProgressPct(
+                                                                      g,
+                                                                      allGoals,
+                                                                      allMilestones,
+                                                                      compHabitIds,
+                                                                    ))
+                                                                .reduce((a, b) =>
+                                                                    a + b) /
+                                                            pillarList.length)
+                                                        .round();
+
+                                                return Padding(
                                                   padding:
                                                       const EdgeInsets.only(
-                                                          right: 8),
-                                                  child: Icon(
-                                                    g.status == 'completed'
-                                                        ? LucideIcons
-                                                            .circle_check
-                                                        : LucideIcons.circle,
-                                                    color:
-                                                        g.status == 'completed'
-                                                            ? const Color(
-                                                                0xFF16A36A)
-                                                            : pMeta.color,
+                                                          bottom: 14),
+                                                  child: MithGlossyCard(
+                                                    accentBorder: meta.accent
+                                                        .withValues(alpha: 0.35),
+                                                    padding: EdgeInsets.zero,
+                                                    onTap: () => setState(() =>
+                                                        _selectedPortalPillar =
+                                                            meta.id),
+                                                    child: Column(
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .stretch,
+                                                      children: [
+                                                        Container(
+                                                          height: 5,
+                                                          decoration:
+                                                              BoxDecoration(
+                                                            color: meta.accent,
+                                                            borderRadius:
+                                                                const BorderRadius
+                                                                    .vertical(
+                                                              top: Radius
+                                                                  .circular(20),
+                                                            ),
+                                                          ),
+                                                        ),
+                                                        Padding(
+                                                          padding:
+                                                              const EdgeInsets
+                                                                  .all(15),
+                                                          child: Column(
+                                                            crossAxisAlignment:
+                                                                CrossAxisAlignment
+                                                                    .start,
+                                                            children: [
+                                                              Row(
+                                                                children: [
+                                                                  Container(
+                                                                    width: 44,
+                                                                    height: 44,
+                                                                    decoration:
+                                                                        BoxDecoration(
+                                                                      color: meta
+                                                                          .accent,
+                                                                      borderRadius:
+                                                                          BorderRadius.circular(
+                                                                              14),
+                                                                    ),
+                                                                    child: Icon(
+                                                                        meta.icon,
+                                                                        color: Colors
+                                                                            .white,
+                                                                        size:
+                                                                            22),
+                                                                  ),
+                                                                  const SizedBox(
+                                                                      width:
+                                                                          12),
+                                                                  Expanded(
+                                                                    child:
+                                                                        Column(
+                                                                      crossAxisAlignment:
+                                                                          CrossAxisAlignment
+                                                                              .start,
+                                                                      children: [
+                                                                        Row(
+                                                                          children: [
+                                                                            Text(
+                                                                              meta.label,
+                                                                              style:
+                                                                                  const TextStyle(
+                                                                                fontSize: 18,
+                                                                                fontWeight: FontWeight.w900,
+                                                                              ),
+                                                                            ),
+                                                                            const SizedBox(
+                                                                                width: 8),
+                                                                            MithGlassPill(
+                                                                              label: '$totalCount',
+                                                                              color: meta.accent,
+                                                                            ),
+                                                                          ],
+                                                                        ),
+                                                                        Text(
+                                                                          meta.tagline,
+                                                                          style:
+                                                                              TextStyle(
+                                                                            fontSize:
+                                                                                11.5,
+                                                                            color:
+                                                                                cs.onSurfaceVariant,
+                                                                          ),
+                                                                        ),
+                                                                      ],
+                                                                    ),
+                                                                  ),
+                                                                  const SizedBox(
+                                                                      width: 8),
+                                                                  QuestProgressRing(
+                                                                    pct: avgPct,
+                                                                    color: meta
+                                                                        .accent,
+                                                                    size: 48,
+                                                                  ),
+                                                                ],
+                                                              ),
+                                                              const SizedBox(
+                                                                  height: 12),
+                                                              if (pillarList
+                                                                      .isEmpty &&
+                                                                  legacyList
+                                                                      .isEmpty)
+                                                                Text(
+                                                                  meta.emptyPrompt,
+                                                                  style: TextStyle(
+                                                                      fontSize:
+                                                                          12.5,
+                                                                      color: cs
+                                                                          .onSurfaceVariant),
+                                                                )
+                                                              else ...[
+                                                                for (final g
+                                                                    in pillarList
+                                                                        .take(
+                                                                            4))
+                                                                  Padding(
+                                                                    padding: const EdgeInsets
+                                                                        .only(
+                                                                        bottom:
+                                                                            6),
+                                                                    child:
+                                                                        InkWell(
+                                                                      borderRadius:
+                                                                          BorderRadius.circular(
+                                                                              12),
+                                                                      onTap: () =>
+                                                                          _openGoalDetailSheet(
+                                                                              g,
+                                                                              allGoals),
+                                                                      child:
+                                                                          Container(
+                                                                        padding:
+                                                                            const EdgeInsets.symmetric(
+                                                                          horizontal:
+                                                                              12,
+                                                                          vertical:
+                                                                              9,
+                                                                        ),
+                                                                        decoration:
+                                                                            BoxDecoration(
+                                                                          color:
+                                                                              cs.surfaceContainerLow,
+                                                                          borderRadius:
+                                                                              BorderRadius.circular(12),
+                                                                        ),
+                                                                        child:
+                                                                            Row(
+                                                                          children: [
+                                                                            Expanded(
+                                                                              child: Text(
+                                                                                g.name,
+                                                                                maxLines: 1,
+                                                                                overflow: TextOverflow.ellipsis,
+                                                                                style: const TextStyle(
+                                                                                  fontWeight: FontWeight.w700,
+                                                                                  fontSize: 13,
+                                                                                ),
+                                                                              ),
+                                                                            ),
+                                                                            Text(
+                                                                              '${computeGoalProgressPct(g, allGoals, allMilestones, compHabitIds)}%',
+                                                                              style: TextStyle(
+                                                                                fontSize: 11.5,
+                                                                                fontWeight: FontWeight.w900,
+                                                                                color: meta.accent,
+                                                                              ),
+                                                                            ),
+                                                                          ],
+                                                                        ),
+                                                                      ),
+                                                                    ),
+                                                                  ),
+                                                              ],
+                                                              const SizedBox(
+                                                                  height: 10),
+                                                              Row(
+                                                                children: [
+                                                                  TextButton
+                                                                      .icon(
+                                                                    onPressed:
+                                                                        () {
+                                                                      _questFilter =
+                                                                          meta.id;
+                                                                      _openCreateGoalDialog(
+                                                                          happy);
+                                                                    },
+                                                                    icon: const Icon(
+                                                                        LucideIcons
+                                                                            .plus,
+                                                                        size:
+                                                                            15),
+                                                                    label: Text(
+                                                                        'Add ${meta.singular}'),
+                                                                  ),
+                                                                  const Spacer(),
+                                                                  FilledButton
+                                                                      .icon(
+                                                                    style: FilledButton
+                                                                        .styleFrom(
+                                                                      backgroundColor:
+                                                                          meta.accent,
+                                                                    ),
+                                                                    onPressed: () =>
+                                                                        setState(() =>
+                                                                            _selectedPortalPillar = meta.id),
+                                                                    icon: const Icon(
+                                                                        LucideIcons
+                                                                            .arrow_right,
+                                                                        size:
+                                                                            15),
+                                                                    label: Text(
+                                                                        'Open ${meta.label}'),
+                                                                  ),
+                                                                ],
+                                                              ),
+                                                            ],
+                                                          ),
+                                                        ),
+                                                      ],
+                                                    ),
                                                   ),
-                                                ),
-                                              ),
-                                              Expanded(
-                                                child: Text(
-                                                  g.name,
-                                                  style: TextStyle(
-                                                    fontWeight: FontWeight.w800,
-                                                    fontSize: 15.5,
-                                                    decoration: g.status ==
-                                                            'completed'
-                                                        ? TextDecoration
-                                                            .lineThrough
-                                                        : null,
+                                                );
+                                              }),
+                                            ],
+                                            MithGlossyCard(
+                                              padding:
+                                                  const EdgeInsets.all(14),
+                                              onTap: () => setState(() =>
+                                                  _selectedPortalPillar =
+                                                      'weight_plan'),
+                                              child: Row(
+                                                children: [
+                                                  Icon(LucideIcons.scale,
+                                                      color: cs.primary,
+                                                      size: 22),
+                                                  const SizedBox(width: 12),
+                                                  const Expanded(
+                                                    child: Column(
+                                                      crossAxisAlignment:
+                                                          CrossAxisAlignment
+                                                              .start,
+                                                      children: [
+                                                        Text(
+                                                          'Weight & Body Plans',
+                                                          style: TextStyle(
+                                                            fontWeight:
+                                                                FontWeight.w800,
+                                                            fontSize: 15,
+                                                          ),
+                                                        ),
+                                                        Text(
+                                                          'Track target weight & weigh-in history seamlessly',
+                                                          style: TextStyle(
+                                                              fontSize: 11.5),
+                                                        ),
+                                                      ],
+                                                    ),
                                                   ),
-                                                ),
+                                                  const Icon(LucideIcons
+                                                      .chevron_right),
+                                                ],
                                               ),
-                                              IconButton(
-                                                visualDensity:
-                                                    VisualDensity.compact,
-                                                icon: const Icon(
-                                                    LucideIcons.trash,
-                                                    size: 17),
-                                                onPressed: () =>
-                                                    _deleteGoalCascade(
-                                                        g.id, allGoals),
-                                              ),
-                                            ],
-                                          ),
-                                          const SizedBox(height: 6),
-                                          Wrap(
-                                            spacing: 6,
-                                            runSpacing: 6,
-                                            children: [
-                                              MithGlassPill(
-                                                icon: pMeta.icon,
-                                                label: g.pillar,
-                                                color: pMeta.color,
-                                              ),
-                                              if (subGoals.isNotEmpty)
-                                                MithGlassPill(
-                                                  icon: LucideIcons.git_branch,
-                                                  label:
-                                                      '$subDone/${subGoals.length} sub-goals',
+                                            ),
+                                          ],
+                                        );
+                                      }
+
+                                      Widget buildPillarDetailView(
+                                          String pillarId) {
+                                        final meta = questMetaFor(pillarId);
+                                        final q = _questSearch
+                                            .trim()
+                                            .toLowerCase();
+                                        final filtered = rootCandidates
+                                            .where((g) =>
+                                                g.questPillar.toLowerCase() ==
+                                                pillarId)
+                                            .where((g) {
+                                              if (_questStatusFilter == 'all') {
+                                                return true;
+                                              }
+                                              return g.status ==
+                                                  _questStatusFilter;
+                                            })
+                                            .where((g) {
+                                              if (pillarId != 'commitment' ||
+                                                  _commTypeFilter == 'all') {
+                                                return true;
+                                              }
+                                              final cfg = _decodeJson(
+                                                  g.sourceConfigJson);
+                                              final isJar =
+                                                  cfg['commitment_type'] ==
+                                                      'ongoing_jar';
+                                              return _commTypeFilter ==
+                                                      'ongoing_jar'
+                                                  ? isJar
+                                                  : !isJar;
+                                            })
+                                            .where((g) =>
+                                                q.isEmpty ||
+                                                g.name
+                                                    .toLowerCase()
+                                                    .contains(q) ||
+                                                g.description
+                                                    .toLowerCase()
+                                                    .contains(q))
+                                            .toList();
+                                        final legacyForPillar = allMqItems
+                                            .where((item) =>
+                                                item.pillar
+                                                    .trim()
+                                                    .toLowerCase() ==
+                                                pillarId)
+                                            .toList();
+
+                                        return ListView(
+                                          padding: const EdgeInsets.fromLTRB(
+                                              16, 10, 16, 108),
+                                          children: [
+                                            Row(
+                                              children: [
+                                                TextButton.icon(
+                                                  onPressed: () => setState(() =>
+                                                      _selectedPortalPillar =
+                                                          null),
+                                                  icon: const Icon(
+                                                      LucideIcons.arrow_left,
+                                                      size: 16),
+                                                  label: const Text(
+                                                      'All Pillars'),
                                                 ),
-                                              if (targetStr.isNotEmpty)
-                                                MithGlassPill(
-                                                  icon: LucideIcons.calendar,
-                                                  label: targetStr,
+                                                const Spacer(),
+                                                FilledButton.tonalIcon(
+                                                  onPressed: () => setState(() =>
+                                                      _selectedPortalPillar =
+                                                          'all_map'),
+                                                  icon: const Icon(
+                                                      LucideIcons.git_branch,
+                                                      size: 15),
+                                                  label: const Text('Mind Map'),
                                                 ),
-                                              if (reward.isNotEmpty)
-                                                MithGlassPill(
-                                                  icon: LucideIcons.gift,
-                                                  label: reward,
-                                                  color: Colors.amber.shade800,
-                                                ),
-                                            ],
-                                          ),
-                                          if (isJar) ...[
-                                            const SizedBox(height: 10),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 6),
                                             Container(
-                                              padding: const EdgeInsets.all(10),
+                                              padding: const EdgeInsets.all(16),
                                               decoration: BoxDecoration(
-                                                color: cs.surfaceContainerLow,
+                                                gradient: LinearGradient(
+                                                  colors: [
+                                                    meta.accent,
+                                                    meta.accent
+                                                        .withValues(alpha: 0.8),
+                                                  ],
+                                                ),
                                                 borderRadius:
-                                                    BorderRadius.circular(14),
+                                                    BorderRadius.circular(22),
                                               ),
                                               child: Row(
                                                 children: [
-                                                  MasonJarVisual(
-                                                    current: jarCur,
-                                                    capacity: jarCap,
-                                                    style: jarStyle,
-                                                    color: pMeta.color,
-                                                    width: 68,
-                                                    height: 86,
-                                                  ),
+                                                  Icon(meta.icon,
+                                                      color: Colors.white,
+                                                      size: 28),
                                                   const SizedBox(width: 12),
                                                   Expanded(
                                                     child: Column(
@@ -3060,74 +4421,24 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                                                           CrossAxisAlignment
                                                               .start,
                                                       children: [
-                                                        Row(
-                                                          children: [
-                                                            Icon(
-                                                              jarStyle ==
-                                                                      'coins'
-                                                                  ? LucideIcons
-                                                                      .coins
-                                                                  : LucideIcons
-                                                                      .droplets,
-                                                              size: 15,
-                                                              color: cs.primary,
-                                                            ),
-                                                            const SizedBox(
-                                                                width: 6),
-                                                            Expanded(
-                                                              child: Text(
-                                                                'Virtual Jar: $jarCur / $jarCap',
-                                                                style:
-                                                                    const TextStyle(
-                                                                  fontSize: 13,
-                                                                  fontWeight:
-                                                                      FontWeight
-                                                                          .w800,
-                                                                ),
-                                                              ),
-                                                            ),
-                                                          ],
+                                                        Text(
+                                                          '${meta.label} (${filtered.length + legacyForPillar.length})',
+                                                          style:
+                                                              const TextStyle(
+                                                            color: Colors.white,
+                                                            fontSize: 20,
+                                                            fontWeight:
+                                                                FontWeight.w900,
+                                                          ),
                                                         ),
-                                                        if (jarsDone > 0) ...[
-                                                          const SizedBox(
-                                                              height: 4),
-                                                          Text(
-                                                            '🏆 $jarsDone filled ${jarStyle == 'coins' ? 'coin jars' : 'liquid jars'}',
-                                                            style: TextStyle(
-                                                              fontSize: 11.5,
-                                                              fontWeight:
-                                                                  FontWeight
-                                                                      .w700,
-                                                              color: Colors
-                                                                  .amber
-                                                                  .shade800,
-                                                            ),
+                                                        Text(
+                                                          meta.tagline,
+                                                          style: TextStyle(
+                                                            color: Colors.white
+                                                                .withValues(
+                                                                    alpha: 0.9),
+                                                            fontSize: 12,
                                                           ),
-                                                        ],
-                                                        const SizedBox(
-                                                            height: 8),
-                                                        FilledButton.tonalIcon(
-                                                          style: FilledButton
-                                                              .styleFrom(
-                                                            visualDensity:
-                                                                VisualDensity
-                                                                    .compact,
-                                                            padding:
-                                                                const EdgeInsets
-                                                                    .symmetric(
-                                                                    horizontal:
-                                                                        10,
-                                                                    vertical:
-                                                                        4),
-                                                          ),
-                                                          onPressed: () =>
-                                                              _openAddJarDropDialog(
-                                                                  g, cfg),
-                                                          icon: const Icon(
-                                                              LucideIcons.plus,
-                                                              size: 14),
-                                                          label: const Text(
-                                                              'Drop'),
                                                         ),
                                                       ],
                                                     ),
@@ -3135,14 +4446,360 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                                                 ],
                                               ),
                                             ),
+                                            const SizedBox(height: 10),
+                                            TextField(
+                                              decoration: InputDecoration(
+                                                hintText:
+                                                    'Search ${meta.label.toLowerCase()}...',
+                                                prefixIcon: const Icon(
+                                                    LucideIcons.search,
+                                                    size: 17),
+                                                isDense: true,
+                                              ),
+                                              onChanged: (v) => setState(
+                                                  () => _questSearch = v),
+                                            ),
+                                            const SizedBox(height: 8),
+                                            SingleChildScrollView(
+                                              scrollDirection: Axis.horizontal,
+                                              child: Row(
+                                                children: [
+                                                  for (final s in const [
+                                                    ('active', 'Active'),
+                                                    ('completed', 'Completed'),
+                                                    ('paused', 'Paused'),
+                                                    ('all', 'All'),
+                                                  ])
+                                                    Padding(
+                                                      padding:
+                                                          const EdgeInsets.only(
+                                                              right: 6),
+                                                      child: ChoiceChip(
+                                                        label: Text(s.$2),
+                                                        selected:
+                                                            _questStatusFilter ==
+                                                                s.$1,
+                                                        visualDensity:
+                                                            VisualDensity
+                                                                .compact,
+                                                        onSelected: (_) =>
+                                                            setState(() =>
+                                                                _questStatusFilter =
+                                                                    s.$1),
+                                                      ),
+                                                    ),
+                                                  if (pillarId ==
+                                                      'commitment') ...[
+                                                    const SizedBox(width: 6),
+                                                    for (final c in const [
+                                                      ('all', 'All Types'),
+                                                      ('finite', 'Finite'),
+                                                      ('ongoing_jar', 'Jars'),
+                                                    ])
+                                                      Padding(
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .only(right: 6),
+                                                        child: FilterChip(
+                                                          label: Text(c.$2),
+                                                          selected:
+                                                              _commTypeFilter ==
+                                                                  c.$1,
+                                                          visualDensity:
+                                                              VisualDensity
+                                                                  .compact,
+                                                          onSelected: (_) =>
+                                                              setState(() =>
+                                                                  _commTypeFilter =
+                                                                      c.$1),
+                                                        ),
+                                                      ),
+                                                  ],
+                                                ],
+                                              ),
+                                            ),
+                                            const SizedBox(height: 10),
+                                            if (filtered.isEmpty &&
+                                                legacyForPillar.isEmpty)
+                                              EmptyState(
+                                                icon: meta.icon,
+                                                title: 'No ${meta.label}',
+                                                subtitle: meta.emptyPrompt,
+                                              )
+                                            else ...[
+                                              for (final g in filtered)
+                                                buildGoalCard(g),
+                                              for (final mq
+                                                  in legacyForPillar)
+                                                Card(
+                                                  child: ListTile(
+                                                    title: Text(mq.title,
+                                                        style: const TextStyle(
+                                                            fontWeight:
+                                                                FontWeight
+                                                                    .w700)),
+                                                    subtitle: mq.description
+                                                            .isNotEmpty
+                                                        ? Text(mq.description)
+                                                        : null,
+                                                    trailing: IconButton(
+                                                      icon: const Icon(
+                                                          LucideIcons.trash,
+                                                          size: 17),
+                                                      onPressed: () async {
+                                                        await (db.delete(db
+                                                                .mithquestItems)
+                                                              ..where((r) => r
+                                                                  .id
+                                                                  .equals(
+                                                                      mq.id)))
+                                                            .go();
+                                                        ref
+                                                            .read(
+                                                                mithDbSyncServiceProvider)
+                                                            .triggerImmediateSync();
+                                                      },
+                                                    ),
+                                                  ),
+                                                ),
+                                            ],
                                           ],
-                                        ],
-                                      ),
-                                    ),
+                                        );
+                                      }
+
+                                      return Scaffold(
+                                        floatingActionButton: Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            if (activePortal != 'bucket_list')
+                                              FloatingBucketButton(
+                                                count: bucketItems.length,
+                                                onTap: () => setState(() =>
+                                                    _selectedPortalPillar =
+                                                        'bucket_list'),
+                                              ),
+                                            if (activePortal != 'bucket_list')
+                                              const SizedBox(width: 10),
+                                            FloatingActionButton.extended(
+                                              heroTag: 'mithquest_fab',
+                                              onPressed: () {
+                                                if (activePortal ==
+                                                    'bucket_list') {
+                                                  _openAddBucketItemDialog();
+                                                } else if (activePortal ==
+                                                    'weight_plan') {
+                                                  _openMithQuestWeightPlanDialog(
+                                                      db);
+                                                } else {
+                                                  if (activePortal == 'goal' ||
+                                                      activePortal ==
+                                                          'commitment' ||
+                                                      activePortal ==
+                                                          'passion' ||
+                                                      activePortal == 'dream') {
+                                                    _questFilter = activePortal!;
+                                                  }
+                                                  _openCreateGoalDialog(happy);
+                                                }
+                                              },
+                                              icon:
+                                                  const Icon(LucideIcons.plus),
+                                              label: Text(
+                                                activePortal == 'bucket_list'
+                                                    ? 'Add Bucket Item'
+                                                    : activePortal ==
+                                                            'weight_plan'
+                                                        ? 'Add Weight Plan'
+                                                        : 'New ${questMetaFor(activePortal ?? _questFilter).singular}',
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                        body: activePortal == null
+                                            ? buildPortalHub()
+                                            : activePortal == 'all_map'
+                                                ? ListView(
+                                                    padding: const EdgeInsets
+                                                        .fromLTRB(
+                                                        16, 10, 16, 100),
+                                                    children: [
+                                                      Row(
+                                                        children: [
+                                                          TextButton.icon(
+                                                            onPressed: () =>
+                                                                setState(() =>
+                                                                    _selectedPortalPillar =
+                                                                        null),
+                                                            icon: const Icon(
+                                                                LucideIcons
+                                                                    .arrow_left,
+                                                                size: 16),
+                                                            label: const Text(
+                                                                'All Pillars'),
+                                                          ),
+                                                        ],
+                                                      ),
+                                                      GoalMindMapCanvas(
+                                                        rootGoals:
+                                                            rootCandidates,
+                                                        allGoals: allGoals,
+                                                        allMilestones:
+                                                            allMilestones,
+                                                        allRelationships:
+                                                            allRels,
+                                                        completedHabitIdsToday:
+                                                            compHabitIds,
+                                                        title:
+                                                            'All MithQuest Hierarchy Map',
+                                                        height: 540,
+                                                        onToggleDone:
+                                                            _toggleGoalComplete,
+                                                        onSelectGoal: (g) =>
+                                                            _openGoalDetailSheet(
+                                                                g, allGoals),
+                                                      ),
+                                                    ],
+                                                  )
+                                                : activePortal == 'weight_plan'
+                                                    ? ListView(
+                                                        padding:
+                                                            const EdgeInsets
+                                                                .fromLTRB(
+                                                                16,
+                                                                10,
+                                                                16,
+                                                                108),
+                                                        children: [
+                                                          Align(
+                                                            alignment: Alignment
+                                                                .centerLeft,
+                                                            child:
+                                                                TextButton.icon(
+                                                              onPressed: () =>
+                                                                  setState(() =>
+                                                                      _selectedPortalPillar =
+                                                                          null),
+                                                              icon: const Icon(
+                                                                  LucideIcons
+                                                                      .arrow_left,
+                                                                  size: 16),
+                                                              label: const Text(
+                                                                  'All Pillars'),
+                                                            ),
+                                                          ),
+                                                          _buildMithQuestWeightPlansSection(
+                                                              db, cs),
+                                                        ],
+                                                      )
+                                                    : activePortal ==
+                                                            'bucket_list'
+                                                        ? ListView(
+                                                            padding:
+                                                                const EdgeInsets
+                                                                    .fromLTRB(
+                                                                    16,
+                                                                    10,
+                                                                    16,
+                                                                    108),
+                                                            children: [
+                                                              Align(
+                                                                alignment: Alignment
+                                                                    .centerLeft,
+                                                                child: TextButton
+                                                                    .icon(
+                                                                  onPressed: () =>
+                                                                      setState(() =>
+                                                                          _selectedPortalPillar = null),
+                                                                  icon: const Icon(
+                                                                      LucideIcons
+                                                                          .arrow_left,
+                                                                      size: 16),
+                                                                  label: const Text(
+                                                                      'All Pillars'),
+                                                                ),
+                                                              ),
+                                                              if (bucketItems
+                                                                  .isEmpty)
+                                                                const EmptyState(
+                                                                  icon: LucideIcons
+                                                                      .list_checks,
+                                                                  title:
+                                                                      'Bucket List is empty',
+                                                                  subtitle:
+                                                                      'Save lifelong dreams and experiences.',
+                                                                )
+                                                              else
+                                                                for (final b
+                                                                    in bucketItems)
+                                                                  Card(
+                                                                    child:
+                                                                        ListTile(
+                                                                      leading:
+                                                                          IconButton(
+                                                                        icon:
+                                                                            Icon(
+                                                                          b.status == 'completed'
+                                                                              ? LucideIcons.circle_check
+                                                                              : LucideIcons.circle,
+                                                                          color: b.status == 'completed'
+                                                                              ? const Color(0xFF16A36A)
+                                                                              : cs.primary,
+                                                                        ),
+                                                                        onPressed:
+                                                                            () async {
+                                                                          final next = b.status == 'completed'
+                                                                              ? 'pending'
+                                                                              : 'completed';
+                                                                          await (db.update(db.mithquestItems)..where((r) => r.id.equals(b.id))).write(
+                                                                            MithquestItemsCompanion(
+                                                                              status: Value(next),
+                                                                              updatedAt: Value(DateTime.now().toUtc()),
+                                                                            ),
+                                                                          );
+                                                                          ref.read(mithDbSyncServiceProvider).triggerImmediateSync();
+                                                                        },
+                                                                      ),
+                                                                      title:
+                                                                          Text(
+                                                                        b.title,
+                                                                        style:
+                                                                            TextStyle(
+                                                                          fontWeight:
+                                                                              FontWeight.w700,
+                                                                          decoration: b.status == 'completed'
+                                                                              ? TextDecoration.lineThrough
+                                                                              : null,
+                                                                        ),
+                                                                      ),
+                                                                      subtitle:
+                                                                          Text(
+                                                                        '${b.pillar}${b.description.isNotEmpty ? ' • ${b.description}' : ''}',
+                                                                      ),
+                                                                      trailing:
+                                                                          IconButton(
+                                                                        icon: const Icon(
+                                                                            LucideIcons.trash,
+                                                                            size: 18),
+                                                                        onPressed:
+                                                                            () async {
+                                                                          await (db.delete(db.mithquestItems)..where((r) => r.id.equals(b.id))).go();
+                                                                          ref.read(mithDbSyncServiceProvider).triggerImmediateSync();
+                                                                        },
+                                                                      ),
+                                                                    ),
+                                                                  ),
+                                                            ],
+                                                          )
+                                                        : buildPillarDetailView(
+                                                            activePortal),
+                                      );
+                                    },
                                   );
-                                }),
-                          ],
-                        ),
+                                },
+                              );
+                            },
+                          );
+                        },
                       );
                     },
                   );
