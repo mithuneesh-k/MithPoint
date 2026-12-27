@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart' show OrderingTerm, Value;
+import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +13,7 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/module_providers.dart';
 import '../../../core/services/timezone_service.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/mith_glossy_ui.dart';
 import '../../ai/presentation/ai_assistant_sheet.dart';
 import '../../habits/data/habits_repository.dart';
 import '../../journal/data/journal_repository.dart';
@@ -430,6 +432,10 @@ class _FitnessScreenState extends ConsumerState<FitnessScreen>
             );
           },
         ),
+        const SizedBox(height: 10),
+
+        // 3b. Dedicated Weight Plan & Trend Tracker
+        _buildWeightPlanSection(context, db, dateKey, cs),
         const SizedBox(height: 10),
 
         // 4. Body Metrics / Weight Records
@@ -943,6 +949,407 @@ class _FitnessScreenState extends ConsumerState<FitnessScreen>
     return res.hour * 60 + res.minute;
   }
 
+  DateTime? _parseFlexDate(String raw) {
+    final s = raw.trim();
+    if (s.isEmpty) return null;
+    if (RegExp(r'^\d{2}-\d{2}-\d{4}$').hasMatch(s)) {
+      final p = s.split('-');
+      return DateTime.tryParse('${p[2]}-${p[1]}-${p[0]}');
+    }
+    if (RegExp(r'^\d{4}-\d{2}-\d{2}').hasMatch(s)) {
+      return DateTime.tryParse(s.substring(0, 10));
+    }
+    return DateTime.tryParse(s);
+  }
+
+  String _formatDmySafe(String raw) {
+    final dt = _parseFlexDate(raw);
+    if (dt != null) return DateFormat('dd-MM-yyyy').format(dt);
+    return raw;
+  }
+
+  List<Map<String, String>> _decodeWeightPlanSteps(String raw) {
+    try {
+      final list = jsonDecode(raw) as List<dynamic>;
+      return list
+          .whereType<Map>()
+          .map((m) => m.map((k, v) => MapEntry('$k', '$v')))
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Widget _buildWeightPlanSection(
+    BuildContext context,
+    AppDatabase db,
+    String dateKey,
+    ColorScheme cs,
+  ) {
+    return StreamBuilder<List<FitnessPlan>>(
+      stream: (db.select(db.fitnessPlans)
+            ..where((f) => f.planType.equals('weight_plan'))
+            ..orderBy([(f) => OrderingTerm.desc(f.updatedAt)]))
+          .watch(),
+      builder: (context, wpSnap) {
+        final plans = wpSnap.data ?? const <FitnessPlan>[];
+        final activePlan = plans.isNotEmpty ? plans.first : null;
+        final steps =
+            activePlan != null ? _decodeWeightPlanSteps(activePlan.exercisesJson) : const <Map<String, String>>[];
+        final planMeta = steps.isNotEmpty ? steps.first : const <String, String>{};
+        final targetKg = double.tryParse(
+          RegExp(r'[\d.]+').firstMatch(planMeta['sets_reps'] ?? '')?.group(0) ?? '',
+        );
+
+        return StreamBuilder<List<HealthRecord>>(
+          stream: (db.select(db.healthRecords)
+                ..where((r) => r.recordType.equals('weight'))
+                ..orderBy([(r) => OrderingTerm.asc(r.createdAt)]))
+              .watch(),
+          builder: (context, wSnap) {
+            final weightRecs = (wSnap.data ?? const <HealthRecord>[]).toList()
+              ..sort((a, b) {
+                final da = _parseFlexDate(a.recordedDate) ?? a.createdAt;
+                final dbDate = _parseFlexDate(b.recordedDate) ?? b.createdAt;
+                return da.compareTo(dbDate);
+              });
+
+            final parsedWeights = weightRecs
+                .map((r) => (
+                      rec: r,
+                      kg: double.tryParse(
+                        RegExp(r'[\d.]+').firstMatch(r.valueText)?.group(0) ?? '',
+                      ),
+                    ))
+                .where((e) => e.kg != null)
+                .toList();
+
+            final latestKg =
+                parsedWeights.isNotEmpty ? parsedWeights.last.kg : null;
+            final prevKg = parsedWeights.length >= 2
+                ? parsedWeights[parsedWeights.length - 2].kg
+                : null;
+            final deltaKg = (latestKg != null && prevKg != null)
+                ? latestKg - prevKg
+                : null;
+            final toTargetKg = (latestKg != null && targetKg != null)
+                ? targetKg - latestKg
+                : null;
+
+            return MithGlossyCard(
+              accentBorder: cs.primary.withValues(alpha: 0.3),
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Icon(LucideIcons.trending_down,
+                          color: cs.primary, size: 20),
+                      const SizedBox(width: 8),
+                      const Expanded(
+                        child: Text(
+                          'Weight Plan & Progress',
+                          style: TextStyle(
+                              fontWeight: FontWeight.w800, fontSize: 15),
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: () =>
+                            _openSetWeightPlanDialog(context, db, activePlan),
+                        icon: const Icon(LucideIcons.target, size: 15),
+                        label: Text(activePlan == null ? 'Set Plan' : 'Edit Plan'),
+                      ),
+                    ],
+                  ),
+                  if (activePlan != null) ...[
+                    const SizedBox(height: 4),
+                    Text(
+                      activePlan.title,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w700, fontSize: 13.5),
+                    ),
+                    if (activePlan.description.isNotEmpty)
+                      Text(
+                        activePlan.description,
+                        style: TextStyle(
+                            fontSize: 12, color: cs.onSurfaceVariant),
+                      ),
+                  ],
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      MithGlassPill(
+                        icon: LucideIcons.scale,
+                        label: latestKg != null
+                            ? 'Now: ${latestKg.toStringAsFixed(1)} kg'
+                            : 'No weigh-ins yet',
+                        color: cs.primary,
+                      ),
+                      if (targetKg != null)
+                        MithGlassPill(
+                          icon: LucideIcons.target,
+                          label: 'Target: ${targetKg.toStringAsFixed(1)} kg',
+                          color: const Color(0xFF16A36A),
+                        ),
+                      if (toTargetKg != null)
+                        MithGlassPill(
+                          label:
+                              '${toTargetKg >= 0 ? '+' : ''}${toTargetKg.toStringAsFixed(1)} kg to goal',
+                          color: toTargetKg.abs() <= 0.5
+                              ? const Color(0xFF16A36A)
+                              : const Color(0xFF0284C7),
+                        ),
+                      if (deltaKg != null)
+                        MithGlassPill(
+                          label:
+                              'Last: ${deltaKg >= 0 ? '+' : ''}${deltaKg.toStringAsFixed(1)} kg',
+                        ),
+                    ],
+                  ),
+                  if (parsedWeights.length >= 2) ...[
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      height: 92,
+                      child: LineChart(
+                        LineChartData(
+                          gridData: const FlGridData(show: false),
+                          titlesData: const FlTitlesData(show: false),
+                          borderData: FlBorderData(show: false),
+                          lineBarsData: [
+                            LineChartBarData(
+                              isCurved: true,
+                              color: cs.primary,
+                              barWidth: 2.8,
+                              dotData: const FlDotData(show: true),
+                              belowBarData: BarAreaData(
+                                show: true,
+                                color: cs.primary.withValues(alpha: 0.12),
+                              ),
+                              spots: [
+                                for (var i = 0; i < parsedWeights.length; i++)
+                                  FlSpot(i.toDouble(), parsedWeights[i].kg!),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      if (weightRecs.isNotEmpty)
+                        Expanded(
+                          child: Text(
+                            'Last logged: ${_formatDmySafe(weightRecs.last.recordedDate)}',
+                            style: TextStyle(
+                                fontSize: 11.5, color: cs.onSurfaceVariant),
+                          ),
+                        )
+                      else
+                        const Spacer(),
+                      FilledButton.tonalIcon(
+                        onPressed: () =>
+                            _openQuickWeightLogDialog(context, db, dateKey),
+                        icon: const Icon(LucideIcons.plus, size: 16),
+                        label: const Text('Log Weight'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _openSetWeightPlanDialog(
+    BuildContext context,
+    AppDatabase db,
+    FitnessPlan? existing,
+  ) async {
+    final steps = existing != null ? _decodeWeightPlanSteps(existing.exercisesJson) : const <Map<String, String>>[];
+    final existingTarget = steps.isNotEmpty
+        ? (RegExp(r'[\d.]+').firstMatch(steps.first['sets_reps'] ?? '')?.group(0) ?? '')
+        : '';
+    final titleCtrl = TextEditingController(
+      text: existing?.title ?? 'Lean Body Weight Plan',
+    );
+    final targetCtrl = TextEditingController(text: existingTarget);
+    final descCtrl = TextEditingController(text: existing?.description ?? '');
+    final nutCtrl = TextEditingController(text: existing?.nutritionNotes ?? '');
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text(existing == null ? 'Create Weight Plan' : 'Update Weight Plan'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: titleCtrl,
+                decoration: const InputDecoration(labelText: 'Plan Title'),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: targetCtrl,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                decoration: const InputDecoration(labelText: 'Target Weight (kg)'),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: descCtrl,
+                maxLines: 2,
+                decoration: const InputDecoration(labelText: 'Weekly Strategy / Milestones'),
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: nutCtrl,
+                maxLines: 2,
+                decoration: const InputDecoration(labelText: 'Calorie / Nutrition Target'),
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () async {
+              final title = titleCtrl.text.trim();
+              if (title.isEmpty) return;
+              final now = DateTime.now().toUtc();
+              final tStr = targetCtrl.text.trim();
+              final payload = jsonEncode([
+                {
+                  'name': 'Target Weight',
+                  'sets_reps': tStr.isNotEmpty ? '$tStr kg' : '',
+                },
+              ]);
+              if (existing == null) {
+                await db.into(db.fitnessPlans).insert(
+                      FitnessPlansCompanion.insert(
+                        id: _uuid.v4(),
+                        title: title,
+                        planType: const Value('weight_plan'),
+                        focusArea: const Value('Weight Plan'),
+                        status: const Value('active'),
+                        description: Value(descCtrl.text.trim()),
+                        exercisesJson: Value(payload),
+                        nutritionNotes: Value(nutCtrl.text.trim()),
+                        createdAt: now,
+                      ),
+                    );
+              } else {
+                await (db.update(db.fitnessPlans)
+                      ..where((p) => p.id.equals(existing.id)))
+                    .write(
+                  FitnessPlansCompanion(
+                    title: Value(title),
+                    description: Value(descCtrl.text.trim()),
+                    exercisesJson: Value(payload),
+                    nutritionNotes: Value(nutCtrl.text.trim()),
+                    updatedAt: Value(now),
+                  ),
+                );
+              }
+              ref.read(mithDbSyncServiceProvider).triggerImmediateSync();
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            child: const Text('Save Plan'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _openQuickWeightLogDialog(
+    BuildContext context,
+    AppDatabase db,
+    String dateKey,
+  ) async {
+    final valCtrl = TextEditingController();
+    final noteCtrl = TextEditingController();
+    var chosenDate = DateTime.now();
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setD) {
+          final dmy = DateFormat('dd-MM-yyyy').format(chosenDate);
+          return AlertDialog(
+            title: const Text('Log Body Weight'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: valCtrl,
+                  autofocus: true,
+                  keyboardType:
+                      const TextInputType.numberWithOptions(decimal: true),
+                  decoration: const InputDecoration(labelText: 'Weight (kg)'),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final picked = await showDatePicker(
+                      context: ctx,
+                      initialDate: chosenDate,
+                      firstDate: DateTime(2020),
+                      lastDate: DateTime(2035),
+                    );
+                    if (picked != null) setD(() => chosenDate = picked);
+                  },
+                  icon: const Icon(LucideIcons.calendar, size: 16),
+                  label: Text('Date: $dmy'),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: noteCtrl,
+                  decoration:
+                      const InputDecoration(labelText: 'Optional note'),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(ctx),
+                  child: const Text('Cancel')),
+              FilledButton(
+                onPressed: () async {
+                  if (valCtrl.text.trim().isEmpty) return;
+                  final now = DateTime.now().toUtc();
+                  await db.into(db.healthRecords).insert(
+                        HealthRecordsCompanion.insert(
+                          id: _uuid.v4(),
+                          recordType: const Value('weight'),
+                          title: 'Weight',
+                          valueText: Value(valCtrl.text.trim()),
+                          unit: const Value('kg'),
+                          recordedDate: dmy,
+                          notes: Value(noteCtrl.text.trim()),
+                          source: const Value('weight_tracker'),
+                          createdAt: now,
+                        ),
+                      );
+                  ref.read(mithDbSyncServiceProvider).triggerImmediateSync();
+                  if (ctx.mounted) Navigator.pop(ctx);
+                },
+                child: const Text('Save'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   Future<void> _openAddMetricDialog(
       BuildContext context, AppDatabase db, String dateKey) async {
     final titleCtrl = TextEditingController(text: 'Weight');
@@ -1223,6 +1630,9 @@ class _FitnessScreenState extends ConsumerState<FitnessScreen>
                               value: 'routine', child: Text('Routine')),
                           DropdownMenuItem(
                               value: 'program', child: Text('Program')),
+                          DropdownMenuItem(
+                              value: 'weight_plan',
+                              child: Text('Weight Plan')),
                         ],
                         onChanged: (v) => setS(() => planType = v ?? 'idea'),
                       ),

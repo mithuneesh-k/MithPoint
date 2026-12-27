@@ -21,7 +21,7 @@ void registerFitnessExtensionModule(MithModuleRegistry registry) {
       supportsSearch: true,
       version: '2.0.0',
       enabledByDefault: true,
-      isExtension: true,
+      isExtension: false,
       builder: (_) => const FitnessScreen(),
     ),
   );
