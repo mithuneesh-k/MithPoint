@@ -24,6 +24,7 @@ import 'package:mithpoint/features/finance/data/finance_repository.dart';
 import 'package:mithpoint/features/fitness_stub/fitness_module.dart';
 import 'package:mithpoint/features/focus/data/focus_repository.dart';
 import 'package:mithpoint/features/focus/data/focus_timer_controller.dart';
+import 'package:mithpoint/features/goals/presentation/goal_mind_map_widget.dart';
 import 'package:mithpoint/features/habits/data/habits_repository.dart';
 import 'package:mithpoint/features/journal/data/journal_repository.dart';
 import 'package:mithpoint/features/knowledge/data/knowledge_repository.dart';
@@ -1177,5 +1178,277 @@ END:VCALENDAR''';
     expect(merged.googleResourceName, 'people/c777');
     expect(merged.relationshipCategory, 'Family');
     expect(merged.notes, contains('Childhood nickname and memories'));
+  });
+
+  test('Version 3: Goals, Commitments, Passions, Dreams sync cleanly and compute progress',
+      () async {
+    final prefs = await SharedPreferences.getInstance();
+    final syncSvc = MithDbSyncService(db: db, prefs: prefs);
+
+    final applied = await syncSvc.applyRemoteChangesForTest({
+      'goals': [
+        {
+          'id': 'g_root',
+          'user_id': 'owner',
+          'name': 'Launch MithOS v3',
+          'description': 'Ship flagship personal OS',
+          'pillar': 'Career',
+          'quest_pillar': 'goal',
+          'status': 'active',
+          'source_config_json': {'linked_habit_ids': []},
+          'created_at': '2026-12-27T04:00:00Z',
+          'updated_at': '2026-12-27T05:00:00Z',
+        },
+        {
+          'id': 'g_child_done',
+          'user_id': 'owner',
+          'name': 'Design Mind Map',
+          'parent_goal_id': 'g_root',
+          'pillar': 'Career',
+          'quest_pillar': 'goal',
+          'status': 'completed',
+          'source_config_json': {'is_action': true},
+          'created_at': '2026-12-27T04:00:00Z',
+          'updated_at': '2026-12-27T05:00:00Z',
+        },
+        {
+          'id': 'g_child_open',
+          'user_id': 'owner',
+          'name': 'Publish APK',
+          'parent_goal_id': 'g_root',
+          'pillar': 'Career',
+          'quest_pillar': 'goal',
+          'status': 'active',
+          'source_config_json': {'is_action': true},
+          'created_at': '2026-12-27T04:00:00Z',
+          'updated_at': '2026-12-27T05:00:00Z',
+        },
+        {
+          'id': 'c_jar',
+          'user_id': 'owner',
+          'name': 'Donating blood',
+          'pillar': 'Heart',
+          'quest_pillar': 'commitment',
+          'status': 'active',
+          'source_config_json': {
+            'commitment_type': 'ongoing_jar',
+            'jar_style': 'liquid',
+            'jar_capacity': 5,
+            'jar_current': 2,
+          },
+          'created_at': '2026-12-27T04:00:00Z',
+          'updated_at': '2026-12-27T05:00:00Z',
+        },
+        {
+          'id': 'p_1',
+          'user_id': 'owner',
+          'name': 'Flute Practice',
+          'pillar': 'Life',
+          'quest_pillar': 'passion',
+          'status': 'active',
+          'created_at': '2026-12-27T04:00:00Z',
+          'updated_at': '2026-12-27T05:00:00Z',
+        },
+        {
+          'id': 'd_1',
+          'user_id': 'owner',
+          'name': 'Personal Digital Ecosystem',
+          'pillar': 'Life',
+          'quest_pillar': 'dream',
+          'status': 'active',
+          'created_at': '2026-12-27T04:00:00Z',
+          'updated_at': '2026-12-27T05:00:00Z',
+        },
+      ],
+    });
+
+    expect(applied, 6);
+    final allGoals = await db.select(db.goals).get();
+    final root = allGoals.firstWhere((g) => g.id == 'g_root');
+    final jar = allGoals.firstWhere((g) => g.id == 'c_jar');
+    expect(allGoals.map((g) => g.questPillar).toSet(),
+        containsAll(['goal', 'commitment', 'passion', 'dream']));
+    expect(computeGoalProgressPct(root, allGoals, const [], const {}), 50);
+    expect(computeGoalProgressPct(jar, allGoals, const [], const {}), 40);
+  });
+
+  testWidgets('Version 3: GoalMindMapCanvas, QuestProgressRing & FloatingBucketButton render',
+      (tester) async {
+    final now = DateTime.now().toUtc();
+    final root = Goal(
+      id: 'gm_1',
+      userId: 'owner',
+      name: 'Build MithOS',
+      description: '',
+      category: 'Career',
+      pillar: 'Career',
+      parentGoalId: null,
+      questPillar: 'goal',
+      startDate: '2026-01-01',
+      targetDate: '',
+      baselineValue: 0,
+      targetValue: 100,
+      currentValue: 0,
+      unit: '%',
+      progressMethod: 'manual',
+      sourceConfigJson: '{}',
+      formulaExplanation: '',
+      status: 'active',
+      revision: 1,
+      createdAt: now,
+      updatedAt: now,
+    );
+    final child = Goal(
+      id: 'gm_2',
+      userId: 'owner',
+      name: 'Interactive Tree',
+      description: '',
+      category: 'Career',
+      pillar: 'Career',
+      parentGoalId: 'gm_1',
+      questPillar: 'goal',
+      startDate: '2026-01-01',
+      targetDate: '',
+      baselineValue: 0,
+      targetValue: 100,
+      currentValue: 0,
+      unit: '%',
+      progressMethod: 'manual',
+      sourceConfigJson: '{"is_action": true}',
+      formulaExplanation: '',
+      status: 'completed',
+      revision: 1,
+      createdAt: now,
+      updatedAt: now,
+    );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              const QuestProgressRing(pct: 75, color: Color(0xFF2563EB)),
+              FloatingBucketButton(count: 12, onTap: () {}),
+              Expanded(
+                child: GoalMindMapCanvas(
+                  rootGoals: [root],
+                  allGoals: [root, child],
+                  allMilestones: const [],
+                  allRelationships: const [],
+                  completedHabitIdsToday: const {},
+                  onSelectGoal: (_) {},
+                  onToggleDone: (_) {},
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('75%'), findsOneWidget);
+    expect(find.text('Bucket List'), findsOneWidget);
+    expect(find.text('12 saved'), findsOneWidget);
+    expect(find.text('Build MithOS'), findsOneWidget);
+    expect(find.text('Interactive Tree'), findsOneWidget);
+    expect(find.text('Action'), findsOneWidget);
+  });
+
+  test('Version 3: Unified Contacts workflow remembers deleted Google links and merges neutrally',
+      () async {
+    SharedPreferences.setMockInitialValues({});
+    final sp = await SharedPreferences.getInstance();
+    final prefs = PreferencesService(sp);
+    final repo = PeopleRepository(db, prefs: prefs);
+    final now = DateTime.now().toUtc();
+
+    await db.into(db.contacts).insert(
+          ContactsCompanion.insert(
+            id: 'c_del',
+            fullName: 'Old Google Contact',
+            googleResourceName: const Value('people/deleted_99'),
+            source: const Value('mithdb'),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    await repo.deleteContactSafely('c_del');
+    expect(prefs.suppressedGoogleResourceNames, contains('people/deleted_99'));
+
+    // Duplicate exact name (without phones), plus two Karthiks with disjoint phones, plus Nandha suggestion
+    await db.into(db.contacts).insert(
+          ContactsCompanion.insert(
+            id: 'c_dup1',
+            fullName: 'Kavisri',
+            notes: const Value('Note A'),
+            source: const Value('mithdb'),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    await db.into(db.contacts).insert(
+          ContactsCompanion.insert(
+            id: 'c_dup2',
+            fullName: 'Kavisri!',
+            notes: const Value('Note B'),
+            source: const Value('mithdb'),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    await db.into(db.contacts).insert(
+          ContactsCompanion.insert(
+            id: 'c_k1',
+            fullName: 'Karthik',
+            phonesJson: Value(jsonEncode(['9111111111'])),
+            source: const Value('mithdb'),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    await db.into(db.contacts).insert(
+          ContactsCompanion.insert(
+            id: 'c_k2',
+            fullName: 'Karthik',
+            phonesJson: Value(jsonEncode(['9222222222'])),
+            source: const Value('mithdb'),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    await db.into(db.contacts).insert(
+          ContactsCompanion.insert(
+            id: 'c_n1',
+            fullName: 'Nandha',
+            source: const Value('mithdb'),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    await db.into(db.contacts).insert(
+          ContactsCompanion.insert(
+            id: 'c_n2',
+            fullName: 'Nandha Kumar',
+            phonesJson: Value(jsonEncode(['9333333333'])),
+            source: const Value('mithdb'),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+
+    final initialPairs = await repo.findLocalDuplicatePairs();
+    expect(initialPairs.any((p) => p['source_id'] == 'c_k1' || p['source_id'] == 'c_k2'), isFalse);
+    expect(initialPairs.any((p) => p['confident'] == true && p['reason'] == 'Same full name'), isTrue);
+    final sug = initialPairs.firstWhere((p) => p['confident'] == false);
+    expect('${sug['reason']}'.toLowerCase().contains('obsidian'), isFalse);
+    expect('${sug['reason']}'.toLowerCase().contains('google'), isFalse);
+
+    final mergedCount = await repo.autoMergeExactLocalDuplicates();
+    expect(mergedCount, 1);
+
+    await prefs.dismissContactMergePair('${sug['source_id']}', '${sug['target_id']}');
+    final afterDismiss = await repo.findLocalDuplicatePairs();
+    expect(afterDismiss, isEmpty);
   });
 }
