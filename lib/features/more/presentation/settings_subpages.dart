@@ -836,14 +836,176 @@ class SettingsPrivacyPage extends ConsumerStatefulWidget {
 }
 
 class _SettingsPrivacyPageState extends ConsumerState<SettingsPrivacyPage> {
+  bool _linkedBio = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(() async {
+      final sec = ref.read(securityServiceProvider);
+      final prefs = ref.read(preferencesServiceProvider);
+      final linked = await sec.isBiometricLinked();
+      if (mounted) {
+        setState(() => _linkedBio = prefs.biometricEnabled && linked);
+      }
+    });
+  }
+
+  Future<void> _linkBiometricsWithDbPassword(BuildContext context) async {
+    final sec = ref.read(securityServiceProvider);
+    final prefs = ref.read(preferencesServiceProvider);
+    final syncSvc = ref.read(mithDbSyncServiceProvider);
+
+    final canBio = await sec.canUseBiometrics();
+    if (!canBio) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+                'No fingerprint or face biometrics enrolled on this device yet.'),
+          ),
+        );
+      }
+      return;
+    }
+
+    if (!context.mounted) return;
+    final pwCtrl = TextEditingController();
+    final pw = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Link Biometrics to MithDB'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Enter your main MithDB database password to link biometrics. Note: MithPoint will still require your MithDB password once every week.',
+              style: TextStyle(fontSize: 12.5),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: pwCtrl,
+              obscureText: true,
+              autofocus: true,
+              decoration:
+                  const InputDecoration(labelText: 'Main MithDB Password'),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, pwCtrl.text.trim()),
+            child: const Text('Verify & Link'),
+          ),
+        ],
+      ),
+    );
+    pwCtrl.dispose();
+    if (pw == null || pw.isEmpty) return;
+
+    final authRes = await syncSvc.authenticateWithPasswordDetailed(pw);
+    var pwValid = authRes.ok;
+    if (pwValid) {
+      await sec.cachePassword(pw);
+    } else if (!authRes.serverRejected) {
+      pwValid = await sec.verifyOfflinePassword(pw);
+    }
+    if (!pwValid) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(authRes.error ?? 'Incorrect MithDB database password.'),
+          ),
+        );
+      }
+      return;
+    }
+
+    final bioOk = await sec.authenticateBiometric();
+    if (!bioOk) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content: Text('Biometric scan cancelled or failed. Not linked.')),
+        );
+      }
+      return;
+    }
+
+    await sec.setBiometricLinked(true);
+    await prefs.setBiometricEnabled(true);
+    if (mounted) {
+      setState(() => _linkedBio = true);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('Biometrics linked cleanly with MithDB password!')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final prefs = ref.watch(preferencesServiceProvider);
+    final syncSvc = ref.watch(mithDbSyncServiceProvider);
+    final cs = Theme.of(context).colorScheme;
+    final weekOk = syncSvc.isWeeklyPasswordVerifiedSync;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Privacy & Security')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
         children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  Icon(
+                    weekOk ? LucideIcons.shield_check : LucideIcons.key_round,
+                    color: weekOk ? const Color(0xFF16A34A) : cs.error,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          weekOk
+                              ? 'Weekly MithDB Access Active'
+                              : 'Weekly DB Password Required',
+                          style: const TextStyle(
+                              fontWeight: FontWeight.w800, fontSize: 14),
+                        ),
+                        Text(
+                          'Week starting ${syncSvc.currentWeekKey} • Re-verifies every Monday',
+                          style: TextStyle(
+                              fontSize: 12, color: cs.onSurfaceVariant),
+                        ),
+                      ],
+                    ),
+                  ),
+                  TextButton(
+                    onPressed: () async {
+                      await syncSvc.invalidateWeeklySession();
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                              content: Text(
+                                  'Weekly session cleared. Re-enter DB password on next lock.')),
+                        );
+                        setState(() {});
+                      }
+                    },
+                    child: const Text('Lock Now'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
           const SettingsSectionTitle('MithOS Security Gate'),
           Card(
             child: Column(
@@ -852,7 +1014,7 @@ class _SettingsPrivacyPageState extends ConsumerState<SettingsPrivacyPage> {
                   secondary: const Icon(LucideIcons.lock),
                   title: const Text('App Lock on Launch'),
                   subtitle: const Text(
-                      'Require MithOS password, personal details, or biometrics'),
+                      'Lock after backgrounding; weekly DB password always enforced'),
                   value: prefs.appLockEnabled,
                   onChanged: (v) async {
                     await prefs.setAppLockEnabled(v);
@@ -862,12 +1024,21 @@ class _SettingsPrivacyPageState extends ConsumerState<SettingsPrivacyPage> {
                 const Divider(height: 1),
                 SwitchListTile(
                   secondary: const Icon(LucideIcons.fingerprint_pattern),
-                  title: const Text('Biometric Unlock'),
-                  subtitle: const Text('Fingerprint or device face unlock'),
-                  value: prefs.biometricEnabled,
+                  title: const Text('Biometric Unlock (Linked to DB)'),
+                  subtitle: Text(_linkedBio
+                      ? 'Linked to MithDB password (within active weekly check)'
+                      : 'Tap to verify MithDB password and enroll device biometrics'),
+                  value: _linkedBio,
                   onChanged: (v) async {
-                    await prefs.setBiometricEnabled(v);
-                    setState(() {});
+                    if (v) {
+                      await _linkBiometricsWithDbPassword(context);
+                    } else {
+                      await ref
+                          .read(securityServiceProvider)
+                          .setBiometricLinked(false);
+                      await prefs.setBiometricEnabled(false);
+                      if (mounted) setState(() => _linkedBio = false);
+                    }
                   },
                 ),
                 const Divider(height: 1),
@@ -875,7 +1046,7 @@ class _SettingsPrivacyPageState extends ConsumerState<SettingsPrivacyPage> {
                   leading: const Icon(LucideIcons.circle_question_mark),
                   title: const Text('Personal Security Questions'),
                   subtitle: const Text(
-                      'Configure personal verification details for unlock'),
+                      'Secondary daily verification during already-unlocked week'),
                   trailing: const Icon(LucideIcons.chevron_right),
                   onTap: () => _configureSecurityQuestions(context),
                 ),

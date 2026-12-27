@@ -26,6 +26,7 @@ class MithPointApp extends ConsumerStatefulWidget {
 class _MithPointAppState extends ConsumerState<MithPointApp>
     with WidgetsBindingObserver {
   late bool _locked;
+  bool _weeklyRequired = false;
   DateTime? _pausedAt;
   final GlobalKey<NavigatorState> _navKey = GlobalKey<NavigatorState>();
   static const _shareChannel = MethodChannel('com.mithpoint.mithpoint/share');
@@ -34,7 +35,11 @@ class _MithPointAppState extends ConsumerState<MithPointApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _locked = ref.read(preferencesServiceProvider).appLockEnabled;
+    final prefs = ref.read(preferencesServiceProvider);
+    final syncSvc = ref.read(mithDbSyncServiceProvider);
+    final weeklyOk = syncSvc.isWeeklyPasswordVerifiedSync;
+    _weeklyRequired = !weeklyOk;
+    _locked = prefs.appLockEnabled || _weeklyRequired;
     _initShareHandling();
     _initMithDbSync();
   }
@@ -53,19 +58,28 @@ class _MithPointAppState extends ConsumerState<MithPointApp>
       ref.read(mithDbSyncServiceProvider).stopForegroundFreshnessPolling();
     } else if (state == AppLifecycleState.resumed) {
       final prefs = ref.read(preferencesServiceProvider);
-      if (prefs.appLockEnabled && _pausedAt != null) {
-        if (DateTime.now().difference(_pausedAt!) >
-            const Duration(seconds: 30)) {
-          setState(() => _locked = true);
-        }
-      }
-      _pausedAt = null;
       Future.microtask(() async {
         final syncSvc = ref.read(mithDbSyncServiceProvider);
-        if (await syncSvc.hasSession()) {
-          await syncSvc.syncNow();
-          syncSvc.startForegroundFreshnessPolling();
+        final hasSess = await syncSvc.hasSession();
+        if (!hasSess && mounted) {
+          setState(() {
+            _weeklyRequired = true;
+            _locked = true;
+          });
+          return;
         }
+        if (prefs.appLockEnabled && _pausedAt != null && mounted) {
+          if (DateTime.now().difference(_pausedAt!) >
+              const Duration(seconds: 15)) {
+            setState(() {
+              _weeklyRequired = false;
+              _locked = true;
+            });
+          }
+        }
+        _pausedAt = null;
+        await syncSvc.syncNow();
+        syncSvc.startForegroundFreshnessPolling();
       });
     }
   }
@@ -74,10 +88,18 @@ class _MithPointAppState extends ConsumerState<MithPointApp>
     Future.microtask(() async {
       final syncSvc = ref.read(mithDbSyncServiceProvider);
       await syncSvc.wakeServer();
-      if (await syncSvc.hasSession()) {
-        await syncSvc.syncNow();
-        syncSvc.startForegroundFreshnessPolling();
+      final hasSess = await syncSvc.hasSession();
+      if (!hasSess) {
+        if (mounted) {
+          setState(() {
+            _weeklyRequired = true;
+            _locked = true;
+          });
+        }
+        return;
       }
+      await syncSvc.syncNow();
+      syncSvc.startForegroundFreshnessPolling();
     });
   }
 
@@ -240,15 +262,35 @@ class _MithPointAppState extends ConsumerState<MithPointApp>
         compactDensity: compactDensity,
       ),
       home: _locked
-          ? _LockScreen(onUnlocked: () => setState(() => _locked = false))
+          ? _LockScreen(
+              weeklyRequired: _weeklyRequired,
+              onUnlocked: () {
+                setState(() {
+                  _locked = false;
+                  _weeklyRequired = false;
+                });
+                Future.microtask(() async {
+                  final syncSvc = ref.read(mithDbSyncServiceProvider);
+                  if (await syncSvc.hasSession()) {
+                    await syncSvc.syncNow(force: true);
+                    syncSvc.startForegroundFreshnessPolling();
+                  }
+                });
+              },
+            )
           : const AppShell(),
     );
   }
 }
 
 class _LockScreen extends ConsumerStatefulWidget {
-  const _LockScreen({required this.onUnlocked});
+  const _LockScreen({
+    required this.onUnlocked,
+    required this.weeklyRequired,
+  });
+
   final VoidCallback onUnlocked;
+  final bool weeklyRequired;
 
   @override
   ConsumerState<_LockScreen> createState() => _LockScreenState();
@@ -263,6 +305,8 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
   bool _busy = false;
   bool _obscure = true;
   bool _hasSecQuestions = false;
+  bool _biometricReady = false;
+  bool _weeklyRequired = false;
   SecurityQuestionPair _questions = const SecurityQuestionPair(
     question1: 'What is your college name?',
     question2: 'What is your hometown / birth city?',
@@ -273,25 +317,49 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(() async {
-      final sec = ref.read(securityServiceProvider);
-      final hasQ = await sec.hasSecurityQuestions();
-      final q = await sec.getSecurityQuestions();
-      if (mounted) {
-        setState(() {
-          _hasSecQuestions = hasQ;
-          _questions = q;
-        });
-      }
-      await _tryBiometric();
+    _weeklyRequired = widget.weeklyRequired;
+    Future.microtask(_initGate);
+  }
+
+  Future<void> _initGate() async {
+    final sec = ref.read(securityServiceProvider);
+    final prefs = ref.read(preferencesServiceProvider);
+    final syncSvc = ref.read(mithDbSyncServiceProvider);
+
+    final hasSess = await syncSvc.hasSession();
+    final bioLinked = await sec.isBiometricLinked();
+    final canBio = await sec.canUseBiometrics();
+    final hasQ = await sec.hasSecurityQuestions();
+    final q = await sec.getSecurityQuestions();
+
+    final needsWeekly = widget.weeklyRequired || !hasSess;
+    final canDailyBio =
+        !needsWeekly && prefs.biometricEnabled && bioLinked && canBio;
+
+    if (!mounted) return;
+    setState(() {
+      _weeklyRequired = needsWeekly;
+      _biometricReady = canDailyBio;
+      _hasSecQuestions = !needsWeekly && hasQ;
+      _questions = q;
+      if (_weeklyRequired) _mode = 'password';
     });
+
+    if (canDailyBio) {
+      await _tryBiometric();
+    }
   }
 
   Future<void> _tryBiometric() async {
+    if (_weeklyRequired || !_biometricReady) return;
     final prefs = ref.read(preferencesServiceProvider);
-    if (!prefs.biometricEnabled) return;
+    final syncSvc = ref.read(mithDbSyncServiceProvider);
     final sec = ref.read(securityServiceProvider);
-    if (!await sec.canUseBiometrics()) return;
+    if (!prefs.biometricEnabled || !await sec.isBiometricLinked()) return;
+    if (!await syncSvc.hasSession()) {
+      if (mounted) setState(() => _weeklyRequired = true);
+      return;
+    }
     final ok = await sec.authenticateBiometric();
     if (ok && mounted) widget.onUnlocked();
   }
@@ -322,7 +390,9 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
     if (_isLockedOut || _busy) return;
     final input = _pwCtrl.text.trim();
     if (input.isEmpty) {
-      setState(() => _error = 'Enter your MithOS password or PIN');
+      setState(() => _error = _weeklyRequired
+          ? 'Enter your main MithDB password for weekly verification'
+          : 'Enter your MithDB password or PIN');
       return;
     }
 
@@ -334,39 +404,47 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
     final sec = ref.read(securityServiceProvider);
     final syncSvc = ref.read(mithDbSyncServiceProvider);
 
-    // 1. Check quick PIN if configured
-    if (await sec.hasPin() && await sec.verifyPin(input)) {
+    // 1. Quick PIN is ONLY permitted during an already-verified week.
+    if (!_weeklyRequired && await sec.hasPin() && await sec.verifyPin(input)) {
       if (mounted) widget.onUnlocked();
       return;
     }
 
-    // 2. Check MithOS password online (also unlocks MithDB for the week)
-    var ok = false;
-    try {
-      ok = await syncSvc.authenticateWithPassword(input);
-      if (ok) {
-        await sec.cachePassword(input);
+    // 2. Verify main MithDB password online first (required for weekly token renewal)
+    final authRes = await syncSvc.authenticateWithPasswordDetailed(input);
+    if (authRes.ok) {
+      await sec.cachePassword(input);
+      if (mounted) {
+        setState(() => _busy = false);
+        widget.onUnlocked();
       }
-    } catch (_) {
-      ok = false;
+      return;
     }
 
-    // 3. Fallback to offline salted password cache if offline
-    if (!ok) {
-      ok = await sec.verifyOfflinePassword(input);
+    // If the live server explicitly rejected the password, NEVER fall back to stale cache!
+    if (authRes.serverRejected) {
+      if (mounted) {
+        setState(() => _busy = false);
+        _recordFailure(authRes.error ?? 'Incorrect MithDB database password.');
+      }
+      return;
     }
 
+    // 3. Offline fallback ONLY when MithDB server is unreachable & real DB password was cached previously
+    final offlineOk = await sec.verifyOfflinePassword(input);
     if (!mounted) return;
     setState(() => _busy = false);
-    if (ok) {
+    if (offlineOk) {
       widget.onUnlocked();
     } else {
-      _recordFailure('Incorrect password or PIN');
+      _recordFailure(_weeklyRequired
+          ? 'Connect to internet to verify weekly MithDB password (or use previously verified DB password).'
+          : 'Incorrect MithDB password or PIN');
     }
   }
 
   Future<void> _unlockWithPersonalDetails() async {
-    if (_isLockedOut || _busy) return;
+    if (_isLockedOut || _busy || _weeklyRequired) return;
     final a1 = _ans1Ctrl.text.trim();
     final a2 = _ans2Ctrl.text.trim();
     if (a1.isEmpty || a2.isEmpty) {
@@ -385,7 +463,6 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final prefs = ref.watch(preferencesServiceProvider);
     final cs = Theme.of(context).colorScheme;
 
     return Scaffold(
@@ -402,10 +479,18 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
                     mainAxisSize: MainAxisSize.min,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Icon(LucideIcons.shield_check, size: 44, color: cs.primary),
+                      Icon(
+                        _weeklyRequired
+                            ? LucideIcons.key_round
+                            : LucideIcons.shield_check,
+                        size: 44,
+                        color: cs.primary,
+                      ),
                       const SizedBox(height: 12),
                       Text(
-                        'MithPoint Security Gate',
+                        _weeklyRequired
+                            ? 'Weekly MithDB Unlock'
+                            : 'MithPoint Security Gate',
                         textAlign: TextAlign.center,
                         style: Theme.of(context)
                             .textTheme
@@ -414,7 +499,9 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Verify your identity to access MithOS & MithDB',
+                        _weeklyRequired
+                            ? 'Enter your main MithDB database password to unlock another week of database access.'
+                            : 'Verify your identity to access MithOS & MithDB',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 12.5,
@@ -422,7 +509,7 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      if (_hasSecQuestions) ...[
+                      if (_hasSecQuestions && !_weeklyRequired) ...[
                         SegmentedButton<String>(
                           showSelectedIcon: false,
                           segments: const [
@@ -449,7 +536,9 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
                           obscureText: _obscure,
                           onSubmitted: (_) => _unlockWithPasswordOrPin(),
                           decoration: InputDecoration(
-                            labelText: 'MithOS Password or PIN',
+                            labelText: _weeklyRequired
+                                ? 'Main MithDB Database Password'
+                                : 'MithDB Password or PIN',
                             errorText: _error,
                             suffixIcon: IconButton(
                               icon: Icon(_obscure
@@ -464,7 +553,11 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
                         FilledButton(
                           onPressed:
                               _busy ? null : _unlockWithPasswordOrPin,
-                          child: Text(_busy ? 'Verifying...' : 'Unlock MithOS'),
+                          child: Text(_busy
+                              ? 'Verifying with MithDB...'
+                              : (_weeklyRequired
+                                  ? 'Unlock 7-Day Access'
+                                  : 'Unlock MithOS')),
                         ),
                       ] else ...[
                         Text(
@@ -501,12 +594,12 @@ class _LockScreenState extends ConsumerState<_LockScreen> {
                           child: const Text('Verify Personal Details'),
                         ),
                       ],
-                      if (prefs.biometricEnabled) ...[
+                      if (_biometricReady) ...[
                         const SizedBox(height: 10),
                         OutlinedButton.icon(
                           onPressed: _tryBiometric,
                           icon: const Icon(LucideIcons.fingerprint_pattern),
-                          label: const Text('Unlock with Biometrics'),
+                          label: const Text('Unlock with Linked Biometrics'),
                         ),
                       ],
                     ],

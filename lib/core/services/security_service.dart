@@ -31,6 +31,7 @@ class SecurityService {
   static const _keySecA1Hash = 'mithpoint_sec_a1_hash';
   static const _keySecQ2 = 'mithpoint_sec_q2';
   static const _keySecA2Hash = 'mithpoint_sec_a2_hash';
+  static const _keyBiometricLinkedDb = 'mithpoint_bio_linked_db_v1';
 
   static String _generateSalt([int length = 16]) {
     final rng = Random.secure();
@@ -78,6 +79,11 @@ class SecurityService {
 
   // ---- MithOS Password (Offline Salted Cache) ----
 
+  Future<bool> hasCachedPassword() async {
+    final stored = await _storage.read(key: _keyPasswordHash);
+    return stored != null && stored.isNotEmpty;
+  }
+
   Future<void> cachePassword(String password) async {
     await _storage.write(
       key: _keyPasswordHash,
@@ -90,8 +96,7 @@ class SecurityService {
     if (stored != null && stored.isNotEmpty) {
       return _verifyHashedSecret(password, stored);
     }
-    // Bootstrap default before first online verification
-    return password == 'MithunTesting';
+    return false;
   }
 
   // ---- Personal Security Questions ----
@@ -143,11 +148,25 @@ class SecurityService {
 
   // ---- Biometrics ----
 
+  Future<bool> isBiometricLinked() async {
+    final val = await _storage.read(key: _keyBiometricLinkedDb);
+    return val == 'true';
+  }
+
+  Future<void> setBiometricLinked(bool linked) async {
+    if (linked) {
+      await _storage.write(key: _keyBiometricLinkedDb, value: 'true');
+    } else {
+      await _storage.delete(key: _keyBiometricLinkedDb);
+    }
+  }
+
   Future<bool> canUseBiometrics() async {
     try {
       final supported = await _localAuth.isDeviceSupported();
       final canCheck = await _localAuth.canCheckBiometrics;
-      return supported && canCheck;
+      final enrolled = await _localAuth.getAvailableBiometrics();
+      return supported && canCheck && enrolled.isNotEmpty;
     } catch (_) {
       return false;
     }
@@ -155,10 +174,11 @@ class SecurityService {
 
   Future<bool> authenticateBiometric() async {
     try {
+      if (!await canUseBiometrics()) return false;
       return await _localAuth.authenticate(
-        localizedReason: 'Verify your identity to unlock MithPoint',
+        localizedReason: 'Scan your registered fingerprint or face to unlock MithPoint',
         options: const AuthenticationOptions(
-          biometricOnly: false,
+          biometricOnly: true,
           stickyAuth: true,
         ),
       );

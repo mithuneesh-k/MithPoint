@@ -206,7 +206,7 @@ class PreferencesService {
   Future<void> setAppLockEnabled(bool v) =>
       _prefs.setBool(_keyAppLockEnabled, v);
 
-  bool get biometricEnabled => _prefs.getBool(_keyBiometricEnabled) ?? true;
+  bool get biometricEnabled => _prefs.getBool(_keyBiometricEnabled) ?? false;
   Future<void> setBiometricEnabled(bool v) =>
       _prefs.setBool(_keyBiometricEnabled, v);
 
@@ -392,8 +392,15 @@ class PreferencesService {
     await _prefs.setStringList(_keyTopBarShortcuts, ids);
   }
 
-  Set<String> get disabledModuleIds =>
-      (_prefs.getStringList(_keyDisabledModules) ?? const ['fitness']).toSet();
+  Set<String> get disabledModuleIds {
+    final stored = _prefs.getStringList(_keyDisabledModules);
+    if (stored == null) return const <String>{};
+    // Migrate legacy installs where only the Phase-7 fitness slot was disabled by default.
+    if (stored.length == 1 && stored.first == 'fitness') {
+      return const <String>{};
+    }
+    return stored.toSet();
+  }
 
   Future<void> setDisabledModuleIds(Set<String> ids) async {
     await _prefs.setStringList(_keyDisabledModules, ids.toList());

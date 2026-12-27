@@ -260,6 +260,12 @@ class MithDbSyncService {
 
   String? get connectedEmail => prefs.getString(_kEmailKey);
 
+  String get currentWeekKey => _currentWeekKey();
+
+  bool get isWeeklyPasswordVerifiedSync =>
+      (prefs.getBool(_kPasswordVerifiedKey) ?? false) &&
+      prefs.getString(_kTokenWeekKey) == _currentWeekKey();
+
   String _currentWeekKey() {
     final now = DateTime.now();
     final monday = now.subtract(Duration(days: now.weekday - 1));
@@ -281,6 +287,12 @@ class MithDbSyncService {
       return false;
     }
     return true;
+  }
+
+  Future<void> invalidateWeeklySession() async {
+    await _secureStorage.delete(key: _kJwtKey);
+    await prefs.setBool(_kPasswordVerifiedKey, false);
+    await prefs.remove(_kTokenWeekKey);
   }
 
   Future<void> signOut() async {
@@ -374,31 +386,66 @@ class MithDbSyncService {
   }
 
   /// Authenticate using the MithOS password (`POST /v1/auth/password`).
-  Future<bool> authenticateWithPassword(String password) async {
+  Future<({bool ok, bool serverRejected, String? error})>
+      authenticateWithPasswordDetailed(String password) async {
     final url = baseUrl;
-    if (url.isEmpty || password.isEmpty) return false;
-
-    final resp = await _http
-        .post(
-          Uri.parse('$url/v1/auth/password'),
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({'password': password}),
-        )
-        .timeout(_syncTimeout);
-
-    if (resp.statusCode != 200) return false;
-    final body = jsonDecode(resp.body) as Map<String, dynamic>;
-    final token = body['access_token'] as String?;
-    final email = body['email'] as String?;
-    if (token == null || token.isEmpty) return false;
-
-    await _secureStorage.write(key: _kJwtKey, value: token);
-    await prefs.setBool(_kPasswordVerifiedKey, true);
-    await prefs.setString(_kTokenWeekKey, _currentWeekKey());
-    if (email != null && email.isNotEmpty) {
-      await prefs.setString(_kEmailKey, email);
+    if (url.isEmpty || password.isEmpty) {
+      return (ok: false, serverRejected: false, error: 'Enter MithDB password.');
     }
-    return true;
+
+    try {
+      final resp = await _http
+          .post(
+            Uri.parse('$url/v1/auth/password'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({'password': password}),
+          )
+          .timeout(_syncTimeout);
+
+      if (resp.statusCode == 401 || resp.statusCode == 403 || resp.statusCode == 429) {
+        String msg = 'Incorrect MithDB database password.';
+        try {
+          final b = jsonDecode(resp.body) as Map<String, dynamic>;
+          if (b['detail'] != null) msg = b['detail'].toString();
+        } catch (_) {}
+        return (ok: false, serverRejected: true, error: msg);
+      }
+
+      if (resp.statusCode != 200) {
+        return (
+          ok: false,
+          serverRejected: false,
+          error: 'Server returned ${resp.statusCode}.'
+        );
+      }
+
+      final body = jsonDecode(resp.body) as Map<String, dynamic>;
+      final token = body['access_token'] as String?;
+      final email = body['email'] as String?;
+      if (token == null || token.isEmpty) {
+        return (ok: false, serverRejected: false, error: 'Empty session token.');
+      }
+
+      await _secureStorage.write(key: _kJwtKey, value: token);
+      await prefs.setBool(_kPasswordVerifiedKey, true);
+      await prefs.setString(_kTokenWeekKey, _currentWeekKey());
+      if (email != null && email.isNotEmpty) {
+        await prefs.setString(_kEmailKey, email);
+      }
+      return (ok: true, serverRejected: false, error: null);
+    } catch (e) {
+      return (
+        ok: false,
+        serverRejected: false,
+        error: 'MithDB server unreachable ($e).',
+      );
+    }
+  }
+
+  /// Authenticate using the MithOS password (`POST /v1/auth/password`).
+  Future<bool> authenticateWithPassword(String password) async {
+    final res = await authenticateWithPasswordDetailed(password);
+    return res.ok;
   }
 
   /// Set or update the MithOS password in MithDB (`PUT /v1/auth/password`).
