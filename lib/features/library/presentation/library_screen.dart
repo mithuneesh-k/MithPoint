@@ -601,15 +601,76 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       ),
                       child: Row(
                         children: [
-                          Icon(
-                            def.id == MithShelfId.music
-                                ? LucideIcons.disc
-                                : def.id == MithShelfId.movie
-                                    ? LucideIcons.disc_3
-                                    : def.icon,
-                            size: 18,
-                            color: def.accentColor,
-                          ),
+                          if (def.id == MithShelfId.music)
+                            Container(
+                              width: 24,
+                              height: 24,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: RadialGradient(
+                                  colors: [
+                                    def.accentColor,
+                                    def.accentColor,
+                                    const Color(0xFF111827),
+                                    const Color(0xFF374151),
+                                    const Color(0xFF111827),
+                                  ],
+                                  stops: const [0.0, 0.30, 0.34, 0.72, 1.0],
+                                ),
+                                border: Border.all(
+                                  color: Colors.black54,
+                                  width: 1,
+                                ),
+                              ),
+                              child: Center(
+                                child: Container(
+                                  width: 4,
+                                  height: 4,
+                                  decoration: const BoxDecoration(
+                                    color: Colors.white,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              ),
+                            )
+                          else if (def.id == MithShelfId.movie)
+                            Container(
+                              width: 24,
+                              height: 24,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                gradient: SweepGradient(
+                                  colors: [
+                                    Colors.grey.shade300,
+                                    def.accentColor.withValues(alpha: 0.45),
+                                    Colors.white,
+                                    def.accentColor.withValues(alpha: 0.35),
+                                    Colors.grey.shade300,
+                                  ],
+                                ),
+                                border: Border.all(
+                                  color: def.accentColor.withValues(alpha: 0.5),
+                                  width: 1,
+                                ),
+                              ),
+                              child: Center(
+                                child: Container(
+                                  width: 6,
+                                  height: 6,
+                                  decoration: BoxDecoration(
+                                    color: Theme.of(context).colorScheme.surface,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: Colors.black26),
+                                  ),
+                                ),
+                              ),
+                            )
+                          else
+                            Icon(
+                              def.icon,
+                              size: 18,
+                              color: def.accentColor,
+                            ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Column(
@@ -759,60 +820,111 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Expanded(
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      MithCachedCoverImage(
-                        url: m.coverUrl,
-                        fallbackIcon: LucideIcons.clapperboard,
-                        accentColor: def.accentColor,
-                        width: double.infinity,
-                        height: double.infinity,
-                        borderRadius: 10,
-                        fallbackTitle: m.title,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(11),
+                      border: Border.all(
+                        color: def.accentColor.withValues(alpha: 0.35),
+                        width: 1.2,
                       ),
-                      Positioned(
-                        top: 5,
-                        left: 5,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 6, vertical: 2),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.72),
-                            borderRadius: BorderRadius.circular(6),
-                          ),
-                          child: Text(
-                            '#${idx + 1}',
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.14),
+                          blurRadius: 8,
+                          offset: const Offset(0, 4),
                         ),
-                      ),
-                      if (m.rating != null)
+                      ],
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        MithCachedCoverImage(
+                          url: m.coverUrl,
+                          fallbackIcon: LucideIcons.clapperboard,
+                          accentColor: def.accentColor,
+                          width: double.infinity,
+                          height: double.infinity,
+                          borderRadius: 10,
+                          fallbackTitle: m.title,
+                        ),
+                        // CD Jewel Case hinge strip
                         Positioned(
-                          bottom: 5,
-                          right: 5,
+                          top: 0,
+                          bottom: 0,
+                          left: 0,
+                          width: 7,
                           child: Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 5, vertical: 2),
                             decoration: BoxDecoration(
-                              color: Colors.amber.shade700,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: Text(
-                              '★${m.rating}',
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 9.5,
-                                fontWeight: FontWeight.w800,
+                              gradient: LinearGradient(
+                                colors: [
+                                  Colors.white.withValues(alpha: 0.35),
+                                  Colors.black.withValues(alpha: 0.35),
+                                ],
                               ),
                             ),
                           ),
                         ),
-                    ],
+                        // Glossy diagonal acrylic sheen
+                        IgnorePointer(
+                          child: Container(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [
+                                  Colors.white.withValues(alpha: 0.16),
+                                  Colors.transparent,
+                                  Colors.black.withValues(alpha: 0.18),
+                                ],
+                                stops: const [0.0, 0.45, 1.0],
+                              ),
+                            ),
+                          ),
+                        ),
+                        Positioned(
+                          top: 5,
+                          left: 10,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: 0.72),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              '#${idx + 1}',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (m.rating != null)
+                          Positioned(
+                            bottom: 5,
+                            right: 5,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 5, vertical: 2),
+                              decoration: BoxDecoration(
+                                color: Colors.amber.shade700,
+                                borderRadius: BorderRadius.circular(6),
+                              ),
+                              child: Text(
+                                '★${m.rating}',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
                 const SizedBox(height: 4),

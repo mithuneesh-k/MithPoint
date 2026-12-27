@@ -245,6 +245,140 @@ class _KnowledgeScreenState extends ConsumerState<KnowledgeScreen> {
     );
   }
 
+  Widget _buildKnowledgeTrackerCard(
+    BuildContext context,
+    List<_BookNode> books,
+    List<KnowledgeNote> allNotes,
+  ) {
+    final cs = Theme.of(context).colorScheme;
+    final totalChapters = books.fold<int>(
+      0,
+      (sum, b) => sum + (_flatten(b).length - 1).clamp(0, 999),
+    );
+    final promotedCount = allNotes
+        .where((n) => n.externalUrl.trim().isNotEmpty)
+        .length;
+    final sortedBooks = books.map((b) {
+      final matchers = _subtreeMatchers(b);
+      final count = allNotes
+          .where((n) => matchers.contains(n.topicName.trim().toLowerCase()))
+          .length;
+      return (book: b, count: count);
+    }).toList()
+      ..sort((a, b) => b.count.compareTo(a.count));
+
+    return MithGlossyCard(
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(LucideIcons.layers, size: 17, color: cs.primary),
+              const SizedBox(width: 8),
+              const Text(
+                'Knowledge Tracker',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14.5),
+              ),
+              const Spacer(),
+              MithGlassPill(
+                label: '${allNotes.length} indexed',
+                color: cs.primary,
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _KnowledgeStatChip(
+                  label: 'Books',
+                  value: '${books.length}',
+                  color: cs.primary,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: _KnowledgeStatChip(
+                  label: 'Chapters',
+                  value: '$totalChapters',
+                  color: const Color(0xFF0284C7),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: _KnowledgeStatChip(
+                  label: 'Pages',
+                  value: '${allNotes.length}',
+                  color: const Color(0xFF16A36A),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: _KnowledgeStatChip(
+                  label: 'Linked',
+                  value: '$promotedCount',
+                  color: const Color(0xFF7C3AED),
+                ),
+              ),
+            ],
+          ),
+          if (sortedBooks.any((e) => e.count > 0)) ...[
+            const SizedBox(height: 10),
+            for (final entry in sortedBooks.where((e) => e.count > 0).take(3)) ...[
+              Builder(builder: (_) {
+                final maxCount = sortedBooks.first.count.clamp(1, 99999);
+                final c = CategoryIcons.parseHex(
+                  entry.book.cat.colorHex,
+                  cs.primary,
+                );
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              entry.book.cat.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  fontSize: 12, fontWeight: FontWeight.w700),
+                            ),
+                          ),
+                          Text(
+                            '${entry.count}p',
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w800,
+                              color: c,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 3),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(999),
+                        child: LinearProgressIndicator(
+                          value: (entry.count / maxCount).clamp(0.08, 1.0),
+                          minHeight: 5,
+                          color: c,
+                          backgroundColor: c.withValues(alpha: 0.14),
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              }),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+
   Widget _buildBookShelfView(
     BuildContext context,
     KnowledgeRepository repo,
@@ -278,6 +412,8 @@ class _KnowledgeScreenState extends ConsumerState<KnowledgeScreen> {
             ],
           ),
         ),
+        const SizedBox(height: 12),
+        _buildKnowledgeTrackerCard(context, books, allNotes),
         const SizedBox(height: 14),
         GridView.builder(
           shrinkWrap: true,
@@ -1344,5 +1480,47 @@ class _KnowledgeScreenState extends ConsumerState<KnowledgeScreen> {
     titleCtrl.dispose();
     topicCtrl.dispose();
     mdCtrl.dispose();
+  }
+}
+
+class _KnowledgeStatChip extends StatelessWidget {
+  const _KnowledgeStatChip({
+    required this.label,
+    required this.value,
+    required this.color,
+  });
+
+  final String label;
+  final String value;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: color.withValues(alpha: 0.22)),
+      ),
+      child: Column(
+        children: [
+          Text(
+            value,
+            style: TextStyle(
+              fontSize: 15.5,
+              fontWeight: FontWeight.w900,
+              color: color,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(height: 1),
+          Text(
+            label,
+            style: const TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700),
+          ),
+        ],
+      ),
+    );
   }
 }
