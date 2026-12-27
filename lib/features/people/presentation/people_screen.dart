@@ -28,6 +28,26 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
   bool _syncingGoogle = false;
   bool _selectionMode = false;
   final Set<String> _selectedIds = {};
+  int _mergeSuggestionCount = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.microtask(_runQuietDedupeAndCount);
+  }
+
+  Future<void> _runQuietDedupeAndCount() async {
+    try {
+      final repo = ref.read(peopleRepositoryProvider);
+      final syncSvc = ref.read(mithDbSyncServiceProvider);
+      await repo.autoMergeExactLocalDuplicates(syncSvc);
+      final pairs = await repo.findLocalDuplicatePairs();
+      final sugCount = pairs.where((p) => p['confident'] != true).length;
+      if (mounted && sugCount != _mergeSuggestionCount) {
+        setState(() => _mergeSuggestionCount = sugCount);
+      }
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -82,6 +102,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                 } else if (v == 'google_sync') {
                   setState(() => _syncingGoogle = true);
                   final msg = await repo.syncGoogleContacts();
+                  await _runQuietDedupeAndCount();
                   if (mounted) {
                     setState(() => _syncingGoogle = false);
                     ScaffoldMessenger.of(context)
@@ -118,7 +139,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                     child: Text('Disconnect Google Contacts')),
                 PopupMenuItem(value: 'tags', child: Text('Manage Tags')),
                 PopupMenuItem(
-                    value: 'dedupe', child: Text('Merge Obsidian Duplicates')),
+                    value: 'dedupe', child: Text('Merge Duplicate Contacts')),
                 PopupMenuItem(value: 'select', child: Text('Select & Delete')),
               ],
             ),
@@ -263,6 +284,34 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                         ],
                       ),
                     ),
+                    if (_mergeSuggestionCount > 0)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                        child: Card(
+                          color: cs.primaryContainer.withValues(alpha: 0.45),
+                          child: ListTile(
+                            dense: true,
+                            leading: Icon(LucideIcons.git_merge,
+                                color: cs.primary, size: 19),
+                            title: Text(
+                              '$_mergeSuggestionCount duplicate suggestion${_mergeSuggestionCount == 1 ? '' : 's'}',
+                              style: const TextStyle(
+                                  fontWeight: FontWeight.w800, fontSize: 13),
+                            ),
+                            subtitle: const Text(
+                              'Review similar contacts to merge cleanly',
+                              style: TextStyle(fontSize: 11.5),
+                            ),
+                            trailing: FilledButton.tonal(
+                              onPressed: () async {
+                                await _openMergeDuplicatesSheet(context, repo);
+                                await _runQuietDedupeAndCount();
+                              },
+                              child: const Text('Review'),
+                            ),
+                          ),
+                        ),
+                      ),
                     Expanded(
                       child: ListView.separated(
                         padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
@@ -330,16 +379,20 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                         title: Text(c.fullName,
                             style:
                                 const TextStyle(fontWeight: FontWeight.w600)),
-                        subtitle: Text(
-                          sub.isEmpty ? c.source : sub,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        trailing: Text(
-                          c.source,
-                          style: TextStyle(
-                              fontSize: 11, color: cs.onSurfaceVariant),
-                        ),
+                        subtitle: sub.isEmpty
+                            ? null
+                            : Text(
+                                sub,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                        trailing: c.relationshipStrength.trim().isNotEmpty
+                            ? Text(
+                                c.relationshipStrength,
+                                style: TextStyle(
+                                    fontSize: 11, color: cs.onSurfaceVariant),
+                              )
+                            : null,
                       ),
                     );
                         },
@@ -630,7 +683,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                       const SizedBox(width: 8),
                       const Expanded(
                         child: Text(
-                          'Obsidian → Google Merge',
+                          'Merge Duplicate Contacts',
                           style: TextStyle(
                               fontSize: 18, fontWeight: FontWeight.w800),
                         ),
@@ -671,7 +724,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Preserves all Obsidian CRM notes inside MithDB Google-linked profiles without pushing personal traits to Google.',
+                    'Combines duplicate MithDB entries into one profile while preserving all notes, tags, finances, and relationships.',
                     style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
                   ),
                   const SizedBox(height: 12),
@@ -679,7 +732,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                     child: (confident.isEmpty && uncertain.isEmpty)
                         ? const Center(
                             child: Text(
-                              'All Obsidian & Google contacts are cleanly deduplicated!',
+                              'No duplicate contacts found in MithDB.',
                               textAlign: TextAlign.center,
                               style: TextStyle(fontWeight: FontWeight.w700),
                             ),
@@ -781,7 +834,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                                                       color: cs.primary),
                                                 ),
                                                 Text(
-                                                  'Google • ${p['reason']}',
+                                                  '${p['reason']}',
                                                   style: TextStyle(
                                                       fontSize: 11,
                                                       color:
@@ -790,7 +843,23 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                                               ],
                                             ),
                                           ),
-                                          const SizedBox(width: 8),
+                                          const SizedBox(width: 6),
+                                          IconButton(
+                                            tooltip: 'Dismiss suggestion',
+                                            icon: const Icon(LucideIcons.x,
+                                                size: 16),
+                                            onPressed: () async {
+                                              await ref
+                                                  .read(
+                                                      preferencesServiceProvider)
+                                                  .dismissContactMergePair(
+                                                    '${p['source_id']}',
+                                                    '${p['target_id']}',
+                                                  );
+                                              setSheet(
+                                                  () => uncertain.remove(p));
+                                            },
+                                          ),
                                           FilledButton.tonal(
                                             onPressed: () async {
                                               await repo

@@ -132,11 +132,6 @@ class ContactProfileScreen extends ConsumerWidget {
                                 Wrap(
                                   spacing: 6,
                                   children: [
-                                    Chip(
-                                      label: Text(c.source.toUpperCase(),
-                                          style: const TextStyle(fontSize: 11)),
-                                      visualDensity: VisualDensity.compact,
-                                    ),
                                     if (c.relationshipCategory.isNotEmpty)
                                       Chip(
                                         label: Text(c.relationshipCategory,
