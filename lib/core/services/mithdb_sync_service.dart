@@ -4,7 +4,6 @@ import 'dart:io';
 
 import 'package:drift/drift.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -49,8 +48,6 @@ class MithDbSyncService {
   final http.Client _http;
 
   static const String defaultBaseUrl = 'https://mithos-backend.onrender.com';
-  static const String googleServerClientId =
-      '827695084593-hm07gk6963qqs879fd612t2cecdbve6g.apps.googleusercontent.com';
 
   static const _kBaseUrlKey = 'mithdb_api_base_url';
   static const _kJwtKey = 'mithdb_jwt_token';
@@ -356,33 +353,6 @@ class MithDbSyncService {
     } catch (_) {
       // Offline or still booting — safe to ignore.
     }
-  }
-
-  /// Exchange a Google ID token for a 30-day MithDB JWT.
-  Future<bool> authenticateWithGoogle(GoogleSignInAccount account) async {
-    final url = baseUrl;
-    if (url.isEmpty) return false;
-
-    final auth = await account.authentication;
-    final idToken = auth.idToken;
-    if (idToken == null || idToken.isEmpty) return false;
-
-    final resp = await _http
-        .post(
-          Uri.parse('$url/v1/auth/google'),
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({'id_token': idToken}),
-        )
-        .timeout(_syncTimeout);
-
-    if (resp.statusCode != 200) return false;
-    final body = jsonDecode(resp.body) as Map<String, dynamic>;
-    final token = body['access_token'] as String?;
-    if (token == null || token.isEmpty) return false;
-
-    await _secureStorage.write(key: _kJwtKey, value: token);
-    await prefs.setString(_kEmailKey, account.email);
-    return true;
   }
 
   /// Authenticate using the MithOS password (`POST /v1/auth/password`).
@@ -816,7 +786,18 @@ class MithDbSyncService {
                   : rawRows;
 
           for (final item in orderedRows) {
-            final row = item as Map<String, dynamic>;
+              final rawRow = item as Map<String, dynamic>;
+              final row = (table == 'contact_tags' || table == 'app_tags') &&
+                      rawRow['name'] != null
+                  ? {
+                      ...rawRow,
+                      'name': rawRow['name']
+                          .toString()
+                          .trim()
+                          .replaceFirst(RegExp(r'^#+\s*'), '')
+                          .trim(),
+                    }
+                  : rawRow;
             final deletedAt = row['deleted_at'];
             final id = row['id'];
             if (id == null) continue;

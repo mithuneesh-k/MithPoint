@@ -2,7 +2,6 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:google_sign_in/google_sign_in.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../app/theme/mithpoint_theme.dart';
@@ -806,7 +805,7 @@ class SettingsJournalPage extends ConsumerWidget {
                   ('habits', 'Habit Completions'),
                   ('tasks', 'Completed Tasks'),
                   ('focus', 'Focus Sessions'),
-                  ('calendar', 'Google Calendar Events'),
+                  ('calendar', 'Calendar Events'),
                 ])
                   SwitchListTile(
                     title: Text(item.$2),
@@ -1441,40 +1440,6 @@ class _SettingsDataUpdatesPageState
       }
     } finally {
       if (mounted) setState(() => _busyBackup = false);
-    }
-  }
-
-  Future<void> _connectMithDbGoogle() async {
-    setState(() {
-      _busySync = true;
-      _syncStatusMsg = 'Signing in with Google & waking server...';
-    });
-    try {
-      final googleSignIn = GoogleSignIn(
-        serverClientId: MithDbSyncService.googleServerClientId,
-        scopes: const ['email'],
-      );
-      final account = await googleSignIn.signIn();
-      if (account == null) {
-        if (mounted) setState(() => _syncStatusMsg = 'Sign-in cancelled.');
-        return;
-      }
-      final syncSvc = ref.read(mithDbSyncServiceProvider);
-      await syncSvc.wakeServer();
-      final ok = await syncSvc.authenticateWithGoogle(account);
-      if (!ok) {
-        if (mounted) {
-          setState(() => _syncStatusMsg =
-              'Auth failed — verify ALLOWED_EMAIL & GOOGLE_CLIENT_IDS on Render.');
-        }
-        return;
-      }
-      await _refreshSyncSession();
-      await _runCloudSync(force: true);
-    } catch (e) {
-      if (mounted) setState(() => _syncStatusMsg = 'Connection error: $e');
-    } finally {
-      if (mounted) setState(() => _busySync = false);
     }
   }
 

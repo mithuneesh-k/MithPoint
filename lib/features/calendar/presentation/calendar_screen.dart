@@ -52,7 +52,6 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   late CalendarViewMode _view;
   late CalendarFilter _filter;
   String _search = '';
-  bool _syncing = false;
   bool _streakMode = false;
 
   @override
@@ -86,7 +85,6 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
     final focusRepo = ref.watch(focusRepositoryProvider);
     final journalRepo = ref.watch(journalRepositoryProvider);
     final calRepo = ref.watch(calendarRepositoryProvider);
-    final syncStatus = ref.watch(calendarSyncStatusProvider);
     final selectedDateKey = ref.watch(selectedDateKeyProvider);
     final tz = TimezoneService.instance;
     final cs = Theme.of(context).colorScheme;
@@ -429,7 +427,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 16),
                     child: Text(
-                      'Sync Google Calendar to load your account calendars here.',
+                      'No additional calendars configured.',
                     ),
                   )
                 else
@@ -643,110 +641,6 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
         ),
       ),
     );
-  }
-
-  Future<void> _openSyncSheet(BuildContext context) async {
-    final calRepo = ref.read(calendarRepositoryProvider);
-    await showModalBottomSheet(
-      context: context,
-      builder: (ctx) => Consumer(
-        builder: (ctx, ref, _) {
-          final syncStatus = ref.watch(calendarSyncStatusProvider);
-          final cs = Theme.of(ctx).colorScheme;
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Google Calendar Sync',
-                  style: Theme.of(ctx)
-                      .textTheme
-                      .titleLarge
-                      ?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Icon(
-                      syncStatus.isSignedIn
-                          ? LucideIcons.cloud_check
-                          : LucideIcons.cloud_off,
-                      color: syncStatus.isError
-                          ? cs.error
-                          : syncStatus.isSignedIn
-                              ? cs.primary
-                              : cs.onSurfaceVariant,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        syncStatus.isSignedIn
-                            ? 'Connected: ${syncStatus.accountEmail}'
-                            : (syncStatus.lastMessage ??
-                                'Optional: connect Google Calendar to show external events alongside your MithPoint life log.'),
-                        style: TextStyle(
-                          color: syncStatus.isError
-                              ? cs.error
-                              : cs.onSurfaceVariant,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    FilledButton.icon(
-                      onPressed: _syncing
-                          ? null
-                          : () async {
-                              Navigator.pop(ctx);
-                              await _handleSync();
-                            },
-                      icon: Icon(syncStatus.isSignedIn
-                          ? LucideIcons.refresh_cw
-                          : LucideIcons.log_in),
-                      label: Text(syncStatus.isSignedIn
-                          ? 'Refresh Events'
-                          : 'Connect Google'),
-                    ),
-                    if (syncStatus.isSignedIn) ...[
-                      const SizedBox(width: 10),
-                      OutlinedButton(
-                        onPressed: () async {
-                          await calRepo.signOut();
-                          ref.read(calendarSyncStatusProvider.notifier).state =
-                              const CalendarSyncStatus(
-                            isSignedIn: false,
-                            lastMessage: 'Disconnected Google Calendar.',
-                          );
-                          if (ctx.mounted) Navigator.pop(ctx);
-                        },
-                        child: const Text('Disconnect'),
-                      ),
-                    ],
-                  ],
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Future<void> _handleSync() async {
-    setState(() => _syncing = true);
-    final repo = ref.read(calendarRepositoryProvider);
-    final result = repo.currentUser == null
-        ? await repo.signInAndSync()
-        : await repo.syncEvents();
-    ref.read(calendarSyncStatusProvider.notifier).state = result;
-    ref.read(calendarSourcesProvider.notifier).state =
-        ref.read(preferencesServiceProvider).calendarSources;
-    if (mounted) setState(() => _syncing = false);
   }
 }
 
@@ -1780,7 +1674,7 @@ List<Widget> _buildTimelineItems(
         accentColor: const Color(0xFF00897B),
         icon: LucideIcons.calendar,
         title: e.title,
-        subtitle: e.location.isNotEmpty ? e.location : 'Google Calendar',
+        subtitle: e.location.isNotEmpty ? e.location : 'Calendar Event',
         trailingText: e.isAllDay
             ? 'All day'
             : DateFormat('h:mm a').format(tz.toLocal(e.startTime)),

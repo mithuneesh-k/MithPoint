@@ -31,9 +31,9 @@ class _MoreScreenState extends State<MoreScreen> {
       ),
       (
         icon: LucideIcons.circle_user,
-        title: 'Account & Google Sync',
+        title: 'Account & MithDB Session',
         subtitle:
-            'Connect Google account & choose Two-Way or One-Way sync for Calendar, Contacts & Tasks',
+            'MithOS password protection, weekly unlock check & cloud sync status',
         page: const AccountSyncPage(),
       ),
       (

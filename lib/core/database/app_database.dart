@@ -468,6 +468,13 @@ class AppDatabase extends _$AppDatabase {
           }
         }
         await _ensureSyncTriggers();
+        // Normalize any legacy '#'-prefixed contact/app labels on open
+        await customStatement(
+          "UPDATE contact_tags SET name = TRIM(LTRIM(name, '#')) WHERE name LIKE '#%'",
+        );
+        await customStatement(
+          "UPDATE app_tags SET name = TRIM(LTRIM(name, '#')) WHERE name LIKE '#%'",
+        );
       },
     );
   }
@@ -566,20 +573,13 @@ class AppDatabase extends _$AppDatabase {
       );
     }
 
-    // 2. People Tags (mirrors Personal/MithOS/05 People)
+    // 2. Clean Google-Contacts-style starter Labels (zero '#' prefix)
     const pTags = <(String id, String name)>[
-      ('ctag_college', 'College'),
       ('ctag_family', 'Family'),
       ('ctag_friends', 'Friends'),
-      ('ctag_professional', 'Professional'),
+      ('ctag_professional', 'Work'),
+      ('ctag_college', 'College'),
       ('ctag_relatives', 'Relatives'),
-      ('ctag_classmates', 'Classmates'),
-      ('ctag_professors', 'Professors'),
-      ('ctag_seniors', 'Seniors'),
-      ('ctag_codestreak', 'CodeStreak'),
-      ('ctag_bms', 'BMS'),
-      ('ctag_vvk', 'VVK'),
-      ('ctag_cousins', 'Cousins'),
     ];
     for (final t in pTags) {
       await into(contactTags).insert(

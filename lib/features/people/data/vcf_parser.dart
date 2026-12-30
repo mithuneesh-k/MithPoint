@@ -143,7 +143,7 @@ class VcfParser {
           if (valuePart.isNotEmpty) notesParts.add(valuePart);
         case 'CATEGORIES':
           for (final t in valuePart.split(',')) {
-            final clean = t.trim();
+            final clean = t.trim().replaceFirst(RegExp(r'^#+\s*'), '').trim();
             if (clean.isNotEmpty) tags.add(clean);
           }
         case 'RELATED':

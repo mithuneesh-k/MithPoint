@@ -3,7 +3,7 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/providers/core_providers.dart';
-import '../../../core/providers/module_providers.dart';
+import 'settings_screen.dart';
 
 class AccountSyncPage extends ConsumerStatefulWidget {
   const AccountSyncPage({super.key});
@@ -18,67 +18,88 @@ class _AccountSyncPageState extends ConsumerState<AccountSyncPage> {
 
   @override
   Widget build(BuildContext context) {
-    final prefs = ref.watch(preferencesServiceProvider);
-    final peopleRepo = ref.watch(peopleRepositoryProvider);
-    final syncEnabled = prefs.googleSyncEnabled;
+    final syncSvc = ref.watch(mithDbSyncServiceProvider);
+    final lastSynced = syncSvc.lastSyncedAt;
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Account & Google Contacts')),
+      appBar: AppBar(title: const Text('Account & MithDB Session')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 36),
         children: [
           Card(
-            child: SwitchListTile(
-              secondary: const Icon(LucideIcons.contact),
-              title: const Text('Google Contacts Import'),
-              subtitle: const Text(
-                'One-way add-only: new Google Contacts appear in MithOS. Edits and deletes never affect each other.',
+            child: ListTile(
+              leading: const Icon(LucideIcons.shield_check),
+              title: const Text('MithOS Password-Locked Account'),
+              subtitle: Text(
+                !syncSvc.isWeeklyPasswordVerifiedSync
+                    ? 'Weekly password verification required before syncing.'
+                    : 'Protected by MithOS password & weekly token verification.',
               ),
-              value: syncEnabled,
-              onChanged: (v) async {
-                await prefs.setGoogleSyncEnabled(v);
-                setState(() {});
-              },
+            ),
+          ),
+          const SizedBox(height: 12),
+          Card(
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(LucideIcons.database),
+                  title: const Text('MithDB Server'),
+                  subtitle: Text(syncSvc.baseUrl),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(LucideIcons.clock),
+                  title: const Text('Last Synced'),
+                  subtitle: Text(
+                    lastSynced?.toLocal().toString().split('.').first ??
+                        'Not synced yet',
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(height: 16),
-          if (syncEnabled) ...[
-            FilledButton.icon(
-              onPressed: _busy
-                  ? null
-                  : () async {
+          FilledButton.icon(
+            onPressed: _busy
+                ? null
+                : () async {
+                    setState(() {
+                      _busy = true;
+                      _status = 'Syncing with MithDB...';
+                    });
+                    final res = await syncSvc.syncNow(force: true);
+                    if (mounted) {
                       setState(() {
-                        _busy = true;
-                        _status = 'Checking Google Contacts for new entries...';
+                        _busy = false;
+                        _status = res.message ?? res.state.name;
                       });
-                      final msg = await peopleRepo.syncGoogleContacts();
-                      if (mounted) {
-                        setState(() {
-                          _busy = false;
-                          _status = msg;
-                        });
-                      }
-                    },
-              icon: _busy
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(LucideIcons.refresh_ccw),
-              label: Text(
-                _busy ? 'Importing...' : 'Import New Google Contacts Now',
+                    }
+                  },
+            icon: _busy
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(LucideIcons.refresh_ccw),
+            label: Text(_busy ? 'Syncing...' : 'Sync MithDB Now'),
+          ),
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const SettingsScreen()),
+            ),
+            icon: const Icon(LucideIcons.settings),
+            label: const Text('Open Security & Sync Settings'),
+          ),
+          if (_status != null) ...[
+            const SizedBox(height: 12),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Text(_status!, style: const TextStyle(fontSize: 13)),
               ),
             ),
-            if (_status != null) ...[
-              const SizedBox(height: 12),
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(14),
-                  child: Text(_status!, style: const TextStyle(fontSize: 13)),
-                ),
-              ),
-            ],
           ],
         ],
       ),

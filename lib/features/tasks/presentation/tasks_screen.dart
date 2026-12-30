@@ -15,7 +15,6 @@ class TasksScreen extends ConsumerStatefulWidget {
 }
 
 class _TasksScreenState extends ConsumerState<TasksScreen> {
-  bool _syncing = false;
   bool _showCompleted = false;
   String _selectedListId = 'all';
 
@@ -37,27 +36,6 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                   : LucideIcons.circle_check,
             ),
             onPressed: () => setState(() => _showCompleted = !_showCompleted),
-          ),
-          IconButton(
-            tooltip: 'Sync Google Tasks',
-            icon: _syncing
-                ? const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(LucideIcons.refresh_ccw),
-            onPressed: _syncing
-                ? null
-                : () async {
-                    setState(() => _syncing = true);
-                    final msg = await repo.syncWithGoogleTasks(interactive: true);
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context)
-                          .showSnackBar(SnackBar(content: Text(msg)));
-                      setState(() => _syncing = false);
-                    }
-                  },
           ),
         ],
       ),
@@ -123,7 +101,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                                   color: cs.primary.withValues(alpha: 0.6)),
                               const SizedBox(height: 12),
                               const Text(
-                                'No tasks here yet.\nAdd a task or sync with Google Tasks.',
+                                'No tasks here yet.\nTap New Task below to add one.',
                                 textAlign: TextAlign.center,
                               ),
                             ],
@@ -154,7 +132,6 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                                   t.categoryName,
                                   if (t.dueDate != null)
                                     'Due ${DateFormat('d MMM').format(t.dueDate!.toLocal())}',
-                                  if (t.googleTaskId != null) 'Google Tasks',
                                 ].join(' • '),
                               ),
                             ),

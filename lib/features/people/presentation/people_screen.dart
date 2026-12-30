@@ -25,7 +25,6 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
   String _search = '';
   String? _selectedTagId;
   String _relationFilter = 'all'; // all, met_recently, need_to_meet
-  bool _syncingGoogle = false;
   bool _selectionMode = false;
   final Set<String> _selectedIds = {};
   int _mergeSuggestionCount = 0;
@@ -85,39 +84,11 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                       }
                     },
             )
-          else if (_syncingGoogle)
-            const Padding(
-              padding: EdgeInsets.all(14),
-              child: SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            )
           else
             PopupMenuButton<String>(
               onSelected: (v) async {
                 if (v == 'vcf') {
                   await _importVcf(context, repo);
-                } else if (v == 'google_sync') {
-                  setState(() => _syncingGoogle = true);
-                  final msg = await repo.syncGoogleContacts();
-                  await _runQuietDedupeAndCount();
-                  if (mounted) {
-                    setState(() => _syncingGoogle = false);
-                    ScaffoldMessenger.of(context)
-                        .showSnackBar(SnackBar(content: Text(msg)));
-                  }
-                } else if (v == 'google_disconnect') {
-                  await repo.disconnectGoogleContacts();
-                  if (context.mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                            'Disconnected Google Contacts. Local records preserved.'),
-                      ),
-                    );
-                  }
                 } else if (v == 'tags') {
                   _manageTagsSheet(context, repo);
                 } else if (v == 'dedupe') {
@@ -132,12 +103,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
               itemBuilder: (_) => const [
                 PopupMenuItem(
                     value: 'vcf', child: Text('Import VCF / vCard')),
-                PopupMenuItem(
-                    value: 'google_sync', child: Text('Sync Google Contacts')),
-                PopupMenuItem(
-                    value: 'google_disconnect',
-                    child: Text('Disconnect Google Contacts')),
-                PopupMenuItem(value: 'tags', child: Text('Manage Tags')),
+                PopupMenuItem(value: 'tags', child: Text('Manage Labels')),
                 PopupMenuItem(
                     value: 'dedupe', child: Text('Merge Duplicate Contacts')),
                 PopupMenuItem(value: 'select', child: Text('Select & Delete')),
@@ -160,17 +126,22 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: TextField(
               decoration: const InputDecoration(
-                hintText: 'Search people, phones, emails, tags...',
+                hintText: 'Search people, phones, emails...',
                 prefixIcon: Icon(LucideIcons.search),
               ),
               onChanged: (v) => setState(() => _search = v),
             ),
           ),
-          StreamBuilder<List<ContactTag>>(
-            stream: repo.watchAllTags(),
+          StreamBuilder<List<({ContactTag tag, int contactCount})>>(
+            stream: repo.watchLabelsWithCounts(),
             builder: (context, tagSnap) {
-              final tags = tagSnap.data ?? const [];
-              if (tags.isEmpty) return const SizedBox.shrink();
+              final allLabels = tagSnap.data ?? const [];
+              final activeLabels = allLabels
+                  .where(
+                    (e) =>
+                        e.contactCount > 0 || e.tag.id == _selectedTagId,
+                  )
+                  .toList();
               return SingleChildScrollView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -185,15 +156,28 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                             setState(() => _selectedTagId = null),
                       ),
                     ),
-                    for (final t in tags)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ActionChip(
+                        avatar: const Icon(LucideIcons.tag, size: 15),
+                        label: const Text('Labels'),
+                        onPressed: () => _manageTagsSheet(context, repo),
+                      ),
+                    ),
+                    for (final item in activeLabels)
                       Padding(
                         padding: const EdgeInsets.only(right: 6),
                         child: FilterChip(
-                          label: Text('#${t.name}'),
-                          selected: _selectedTagId == t.id,
+                          avatar: const Icon(LucideIcons.tag, size: 14),
+                          label: Text(
+                            '${PeopleRepository.cleanLabelName(item.tag.name)} (${item.contactCount})',
+                          ),
+                          selected: _selectedTagId == item.tag.id,
                           onSelected: (_) => setState(() =>
                               _selectedTagId =
-                                  _selectedTagId == t.id ? null : t.id),
+                                  _selectedTagId == item.tag.id
+                                      ? null
+                                      : item.tag.id),
                         ),
                       ),
                   ],
@@ -212,7 +196,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                     icon: LucideIcons.users,
                     title: 'No contacts yet',
                     subtitle:
-                        'Add people manually, import a .vcf file, or sync Google Contacts.',
+                        'Add people manually or import a .vcf file.',
                   );
                 }
 
@@ -484,7 +468,9 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                                 : [
                                     ...item.parsed.phones,
                                     ...item.parsed.emails,
-                                    ...item.parsed.tags.map((t) => '#$t'),
+                                    ...item.parsed.tags
+                                        .map(PeopleRepository.cleanLabelName)
+                                        .where((t) => t.isNotEmpty),
                                   ].join(' • '),
                           ),
                           trailing: dup != null
@@ -543,99 +529,199 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
       isScrollControlled: true,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setState) => Padding(
-          padding: const EdgeInsets.all(20),
-          child: StreamBuilder<List<ContactTag>>(
-            stream: repo.watchAllTags(),
+          padding: EdgeInsets.fromLTRB(
+            20,
+            16,
+            20,
+            MediaQuery.of(ctx).viewInsets.bottom + 24,
+          ),
+          child: StreamBuilder<List<({ContactTag tag, int contactCount})>>(
+            stream: repo.watchLabelsWithCounts(),
             builder: (ctx, snap) {
-              final rawTags = snap.data ?? const [];
+              final rawLabels = snap.data ?? const [];
               final q = tagQuery.trim().toLowerCase();
-              final tags = q.isEmpty
-                  ? rawTags
-                  : rawTags
-                      .where((t) => t.name.toLowerCase().contains(q))
-                      .toList();
+              final labels = rawLabels
+                  .map((e) => (
+                        tag: e.tag,
+                        count: e.contactCount,
+                        cleanName: PeopleRepository.cleanLabelName(e.tag.name),
+                      ))
+                  .where((e) =>
+                      e.cleanName.isNotEmpty &&
+                      (q.isEmpty || e.cleanName.toLowerCase().contains(q)))
+                  .toList();
+              final unusedCount =
+                  rawLabels.where((e) => e.contactCount == 0).length;
               return Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text('Contact Tags',
-                      style: Theme.of(ctx)
-                          .textTheme
-                          .titleLarge
-                          ?.copyWith(fontWeight: FontWeight.w700)),
+                  Row(
+                    children: [
+                      const Icon(LucideIcons.tag, size: 20),
+                      const SizedBox(width: 8),
+                      Text(
+                        'Labels',
+                        style: Theme.of(ctx)
+                            .textTheme
+                            .titleLarge
+                            ?.copyWith(fontWeight: FontWeight.w700),
+                      ),
+                      const Spacer(),
+                      TextButton.icon(
+                        onPressed: () async {
+                          final c = TextEditingController();
+                          await showDialog(
+                            context: ctx,
+                            builder: (d) => AlertDialog(
+                              title: const Text('Create label'),
+                              content: TextField(
+                                controller: c,
+                                autofocus: true,
+                                decoration: const InputDecoration(
+                                  labelText: 'Label name',
+                                  hintText: 'e.g. Family, Friends',
+                                ),
+                              ),
+                              actions: [
+                                TextButton(
+                                    onPressed: () => Navigator.pop(d),
+                                    child: const Text('Cancel')),
+                                FilledButton(
+                                  onPressed: () async {
+                                    final clean =
+                                        PeopleRepository.cleanLabelName(c.text);
+                                    if (clean.isNotEmpty) {
+                                      await repo.getOrCreateTag(clean);
+                                    }
+                                    if (d.mounted) Navigator.pop(d);
+                                  },
+                                  child: const Text('Create'),
+                                ),
+                              ],
+                            ),
+                          );
+                          c.dispose();
+                        },
+                        icon: const Icon(LucideIcons.plus, size: 16),
+                        label: const Text('Create'),
+                      ),
+                    ],
+                  ),
                   const SizedBox(height: 8),
                   TextField(
                     decoration: const InputDecoration(
-                      hintText: 'Search tags...',
+                      hintText: 'Search labels...',
                       prefixIcon: Icon(LucideIcons.search, size: 18),
                       isDense: true,
                     ),
                     onChanged: (v) => setState(() => tagQuery = v),
                   ),
-                  const SizedBox(height: 10),
-                  if (tags.isEmpty)
+                  if (unusedCount > 0) ...[
+                    const SizedBox(height: 8),
+                    Align(
+                      alignment: Alignment.centerRight,
+                      child: TextButton.icon(
+                        onPressed: () async {
+                          final deleted = await repo.deleteUnusedTags();
+                          if (_selectedTagId != null &&
+                              !rawLabels.any((e) =>
+                                  e.tag.id == _selectedTagId &&
+                                  e.contactCount > 0)) {
+                            this.setState(() => _selectedTagId = null);
+                          }
+                          if (ctx.mounted && deleted > 0) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                  content:
+                                      Text('Removed $deleted unused label(s).')),
+                            );
+                          }
+                        },
+                        icon: const Icon(LucideIcons.trash, size: 15),
+                        label: Text('Remove unused ($unusedCount)'),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 6),
+                  if (labels.isEmpty)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 16),
-                      child: Text('No tags found.'),
+                      child: Text('No labels yet. Create one cleanly above.'),
                     )
                   else
                     Flexible(
                       child: ListView.builder(
                         shrinkWrap: true,
-                        itemCount: tags.length,
+                        itemCount: labels.length,
                         itemBuilder: (ctx, i) {
-                          final t = tags[i];
-                        return ListTile(
-                          title: Text('#${t.name}'),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                icon:
-                                    const Icon(LucideIcons.pencil, size: 18),
-                                onPressed: () async {
-                                  final c =
-                                      TextEditingController(text: t.name);
-                                  await showDialog(
-                                    context: ctx,
-                                    builder: (d) => AlertDialog(
-                                      title: const Text('Rename Tag'),
-                                      content: TextField(controller: c),
-                                      actions: [
-                                        TextButton(
-                                            onPressed: () => Navigator.pop(d),
-                                            child: const Text('Cancel')),
-                                        FilledButton(
-                                          onPressed: () async {
-                                            if (c.text.trim().isNotEmpty) {
-                                              await repo.renameTag(
-                                                  t.id, c.text);
-                                            }
-                                            if (d.mounted) Navigator.pop(d);
-                                          },
-                                          child: const Text('Save'),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                },
-                              ),
-                              IconButton(
-                                icon:
-                                    const Icon(LucideIcons.trash, size: 18),
-                                onPressed: () => repo.deleteTag(t.id),
-                              ),
-                            ],
-                          ),
-                        );
-                      },
+                          final item = labels[i];
+                          final t = item.tag;
+                          return ListTile(
+                            leading: const Icon(LucideIcons.tag, size: 18),
+                            title: Text(item.cleanName),
+                            subtitle: Text('${item.count} contact(s)'),
+                            onTap: () {
+                              this.setState(() => _selectedTagId =
+                                  _selectedTagId == t.id ? null : t.id);
+                              Navigator.pop(ctx);
+                            },
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  icon:
+                                      const Icon(LucideIcons.pencil, size: 18),
+                                  onPressed: () async {
+                                    final c = TextEditingController(
+                                        text: item.cleanName);
+                                    await showDialog(
+                                      context: ctx,
+                                      builder: (d) => AlertDialog(
+                                        title: const Text('Rename label'),
+                                        content: TextField(controller: c),
+                                        actions: [
+                                          TextButton(
+                                              onPressed: () => Navigator.pop(d),
+                                              child: const Text('Cancel')),
+                                          FilledButton(
+                                            onPressed: () async {
+                                              final clean = PeopleRepository
+                                                  .cleanLabelName(c.text);
+                                              if (clean.isNotEmpty) {
+                                                await repo.renameTag(
+                                                    t.id, clean);
+                                              }
+                                              if (d.mounted) Navigator.pop(d);
+                                            },
+                                            child: const Text('Save'),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                    c.dispose();
+                                  },
+                                ),
+                                IconButton(
+                                  icon: const Icon(LucideIcons.trash, size: 18),
+                                  onPressed: () async {
+                                    await repo.deleteTag(t.id);
+                                    if (_selectedTagId == t.id) {
+                                      this.setState(() => _selectedTagId = null);
+                                    }
+                                  },
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
                     ),
-                  ),
-              ],
-            );
-          },
+                ],
+              );
+            },
+          ),
         ),
-      ),
       ),
     );
   }

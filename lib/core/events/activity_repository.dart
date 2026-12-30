@@ -439,7 +439,7 @@ class ActivityRepository {
           module: 'Calendar',
           id: c.id,
           title: c.title,
-          subtitle: c.location.isNotEmpty ? c.location : 'Google Calendar',
+          subtitle: c.location.isNotEmpty ? c.location : 'Calendar Event',
           dateKey: c.dateKey,
         ));
       }

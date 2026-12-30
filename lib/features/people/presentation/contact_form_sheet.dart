@@ -505,7 +505,7 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                 ],
               ),
               const SizedBox(height: 12),
-              // Searchable Tags Picker (no cluttered inline chip dump)
+              // Clean Google-Contacts-style searchable Labels picker (zero '#' prefix)
               ListTile(
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
@@ -513,10 +513,10 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                       color: Theme.of(context).colorScheme.outlineVariant),
                 ),
                 leading: const Icon(LucideIcons.tag),
-                title: const Text('Tags'),
+                title: const Text('Labels'),
                 subtitle: Text(_selectedTagIds.isEmpty
-                    ? 'Tap to search & assign tags'
-                    : '${_selectedTagIds.length} tag(s) selected'),
+                    ? 'Tap to assign labels (e.g. Family, Friends)'
+                    : '${_selectedTagIds.length} label(s) selected'),
                 trailing: const Icon(LucideIcons.chevron_right),
                 onTap: () => _openSearchableTagsPicker(context, repo),
               ),
@@ -620,14 +620,14 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
               children: [
                 Row(
                   children: [
-                    const Text('Select Tags',
+                    const Text('Add to labels',
                         style: TextStyle(
                             fontWeight: FontWeight.w700, fontSize: 17)),
                     const Spacer(),
                     TextButton.icon(
                       onPressed: () => _addTagDialog(ctx, repo, setSheet),
                       icon: const Icon(LucideIcons.plus, size: 16),
-                      label: const Text('New Tag'),
+                      label: const Text('Create label'),
                     ),
                   ],
                 ),
@@ -635,7 +635,7 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                 TextField(
                   decoration: const InputDecoration(
                     prefixIcon: Icon(LucideIcons.search),
-                    hintText: 'Search tags...',
+                    hintText: 'Search labels...',
                   ),
                   onChanged: (v) => setSheet(() => search = v),
                 ),
@@ -645,20 +645,28 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                     stream: repo.watchAllTags(),
                     builder: (_, snap) {
                       final tags = (snap.data ?? const [])
-                          .where((t) =>
-                              search.trim().isEmpty ||
-                              t.name
-                                  .toLowerCase()
-                                  .contains(search.trim().toLowerCase()))
+                          .map((t) => (
+                                tag: t,
+                                cleanName:
+                                    PeopleRepository.cleanLabelName(t.name),
+                              ))
+                          .where((x) =>
+                              x.cleanName.isNotEmpty &&
+                              (search.trim().isEmpty ||
+                                  x.cleanName
+                                      .toLowerCase()
+                                      .contains(search.trim().toLowerCase())))
                           .toList();
                       return ListView.builder(
                         itemCount: tags.length,
                         itemBuilder: (_, i) {
-                          final t = tags[i];
+                          final item = tags[i];
+                          final t = item.tag;
                           final checked = _selectedTagIds.contains(t.id);
                           return CheckboxListTile(
                             value: checked,
-                            title: Text('#${t.name}'),
+                            secondary: const Icon(LucideIcons.tag, size: 18),
+                            title: Text(item.cleanName),
                             onChanged: (v) {
                               setSheet(() {
                                 if (v == true) {
@@ -692,19 +700,23 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
     await showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('New Contact Tag'),
+        title: const Text('Create label'),
         content: TextField(
           controller: ctrl,
           autofocus: true,
-          decoration: const InputDecoration(labelText: 'Tag Name'),
+          decoration: const InputDecoration(
+            labelText: 'Label name',
+            hintText: 'e.g. Family, Friends, Work',
+          ),
         ),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           FilledButton(
             onPressed: () async {
-              if (ctrl.text.trim().isEmpty) return;
-              final id = await repo.getOrCreateTag(ctrl.text);
+              final clean = PeopleRepository.cleanLabelName(ctrl.text);
+              if (clean.isEmpty) return;
+              final id = await repo.getOrCreateTag(clean);
               setSheet(() => _selectedTagIds.add(id));
               setState(() {});
               if (ctx.mounted) Navigator.pop(ctx);

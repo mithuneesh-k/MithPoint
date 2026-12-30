@@ -170,9 +170,13 @@ class ContactProfileScreen extends ConsumerWidget {
                         const SizedBox(height: 10),
                         Wrap(
                           spacing: 6,
+                          runSpacing: 6,
                           children: data.tags
                               .map((t) => Chip(
-                                    label: Text('#${t.name}'),
+                                    avatar: const Icon(LucideIcons.tag, size: 14),
+                                    label: Text(
+                                      PeopleRepository.cleanLabelName(t.name),
+                                    ),
                                     visualDensity: VisualDensity.compact,
                                   ))
                               .toList(),

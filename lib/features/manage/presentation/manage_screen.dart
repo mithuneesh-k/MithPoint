@@ -116,8 +116,8 @@ class ManageScreen extends ConsumerWidget {
               children: [
                 _ManageTile(
                   icon: LucideIcons.users,
-                  title: 'Contacts, Tags & Relationships',
-                  subtitle: 'Personal CRM, VCF import & Google Contacts sync',
+                  title: 'Contacts, Labels & Relationships',
+                  subtitle: 'Personal CRM, Labels & VCF vCard import',
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const PeopleScreen()),
                   ),
@@ -146,15 +146,6 @@ class ManageScreen extends ConsumerWidget {
                   onTap: () => Navigator.of(context).push(
                     MaterialPageRoute(
                         builder: (_) => const DataManagementScreen()),
-                  ),
-                ),
-                const Divider(height: 1),
-                _ManageTile(
-                  icon: LucideIcons.calendar,
-                  title: 'Google Calendar Integration',
-                  subtitle: 'OAuth connection & agenda sync',
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(builder: (_) => const CalendarScreen()),
                   ),
                 ),
               ],

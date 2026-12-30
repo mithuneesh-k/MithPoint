@@ -1129,7 +1129,7 @@ END:VCALENDAR''';
     expect(weights.single.recordedDate, '27-12-2026');
   });
 
-  test('PeopleRepository detects Obsidian-to-Google duplicates and merges CRM fields safely',
+  test('PeopleRepository strips # from contact labels and merges duplicate CRM records safely',
       () async {
     final now = DateTime.now().toUtc();
     await db.into(db.contacts).insert(
@@ -1139,43 +1139,42 @@ END:VCALENDAR''';
             phonesJson: Value(jsonEncode(['9876543210'])),
             relationshipCategory: const Value('Family'),
             notes: const Value('Childhood nickname and memories'),
-            source: const Value('obsidian'),
+            source: const Value('mithdb'),
             createdAt: now,
             updatedAt: now,
           ),
         );
     await db.into(db.contacts).insert(
           ContactsCompanion.insert(
-            id: 'g_ammu',
+            id: 'c_ammu',
             fullName: 'Ammu Sister',
             phonesJson: Value(jsonEncode(['+91 98765 43210'])),
-            googleResourceName: const Value('people/c777'),
-            source: const Value('google'),
+            source: const Value('mithdb'),
             createdAt: now,
             updatedAt: now,
           ),
         );
 
-    final matchForImport = await peopleRepo.findMatchingContactForGoogleImport(
-      fullName: 'Ammu',
-      phones: const ['+919876543210'],
-      emails: const [],
-    );
-    expect(matchForImport, isNotNull);
-    expect(matchForImport!.id, 'person_ammu');
+    final aiLabId = await peopleRepo.getOrCreateTag('#AI lab');
+    final busId = await peopleRepo.getOrCreateTag('  # bus ');
+    final busDupId = await peopleRepo.getOrCreateTag('Bus');
+    expect(busDupId, busId);
+    final allTags = await peopleRepo.watchAllTags().first;
+    expect(allTags.where((t) => t.id == aiLabId).single.name, 'AI lab');
+    expect(allTags.where((t) => t.id == busId).single.name, 'bus');
+    expect(allTags.any((t) => t.name.startsWith('#')), isFalse);
 
     final pairs = await peopleRepo.findLocalDuplicatePairs();
     expect(pairs.length, 1);
     expect(pairs.first['source_id'], 'person_ammu');
-    expect(pairs.first['target_id'], 'g_ammu');
+    expect(pairs.first['target_id'], 'c_ammu');
     expect(pairs.first['confident'], isTrue);
 
-    await peopleRepo.mergeContactsLocally('person_ammu', 'g_ammu');
+    await peopleRepo.mergeContactsLocally('person_ammu', 'c_ammu');
     final remaining = await peopleRepo.getAllActiveContacts();
     expect(remaining.length, 1);
     final merged = remaining.single;
-    expect(merged.id, 'g_ammu');
-    expect(merged.googleResourceName, 'people/c777');
+    expect(merged.id, 'c_ammu');
     expect(merged.relationshipCategory, 'Family');
     expect(merged.notes, contains('Childhood nickname and memories'));
   });
@@ -1355,7 +1354,7 @@ END:VCALENDAR''';
     expect(find.text('Action'), findsOneWidget);
   });
 
-  test('Version 3: Unified Contacts workflow remembers deleted Google links and merges neutrally',
+  test('Version 3: Unified Contacts workflow manages clean Labels, deletes safely & merges neutrally',
       () async {
     SharedPreferences.setMockInitialValues({});
     final sp = await SharedPreferences.getInstance();
@@ -1363,18 +1362,29 @@ END:VCALENDAR''';
     final repo = PeopleRepository(db, prefs: prefs);
     final now = DateTime.now().toUtc();
 
+    final usedTag = await repo.getOrCreateTag('#Family');
+    final unusedTag = await repo.getOrCreateTag('#TempBus');
+    final keptId = await repo.saveContact(fullName: 'Kept Person', tagIds: [usedTag]);
+
     await db.into(db.contacts).insert(
           ContactsCompanion.insert(
             id: 'c_del',
-            fullName: 'Old Google Contact',
-            googleResourceName: const Value('people/deleted_99'),
+            fullName: 'Removed Contact',
             source: const Value('mithdb'),
             createdAt: now,
             updatedAt: now,
           ),
         );
     await repo.deleteContactSafely('c_del');
-    expect(prefs.suppressedGoogleResourceNames, contains('people/deleted_99'));
+    final activeAfterDel = await repo.getAllActiveContacts();
+    expect(activeAfterDel.any((c) => c.id == 'c_del'), isFalse);
+    expect(activeAfterDel.any((c) => c.id == keptId), isTrue);
+
+    final cleanedUnused = await repo.deleteUnusedTags();
+    expect(cleanedUnused, greaterThanOrEqualTo(1));
+    final remTags = await repo.watchAllTags().first;
+    expect(remTags.any((t) => t.id == usedTag), isTrue);
+    expect(remTags.any((t) => t.id == unusedTag), isFalse);
 
     // Duplicate exact name (without phones), plus two Karthiks with disjoint phones, plus Nandha suggestion
     await db.into(db.contacts).insert(
