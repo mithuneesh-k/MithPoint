@@ -265,6 +265,7 @@ class _MithPointAppState extends ConsumerState<MithPointApp>
           ? _LockScreen(
               weeklyRequired: _weeklyRequired,
               onUnlocked: () {
+                final wasWeekly = _weeklyRequired;
                 setState(() {
                   _locked = false;
                   _weeklyRequired = false;
@@ -272,7 +273,7 @@ class _MithPointAppState extends ConsumerState<MithPointApp>
                 Future.microtask(() async {
                   final syncSvc = ref.read(mithDbSyncServiceProvider);
                   if (await syncSvc.hasSession()) {
-                    await syncSvc.syncNow(force: true);
+                    await syncSvc.syncNow(force: true, fullPull: wasWeekly);
                     syncSvc.startForegroundFreshnessPolling();
                   }
                 });

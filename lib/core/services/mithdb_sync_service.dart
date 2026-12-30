@@ -57,11 +57,14 @@ class MithDbSyncService {
   static const _kPasswordVerifiedKey = 'mithdb_password_verified';
   static const _kTokenWeekKey = 'mithdb_token_week_key';
   static const _kSyncSchemaGenKey = 'mithdb_sync_schema_gen';
-  static const int _currentSyncSchemaGen = 19;
+  static const _kCleanSlateEpochKey = 'mithdb_clean_slate_epoch';
+  static const String defaultCleanSlateEpoch = '2027_cfj_v1';
+  static const int _currentSyncSchemaGen = 20;
   static const _syncTimeout = Duration(seconds: 60);
 
   bool _isSyncing = false;
   bool _pendingImmediateSync = false;
+  bool _checkedTwoPillarHealth = false;
   DateTime? _lastAttemptAt;
   Timer? _debounceTimer;
   Timer? _coldStartRetryTimer;
@@ -437,21 +440,119 @@ class MithDbSyncService {
     return resp.statusCode == 200;
   }
 
+  /// Clear Finance records, Journal logs, and Contact instances locally without
+  /// touching MithNicle, MithQuest, Habits, Knowledge, Library, or Category presets.
+  static const List<String> defaultCleanSlateTables = [
+    'transactions',
+    'budgets',
+    'savings_goals',
+    'journal_entries',
+    'journal_attachments',
+    'journal_revisions',
+    'journal_playlist',
+    'daily_food_logs',
+    'daily_clothing_logs',
+    'contacts',
+    'person_interactions',
+    'person_followups',
+  ];
+
+  Future<void> applyLocalCleanSlate(
+    String targetEpoch, {
+    List<String>? tables,
+  }) async {
+    final targetTables = (tables == null || tables.isEmpty)
+        ? defaultCleanSlateTables
+        : tables.where(syncTables.contains).toList();
+    if (targetTables.isEmpty) return;
+
+    final touched = <TableUpdate>{};
+    db.suppressWriteNotifications = true;
+    try {
+      await db.transaction(() async {
+        for (final t in targetTables) {
+          final exists = await db
+              .customSelect(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name=?",
+                variables: [Variable.withString(t)],
+              )
+              .get();
+          if (exists.isEmpty) continue;
+          await db.customStatement('DELETE FROM $t');
+          await db.customStatement(
+            'DELETE FROM sync_tombstones WHERE table_name = ?',
+            [t],
+          );
+          touched.add(TableUpdate(t, kind: UpdateKind.delete));
+        }
+
+        // Reset finance account balances cleanly while preserving base account structure
+        await db.customStatement(
+          "UPDATE financial_accounts SET initial_balance_minor = 0, is_archived = 0 "
+          "WHERE id IN ('acc_obsidian_default', 'acc_cash_wallet')",
+        );
+        await db.customStatement(
+          "DELETE FROM financial_accounts WHERE id NOT IN ('acc_obsidian_default', 'acc_cash_wallet')",
+        );
+        await db.customStatement(
+          "DELETE FROM sync_tombstones WHERE table_name = 'financial_accounts'",
+        );
+        touched.add(
+          const TableUpdate('financial_accounts', kind: UpdateKind.delete),
+        );
+
+        await db.customStatement(
+          "DELETE FROM activity_events WHERE source_module IN ('finance', 'journal', 'contacts')",
+        );
+        touched.add(
+          const TableUpdate('activity_events', kind: UpdateKind.delete),
+        );
+      });
+    } finally {
+      db.suppressWriteNotifications = false;
+      if (touched.isNotEmpty) {
+        db.notifyUpdates(touched);
+      }
+    }
+
+    await prefs.setString(_kCleanSlateEpochKey, targetEpoch);
+    await prefs.remove(_kLastPulledAtKey);
+    await prefs.remove(_kLastPushedAtKey);
+  }
+
   /// Run a safe offline-first delta sync. Never throws on network/offline errors.
   Future<bool> _isTwoPillarCacheEmpty() async {
     try {
       final versionsRow =
           await db.customSelect('SELECT COUNT(*) AS c FROM life_versions').getSingle();
+      final currVerRow = await db
+          .customSelect(
+            "SELECT COUNT(*) AS c FROM life_versions WHERE LOWER(TRIM(status)) = 'current'",
+          )
+          .getSingle();
       final tastesRow =
           await db.customSelect('SELECT COUNT(*) AS c FROM taste_history').getSingle();
       final goalsRow =
           await db.customSelect('SELECT COUNT(*) AS c FROM goals').getSingle();
       final memoriesRow =
           await db.customSelect('SELECT COUNT(*) AS c FROM life_memories').getSingle();
-      return goalsRow.read<int>('c') == 0 ||
+      final happyRow = await db
+          .customSelect(
+            "SELECT COUNT(*) AS c FROM life_memories WHERE memory_type IN ('happiness', 'happiness_thing', 'happiness_place')",
+          )
+          .getSingle();
+      final baseEmpty = goalsRow.read<int>('c') == 0 ||
           versionsRow.read<int>('c') == 0 ||
           tastesRow.read<int>('c') == 0 ||
           memoriesRow.read<int>('c') == 0;
+      if (baseEmpty) return true;
+      if (!_checkedTwoPillarHealth &&
+          (currVerRow.read<int>('c') == 0 || happyRow.read<int>('c') == 0)) {
+        _checkedTwoPillarHealth = true;
+        return true;
+      }
+      _checkedTwoPillarHealth = true;
+      return false;
     } catch (_) {
       return false;
     }
@@ -511,6 +612,12 @@ class MithDbSyncService {
 
     try {
       final schemaGen = prefs.getInt(_kSyncSchemaGenKey) ?? 0;
+      final savedEpoch = prefs.getString(_kCleanSlateEpochKey);
+      if (schemaGen < _currentSyncSchemaGen &&
+          savedEpoch != defaultCleanSlateEpoch) {
+        await applyLocalCleanSlate(defaultCleanSlateEpoch);
+      }
+
       final twoPillarEmpty = await _isTwoPillarCacheEmpty();
       final forceResetPull =
           fullPull || schemaGen < _currentSyncSchemaGen || twoPillarEmpty;
@@ -550,6 +657,17 @@ class MithDbSyncService {
       }
 
       final data = jsonDecode(resp.body) as Map<String, dynamic>;
+      final srvEpoch = data['clean_slate_epoch']?.toString();
+      final srvTables = (data['clean_slate_tables'] as List<dynamic>?)
+          ?.map((e) => e.toString())
+          .toList();
+      final epochChanged = srvEpoch != null &&
+          srvEpoch.isNotEmpty &&
+          prefs.getString(_kCleanSlateEpochKey) != srvEpoch;
+      if (epochChanged) {
+        await applyLocalCleanSlate(srvEpoch, tables: srvTables);
+      }
+
       final serverTime = data['server_time'] as String?;
       final remoteChanges =
           (data['changes'] as Map<String, dynamic>?) ?? const {};
@@ -563,8 +681,12 @@ class MithDbSyncService {
           .fold<int>(0, (sum, v) => sum + ((v as num?)?.toInt() ?? 0));
 
       final syncStamp = serverTime ?? DateTime.now().toUtc().toIso8601String();
-      await prefs.setString(_kLastPulledAtKey, syncStamp);
-      await prefs.setString(_kLastPushedAtKey, syncStamp);
+      if (epochChanged && !forceResetPull) {
+        _pendingImmediateSync = true;
+      } else {
+        await prefs.setString(_kLastPulledAtKey, syncStamp);
+        await prefs.setString(_kLastPushedAtKey, syncStamp);
+      }
       if (schemaGen < _currentSyncSchemaGen) {
         await prefs.setInt(_kSyncSchemaGenKey, _currentSyncSchemaGen);
       }

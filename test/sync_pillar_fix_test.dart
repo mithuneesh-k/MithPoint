@@ -212,4 +212,172 @@ void main() {
     expect(careerOne.journalCount, 1);
     expect(careerOne.normalizedScore, 20);
   });
+
+  test('2027 clean slate wipes Finance/Journal/Contacts locally while preserving MithNicle/MithQuest and healing missing current version & happiness', () async {
+    final prefs = await SharedPreferences.getInstance();
+    final syncSvc = MithDbSyncService(db: db, prefs: prefs);
+    final now = DateTime.now().toUtc();
+
+    // Simulate older local cache: past version only + non-happiness memory only + 2026 finance/journal/contact rows
+    await syncSvc.applyRemoteChangesForTest({
+      'financial_accounts': [
+        {
+          'id': 'acc_obsidian_default',
+          'name': 'Primary Bank',
+          'initial_balance_minor': 50000,
+          'is_default': true,
+          'created_at': '2026-12-25T18:00:00Z',
+          'updated_at': '2026-12-25T18:00:00Z',
+        },
+        {
+          'id': 'acc_temp_extra',
+          'name': 'Temp Cash',
+          'initial_balance_minor': 1000,
+          'created_at': '2026-12-25T18:00:00Z',
+          'updated_at': '2026-12-25T18:00:00Z',
+        },
+      ],
+      'transactions': [
+        {
+          'id': 'tx_2026',
+          'account_id': 'acc_obsidian_default',
+          'amount_minor': 2500,
+          'type': 'expense',
+          'title': '2026 Tea',
+          'occurred_at': '2026-12-25T18:00:00Z',
+          'date_key': '2026-12-25',
+          'created_at': '2026-12-25T18:00:00Z',
+          'updated_at': '2026-12-25T18:00:00Z',
+        },
+      ],
+      'journal_entries': [
+        {
+          'id': 'j_2026',
+          'date_key': '2026-12-25',
+          'title': '2026 Note',
+          'created_at': '2026-12-25T18:00:00Z',
+          'updated_at': '2026-12-25T18:00:00Z',
+        },
+      ],
+      'contacts': [
+        {
+          'id': 'c_2026',
+          'full_name': 'Old Contact',
+          'created_at': '2026-12-25T18:00:00Z',
+          'updated_at': '2026-12-25T18:00:00Z',
+        },
+      ],
+      'goals': [
+        {
+          'id': 'g_keep',
+          'name': 'Build MithOS',
+          'quest_pillar': 'goal',
+          'pillar': 'Career',
+          'created_at': '2026-12-26T12:00:00Z',
+          'updated_at': '2026-12-26T12:00:00Z',
+        },
+      ],
+      'life_versions': [
+        {
+          'id': 'lv_05',
+          'version_number': 5,
+          'name': 'Kill Me Years',
+          'status': 'Finished',
+          'created_at': '2026-12-25T18:00:00Z',
+          'updated_at': '2026-12-27T16:46:00Z',
+        },
+      ],
+      'taste_history': [
+        {
+          'id': 't_keep',
+          'subject': 'Ikigai',
+          'category': 'Book',
+          'preference_status': 'favourite',
+          'created_at': '2026-12-25T18:00:00Z',
+          'updated_at': '2026-12-25T18:00:00Z',
+        },
+      ],
+      'life_memories': [
+        {
+          'id': 'mem_old',
+          'memory_type': 'memory',
+          'title': 'Past School Memory',
+          'created_at': '2026-12-25T18:00:00Z',
+          'updated_at': '2026-12-25T18:00:00Z',
+        },
+      ],
+    });
+
+    // Missing 'current' version and 'happiness' items must trigger two-pillar self-heal pull!
+    expect(await syncSvc.isTwoPillarCacheEmptyForTest(), isTrue);
+
+    // Execute clean slate
+    await syncSvc.applyLocalCleanSlate(MithDbSyncService.defaultCleanSlateEpoch);
+    expect(await db.select(db.transactions).get(), isEmpty);
+    expect(await db.select(db.journalEntries).get(), isEmpty);
+    expect(await db.select(db.contacts).get(), isEmpty);
+    final accs = await db.select(db.financialAccounts).get();
+    expect(accs.length, 1);
+    expect(accs.single.initialBalanceMinor, 0);
+
+    // MithNicle & MithQuest must still be completely intact!
+    expect((await db.select(db.goals).get()).single.name, 'Build MithOS');
+    expect((await db.select(db.tasteHistory).get()).single.subject, 'Ikigai');
+
+    // Sync exact NeonDB shape for V6 Current Version & Happiness items
+    await syncSvc.applyRemoteChangesForTest({
+      'life_versions': [
+        {
+          'id': 'lver_79d669e5-4d8d-43da-9c5c-85ca1538e6c2',
+          'user_id': 'owner',
+          'version_number': 6,
+          'name': 'The Builder',
+          'start_age': 17,
+          'end_age': null,
+          'life_stage': 'College',
+          'status': 'current',
+          'color_hex': '#2563EB',
+          'defining_quote': 'Building from ground up, from scratch',
+          'essence_quote': '',
+          'narrative_json': {},
+          'source_path': '',
+          'revision': 1,
+          'created_at': now.toIso8601String(),
+          'updated_at': now.toIso8601String(),
+        },
+      ],
+      'life_memories': [
+        {
+          'id': 'hpy_2a1a350c-ba12-4f75-85e1-d896364845e6',
+          'user_id': 'owner',
+          'memory_type': 'happiness',
+          'title': 'A Sitcom episode',
+          'content': '',
+          'event_date': '2026-12-26',
+          'date_precision': 'thing',
+          'life_version_id': 'lver_79d669e5-4d8d-43da-9c5c-85ca1538e6c2',
+          'source_journal_id': null,
+          'linked_goal_id': null,
+          'is_sensitive': false,
+          'hide_from_timeline': false,
+          'allow_ai': true,
+          'source_path': '',
+          'revision': 1,
+          'created_at': '2026-12-26T12:04:22.870000Z',
+          'updated_at': '2026-12-26T12:04:22.870000Z',
+        },
+      ],
+    });
+
+    final allVers = await db.select(db.lifeVersions).get();
+    expect(
+      allVers.where((v) => v.status.trim().toLowerCase() == 'current').single.name,
+      'The Builder',
+    );
+    final allHappy = (await db.select(db.lifeMemories).get())
+        .where((m) => m.memoryType == 'happiness')
+        .toList();
+    expect(allHappy.map((m) => m.title), ['A Sitcom episode']);
+    expect(prefs.getString('mithdb_clean_slate_epoch'), MithDbSyncService.defaultCleanSlateEpoch);
+  });
 }

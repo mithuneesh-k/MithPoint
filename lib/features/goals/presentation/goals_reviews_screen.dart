@@ -106,12 +106,22 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
       final db = ref.read(appDatabaseProvider);
       final syncSvc = ref.read(mithDbSyncServiceProvider);
       if (!await syncSvc.hasSession()) return;
-      final vCount = (await db.select(db.lifeVersions).get()).length;
+      final versions = await db.select(db.lifeVersions).get();
+      final memories = await db.select(db.lifeMemories).get();
       final gCount = (await db.select(db.goals).get()).length;
-      final mCount = (await db.select(db.lifeMemories).get()).length;
       final tCount = (await db.select(db.tasteHistory).get()).length;
-      if (vCount == 0 || gCount == 0 || mCount == 0 || tCount == 0) {
-        await syncSvc.syncNow();
+      final hasCurrentVer = versions.any(_isCurrentVer);
+      final hasHappiness = memories.any((m) =>
+          m.memoryType == 'happiness' ||
+          m.memoryType == 'happiness_thing' ||
+          m.memoryType == 'happiness_place');
+      if (versions.isEmpty ||
+          !hasCurrentVer ||
+          gCount == 0 ||
+          memories.isEmpty ||
+          !hasHappiness ||
+          tCount == 0) {
+        await syncSvc.syncNow(force: true, fullPull: true);
       }
     } catch (_) {}
   }
@@ -3712,6 +3722,21 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                                                     ),
                                                   ],
                                                 ),
+                                              ),
+                                              IconButton(
+                                                tooltip: 'Sync MithDB',
+                                                onPressed:
+                                                    _syncing ? null : _forceFullSync,
+                                                icon: _syncing
+                                                    ? const SizedBox(
+                                                        width: 16,
+                                                        height: 16,
+                                                        child: CircularProgressIndicator(
+                                                            strokeWidth: 2),
+                                                      )
+                                                    : const Icon(
+                                                        LucideIcons.refresh_ccw,
+                                                        size: 18),
                                               ),
                                               FilledButton.tonal(
                                                 onPressed: () =>
