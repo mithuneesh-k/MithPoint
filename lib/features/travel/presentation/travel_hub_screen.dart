@@ -57,13 +57,6 @@ const kTravelTemplates = <TravelTemplateSpec>[
     description: 'Movie theater, bakery, gaming center',
     icon: LucideIcons.store,
   ),
-  TravelTemplateSpec(
-    id: 'custom',
-    label: 'Custom Travel',
-    defaultPillar: 'Life',
-    description: 'Fully customizable, no restrictions',
-    icon: LucideIcons.compass,
-  ),
 ];
 
 class TravelHubScreen extends ConsumerStatefulWidget {
@@ -95,8 +88,11 @@ class _TravelHubScreenState extends ConsumerState<TravelHubScreen> {
     var startDate = tz.todayKey();
     var endDate = tz.todayKey();
     var solo = false;
-    final contacts = await db.select(db.contacts).get();
+    final contacts = await (db.select(db.contacts)
+          ..where((c) => c.isArchived.equals(false)))
+        .get();
     final selectedContacts = <String>{};
+    var companionSearch = '';
 
     if (!context.mounted) return;
     await showModalBottomSheet(
@@ -221,15 +217,25 @@ class _TravelHubScreenState extends ConsumerState<TravelHubScreen> {
                   onChanged: (v) => setSheet(() => solo = v),
                 ),
                 if (!solo && contacts.isNotEmpty) ...[
-                  const Text('Companions from Contacts',
-                      style:
-                          TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
-                  const SizedBox(height: 4),
+                  TextField(
+                    decoration: const InputDecoration(
+                      isDense: true,
+                      prefixIcon: Icon(LucideIcons.search, size: 16),
+                      hintText: 'Search all people...',
+                    ),
+                    onChanged: (v) => setSheet(() => companionSearch = v),
+                  ),
+                  const SizedBox(height: 6),
                   SizedBox(
-                    height: 120,
+                    height: 150,
                     child: ListView(
                       children: [
-                        for (final c in contacts.take(30))
+                        for (final c in contacts.where((x) {
+                          final q = companionSearch.trim().toLowerCase();
+                          return q.isEmpty ||
+                              x.fullName.toLowerCase().contains(q) ||
+                              x.nickname.toLowerCase().contains(q);
+                        }))
                           CheckboxListTile(
                             dense: true,
                             contentPadding: EdgeInsets.zero,
@@ -368,7 +374,7 @@ class _TravelHubScreenState extends ConsumerState<TravelHubScreen> {
                   child: Padding(
                     padding: const EdgeInsets.all(16),
                     child: Text(
-                      'No travels logged yet. Tap + to log a Vacation, Business Trip, Short Travel, Outing, or Custom Travel.',
+                      'No travels logged yet. Tap + to log a Vacation, Business Trip, Short Travel, or Outing.',
                       style: TextStyle(color: cs.onSurfaceVariant),
                     ),
                   ),

@@ -236,26 +236,48 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
                           children: [
                             Expanded(
                               flex: 3,
-                              child: FlutterMap(
-                                mapController: _mapCtrl,
-                                options: MapOptions(
-                                  initialCenter: const LatLng(20.5937, 78.9629),
-                                  initialZoom: 4,
-                                  onTap: (_, latLng) {
-                                    setState(() {
-                                      _selectedPoint = latLng;
-                                      _selectedPlace = null;
-                                    });
-                                    _openAddPlaceSheet(context, db, latLng, contacts);
-                                  },
-                                ),
+                              child: Stack(
                                 children: [
-                                  TileLayer(
-                                    urlTemplate:
-                                        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                                    userAgentPackageName: 'com.mithos.mithpoint',
+                                  FlutterMap(
+                                    mapController: _mapCtrl,
+                                    options: MapOptions(
+                                      initialCenter: const LatLng(20.5937, 78.9629),
+                                      initialZoom: 4,
+                                      onTap: (_, latLng) {
+                                        setState(() {
+                                          _selectedPoint = latLng;
+                                          _selectedPlace = null;
+                                        });
+                                        _openAddPlaceSheet(context, db, latLng, contacts);
+                                      },
+                                    ),
+                                    children: [
+                                      TileLayer(
+                                        urlTemplate:
+                                            'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+                                        userAgentPackageName: 'com.mithos.mithpoint',
+                                      ),
+                                      TileLayer(
+                                        urlTemplate:
+                                            'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+                                        userAgentPackageName: 'com.mithos.mithpoint',
+                                      ),
+                                      MarkerLayer(markers: markers),
+                                    ],
                                   ),
-                                  MarkerLayer(markers: markers),
+                                  Positioned(
+                                    top: 10,
+                                    right: 10,
+                                    child: FloatingActionButton.small(
+                                      heroTag: 'map_gps_pin',
+                                      onPressed: () {
+                                        if (_selectedPoint != null) {
+                                          _mapCtrl.move(_selectedPoint!, 12);
+                                        }
+                                      },
+                                      child: const Icon(Icons.my_location, size: 18),
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),

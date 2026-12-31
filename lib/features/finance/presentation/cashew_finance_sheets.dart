@@ -382,60 +382,72 @@ class _PiggyBanksSheetState extends ConsumerState<PiggyBanksSheet> {
                         ? 0.0
                         : (g.currentAmountMinor / g.targetAmountMinor).clamp(0.0, 1.0);
                     return Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(14),
-                        child: Row(
-                          children: [
-                            PiggyBankGraphic(
-                              color: color,
-                              size: g.piggySize,
-                              progress: pct,
-                              isBroken: g.isCompleted,
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(g.name,
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.w800, fontSize: 15)),
-                                  if (g.purpose.isNotEmpty)
-                                    Text(g.purpose,
-                                        style: TextStyle(
-                                            fontSize: 11.5, color: cs.onSurfaceVariant)),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    '₹${(g.currentAmountMinor / 100).toStringAsFixed(0)} / ₹${(g.targetAmountMinor / 100).toStringAsFixed(0)} (${(pct * 100).round()}%)',
-                                    style: const TextStyle(
-                                        fontWeight: FontWeight.w700, fontSize: 12.5),
-                                  ),
-                                  Text(
-                                    g.hasDefiniteEnd && g.targetDate != null
-                                        ? 'Break Date: ${DateFormat('dd-MM-yyyy').format(g.targetDate!)}'
-                                        : 'Open-ended',
-                                    style: TextStyle(
-                                        fontSize: 11, color: cs.onSurfaceVariant),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  Wrap(
-                                    spacing: 6,
-                                    children: [
-                                      ActionChip(
-                                        label: const Text('+ Add Money'),
-                                        visualDensity: VisualDensity.compact,
-                                        onPressed: () => _depositDialog(context, g),
-                                      ),
-                                      IconButton(
-                                        icon: const Icon(LucideIcons.trash, size: 16),
-                                        onPressed: () => repo.deleteSavingsGoal(g.id),
-                                      ),
-                                    ],
-                                  ),
-                                ],
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(16),
+                        onTap: () => _openPiggyLedgerSheet(context, g),
+                        child: Padding(
+                          padding: const EdgeInsets.all(14),
+                          child: Row(
+                            children: [
+                              PiggyBankGraphic(
+                                color: color,
+                                size: g.piggySize,
+                                progress: pct,
+                                isBroken: g.isCompleted,
+                                label: '${(pct * 100).round()}%',
                               ),
-                            ),
-                          ],
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(g.name,
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 15.5)),
+                                    if (g.purpose.isNotEmpty)
+                                      Text(g.purpose,
+                                          style: TextStyle(
+                                              fontSize: 11.5,
+                                              color: cs.onSurfaceVariant)),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      '₹${(g.currentAmountMinor / 100).toStringAsFixed(0)} / ₹${(g.targetAmountMinor / 100).toStringAsFixed(0)}',
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.w800,
+                                          fontSize: 13),
+                                    ),
+                                    Text(
+                                      g.hasDefiniteEnd && g.targetDate != null
+                                          ? 'Break Date: ${DateFormat('dd-MM-yyyy').format(g.targetDate!)}'
+                                          : 'Open-ended · Tap for Ledger',
+                                      style: TextStyle(
+                                          fontSize: 11,
+                                          color: cs.onSurfaceVariant),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Wrap(
+                                      spacing: 6,
+                                      children: [
+                                        ActionChip(
+                                          label: const Text('+ Drop Money'),
+                                          visualDensity: VisualDensity.compact,
+                                          onPressed: () =>
+                                              _openPiggyLedgerSheet(context, g),
+                                        ),
+                                        IconButton(
+                                          icon: const Icon(LucideIcons.trash,
+                                              size: 16),
+                                          onPressed: () =>
+                                              repo.deleteSavingsGoal(g.id),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                       ),
                     );
@@ -449,32 +461,238 @@ class _PiggyBanksSheetState extends ConsumerState<PiggyBanksSheet> {
     );
   }
 
-  Future<void> _depositDialog(BuildContext context, SavingsGoal g) async {
+  Future<void> _openPiggyLedgerSheet(BuildContext context, SavingsGoal initialGoal) async {
     final amtCtrl = TextEditingController();
-    await showDialog(
+    final noteCtrl = TextEditingController();
+    final repo = ref.read(financeRepositoryProvider);
+    final accounts = await repo.watchAccounts().first;
+    var selectedAccId = accounts.firstOrNull?.id;
+    if (!context.mounted) return;
+
+    await showModalBottomSheet(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text('Add to ${g.name}'),
-        content: TextField(
-          controller: amtCtrl,
-          keyboardType: TextInputType.number,
-          autofocus: true,
-          decoration: const InputDecoration(labelText: 'Amount (₹)'),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(
-            onPressed: () async {
-              final amt = double.tryParse(amtCtrl.text.trim()) ?? 0;
-              if (amt <= 0) return;
-              await ref
-                  .read(financeRepositoryProvider)
-                  .contributeToGoal(g.id, (amt * 100).round());
-              if (ctx.mounted) Navigator.pop(ctx);
-            },
-            child: const Text('Deposit'),
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheet) => Padding(
+          padding: EdgeInsets.only(
+            left: 20,
+            right: 20,
+            top: 16,
+            bottom: MediaQuery.of(ctx).viewInsets.bottom + 24,
           ),
-        ],
+          child: SizedBox(
+            height: MediaQuery.of(ctx).size.height * 0.78,
+            child: StreamBuilder<List<SavingsGoal>>(
+              stream: repo.watchSavingsGoals(),
+              builder: (_, gSnap) {
+                final g = (gSnap.data ?? const <SavingsGoal>[])
+                        .where((x) => x.id == initialGoal.id)
+                        .firstOrNull ??
+                    initialGoal;
+                final color = CategoryIcons.parseHex(
+                    g.colorHex, Theme.of(ctx).colorScheme.primary);
+                final pct = g.targetAmountMinor <= 0
+                    ? 0.0
+                    : (g.currentAmountMinor / g.targetAmountMinor)
+                        .clamp(0.0, 1.0);
+
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            '${g.name} Ledger',
+                            style: const TextStyle(
+                                fontSize: 18, fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                        IconButton(
+                          icon: const Icon(LucideIcons.x),
+                          onPressed: () => Navigator.pop(ctx),
+                        ),
+                      ],
+                    ),
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            color.withValues(alpha: 0.12),
+                            Colors.amber.withValues(alpha: 0.08),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: color.withValues(alpha: 0.25)),
+                      ),
+                      child: Row(
+                        children: [
+                          PiggyBankGraphic(
+                            color: color,
+                            size: 'large',
+                            progress: pct,
+                            isBroken: g.isCompleted,
+                            label: '${(pct * 100).round()}%',
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  '₹${(g.currentAmountMinor / 100).toStringAsFixed(0)} / ₹${(g.targetAmountMinor / 100).toStringAsFixed(0)}',
+                                  style: const TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w900),
+                                ),
+                                if (g.purpose.isNotEmpty)
+                                  Text(g.purpose,
+                                      style: const TextStyle(fontSize: 12)),
+                                Text(
+                                  g.hasDefiniteEnd && g.targetDate != null
+                                      ? 'Break Date: ${DateFormat('dd-MM-yyyy').format(g.targetDate!)}'
+                                      : 'Open-ended saving',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: Theme.of(ctx)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 6,
+                      children: [
+                        for (final preset in [50, 100, 200, 500])
+                          ActionChip(
+                            label: Text('+₹$preset'),
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => amtCtrl.text = '$preset',
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          flex: 2,
+                          child: TextField(
+                            controller: amtCtrl,
+                            keyboardType: TextInputType.number,
+                            decoration: const InputDecoration(
+                              isDense: true,
+                              labelText: 'Amount ₹',
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          flex: 3,
+                          child: TextField(
+                            controller: noteCtrl,
+                            decoration: const InputDecoration(
+                              isDense: true,
+                              labelText: 'Note',
+                              border: OutlineInputBorder(),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        FilledButton(
+                          onPressed: () async {
+                            final amt = double.tryParse(amtCtrl.text.trim()) ?? 0;
+                            if (amt <= 0) return;
+                            final minor = (amt * 100).round();
+                            if (selectedAccId != null) {
+                              await repo.addTransaction(
+                                accountId: selectedAccId!,
+                                categoryId: 'cat_savings',
+                                amountMinor: minor,
+                                type: 'transfer',
+                                title: g.name,
+                                note: noteCtrl.text.trim(),
+                                paymentMethod: 'Piggy Bank',
+                                occurredAt: DateTime.now(),
+                                goalId: g.id,
+                                decisionLeaf: 'good',
+                              );
+                            } else {
+                              await repo.contributeToGoal(g.id, minor);
+                            }
+                            amtCtrl.clear();
+                            noteCtrl.clear();
+                          },
+                          child: const Text('Drop'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'Deposit Ledger',
+                      style:
+                          TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                    ),
+                    const SizedBox(height: 4),
+                    Expanded(
+                      child: StreamBuilder<List<Transaction>>(
+                        stream: repo.watchTransactions(),
+                        builder: (_, tSnap) {
+                          final entries = (tSnap.data ?? const <Transaction>[])
+                              .where((t) => t.goalId == g.id)
+                              .toList();
+                          if (entries.isEmpty) {
+                            return const Center(
+                              child: Text('No deposits recorded yet.',
+                                  style: TextStyle(fontSize: 12)),
+                            );
+                          }
+                          return ListView.builder(
+                            itemCount: entries.length,
+                            itemBuilder: (_, idx) {
+                              final t = entries[idx];
+                              return ListTile(
+                                dense: true,
+                                contentPadding: EdgeInsets.zero,
+                                title: Text(t.note.isNotEmpty ? t.note : t.title),
+                                subtitle: Text(DateFormat('dd-MM-yyyy').format(t.occurredAt)),
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      '+₹${(t.amountMinor / 100).toStringAsFixed(0)}',
+                                      style: const TextStyle(
+                                          color: Color(0xFF16A36A),
+                                          fontWeight: FontWeight.w800),
+                                    ),
+                                    IconButton(
+                                      icon: const Icon(LucideIcons.trash, size: 15),
+                                      onPressed: () async {
+                                        await repo.deleteTransaction(t.id);
+                                        await repo.contributeToGoal(g.id, -t.amountMinor);
+                                      },
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
       ),
     );
   }

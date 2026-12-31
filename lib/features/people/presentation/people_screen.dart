@@ -24,8 +24,9 @@ class PeopleScreen extends ConsumerStatefulWidget {
 class _PeopleScreenState extends ConsumerState<PeopleScreen> {
   String _search = '';
   String? _selectedTagId;
-  String? _bondFilter;
+  final Set<String> _bondFilters = {};
   String? _locationFilter;
+  bool _bondView = false;
   String _relationFilter = 'all'; // all, met_recently, need_to_meet
   bool _selectionMode = false;
   final Set<String> _selectedIds = {};
@@ -142,11 +143,23 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                   tooltip: 'Filter People',
                   icon: Badge(
                     isLabelVisible: _selectedTagId != null ||
-                        _bondFilter != null ||
+                        _bondFilters.isNotEmpty ||
                         _locationFilter != null,
                     child: const Icon(LucideIcons.sliders_horizontal, size: 19),
                   ),
                   onPressed: () => _openFilterSheet(context, repo),
+                ),
+                const SizedBox(width: 6),
+                IconButton.filledTonal(
+                  tooltip: _bondView ? 'List View' : 'By Bond View',
+                  style: _bondView
+                      ? IconButton.styleFrom(
+                          backgroundColor: cs.primary,
+                          foregroundColor: cs.onPrimary,
+                        )
+                      : null,
+                  icon: const Icon(LucideIcons.layers, size: 19),
+                  onPressed: () => setState(() => _bondView = !_bondView),
                 ),
               ],
             ),
@@ -227,10 +240,9 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                   _ => contacts,
                 };
                 final visibleContacts = baseContacts.where((c) {
-                  if (_bondFilter != null &&
-                      PeopleRepository.normalizeBondLevel(
-                              c.relationshipStrength) !=
-                          _bondFilter) {
+                  if (_bondFilters.isNotEmpty &&
+                      !_bondFilters.contains(PeopleRepository.normalizeBondLevel(
+                          c.relationshipStrength))) {
                     return false;
                   }
                   if (_locationFilter != null &&
@@ -314,7 +326,83 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                         ),
                       ),
                     Expanded(
-                      child: ListView.separated(
+                      child: _bondView
+                          ? ListView(
+                              padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+                              children: [
+                                for (final lvl in ['level_5', 'level_4', 'level_3', 'level_2', 'level_1']) ...[
+                                  Builder(builder: (_) {
+                                    final group = visibleContacts
+                                        .where((c) =>
+                                            PeopleRepository.normalizeBondLevel(
+                                                c.relationshipStrength) ==
+                                            lvl)
+                                        .toList();
+                                    return Column(
+                                      crossAxisAlignment: CrossAxisAlignment.start,
+                                      children: [
+                                        Padding(
+                                          padding: const EdgeInsets.symmetric(vertical: 8),
+                                          child: Row(
+                                            children: [
+                                              Container(
+                                                padding: const EdgeInsets.symmetric(
+                                                    horizontal: 10, vertical: 3),
+                                                decoration: BoxDecoration(
+                                                  color: cs.primaryContainer,
+                                                  borderRadius: BorderRadius.circular(999),
+                                                ),
+                                                child: Text(
+                                                  '${PeopleRepository.bondLevelLabel(lvl)} (${group.length})',
+                                                  style: TextStyle(
+                                                    fontSize: 12,
+                                                    fontWeight: FontWeight.w800,
+                                                    color: cs.onPrimaryContainer,
+                                                  ),
+                                                ),
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                        if (group.isEmpty)
+                                          Padding(
+                                            padding: const EdgeInsets.only(bottom: 8),
+                                            child: Text(
+                                              'No people in ${PeopleRepository.bondLevelLabel(lvl)}',
+                                              style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  color: cs.onSurfaceVariant),
+                                            ),
+                                          )
+                                        else
+                                          for (final c in group)
+                                            Card(
+                                              margin: const EdgeInsets.only(bottom: 6),
+                                              child: ListTile(
+                                                onTap: () => Navigator.of(context).push(
+                                                  MaterialPageRoute(
+                                                    builder: (_) =>
+                                                        ContactProfileScreen(contactId: c.id),
+                                                  ),
+                                                ),
+                                                leading: CircleAvatar(
+                                                  child: Text(c.fullName[0].toUpperCase()),
+                                                ),
+                                                title: Text(c.fullName,
+                                                    style: const TextStyle(
+                                                        fontWeight: FontWeight.w700)),
+                                                subtitle: c.hometown.isNotEmpty
+                                                    ? Text(c.hometown)
+                                                    : null,
+                                              ),
+                                            ),
+                                      ],
+                                    );
+                                  }),
+                                ],
+                              ],
+                            )
+                          : ListView.separated(
                         padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
                         itemCount: visibleContacts.length,
                         separatorBuilder: (_, __) => const SizedBox(height: 8),
@@ -439,7 +527,7 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                       onPressed: () {
                         setState(() {
                           _selectedTagId = null;
-                          _bondFilter = null;
+                          _bondFilters.clear();
                           _locationFilter = null;
                         });
                         Navigator.pop(ctx);
@@ -449,26 +537,24 @@ class _PeopleScreenState extends ConsumerState<PeopleScreen> {
                   ],
                 ),
                 const SizedBox(height: 8),
-                const Text('Bond Level',
+                const Text('Bond Levels (Multi-select)',
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
                 const SizedBox(height: 6),
                 Wrap(
                   spacing: 6,
                   children: [
-                    ChoiceChip(
-                      label: const Text('All'),
-                      selected: _bondFilter == null,
-                      onSelected: (_) {
-                        setState(() => _bondFilter = null);
-                        setSheet(() {});
-                      },
-                    ),
                     for (final lvl in ['level_5', 'level_4', 'level_3', 'level_2', 'level_1'])
-                      ChoiceChip(
+                      FilterChip(
                         label: Text(PeopleRepository.bondLevelLabel(lvl)),
-                        selected: _bondFilter == lvl,
-                        onSelected: (_) {
-                          setState(() => _bondFilter = _bondFilter == lvl ? null : lvl);
+                        selected: _bondFilters.contains(lvl),
+                        onSelected: (sel) {
+                          setState(() {
+                            if (sel) {
+                              _bondFilters.add(lvl);
+                            } else {
+                              _bondFilters.remove(lvl);
+                            }
+                          });
                           setSheet(() {});
                         },
                       ),
