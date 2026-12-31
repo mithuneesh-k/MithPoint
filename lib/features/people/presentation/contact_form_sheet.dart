@@ -41,7 +41,12 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
   late TextEditingController _orgCtrl;
   late TextEditingController _schoolCtrl;
   late TextEditingController _collegeCtrl;
+  late TextEditingController _deptCtrl;
+  late TextEditingController _rollCtrl;
+  late TextEditingController _hometownCtrl;
   late TextEditingController _titleCtrl;
+  final List<({TextEditingController key, TextEditingController value})>
+      _customFieldCtrls = [];
   late TextEditingController _relCatCtrl;
   late TextEditingController _howWeMetCtrl;
   late TextEditingController _firstMetCtrl;
@@ -141,6 +146,17 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
     _orgCtrl = TextEditingController(text: e?.organisation ?? '');
     _schoolCtrl = TextEditingController(text: e?.school ?? '');
     _collegeCtrl = TextEditingController(text: e?.college ?? '');
+    _deptCtrl = TextEditingController(text: e?.department ?? '');
+    _rollCtrl = TextEditingController(text: e?.rollNumber ?? '');
+    _hometownCtrl = TextEditingController(text: e?.hometown ?? '');
+    if (e != null) {
+      PeopleRepository.decodeCustomFields(e.customFieldsJson).forEach((k, v) {
+        _customFieldCtrls.add((
+          key: TextEditingController(text: k),
+          value: TextEditingController(text: v),
+        ));
+      });
+    }
     _titleCtrl = TextEditingController(text: e?.jobTitle ?? '');
     _relCatCtrl = TextEditingController(text: e?.relationshipCategory ?? '');
     _howWeMetCtrl = TextEditingController(text: e?.howWeMet ?? '');
@@ -208,6 +224,13 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
     _orgCtrl.dispose();
     _schoolCtrl.dispose();
     _collegeCtrl.dispose();
+    _deptCtrl.dispose();
+    _rollCtrl.dispose();
+    _hometownCtrl.dispose();
+    for (final cf in _customFieldCtrls) {
+      cf.key.dispose();
+      cf.value.dispose();
+    }
     _titleCtrl.dispose();
     _relCatCtrl.dispose();
     _howWeMetCtrl.dispose();
@@ -455,6 +478,32 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                 children: [
                   Expanded(
                     child: TextFormField(
+                      controller: _deptCtrl,
+                      decoration: const InputDecoration(
+                          labelText: 'Department / Class'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextFormField(
+                      controller: _rollCtrl,
+                      decoration:
+                          const InputDecoration(labelText: 'Roll / Reg No.'),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: _hometownCtrl,
+                decoration:
+                    const InputDecoration(labelText: 'Hometown / Place'),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
                       controller: _relCatCtrl,
                       decoration: const InputDecoration(
                         labelText: 'Relationship Category',
@@ -575,6 +624,58 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                     decoration: const InputDecoration(labelText: 'Fun Facts'),
                   ),
                   const SizedBox(height: 8),
+                ],
+              ),
+              const SizedBox(height: 10),
+              ExpansionTile(
+                title: const Text('Custom Fields (MithOS)'),
+                tilePadding: EdgeInsets.zero,
+                children: [
+                  for (var i = 0; i < _customFieldCtrls.length; i++)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Row(
+                        children: [
+                          SizedBox(
+                            width: 120,
+                            child: TextFormField(
+                              controller: _customFieldCtrls[i].key,
+                              decoration:
+                                  const InputDecoration(labelText: 'Field'),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: TextFormField(
+                              controller: _customFieldCtrls[i].value,
+                              decoration:
+                                  const InputDecoration(labelText: 'Value'),
+                            ),
+                          ),
+                          IconButton(
+                            icon: const Icon(LucideIcons.x, size: 18),
+                            onPressed: () {
+                              setState(() {
+                                final rem = _customFieldCtrls.removeAt(i);
+                                rem.key.dispose();
+                                rem.value.dispose();
+                              });
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () => setState(() => _customFieldCtrls.add((
+                            key: TextEditingController(),
+                            value: TextEditingController(),
+                          ))),
+                      icon: const Icon(LucideIcons.plus, size: 16),
+                      label: const Text('Add Custom Field'),
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 10),
@@ -807,6 +908,13 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
       if (k.isNotEmpty && v.isNotEmpty) links[k] = v;
     }
 
+    final customFields = <String, String>{};
+    for (final cf in _customFieldCtrls) {
+      final k = cf.key.text.trim();
+      final v = cf.value.text.trim();
+      if (k.isNotEmpty && v.isNotEmpty) customFields[k] = v;
+    }
+
     final savedId = await ref.read(peopleRepositoryProvider).saveContact(
           id: widget.existing?.id,
           fullName: _nameCtrl.text,
@@ -827,6 +935,10 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
           jobTitle: _titleCtrl.text,
           school: _schoolCtrl.text,
           college: _collegeCtrl.text,
+          department: _deptCtrl.text,
+          rollNumber: _rollCtrl.text,
+          hometown: _hometownCtrl.text,
+          customFields: customFields,
           relationshipCategory: _relCatCtrl.text,
           relationshipStrength: _strengthLevel,
           howWeMet: _howWeMetCtrl.text,

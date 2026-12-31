@@ -169,7 +169,7 @@ class AppDatabase extends _$AppDatabase {
   set suppressWriteNotifications(bool v) => _notifier.suppress = v;
 
   @override
-  int get schemaVersion => 15;
+  int get schemaVersion => 16;
 
   @override
   MigrationStrategy get migration {
@@ -429,6 +429,11 @@ class AppDatabase extends _$AppDatabase {
           await customStatement(
             "UPDATE finance_categories SET pillar = 'Life' WHERE pillar = ''",
           );
+        }
+        if (from < 16) {
+          await _addColIfMissing('contacts', 'department', "TEXT NOT NULL DEFAULT ''");
+          await _addColIfMissing('contacts', 'roll_number', "TEXT NOT NULL DEFAULT ''");
+          await _addColIfMissing('contacts', 'hometown', "TEXT NOT NULL DEFAULT ''");
         }
       },
       beforeOpen: (details) async {

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -35,8 +36,34 @@ class ContactProfileScreen extends ConsumerWidget {
         }
 
         final c = data.contact;
-        final phones = PeopleRepository.decodeStringList(c.phonesJson);
-        final emails = PeopleRepository.decodeStringList(c.emailsJson);
+        final phones = PeopleRepository.decodeLabeledEntries(c.phonesJson, 'Mobile');
+        final emails = PeopleRepository.decodeLabeledEntries(c.emailsJson, 'Email');
+        final addresses = PeopleRepository.decodeLabeledEntries(c.addressesJson, 'Address');
+        final nicknames = PeopleRepository.decodeStringList(c.nicknamesJson);
+        final customFields = PeopleRepository.decodeCustomFields(c.customFieldsJson);
+        final socialLinks = <String, String>{};
+        if (c.socialLinksJson.isNotEmpty && c.socialLinksJson != '{}') {
+          try {
+            final dec = jsonDecode(c.socialLinksJson);
+            if (dec is Map) {
+              dec.forEach((k, v) {
+                final val = v?.toString().trim() ?? '';
+                if (val.isNotEmpty) socialLinks[k.toString()] = val;
+              });
+            }
+          } catch (_) {}
+        }
+        final hasPersonality = [
+          c.interests,
+          c.favoriteTopics,
+          c.career,
+          c.strengths,
+          c.weaknesses,
+          c.valuesText,
+          c.goals,
+          c.dislikes,
+          c.funFacts,
+        ].any((s) => s.trim().isNotEmpty);
         final fin = data.financialSummary;
 
         return Scaffold(
@@ -101,7 +128,9 @@ class ContactProfileScreen extends ConsumerWidget {
                                 : null,
                             child: c.photoPath == null
                                 ? Text(
-                                    c.fullName[0].toUpperCase(),
+                                    c.fullName.trim().isEmpty
+                                        ? '?'
+                                        : c.fullName.trim()[0].toUpperCase(),
                                     style: const TextStyle(
                                         fontSize: 22,
                                         fontWeight: FontWeight.w700),
@@ -146,13 +175,27 @@ class ContactProfileScreen extends ConsumerWidget {
                           ),
                         ],
                       ),
+                      if (nicknames.isNotEmpty || c.nickname.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          'Also known as: ${(nicknames.isNotEmpty ? nicknames : [c.nickname]).join(', ')}',
+                          style: TextStyle(color: cs.primary, fontWeight: FontWeight.w600),
+                        ),
+                      ],
                       if (phones.isNotEmpty) ...[
                         const SizedBox(height: 10),
-                        Text('Phone: ${phones.join(', ')}'),
+                        for (final p in phones)
+                          Text('${p.label}: ${p.value}'),
                       ],
                       if (emails.isNotEmpty) ...[
                         const SizedBox(height: 4),
-                        Text('Email: ${emails.join(', ')}'),
+                        for (final em in emails)
+                          Text('${em.label}: ${em.value}'),
+                      ],
+                      if (addresses.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        for (final a in addresses)
+                          Text('${a.label}: ${a.value}'),
                       ],
                       if (c.birthday != null && c.birthday!.isNotEmpty) ...[
                         const SizedBox(height: 4),
@@ -165,6 +208,65 @@ class ContactProfileScreen extends ConsumerWidget {
                       if (c.college.isNotEmpty) ...[
                         const SizedBox(height: 4),
                         Text('College: ${c.college}'),
+                      ],
+                      if (c.department.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text('Department / Class: ${c.department}'),
+                      ],
+                      if (c.rollNumber.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text('Roll / Reg No: ${c.rollNumber}'),
+                      ],
+                      if (c.hometown.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text('Hometown: ${c.hometown}'),
+                      ],
+                      if (c.howWeMet.isNotEmpty || c.firstMet.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          'Context: ${[
+                            if (c.howWeMet.isNotEmpty) c.howWeMet,
+                            if (c.firstMet.isNotEmpty)
+                              'First met ${TimezoneService.instance.normalizeDdMmYyyy(c.firstMet)}',
+                          ].join(' • ')}',
+                        ),
+                      ],
+                      if (c.gender.isNotEmpty ||
+                          c.nationality.isNotEmpty ||
+                          c.language.isNotEmpty) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          [
+                            if (c.gender.isNotEmpty) c.gender,
+                            if (c.nationality.isNotEmpty) c.nationality,
+                            if (c.language.isNotEmpty) c.language,
+                          ].join(' • '),
+                          style: TextStyle(color: cs.onSurfaceVariant),
+                        ),
+                      ],
+                      if (socialLinks.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        for (final entry in socialLinks.entries)
+                          Text('${entry.key}: ${entry.value}',
+                              style: TextStyle(color: cs.primary)),
+                      ],
+                      if (customFields.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: customFields.entries
+                              .map(
+                                (entry) => Chip(
+                                  label: Text(
+                                    '${entry.key}: ${entry.value}',
+                                    style: const TextStyle(fontSize: 11.5),
+                                  ),
+                                  visualDensity: VisualDensity.compact,
+                                ),
+                              )
+                              .toList(),
+                        ),
                       ],
                       if (data.tags.isNotEmpty) ...[
                         const SizedBox(height: 10),
@@ -191,6 +293,42 @@ class ContactProfileScreen extends ConsumerWidget {
                   ),
                 ),
               ),
+              if (hasPersonality) ...[
+                const SizedBox(height: 12),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text('Personality & Background',
+                            style: TextStyle(
+                                fontWeight: FontWeight.w700, fontSize: 15.5)),
+                        const SizedBox(height: 8),
+                        for (final item in [
+                          if (c.career.isNotEmpty) ('Career / Studies', c.career),
+                          if (c.interests.isNotEmpty)
+                            ('Interests & Hobbies', c.interests),
+                          if (c.favoriteTopics.isNotEmpty)
+                            ('Favorite Topics', c.favoriteTopics),
+                          if (c.strengths.isNotEmpty) ('Strengths', c.strengths),
+                          if (c.weaknesses.isNotEmpty)
+                            ('Weaknesses', c.weaknesses),
+                          if (c.valuesText.isNotEmpty)
+                            ('Values & Beliefs', c.valuesText),
+                          if (c.goals.isNotEmpty) ('Goals', c.goals),
+                          if (c.dislikes.isNotEmpty) ('Dislikes', c.dislikes),
+                          if (c.funFacts.isNotEmpty) ('Fun Facts', c.funFacts),
+                        ])
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 4),
+                            child: Text('${item.$1}: ${item.$2}'),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
 
               // Relationships

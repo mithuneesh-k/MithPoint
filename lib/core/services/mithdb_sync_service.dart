@@ -59,7 +59,7 @@ class MithDbSyncService {
   static const _kSyncSchemaGenKey = 'mithdb_sync_schema_gen';
   static const _kCleanSlateEpochKey = 'mithdb_clean_slate_epoch';
   static const String defaultCleanSlateEpoch = '2027_cfj_v1';
-  static const int _currentSyncSchemaGen = 20;
+  static const int _currentSyncSchemaGen = 21;
   static const _syncTimeout = Duration(seconds: 60);
 
   bool _isSyncing = false;

@@ -26,6 +26,8 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
   String _tab = 'habits'; // habits, zones, stats
   String? _selectedCategory;
   bool _reorderMode = false;
+  bool _selectMode = false;
+  final Set<String> _selectedHabitIds = {};
 
   @override
   Widget build(BuildContext context) {
@@ -37,9 +39,72 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Habits'),
+        leading: _selectMode
+            ? IconButton(
+                tooltip: 'Cancel selection',
+                icon: const Icon(LucideIcons.x),
+                onPressed: () => setState(() {
+                  _selectMode = false;
+                  _selectedHabitIds.clear();
+                }),
+              )
+            : null,
+        title: Text(_selectMode
+            ? '${_selectedHabitIds.length} selected'
+            : 'Habits'),
         actions: [
-          if (_tab == 'habits') ...[
+          if (_selectMode)
+            IconButton(
+              tooltip: 'Delete Selected Habits',
+              icon: Icon(LucideIcons.trash, color: cs.error),
+              onPressed: _selectedHabitIds.isEmpty
+                  ? null
+                  : () async {
+                      final count = _selectedHabitIds.length;
+                      final ok = await showDialog<bool>(
+                        context: context,
+                        builder: (ctx) => AlertDialog(
+                          title: const Text('Delete Habits?'),
+                          content: Text(
+                            'Delete $count selected habit${count == 1 ? '' : 's'} and their completion history? This will sync to MithDB.',
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(ctx, false),
+                              child: const Text('Cancel'),
+                            ),
+                            FilledButton(
+                              style: FilledButton.styleFrom(
+                                  backgroundColor: cs.error),
+                              onPressed: () => Navigator.pop(ctx, true),
+                              child: const Text('Delete'),
+                            ),
+                          ],
+                        ),
+                      );
+                      if (ok == true) {
+                        await repo.deleteHabitsBatch(_selectedHabitIds.toList());
+                        if (mounted) {
+                          setState(() {
+                            _selectMode = false;
+                            _selectedHabitIds.clear();
+                          });
+                        }
+                      }
+                    },
+            )
+          else if (_tab == 'habits') ...[
+            IconButton(
+              tooltip: 'Select & Delete Habits',
+              icon: const Icon(LucideIcons.trash),
+              onPressed: () {
+                setState(() {
+                  _reorderMode = false;
+                  _selectMode = true;
+                  _selectedHabitIds.clear();
+                });
+              },
+            ),
             IconButton(
               tooltip: _reorderMode ? 'Done Reordering' : 'Custom Order',
               icon: Icon(
@@ -100,7 +165,7 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
           ],
         ],
       ),
-      floatingActionButton: _tab != 'habits' || _reorderMode
+      floatingActionButton: _tab != 'habits' || _reorderMode || _selectMode
           ? null
           : Padding(
               padding: EdgeInsets.only(bottom: floatingNav ? 88 : 0),
@@ -141,7 +206,11 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
               selected: {_tab},
               onSelectionChanged: (s) => setState(() {
                 _tab = s.first;
-                if (_tab != 'habits') _reorderMode = false;
+                if (_tab != 'habits') {
+                  _reorderMode = false;
+                  _selectMode = false;
+                  _selectedHabitIds.clear();
+                }
               }),
             ),
           ),
@@ -167,6 +236,17 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                   viewMode: viewMode,
                   selectedCategory: _selectedCategory,
                   reorderMode: _reorderMode,
+                  selectMode: _selectMode,
+                  selectedHabitIds: _selectedHabitIds,
+                  onToggleSelect: (id) {
+                    setState(() {
+                      if (_selectedHabitIds.contains(id)) {
+                        _selectedHabitIds.remove(id);
+                      } else {
+                        _selectedHabitIds.add(id);
+                      }
+                    });
+                  },
                   onCategoryChanged: (cat) =>
                       setState(() => _selectedCategory = cat),
                   onExitReorder: () => setState(() => _reorderMode = false),
@@ -229,6 +309,9 @@ class _HabitsList extends ConsumerStatefulWidget {
     required this.viewMode,
     required this.selectedCategory,
     required this.reorderMode,
+    required this.selectMode,
+    required this.selectedHabitIds,
+    required this.onToggleSelect,
     required this.onCategoryChanged,
     required this.onExitReorder,
     required this.cs,
@@ -239,6 +322,9 @@ class _HabitsList extends ConsumerStatefulWidget {
   final String viewMode;
   final String? selectedCategory;
   final bool reorderMode;
+  final bool selectMode;
+  final Set<String> selectedHabitIds;
+  final ValueChanged<String> onToggleSelect;
   final ValueChanged<String?> onCategoryChanged;
   final VoidCallback onExitReorder;
   final ColorScheme cs;
@@ -480,6 +566,9 @@ class _HabitsListState extends ConsumerState<_HabitsList> {
                 stats: stats,
                 repo: repo,
                 activeDateKey: activeDateKey,
+                selectMode: widget.selectMode,
+                selectedIds: widget.selectedHabitIds,
+                onToggleSelect: widget.onToggleSelect,
                 onOpenMenu: (h, v) => _handleHabitAction(context, ref, h, v),
               )
             else if (widget.viewMode == 'jotsy')
@@ -490,6 +579,9 @@ class _HabitsListState extends ConsumerState<_HabitsList> {
                     stat: s,
                     repo: repo,
                     activeDateKey: activeDateKey,
+                    selectMode: widget.selectMode,
+                    selected: widget.selectedHabitIds.contains(s.habit.id),
+                    onToggleSelect: () => widget.onToggleSelect(s.habit.id),
                     onAction: (v) =>
                         _handleHabitAction(context, ref, s.habit, v),
                   ),
@@ -499,6 +591,9 @@ class _HabitsListState extends ConsumerState<_HabitsList> {
                 stats: stats,
                 repo: repo,
                 activeDateKey: activeDateKey,
+                selectMode: widget.selectMode,
+                selectedIds: widget.selectedHabitIds,
+                onToggleSelect: widget.onToggleSelect,
                 onAction: (h, v) => _handleHabitAction(context, ref, h, v),
               )
             else
@@ -510,6 +605,9 @@ class _HabitsListState extends ConsumerState<_HabitsList> {
                     repo: repo,
                     activeDateKey: activeDateKey,
                     last7: last7,
+                    selectMode: widget.selectMode,
+                    selected: widget.selectedHabitIds.contains(s.habit.id),
+                    onToggleSelect: () => widget.onToggleSelect(s.habit.id),
                     onAction: (v) =>
                         _handleHabitAction(context, ref, s.habit, v),
                   ),
@@ -520,12 +618,12 @@ class _HabitsListState extends ConsumerState<_HabitsList> {
     );
   }
 
-  void _handleHabitAction(
+  Future<void> _handleHabitAction(
     BuildContext context,
     WidgetRef ref,
     Habit h,
     String action,
-  ) {
+  ) async {
     if (action == 'focus') {
       ref.read(focusTimerProvider.notifier).configure(
             label: h.name,
@@ -541,7 +639,31 @@ class _HabitsListState extends ConsumerState<_HabitsList> {
         builder: (_) => HabitFormSheet(existing: h),
       );
     } else if (action == 'delete') {
-      widget.repo.deleteHabit(h.id);
+      if (h.isSystemWater) return;
+      final cs = Theme.of(context).colorScheme;
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: const Text('Delete Habit?'),
+          content: Text(
+            'Delete "${h.name}" and its completion history? This will sync to MithDB.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: cs.error),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Delete'),
+            ),
+          ],
+        ),
+      );
+      if (ok == true) {
+        await widget.repo.deleteHabit(h.id);
+      }
     }
   }
 }
@@ -637,12 +759,18 @@ class _LoopHabitsMatrixView extends StatelessWidget {
     required this.stats,
     required this.repo,
     required this.activeDateKey,
+    required this.selectMode,
+    required this.selectedIds,
+    required this.onToggleSelect,
     required this.onOpenMenu,
   });
 
   final List<HabitStats> stats;
   final HabitsRepository repo;
   final String activeDateKey;
+  final bool selectMode;
+  final Set<String> selectedIds;
+  final ValueChanged<String> onToggleSelect;
   final void Function(Habit habit, String action) onOpenMenu;
 
   @override
@@ -722,6 +850,9 @@ class _LoopHabitsMatrixView extends StatelessWidget {
               days: days,
               activeDateKey: activeDateKey,
               repo: repo,
+              selectMode: selectMode,
+              selected: selectedIds.contains(stats[i].habit.id),
+              onToggleSelect: () => onToggleSelect(stats[i].habit.id),
               onOpenMenu: (v) => onOpenMenu(stats[i].habit, v),
             ),
             if (i < stats.length - 1) const Divider(height: 1),
@@ -738,6 +869,9 @@ class _LoopHabitRow extends StatelessWidget {
     required this.days,
     required this.activeDateKey,
     required this.repo,
+    required this.selectMode,
+    required this.selected,
+    required this.onToggleSelect,
     required this.onOpenMenu,
   });
 
@@ -745,6 +879,9 @@ class _LoopHabitRow extends StatelessWidget {
   final List<String> days;
   final String activeDateKey;
   final HabitsRepository repo;
+  final bool selectMode;
+  final bool selected;
+  final VoidCallback onToggleSelect;
   final ValueChanged<String> onOpenMenu;
 
   @override
@@ -757,11 +894,28 @@ class _LoopHabitRow extends StatelessWidget {
         : stat.completedDateKeys.where(days.contains).length / days.length;
 
     return InkWell(
-      onTap: () => onOpenMenu('edit'),
+      onTap: selectMode
+          ? (h.isSystemWater ? null : onToggleSelect)
+          : () => onOpenMenu('edit'),
+      onLongPress: h.isSystemWater ? null : () => onOpenMenu('delete'),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
         child: Row(
           children: [
+            if (selectMode) ...[
+              Icon(
+                h.isSystemWater
+                    ? LucideIcons.lock
+                    : (selected
+                        ? LucideIcons.circle_check
+                        : LucideIcons.circle),
+                size: 20,
+                color: h.isSystemWater
+                    ? cs.onSurfaceVariant
+                    : (selected ? cs.error : cs.onSurfaceVariant),
+              ),
+              const SizedBox(width: 8),
+            ],
             SizedBox(
               width: 22,
               height: 22,
@@ -872,12 +1026,18 @@ class _JotsyHabitTile extends StatelessWidget {
     required this.stat,
     required this.repo,
     required this.activeDateKey,
+    required this.selectMode,
+    required this.selected,
+    required this.onToggleSelect,
     required this.onAction,
   });
 
   final HabitStats stat;
   final HabitsRepository repo;
   final String activeDateKey;
+  final bool selectMode;
+  final bool selected;
+  final VoidCallback onToggleSelect;
   final ValueChanged<String> onAction;
 
   @override
@@ -900,6 +1060,24 @@ class _JotsyHabitTile extends StatelessWidget {
           children: [
             Row(
               children: [
+                if (selectMode) ...[
+                  IconButton(
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                    icon: Icon(
+                      h.isSystemWater
+                          ? LucideIcons.lock
+                          : (selected
+                              ? LucideIcons.circle_check
+                              : LucideIcons.circle),
+                      color: h.isSystemWater
+                          ? cs.onSurfaceVariant
+                          : (selected ? cs.error : cs.onSurfaceVariant),
+                    ),
+                    onPressed: h.isSystemWater ? null : onToggleSelect,
+                  ),
+                  const SizedBox(width: 10),
+                ],
                 Container(
                   width: 34,
                   height: 34,
@@ -1026,6 +1204,9 @@ class _HabitCard extends StatelessWidget {
     required this.repo,
     required this.activeDateKey,
     required this.last7,
+    required this.selectMode,
+    required this.selected,
+    required this.onToggleSelect,
     required this.onAction,
   });
 
@@ -1033,6 +1214,9 @@ class _HabitCard extends StatelessWidget {
   final HabitsRepository repo;
   final String activeDateKey;
   final List<String> last7;
+  final bool selectMode;
+  final bool selected;
+  final VoidCallback onToggleSelect;
   final ValueChanged<String> onAction;
 
   @override
@@ -1050,6 +1234,24 @@ class _HabitCard extends StatelessWidget {
           children: [
             Row(
               children: [
+                if (selectMode) ...[
+                  IconButton(
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                    icon: Icon(
+                      h.isSystemWater
+                          ? LucideIcons.lock
+                          : (selected
+                              ? LucideIcons.circle_check
+                              : LucideIcons.circle),
+                      color: h.isSystemWater
+                          ? cs.onSurfaceVariant
+                          : (selected ? cs.error : cs.onSurfaceVariant),
+                    ),
+                    onPressed: h.isSystemWater ? null : onToggleSelect,
+                  ),
+                  const SizedBox(width: 10),
+                ],
                 InkWell(
                   borderRadius: BorderRadius.circular(14),
                   onTap: () => repo.toggleHabitCompletion(
@@ -1387,6 +1589,48 @@ class _HabitsStatsView extends ConsumerWidget {
                     subtitle: Text(
                       'This month: ${s.completedDateKeys.where((k) => k.startsWith(monthPrefix)).length}d • Current: ${s.currentStreak}d • Best: ${s.longestStreak}d',
                     ),
+                    trailing: PopupMenuButton<String>(
+                      onSelected: (v) async {
+                        if (v == 'edit') {
+                          showModalBottomSheet(
+                            context: context,
+                            isScrollControlled: true,
+                            builder: (_) => HabitFormSheet(existing: s.habit),
+                          );
+                        } else if (v == 'delete' && !s.habit.isSystemWater) {
+                          final ok = await showDialog<bool>(
+                            context: context,
+                            builder: (ctx) => AlertDialog(
+                              title: const Text('Delete Habit?'),
+                              content: Text(
+                                'Delete "${s.habit.name}" and its completion history?',
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(ctx, false),
+                                  child: const Text('Cancel'),
+                                ),
+                                FilledButton(
+                                  style: FilledButton.styleFrom(
+                                      backgroundColor: cs.error),
+                                  onPressed: () => Navigator.pop(ctx, true),
+                                  child: const Text('Delete'),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (ok == true) {
+                            await repo.deleteHabit(s.habit.id);
+                          }
+                        }
+                      },
+                      itemBuilder: (_) => [
+                        const PopupMenuItem(value: 'edit', child: Text('Edit')),
+                        if (!s.habit.isSystemWater)
+                          const PopupMenuItem(
+                              value: 'delete', child: Text('Delete')),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -1403,12 +1647,18 @@ class _QuickBoxesHabitsView extends StatelessWidget {
     required this.stats,
     required this.repo,
     required this.activeDateKey,
+    required this.selectMode,
+    required this.selectedIds,
+    required this.onToggleSelect,
     required this.onAction,
   });
 
   final List<HabitStats> stats;
   final HabitsRepository repo;
   final String activeDateKey;
+  final bool selectMode;
+  final Set<String> selectedIds;
+  final ValueChanged<String> onToggleSelect;
   final void Function(Habit habit, String action) onAction;
 
   @override
@@ -1424,9 +1674,14 @@ class _QuickBoxesHabitsView extends StatelessWidget {
             final h = s.habit;
             final accent = CategoryIcons.parseHex(h.colorHex, cs.primary);
             final done = s.completedToday;
+            final selected = selectedIds.contains(h.id);
             return InkWell(
               borderRadius: BorderRadius.circular(14),
               onTap: () {
+                if (selectMode) {
+                  if (!h.isSystemWater) onToggleSelect(h.id);
+                  return;
+                }
                 if (s.isMeasurable) {
                   final next = (s.todayProgress + (h.targetValue >= 500 ? 250 : 1))
                       .clamp(0, h.targetValue * 2);
@@ -1448,26 +1703,38 @@ class _QuickBoxesHabitsView extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                 decoration: BoxDecoration(
-                  color: done
-                      ? accent.withValues(alpha: 0.18)
-                      : cs.surfaceContainerHighest.withValues(alpha: 0.45),
+                  color: selectMode && selected
+                      ? cs.errorContainer.withValues(alpha: 0.4)
+                      : done
+                          ? accent.withValues(alpha: 0.18)
+                          : cs.surfaceContainerHighest.withValues(alpha: 0.45),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
-                    color: done
-                        ? accent
-                        : cs.outlineVariant.withValues(alpha: 0.4),
-                    width: done ? 1.5 : 1.0,
+                    color: selectMode && selected
+                        ? cs.error
+                        : done
+                            ? accent
+                            : cs.outlineVariant.withValues(alpha: 0.4),
+                    width: (selectMode && selected) || done ? 1.5 : 1.0,
                   ),
                 ),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Icon(
-                      done
-                          ? LucideIcons.circle_check
-                          : CategoryIcons.forName(h.iconName),
+                      selectMode
+                          ? (h.isSystemWater
+                              ? LucideIcons.lock
+                              : (selected
+                                  ? LucideIcons.circle_check
+                                  : LucideIcons.circle))
+                          : (done
+                              ? LucideIcons.circle_check
+                              : CategoryIcons.forName(h.iconName)),
                       size: 18,
-                      color: done ? accent : cs.onSurfaceVariant,
+                      color: selectMode
+                          ? (selected ? cs.error : cs.onSurfaceVariant)
+                          : (done ? accent : cs.onSurfaceVariant),
                     ),
                     const SizedBox(width: 7),
                     Text(

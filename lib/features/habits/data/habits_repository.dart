@@ -272,6 +272,27 @@ class HabitsRepository {
     onImmediateSync?.call();
   }
 
+  Future<int> deleteHabitsBatch(List<String> ids) async {
+    final deletable = ids.where((id) => id != waterHabitId).toSet().toList();
+    if (deletable.isEmpty) return 0;
+    final comps = await (db.select(db.habitCompletions)
+          ..where((c) => c.habitId.isIn(deletable)))
+        .get();
+    await db.transaction(() async {
+      for (final c in comps) {
+        await activityRepo.deleteByReference(
+            ActivityEventType.habitCompleted, c.id);
+      }
+      await (db.delete(db.habits)..where((h) => h.id.isIn(deletable))).go();
+    });
+    for (final id in deletable) {
+      await NotificationService.instance.cancelHabitReminder(id);
+    }
+    await WidgetSyncService.instance.refreshStreakWidget();
+    onImmediateSync?.call();
+    return deletable.length;
+  }
+
   /// Toggles a binary habit on [dateKey].
   Future<bool> toggleHabitCompletion({
     required String habitId,

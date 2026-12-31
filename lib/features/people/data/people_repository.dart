@@ -135,9 +135,18 @@ class PeopleRepository {
             if (search != null && search.trim().isNotEmpty) {
               final q = search.trim().toLowerCase();
               if (!c.fullName.toLowerCase().contains(q) &&
+                  !c.nickname.toLowerCase().contains(q) &&
                   !c.phonesJson.toLowerCase().contains(q) &&
                   !c.emailsJson.toLowerCase().contains(q) &&
                   !c.organisation.toLowerCase().contains(q) &&
+                  !c.school.toLowerCase().contains(q) &&
+                  !c.college.toLowerCase().contains(q) &&
+                  !c.department.toLowerCase().contains(q) &&
+                  !c.rollNumber.toLowerCase().contains(q) &&
+                  !c.hometown.toLowerCase().contains(q) &&
+                  !c.interests.toLowerCase().contains(q) &&
+                  !c.customFieldsJson.toLowerCase().contains(q) &&
+                  !c.notes.toLowerCase().contains(q) &&
                   !c.relationshipCategory.toLowerCase().contains(q)) {
                 return false;
               }
@@ -174,6 +183,10 @@ class PeopleRepository {
     String jobTitle = '',
     String school = '',
     String college = '',
+    String department = '',
+    String rollNumber = '',
+    String hometown = '',
+    Map<String, String>? customFields,
     String relationshipCategory = '',
     String relationshipStrength = '',
     String howWeMet = '',
@@ -228,6 +241,10 @@ class PeopleRepository {
                 jobTitle: Value(jobTitle.trim()),
                 school: Value(school.trim()),
                 college: Value(college.trim()),
+                department: Value(department.trim()),
+                rollNumber: Value(rollNumber.trim()),
+                hometown: Value(hometown.trim()),
+                customFieldsJson: Value(jsonEncode(customFields ?? const <String, String>{})),
                 relationshipCategory: Value(relationshipCategory.trim()),
                 relationshipStrength: Value(relationshipStrength.trim()),
                 howWeMet: Value(howWeMet.trim()),
@@ -269,6 +286,12 @@ class PeopleRepository {
             jobTitle: Value(jobTitle.trim()),
             school: Value(school.trim()),
             college: Value(college.trim()),
+            department: Value(department.trim()),
+            rollNumber: Value(rollNumber.trim()),
+            hometown: Value(hometown.trim()),
+            customFieldsJson: customFields != null
+                ? Value(jsonEncode(customFields))
+                : const Value.absent(),
             relationshipCategory: Value(relationshipCategory.trim()),
             relationshipStrength: Value(relationshipStrength.trim()),
             howWeMet: Value(howWeMet.trim()),
@@ -876,9 +899,67 @@ class PeopleRepository {
   static List<String> decodeStringList(String jsonStr) {
     try {
       final list = jsonDecode(jsonStr);
-      if (list is List) return list.map((e) => e.toString()).toList();
+      if (list is List) {
+        return list
+            .map((e) => e is Map
+                ? (e['value'] ?? e['number'] ?? e['email'] ?? e['address'] ?? '')
+                    .toString()
+                    .trim()
+                : e.toString().trim())
+            .where((s) => s.isNotEmpty)
+            .toList();
+      }
     } catch (_) {}
     return const [];
+  }
+
+  static List<({String label, String value})> decodeLabeledEntries(
+    String jsonStr,
+    String defaultLabel,
+  ) {
+    try {
+      final list = jsonDecode(jsonStr);
+      if (list is List) {
+        final out = <({String label, String value})>[];
+        for (final item in list) {
+          if (item is Map) {
+            final v = (item['value'] ??
+                    item['number'] ??
+                    item['email'] ??
+                    item['address'] ??
+                    '')
+                .toString()
+                .trim();
+            final l = (item['label'] ?? defaultLabel).toString().trim();
+            if (v.isNotEmpty) {
+              out.add((label: l.isEmpty ? defaultLabel : l, value: v));
+            }
+          } else {
+            final v = item.toString().trim();
+            if (v.isNotEmpty) out.add((label: defaultLabel, value: v));
+          }
+        }
+        return out;
+      }
+    } catch (_) {}
+    return const [];
+  }
+
+  static Map<String, String> decodeCustomFields(String jsonStr) {
+    if (jsonStr.trim().isEmpty || jsonStr.trim() == '{}') return const {};
+    try {
+      final decoded = jsonDecode(jsonStr);
+      if (decoded is Map) {
+        final out = <String, String>{};
+        decoded.forEach((k, v) {
+          final key = k.toString().trim();
+          final val = (v ?? '').toString().trim();
+          if (key.isNotEmpty && val.isNotEmpty) out[key] = val;
+        });
+        return out;
+      }
+    } catch (_) {}
+    return const {};
   }
 
   static List<String> decodeAttendees(String jsonStr) {
@@ -1064,6 +1145,10 @@ class PeopleRepository {
       if (sn.isEmpty || tn.contains(sn)) return tn;
       return tn.isEmpty ? sn : '$tn\n\n$sn';
     }();
+    final mergedCustomFields = <String, String>{
+      ...decodeCustomFields(src.customFieldsJson),
+      ...decodeCustomFields(tgt.customFieldsJson),
+    };
 
     final now = DateTime.now().toUtc();
     await db.transaction(() async {
@@ -1086,6 +1171,10 @@ class PeopleRepository {
           jobTitle: Value(pickStr(tgt.jobTitle, src.jobTitle)),
           school: Value(pickStr(tgt.school, src.school)),
           college: Value(pickStr(tgt.college, src.college)),
+          department: Value(pickStr(tgt.department, src.department)),
+          rollNumber: Value(pickStr(tgt.rollNumber, src.rollNumber)),
+          hometown: Value(pickStr(tgt.hometown, src.hometown)),
+          customFieldsJson: Value(jsonEncode(mergedCustomFields)),
           relationshipCategory: Value(
               pickStr(tgt.relationshipCategory, src.relationshipCategory)),
           relationshipStrength: Value(

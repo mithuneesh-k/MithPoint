@@ -1,12 +1,20 @@
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:mithpoint/core/database/app_database.dart';
+import 'package:mithpoint/core/events/activity_repository.dart';
+import 'package:mithpoint/core/providers/core_providers.dart';
+import 'package:mithpoint/core/providers/module_providers.dart';
 import 'package:mithpoint/core/services/mithdb_sync_service.dart';
 import 'package:mithpoint/core/widgets/mith_glossy_ui.dart';
 import 'package:mithpoint/core/widgets/pillar_radar_card.dart';
+import 'package:mithpoint/features/habits/data/habits_repository.dart';
+import 'package:mithpoint/features/habits/presentation/habit_form_sheet.dart';
+import 'package:mithpoint/features/people/data/people_repository.dart';
 
 void main() {
   late AppDatabase db;
@@ -379,5 +387,133 @@ void main() {
         .toList();
     expect(allHappy.map((m) => m.title), ['A Sitcom episode']);
     expect(prefs.getString('mithdb_clean_slate_epoch'), MithDbSyncService.defaultCleanSlateEpoch);
+  });
+
+  test('People extended fields & labeled entries persist and sync cleanly', () async {
+    final repo = PeopleRepository(db);
+    final cid = await repo.saveContact(
+      fullName: 'Lithika DB',
+      firstName: 'Lithika',
+      lastName: 'DB',
+      school: 'VVK',
+      college: 'SIET',
+      department: 'CSE - C',
+      rollNumber: '25CS127',
+      hometown: 'Tiruppur',
+      customFields: const {'Academic Marks': '10th: 465', 'Role': 'Student'},
+      phones: const ['+918870245363'],
+    );
+    final saved = await (db.select(db.contacts)..where((c) => c.id.equals(cid))).getSingle();
+    expect(saved.department, 'CSE - C');
+    expect(saved.rollNumber, '25CS127');
+    expect(saved.hometown, 'Tiruppur');
+    expect(
+      PeopleRepository.decodeCustomFields(saved.customFieldsJson),
+      {'Academic Marks': '10th: 465', 'Role': 'Student'},
+    );
+
+    const labeledJson = '[{"label":"Mobile","value":"+91 80722 93223"},{"label":"Home","value":"978-835-2636"}]';
+    expect(
+      PeopleRepository.decodeStringList(labeledJson),
+      ['+91 80722 93223', '978-835-2636'],
+    );
+    expect(
+      PeopleRepository.decodeLabeledEntries(labeledJson, 'Mobile').map((e) => '${e.label}:${e.value}').toList(),
+      ['Mobile:+91 80722 93223', 'Home:978-835-2636'],
+    );
+  });
+
+  test('Habits delete single, batch & queue sync tombstones while protecting water habit', () async {
+    final prefs = await SharedPreferences.getInstance();
+    final syncSvc = MithDbSyncService(db: db, prefs: prefs);
+    final actRepo = ActivityRepository(db);
+    final habitsRepo = HabitsRepository(db: db, activityRepo: actRepo);
+
+    final h1 = await habitsRepo.createHabit(name: 'Morning Run', categoryName: 'Body');
+    final h2 = await habitsRepo.createHabit(name: 'Deep Work', categoryName: 'Career');
+
+    // Default DB seeding already creates habit_water_target
+    final deletedCount = await habitsRepo.deleteHabitsBatch([h1, HabitsRepository.waterHabitId]);
+    expect(deletedCount, 1);
+    final remaining = await db.select(db.habits).get();
+    expect(remaining.any((h) => h.id == h1), isFalse);
+    expect(remaining.any((h) => h.id == h2), isTrue);
+    expect(remaining.any((h) => h.id == HabitsRepository.waterHabitId), isTrue);
+
+    await habitsRepo.deleteHabit(h2);
+    final afterSingle = await db.select(db.habits).get();
+    expect(afterSingle.any((h) => h.id == h2), isFalse);
+    expect(afterSingle.any((h) => h.id == HabitsRepository.waterHabitId), isTrue);
+
+    final outgoing = await syncSvc.collectLocalChangesForTest();
+    final tombIds = (outgoing['habits'] ?? [])
+        .where((r) => r['deleted_at'] != null)
+        .map((r) => r['id'])
+        .toSet();
+    expect(tombIds, containsAll([h1, h2]));
+    expect(tombIds.contains(HabitsRepository.waterHabitId), isFalse);
+  });
+
+  testWidgets('HabitFormSheet shows Delete Habit button and confirms deletion', (tester) async {
+    final prefs = await SharedPreferences.getInstance();
+    late Habit h2Row;
+    late HabitsRepository habitsRepo;
+    await tester.runAsync(() async {
+      final actRepo = ActivityRepository(db);
+      habitsRepo = HabitsRepository(db: db, activityRepo: actRepo);
+      final h2 = await habitsRepo.createHabit(name: 'Deep Work', categoryName: 'Career');
+      h2Row = await (db.select(db.habits)..where((h) => h.id.equals(h2))).getSingle();
+    });
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(prefs),
+          appDatabaseProvider.overrideWithValue(db),
+          habitsRepositoryProvider.overrideWithValue(habitsRepo),
+        ],
+        child: MaterialApp(
+          home: Scaffold(
+            body: Builder(
+              builder: (ctx) => ElevatedButton(
+                onPressed: () => showModalBottomSheet<void>(
+                  context: ctx,
+                  isScrollControlled: true,
+                  builder: (_) => HabitFormSheet(existing: h2Row),
+                ),
+                child: const Text('Open Form'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Open Form'));
+    await tester.pumpAndSettle();
+
+    final delBtn = find.text('Delete Habit');
+    expect(delBtn, findsOneWidget);
+    await tester.ensureVisible(delBtn);
+    await tester.tap(delBtn);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Delete Habit?'), findsOneWidget);
+    await tester.tap(find.text('Delete'));
+    await tester.runAsync(() async {
+      await Future<void>.delayed(const Duration(milliseconds: 150));
+    });
+    await tester.pumpAndSettle();
+
+    late List<Habit> afterFormDelete;
+    await tester.runAsync(() async {
+      afterFormDelete = await (db.select(db.habits)..where((h) => h.id.equals(h2Row.id))).get();
+    });
+    expect(afterFormDelete, isEmpty);
+
+    // Unmount widget tree and flush Drift's zero-duration StreamQueryStore markAsClosed timer
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(const Duration(milliseconds: 10));
   });
 }

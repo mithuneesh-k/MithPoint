@@ -24,6 +24,9 @@ class Contacts extends Table {
   TextColumn get jobTitle => text().withDefault(const Constant(''))();
   TextColumn get school => text().withDefault(const Constant(''))();
   TextColumn get college => text().withDefault(const Constant(''))();
+  TextColumn get department => text().withDefault(const Constant(''))();
+  TextColumn get rollNumber => text().withDefault(const Constant(''))();
+  TextColumn get hometown => text().withDefault(const Constant(''))();
   TextColumn get customFieldsJson => text().withDefault(const Constant('{}'))();
   TextColumn get relationshipCategory =>
       text().withDefault(const Constant(''))();

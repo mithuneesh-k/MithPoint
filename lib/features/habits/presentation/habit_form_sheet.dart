@@ -342,6 +342,48 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
                     ? 'Saving...'
                     : (widget.existing == null ? 'Create Habit' : 'Save Habit')),
               ),
+              if (widget.existing != null && !isSystemWater) ...[
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: cs.error,
+                    side: BorderSide(color: cs.error.withValues(alpha: 0.45)),
+                  ),
+                  onPressed: _saving
+                      ? null
+                      : () async {
+                          final ok = await showDialog<bool>(
+                            context: context,
+                            builder: (ctx) => AlertDialog(
+                              title: const Text('Delete Habit?'),
+                              content: Text(
+                                'Delete "${widget.existing!.name}" and its completion history? This will sync to MithDB.',
+                              ),
+                              actions: [
+                                TextButton(
+                                  onPressed: () => Navigator.pop(ctx, false),
+                                  child: const Text('Cancel'),
+                                ),
+                                FilledButton(
+                                  style: FilledButton.styleFrom(
+                                      backgroundColor: cs.error),
+                                  onPressed: () => Navigator.pop(ctx, true),
+                                  child: const Text('Delete'),
+                                ),
+                              ],
+                            ),
+                          );
+                          if (ok == true) {
+                            await ref
+                                .read(habitsRepositoryProvider)
+                                .deleteHabit(widget.existing!.id);
+                            if (context.mounted) Navigator.of(context).pop();
+                          }
+                        },
+                  icon: const Icon(LucideIcons.trash, size: 16),
+                  label: const Text('Delete Habit'),
+                ),
+              ],
             ],
           ),
         ),
