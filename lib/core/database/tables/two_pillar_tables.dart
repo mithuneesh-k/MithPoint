@@ -115,6 +115,9 @@ class TravelHistory extends Table {
   TextColumn get placesVisited => text().withDefault(const Constant(''))();
   TextColumn get companions => text().withDefault(const Constant(''))();
   TextColumn get notes => text().withDefault(const Constant(''))();
+  TextColumn get travelType => text().withDefault(const Constant('custom'))();
+  TextColumn get pillar => text().withDefault(const Constant('Life'))();
+  TextColumn get companionIdsJson => text().withDefault(const Constant('[]'))();
   TextColumn get lifeVersionId => text().nullable()();
   TextColumn get sourcePath => text().withDefault(const Constant(''))();
   IntColumn get revision => integer().withDefault(const Constant(1))();

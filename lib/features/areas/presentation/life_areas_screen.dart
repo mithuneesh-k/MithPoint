@@ -17,6 +17,7 @@ import '../../habits/data/habits_repository.dart';
 import '../../knowledge/presentation/knowledge_screen.dart';
 import '../../library/presentation/library_screen.dart';
 import '../../people/presentation/people_screen.dart';
+import '../../travel/presentation/travel_hub_screen.dart';
 
 class LifeAreasStripWidget extends ConsumerWidget {
   const LifeAreasStripWidget({super.key, this.onNavigateTab});
@@ -512,6 +513,13 @@ class _LifeAreaDetailScreenState extends ConsumerState<LifeAreaDetailScreen> {
               runSpacing: 10,
               children: [
                 ActionChip(
+                  avatar: const Icon(LucideIcons.map_pin, size: 16),
+                  label: const Text('Travel & Places'),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const TravelHubScreen()),
+                  ),
+                ),
+                ActionChip(
                   avatar: const Icon(LucideIcons.compass, size: 16),
                   label: const Text('MithQuest'),
                   onPressed: () => Navigator.of(context).push(
@@ -614,6 +622,13 @@ class _LifeAreaDetailScreenState extends ConsumerState<LifeAreaDetailScreen> {
               spacing: 10,
               runSpacing: 10,
               children: [
+                ActionChip(
+                  avatar: const Icon(LucideIcons.map_pin, size: 16),
+                  label: const Text('Travel & Places'),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const TravelHubScreen()),
+                  ),
+                ),
                 ActionChip(
                   avatar: const Icon(LucideIcons.compass, size: 16),
                   label: const Text('MithQuest'),

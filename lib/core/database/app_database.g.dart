@@ -32904,6 +32904,40 @@ class $TravelHistoryTable extends TravelHistory
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _travelTypeMeta = const VerificationMeta(
+    'travelType',
+  );
+  @override
+  late final GeneratedColumn<String> travelType = GeneratedColumn<String>(
+    'travel_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('custom'),
+  );
+  static const VerificationMeta _pillarMeta = const VerificationMeta('pillar');
+  @override
+  late final GeneratedColumn<String> pillar = GeneratedColumn<String>(
+    'pillar',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('Life'),
+  );
+  static const VerificationMeta _companionIdsJsonMeta = const VerificationMeta(
+    'companionIdsJson',
+  );
+  @override
+  late final GeneratedColumn<String> companionIdsJson = GeneratedColumn<String>(
+    'companion_ids_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
   static const VerificationMeta _lifeVersionIdMeta = const VerificationMeta(
     'lifeVersionId',
   );
@@ -32973,6 +33007,9 @@ class $TravelHistoryTable extends TravelHistory
     placesVisited,
     companions,
     notes,
+    travelType,
+    pillar,
+    companionIdsJson,
     lifeVersionId,
     sourcePath,
     revision,
@@ -33055,6 +33092,27 @@ class $TravelHistoryTable extends TravelHistory
         notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
       );
     }
+    if (data.containsKey('travel_type')) {
+      context.handle(
+        _travelTypeMeta,
+        travelType.isAcceptableOrUnknown(data['travel_type']!, _travelTypeMeta),
+      );
+    }
+    if (data.containsKey('pillar')) {
+      context.handle(
+        _pillarMeta,
+        pillar.isAcceptableOrUnknown(data['pillar']!, _pillarMeta),
+      );
+    }
+    if (data.containsKey('companion_ids_json')) {
+      context.handle(
+        _companionIdsJsonMeta,
+        companionIdsJson.isAcceptableOrUnknown(
+          data['companion_ids_json']!,
+          _companionIdsJsonMeta,
+        ),
+      );
+    }
     if (data.containsKey('life_version_id')) {
       context.handle(
         _lifeVersionIdMeta,
@@ -33135,6 +33193,18 @@ class $TravelHistoryTable extends TravelHistory
         DriftSqlType.string,
         data['${effectivePrefix}notes'],
       )!,
+      travelType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}travel_type'],
+      )!,
+      pillar: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pillar'],
+      )!,
+      companionIdsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}companion_ids_json'],
+      )!,
       lifeVersionId: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}life_version_id'],
@@ -33175,6 +33245,9 @@ class TravelHistoryData extends DataClass
   final String placesVisited;
   final String companions;
   final String notes;
+  final String travelType;
+  final String pillar;
+  final String companionIdsJson;
   final String? lifeVersionId;
   final String sourcePath;
   final int revision;
@@ -33190,6 +33263,9 @@ class TravelHistoryData extends DataClass
     required this.placesVisited,
     required this.companions,
     required this.notes,
+    required this.travelType,
+    required this.pillar,
+    required this.companionIdsJson,
     this.lifeVersionId,
     required this.sourcePath,
     required this.revision,
@@ -33208,6 +33284,9 @@ class TravelHistoryData extends DataClass
     map['places_visited'] = Variable<String>(placesVisited);
     map['companions'] = Variable<String>(companions);
     map['notes'] = Variable<String>(notes);
+    map['travel_type'] = Variable<String>(travelType);
+    map['pillar'] = Variable<String>(pillar);
+    map['companion_ids_json'] = Variable<String>(companionIdsJson);
     if (!nullToAbsent || lifeVersionId != null) {
       map['life_version_id'] = Variable<String>(lifeVersionId);
     }
@@ -33229,6 +33308,9 @@ class TravelHistoryData extends DataClass
       placesVisited: Value(placesVisited),
       companions: Value(companions),
       notes: Value(notes),
+      travelType: Value(travelType),
+      pillar: Value(pillar),
+      companionIdsJson: Value(companionIdsJson),
       lifeVersionId: lifeVersionId == null && nullToAbsent
           ? const Value.absent()
           : Value(lifeVersionId),
@@ -33254,6 +33336,9 @@ class TravelHistoryData extends DataClass
       placesVisited: serializer.fromJson<String>(json['placesVisited']),
       companions: serializer.fromJson<String>(json['companions']),
       notes: serializer.fromJson<String>(json['notes']),
+      travelType: serializer.fromJson<String>(json['travelType']),
+      pillar: serializer.fromJson<String>(json['pillar']),
+      companionIdsJson: serializer.fromJson<String>(json['companionIdsJson']),
       lifeVersionId: serializer.fromJson<String?>(json['lifeVersionId']),
       sourcePath: serializer.fromJson<String>(json['sourcePath']),
       revision: serializer.fromJson<int>(json['revision']),
@@ -33274,6 +33359,9 @@ class TravelHistoryData extends DataClass
       'placesVisited': serializer.toJson<String>(placesVisited),
       'companions': serializer.toJson<String>(companions),
       'notes': serializer.toJson<String>(notes),
+      'travelType': serializer.toJson<String>(travelType),
+      'pillar': serializer.toJson<String>(pillar),
+      'companionIdsJson': serializer.toJson<String>(companionIdsJson),
       'lifeVersionId': serializer.toJson<String?>(lifeVersionId),
       'sourcePath': serializer.toJson<String>(sourcePath),
       'revision': serializer.toJson<int>(revision),
@@ -33292,6 +33380,9 @@ class TravelHistoryData extends DataClass
     String? placesVisited,
     String? companions,
     String? notes,
+    String? travelType,
+    String? pillar,
+    String? companionIdsJson,
     Value<String?> lifeVersionId = const Value.absent(),
     String? sourcePath,
     int? revision,
@@ -33307,6 +33398,9 @@ class TravelHistoryData extends DataClass
     placesVisited: placesVisited ?? this.placesVisited,
     companions: companions ?? this.companions,
     notes: notes ?? this.notes,
+    travelType: travelType ?? this.travelType,
+    pillar: pillar ?? this.pillar,
+    companionIdsJson: companionIdsJson ?? this.companionIdsJson,
     lifeVersionId: lifeVersionId.present
         ? lifeVersionId.value
         : this.lifeVersionId,
@@ -33334,6 +33428,13 @@ class TravelHistoryData extends DataClass
           ? data.companions.value
           : this.companions,
       notes: data.notes.present ? data.notes.value : this.notes,
+      travelType: data.travelType.present
+          ? data.travelType.value
+          : this.travelType,
+      pillar: data.pillar.present ? data.pillar.value : this.pillar,
+      companionIdsJson: data.companionIdsJson.present
+          ? data.companionIdsJson.value
+          : this.companionIdsJson,
       lifeVersionId: data.lifeVersionId.present
           ? data.lifeVersionId.value
           : this.lifeVersionId,
@@ -33358,6 +33459,9 @@ class TravelHistoryData extends DataClass
           ..write('placesVisited: $placesVisited, ')
           ..write('companions: $companions, ')
           ..write('notes: $notes, ')
+          ..write('travelType: $travelType, ')
+          ..write('pillar: $pillar, ')
+          ..write('companionIdsJson: $companionIdsJson, ')
           ..write('lifeVersionId: $lifeVersionId, ')
           ..write('sourcePath: $sourcePath, ')
           ..write('revision: $revision, ')
@@ -33378,6 +33482,9 @@ class TravelHistoryData extends DataClass
     placesVisited,
     companions,
     notes,
+    travelType,
+    pillar,
+    companionIdsJson,
     lifeVersionId,
     sourcePath,
     revision,
@@ -33397,6 +33504,9 @@ class TravelHistoryData extends DataClass
           other.placesVisited == this.placesVisited &&
           other.companions == this.companions &&
           other.notes == this.notes &&
+          other.travelType == this.travelType &&
+          other.pillar == this.pillar &&
+          other.companionIdsJson == this.companionIdsJson &&
           other.lifeVersionId == this.lifeVersionId &&
           other.sourcePath == this.sourcePath &&
           other.revision == this.revision &&
@@ -33414,6 +33524,9 @@ class TravelHistoryCompanion extends UpdateCompanion<TravelHistoryData> {
   final Value<String> placesVisited;
   final Value<String> companions;
   final Value<String> notes;
+  final Value<String> travelType;
+  final Value<String> pillar;
+  final Value<String> companionIdsJson;
   final Value<String?> lifeVersionId;
   final Value<String> sourcePath;
   final Value<int> revision;
@@ -33430,6 +33543,9 @@ class TravelHistoryCompanion extends UpdateCompanion<TravelHistoryData> {
     this.placesVisited = const Value.absent(),
     this.companions = const Value.absent(),
     this.notes = const Value.absent(),
+    this.travelType = const Value.absent(),
+    this.pillar = const Value.absent(),
+    this.companionIdsJson = const Value.absent(),
     this.lifeVersionId = const Value.absent(),
     this.sourcePath = const Value.absent(),
     this.revision = const Value.absent(),
@@ -33447,6 +33563,9 @@ class TravelHistoryCompanion extends UpdateCompanion<TravelHistoryData> {
     this.placesVisited = const Value.absent(),
     this.companions = const Value.absent(),
     this.notes = const Value.absent(),
+    this.travelType = const Value.absent(),
+    this.pillar = const Value.absent(),
+    this.companionIdsJson = const Value.absent(),
     this.lifeVersionId = const Value.absent(),
     this.sourcePath = const Value.absent(),
     this.revision = const Value.absent(),
@@ -33466,6 +33585,9 @@ class TravelHistoryCompanion extends UpdateCompanion<TravelHistoryData> {
     Expression<String>? placesVisited,
     Expression<String>? companions,
     Expression<String>? notes,
+    Expression<String>? travelType,
+    Expression<String>? pillar,
+    Expression<String>? companionIdsJson,
     Expression<String>? lifeVersionId,
     Expression<String>? sourcePath,
     Expression<int>? revision,
@@ -33483,6 +33605,9 @@ class TravelHistoryCompanion extends UpdateCompanion<TravelHistoryData> {
       if (placesVisited != null) 'places_visited': placesVisited,
       if (companions != null) 'companions': companions,
       if (notes != null) 'notes': notes,
+      if (travelType != null) 'travel_type': travelType,
+      if (pillar != null) 'pillar': pillar,
+      if (companionIdsJson != null) 'companion_ids_json': companionIdsJson,
       if (lifeVersionId != null) 'life_version_id': lifeVersionId,
       if (sourcePath != null) 'source_path': sourcePath,
       if (revision != null) 'revision': revision,
@@ -33502,6 +33627,9 @@ class TravelHistoryCompanion extends UpdateCompanion<TravelHistoryData> {
     Value<String>? placesVisited,
     Value<String>? companions,
     Value<String>? notes,
+    Value<String>? travelType,
+    Value<String>? pillar,
+    Value<String>? companionIdsJson,
     Value<String?>? lifeVersionId,
     Value<String>? sourcePath,
     Value<int>? revision,
@@ -33519,6 +33647,9 @@ class TravelHistoryCompanion extends UpdateCompanion<TravelHistoryData> {
       placesVisited: placesVisited ?? this.placesVisited,
       companions: companions ?? this.companions,
       notes: notes ?? this.notes,
+      travelType: travelType ?? this.travelType,
+      pillar: pillar ?? this.pillar,
+      companionIdsJson: companionIdsJson ?? this.companionIdsJson,
       lifeVersionId: lifeVersionId ?? this.lifeVersionId,
       sourcePath: sourcePath ?? this.sourcePath,
       revision: revision ?? this.revision,
@@ -33558,6 +33689,15 @@ class TravelHistoryCompanion extends UpdateCompanion<TravelHistoryData> {
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
     }
+    if (travelType.present) {
+      map['travel_type'] = Variable<String>(travelType.value);
+    }
+    if (pillar.present) {
+      map['pillar'] = Variable<String>(pillar.value);
+    }
+    if (companionIdsJson.present) {
+      map['companion_ids_json'] = Variable<String>(companionIdsJson.value);
+    }
     if (lifeVersionId.present) {
       map['life_version_id'] = Variable<String>(lifeVersionId.value);
     }
@@ -33591,6 +33731,9 @@ class TravelHistoryCompanion extends UpdateCompanion<TravelHistoryData> {
           ..write('placesVisited: $placesVisited, ')
           ..write('companions: $companions, ')
           ..write('notes: $notes, ')
+          ..write('travelType: $travelType, ')
+          ..write('pillar: $pillar, ')
+          ..write('companionIdsJson: $companionIdsJson, ')
           ..write('lifeVersionId: $lifeVersionId, ')
           ..write('sourcePath: $sourcePath, ')
           ..write('revision: $revision, ')
@@ -57815,6 +57958,9 @@ typedef $$TravelHistoryTableCreateCompanionBuilder =
       Value<String> placesVisited,
       Value<String> companions,
       Value<String> notes,
+      Value<String> travelType,
+      Value<String> pillar,
+      Value<String> companionIdsJson,
       Value<String?> lifeVersionId,
       Value<String> sourcePath,
       Value<int> revision,
@@ -57833,6 +57979,9 @@ typedef $$TravelHistoryTableUpdateCompanionBuilder =
       Value<String> placesVisited,
       Value<String> companions,
       Value<String> notes,
+      Value<String> travelType,
+      Value<String> pillar,
+      Value<String> companionIdsJson,
       Value<String?> lifeVersionId,
       Value<String> sourcePath,
       Value<int> revision,
@@ -57892,6 +58041,21 @@ class $$TravelHistoryTableFilterComposer
 
   ColumnFilters<String> get notes => $composableBuilder(
     column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get travelType => $composableBuilder(
+    column: $table.travelType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pillar => $composableBuilder(
+    column: $table.pillar,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get companionIdsJson => $composableBuilder(
+    column: $table.companionIdsJson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -57975,6 +58139,21 @@ class $$TravelHistoryTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get travelType => $composableBuilder(
+    column: $table.travelType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pillar => $composableBuilder(
+    column: $table.pillar,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get companionIdsJson => $composableBuilder(
+    column: $table.companionIdsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get lifeVersionId => $composableBuilder(
     column: $table.lifeVersionId,
     builder: (column) => ColumnOrderings(column),
@@ -58045,6 +58224,19 @@ class $$TravelHistoryTableAnnotationComposer
   GeneratedColumn<String> get notes =>
       $composableBuilder(column: $table.notes, builder: (column) => column);
 
+  GeneratedColumn<String> get travelType => $composableBuilder(
+    column: $table.travelType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get pillar =>
+      $composableBuilder(column: $table.pillar, builder: (column) => column);
+
+  GeneratedColumn<String> get companionIdsJson => $composableBuilder(
+    column: $table.companionIdsJson,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get lifeVersionId => $composableBuilder(
     column: $table.lifeVersionId,
     builder: (column) => column,
@@ -58109,6 +58301,9 @@ class $$TravelHistoryTableTableManager
                 Value<String> placesVisited = const Value.absent(),
                 Value<String> companions = const Value.absent(),
                 Value<String> notes = const Value.absent(),
+                Value<String> travelType = const Value.absent(),
+                Value<String> pillar = const Value.absent(),
+                Value<String> companionIdsJson = const Value.absent(),
                 Value<String?> lifeVersionId = const Value.absent(),
                 Value<String> sourcePath = const Value.absent(),
                 Value<int> revision = const Value.absent(),
@@ -58125,6 +58320,9 @@ class $$TravelHistoryTableTableManager
                 placesVisited: placesVisited,
                 companions: companions,
                 notes: notes,
+                travelType: travelType,
+                pillar: pillar,
+                companionIdsJson: companionIdsJson,
                 lifeVersionId: lifeVersionId,
                 sourcePath: sourcePath,
                 revision: revision,
@@ -58143,6 +58341,9 @@ class $$TravelHistoryTableTableManager
                 Value<String> placesVisited = const Value.absent(),
                 Value<String> companions = const Value.absent(),
                 Value<String> notes = const Value.absent(),
+                Value<String> travelType = const Value.absent(),
+                Value<String> pillar = const Value.absent(),
+                Value<String> companionIdsJson = const Value.absent(),
                 Value<String?> lifeVersionId = const Value.absent(),
                 Value<String> sourcePath = const Value.absent(),
                 Value<int> revision = const Value.absent(),
@@ -58159,6 +58360,9 @@ class $$TravelHistoryTableTableManager
                 placesVisited: placesVisited,
                 companions: companions,
                 notes: notes,
+                travelType: travelType,
+                pillar: pillar,
+                companionIdsJson: companionIdsJson,
                 lifeVersionId: lifeVersionId,
                 sourcePath: sourcePath,
                 revision: revision,

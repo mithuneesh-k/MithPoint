@@ -170,7 +170,7 @@ class AppDatabase extends _$AppDatabase {
   set suppressWriteNotifications(bool v) => _notifier.suppress = v;
 
   @override
-  int get schemaVersion => 18;
+  int get schemaVersion => 19;
 
   @override
   MigrationStrategy get migration {
@@ -446,6 +446,11 @@ class AppDatabase extends _$AppDatabase {
           if (!await _tableExists('entity_links')) {
             await m.createTable(entityLinks);
           }
+        }
+        if (from < 19) {
+          await _addColIfMissing('travel_history', 'travel_type', "TEXT NOT NULL DEFAULT 'custom'");
+          await _addColIfMissing('travel_history', 'pillar', "TEXT NOT NULL DEFAULT 'Life'");
+          await _addColIfMissing('travel_history', 'companion_ids_json', "TEXT NOT NULL DEFAULT '[]'");
         }
       },
       beforeOpen: (details) async {
