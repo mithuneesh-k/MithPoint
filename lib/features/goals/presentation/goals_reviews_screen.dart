@@ -1252,24 +1252,44 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
 
   Future<void> _toggleGoalHabitLink(Goal g, String habitId, bool add) async {
     final db = ref.read(appDatabaseProvider);
-    final cfg = Map<String, dynamic>.from(_decodeJson(g.sourceConfigJson));
-    final current = ((cfg['linked_habit_ids'] as List?) ?? const [])
-        .map((e) => '$e')
-        .where((s) => s.isNotEmpty)
-        .toList();
-    if (add && !current.contains(habitId)) {
-      current.add(habitId);
-    } else if (!add) {
-      current.remove(habitId);
+    final allGoals = await db.select(db.goals).get();
+
+    Future<void> applyToGoal(Goal target, bool shouldAdd) async {
+      final cfg = Map<String, dynamic>.from(_decodeJson(target.sourceConfigJson));
+      final current = ((cfg['linked_habit_ids'] as List?) ?? const [])
+          .map((e) => '$e')
+          .where((s) => s.isNotEmpty)
+          .toList();
+      if (shouldAdd && !current.contains(habitId)) {
+        current.add(habitId);
+      } else if (!shouldAdd) {
+        current.remove(habitId);
+      }
+      cfg['linked_habit_ids'] = current;
+      await (db.update(db.goals)..where((r) => r.id.equals(target.id))).write(
+        GoalsCompanion(
+          sourceConfigJson: Value(jsonEncode(cfg)),
+          revision: Value(target.revision + 1),
+          updatedAt: Value(DateTime.now().toUtc()),
+        ),
+      );
     }
-    cfg['linked_habit_ids'] = current;
-    await (db.update(db.goals)..where((r) => r.id.equals(g.id))).write(
-      GoalsCompanion(
-        sourceConfigJson: Value(jsonEncode(cfg)),
-        revision: Value(g.revision + 1),
-        updatedAt: Value(DateTime.now().toUtc()),
-      ),
-    );
+
+    await applyToGoal(g, add);
+    if (add) {
+      // Auto-transfer parent habit down to all descendant sub-goals
+      final queue = <String>[g.id];
+      final visited = <String>{g.id};
+      while (queue.isNotEmpty) {
+        final pid = queue.removeAt(0);
+        for (final child in allGoals) {
+          if (child.parentGoalId == pid && visited.add(child.id)) {
+            await applyToGoal(child, true);
+            queue.add(child.id);
+          }
+        }
+      }
+    }
     ref.read(mithDbSyncServiceProvider).triggerImmediateSync();
   }
 
@@ -2445,6 +2465,12 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
             FilledButton(
               onPressed: () async {
                 if (nameCtrl.text.trim().isEmpty) return;
+                final parentCfg = _decodeJson(parent.sourceConfigJson);
+                final inheritedHabits =
+                    ((parentCfg['linked_habit_ids'] as List?) ?? const [])
+                        .map((e) => '$e')
+                        .where((s) => s.isNotEmpty)
+                        .toList();
                 await db.into(db.goals).insert(
                       GoalsCompanion.insert(
                         id: _uuid.v4(),
@@ -2453,8 +2479,10 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                         pillar: Value(parent.pillar),
                         category: Value(parent.category),
                         questPillar: Value(parent.questPillar),
-                        sourceConfigJson:
-                            Value(jsonEncode({'is_action': isAction})),
+                        sourceConfigJson: Value(jsonEncode({
+                          'is_action': isAction,
+                          'linked_habit_ids': inheritedHabits,
+                        })),
                         createdAt: DateTime.now().toUtc(),
                       ),
                     );
