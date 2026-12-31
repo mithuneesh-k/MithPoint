@@ -105,6 +105,8 @@ class _SyncNotifyingExecutor extends QueryExecutor {
     Budgets,
     Habits,
     HabitCompletions,
+    HabitScorecard,
+    Places,
     Tasks,
     LifeCategories,
     JournalEntries,
@@ -170,7 +172,7 @@ class AppDatabase extends _$AppDatabase {
   set suppressWriteNotifications(bool v) => _notifier.suppress = v;
 
   @override
-  int get schemaVersion => 19;
+  int get schemaVersion => 20;
 
   @override
   MigrationStrategy get migration {
@@ -451,6 +453,25 @@ class AppDatabase extends _$AppDatabase {
           await _addColIfMissing('travel_history', 'travel_type', "TEXT NOT NULL DEFAULT 'custom'");
           await _addColIfMissing('travel_history', 'pillar', "TEXT NOT NULL DEFAULT 'Life'");
           await _addColIfMissing('travel_history', 'companion_ids_json', "TEXT NOT NULL DEFAULT '[]'");
+        }
+        if (from < 20) {
+          await _addColIfMissing('habits', 'tier', 'INTEGER NOT NULL DEFAULT 1');
+          await _addColIfMissing('habits', 'habit_group_id', 'TEXT');
+          await _addColIfMissing('habits', 'is_group_parent', 'INTEGER NOT NULL DEFAULT 0');
+          await _addColIfMissing('habits', 'stack_anchor_habit_id', 'TEXT');
+          await _addColIfMissing('habits', 'stack_cue_text', "TEXT NOT NULL DEFAULT ''");
+          await _addColIfMissing('habits', 'reminder_days_mask', 'INTEGER NOT NULL DEFAULT 127');
+          await _addColIfMissing('travel_history', 'place_id', 'TEXT');
+          await _addColIfMissing('travel_history', 'drive_url', "TEXT NOT NULL DEFAULT ''");
+          await _addColIfMissing('travel_history', 'latitude', 'REAL');
+          await _addColIfMissing('travel_history', 'longitude', 'REAL');
+          await _addColIfMissing('life_memories', 'place_id', 'TEXT');
+          if (!await _tableExists('habit_scorecard')) {
+            await m.createTable(habitScorecard);
+          }
+          if (!await _tableExists('places')) {
+            await m.createTable(places);
+          }
         }
       },
       beforeOpen: (details) async {
@@ -960,6 +981,8 @@ class AppDatabase extends _$AppDatabase {
       'budgets',
       'habits',
       'habit_completions',
+      'habit_scorecard',
+      'places',
       'tasks',
       'life_categories',
       'focus_sessions',

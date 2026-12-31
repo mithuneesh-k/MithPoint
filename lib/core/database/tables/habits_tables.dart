@@ -24,6 +24,28 @@ class Habits extends Table {
   IntColumn get graceDays => integer().withDefault(const Constant(0))();
   BoolColumn get streakPaused =>
       boolean().withDefault(const Constant(false))();
+  IntColumn get tier => integer().withDefault(const Constant(1))(); // 1=I, 2=II, 3=III
+  TextColumn get habitGroupId => text().nullable()();
+  BoolColumn get isGroupParent => boolean().withDefault(const Constant(false))();
+  TextColumn get stackAnchorHabitId => text().nullable()();
+  TextColumn get stackCueText => text().withDefault(const Constant(''))();
+  IntColumn get reminderDaysMask => integer().withDefault(const Constant(127))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class HabitScorecard extends Table {
+  TextColumn get id => text()();
+  TextColumn get userId => text().withDefault(const Constant('owner'))();
+  TextColumn get title => text().withLength(min: 1, max: 200)();
+  TextColumn get rating => text().withDefault(const Constant('+'))(); // '+' | '-'
+  TextColumn get categoryName => text().withDefault(const Constant('General'))();
+  TextColumn get pillar => text().withDefault(const Constant('Life'))();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime()();
 

@@ -67,11 +67,11 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
   bool _saving = false;
 
   static const _strengthOptions = <(String value, String label)>[
-    ('1', '1 — Acquaintance'),
-    ('2', '2 — Weak'),
-    ('3', '3 — Casual / Medium'),
-    ('4', '4 — Close'),
-    ('5', '5 — Strong / Inner Circle'),
+    ('level_1', 'Level 1'),
+    ('level_2', 'Level 2'),
+    ('level_3', 'Level 3'),
+    ('level_4', 'Level 4'),
+    ('level_5', 'Level 5'),
   ];
 
   @override
@@ -173,16 +173,9 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
     _notesCtrl = TextEditingController(text: e?.notes ?? '');
     _photoPath = e?.photoPath;
 
-    final rawStr = (e?.relationshipStrength ?? '').toLowerCase();
-    if ({'1', '2', '3', '4', '5'}.contains(rawStr)) {
-      _strengthLevel = rawStr;
-    } else if (rawStr == 'strong') {
-      _strengthLevel = '5';
-    } else if (rawStr == 'weak') {
-      _strengthLevel = '2';
-    } else {
-      _strengthLevel = '3';
-    }
+    _strengthLevel = PeopleRepository.normalizeBondLevel(
+      e?.relationshipStrength ?? 'level_3',
+    );
 
     if (e != null) {
       Future.microtask(() async {

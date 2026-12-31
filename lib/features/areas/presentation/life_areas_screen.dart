@@ -16,6 +16,7 @@ import '../../goals/presentation/goals_reviews_screen.dart';
 import '../../habits/data/habits_repository.dart';
 import '../../knowledge/presentation/knowledge_screen.dart';
 import '../../library/presentation/library_screen.dart';
+import '../../map/presentation/world_map_screen.dart';
 import '../../people/presentation/people_screen.dart';
 import '../../travel/presentation/travel_hub_screen.dart';
 
@@ -520,6 +521,13 @@ class _LifeAreaDetailScreenState extends ConsumerState<LifeAreaDetailScreen> {
                   ),
                 ),
                 ActionChip(
+                  avatar: const Icon(LucideIcons.globe, size: 16),
+                  label: const Text('World Map'),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const WorldMapScreen()),
+                  ),
+                ),
+                ActionChip(
                   avatar: const Icon(LucideIcons.compass, size: 16),
                   label: const Text('MithQuest'),
                   onPressed: () => Navigator.of(context).push(
@@ -627,6 +635,13 @@ class _LifeAreaDetailScreenState extends ConsumerState<LifeAreaDetailScreen> {
                   label: const Text('Travel & Places'),
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const TravelHubScreen()),
+                  ),
+                ),
+                ActionChip(
+                  avatar: const Icon(LucideIcons.globe, size: 16),
+                  label: const Text('World Map'),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const WorldMapScreen()),
                   ),
                 ),
                 ActionChip(

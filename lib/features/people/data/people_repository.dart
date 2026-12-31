@@ -134,20 +134,45 @@ class PeopleRepository {
             }
             if (search != null && search.trim().isNotEmpty) {
               final q = search.trim().toLowerCase();
-              if (!c.fullName.toLowerCase().contains(q) &&
-                  !c.nickname.toLowerCase().contains(q) &&
-                  !c.phonesJson.toLowerCase().contains(q) &&
-                  !c.emailsJson.toLowerCase().contains(q) &&
-                  !c.organisation.toLowerCase().contains(q) &&
-                  !c.school.toLowerCase().contains(q) &&
-                  !c.college.toLowerCase().contains(q) &&
-                  !c.department.toLowerCase().contains(q) &&
-                  !c.rollNumber.toLowerCase().contains(q) &&
-                  !c.hometown.toLowerCase().contains(q) &&
-                  !c.interests.toLowerCase().contains(q) &&
-                  !c.customFieldsJson.toLowerCase().contains(q) &&
-                  !c.notes.toLowerCase().contains(q) &&
-                  !c.relationshipCategory.toLowerCase().contains(q)) {
+              final hay = [
+                c.fullName,
+                c.firstName,
+                c.lastName,
+                c.phoneticName,
+                c.nickname,
+                c.nicknamesJson,
+                c.gender,
+                c.nationality,
+                c.language,
+                c.phonesJson,
+                c.emailsJson,
+                c.addressesJson,
+                c.socialLinksJson,
+                c.organisation,
+                c.jobTitle,
+                c.school,
+                c.college,
+                c.department,
+                c.rollNumber,
+                c.hometown,
+                c.birthday,
+                c.howWeMet,
+                c.firstMet,
+                c.interests,
+                c.career,
+                c.strengths,
+                c.weaknesses,
+                c.valuesText,
+                c.goals,
+                c.favoriteTopics,
+                c.dislikes,
+                c.funFacts,
+                c.customFieldsJson,
+                c.notes,
+                c.relationshipCategory,
+                bondLevelLabel(c.relationshipStrength),
+              ].join(' ').toLowerCase();
+              if (!hay.contains(q)) {
                 return false;
               }
             }
@@ -331,6 +356,38 @@ class PeopleRepository {
   /// Safe deletion: deletes contact inside MithDB and local SQLite cleanly.
   Future<void> deleteContactSafely(String id) async {
     await (db.delete(db.contacts)..where((c) => c.id.equals(id))).go();
+  }
+
+  static String normalizeBondLevel(String raw) {
+    final v = raw.trim().toLowerCase();
+    if (v == 'level_5' || v == '5' || v == 'inner_circle') return 'level_5';
+    if (v == 'level_4' || v == '4' || v == 'strong') return 'level_4';
+    if (v == 'level_3' || v == '3' || v == 'medium') return 'level_3';
+    if (v == 'level_2' || v == '2' || v == 'weak') return 'level_2';
+    if (v == 'level_1' || v == '1' || v == 'acquaintance') return 'level_1';
+    return 'level_3';
+  }
+
+  static String bondLevelLabel(String raw) {
+    return switch (normalizeBondLevel(raw)) {
+      'level_5' => 'Level 5',
+      'level_4' => 'Level 4',
+      'level_3' => 'Level 3',
+      'level_2' => 'Level 2',
+      'level_1' => 'Level 1',
+      _ => 'Level 3',
+    };
+  }
+
+  Future<void> updateBondLevelBatch(List<String> ids, String level) async {
+    if (ids.isEmpty) return;
+    final norm = normalizeBondLevel(level);
+    await (db.update(db.contacts)..where((c) => c.id.isIn(ids))).write(
+      ContactsCompanion(
+        relationshipStrength: Value(norm),
+        updatedAt: Value(DateTime.now().toUtc()),
+      ),
+    );
   }
 
   Future<void> deleteContactsBatch(List<String> ids) async {

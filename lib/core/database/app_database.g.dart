@@ -6604,6 +6604,77 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _tierMeta = const VerificationMeta('tier');
+  @override
+  late final GeneratedColumn<int> tier = GeneratedColumn<int>(
+    'tier',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _habitGroupIdMeta = const VerificationMeta(
+    'habitGroupId',
+  );
+  @override
+  late final GeneratedColumn<String> habitGroupId = GeneratedColumn<String>(
+    'habit_group_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isGroupParentMeta = const VerificationMeta(
+    'isGroupParent',
+  );
+  @override
+  late final GeneratedColumn<bool> isGroupParent = GeneratedColumn<bool>(
+    'is_group_parent',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_group_parent" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _stackAnchorHabitIdMeta =
+      const VerificationMeta('stackAnchorHabitId');
+  @override
+  late final GeneratedColumn<String> stackAnchorHabitId =
+      GeneratedColumn<String>(
+        'stack_anchor_habit_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _stackCueTextMeta = const VerificationMeta(
+    'stackCueText',
+  );
+  @override
+  late final GeneratedColumn<String> stackCueText = GeneratedColumn<String>(
+    'stack_cue_text',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _reminderDaysMaskMeta = const VerificationMeta(
+    'reminderDaysMask',
+  );
+  @override
+  late final GeneratedColumn<int> reminderDaysMask = GeneratedColumn<int>(
+    'reminder_days_mask',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(127),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -6649,6 +6720,12 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
     recoveryPasses,
     graceDays,
     streakPaused,
+    tier,
+    habitGroupId,
+    isGroupParent,
+    stackAnchorHabitId,
+    stackCueText,
+    reminderDaysMask,
     createdAt,
     updatedAt,
   ];
@@ -6824,6 +6901,57 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
         ),
       );
     }
+    if (data.containsKey('tier')) {
+      context.handle(
+        _tierMeta,
+        tier.isAcceptableOrUnknown(data['tier']!, _tierMeta),
+      );
+    }
+    if (data.containsKey('habit_group_id')) {
+      context.handle(
+        _habitGroupIdMeta,
+        habitGroupId.isAcceptableOrUnknown(
+          data['habit_group_id']!,
+          _habitGroupIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_group_parent')) {
+      context.handle(
+        _isGroupParentMeta,
+        isGroupParent.isAcceptableOrUnknown(
+          data['is_group_parent']!,
+          _isGroupParentMeta,
+        ),
+      );
+    }
+    if (data.containsKey('stack_anchor_habit_id')) {
+      context.handle(
+        _stackAnchorHabitIdMeta,
+        stackAnchorHabitId.isAcceptableOrUnknown(
+          data['stack_anchor_habit_id']!,
+          _stackAnchorHabitIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('stack_cue_text')) {
+      context.handle(
+        _stackCueTextMeta,
+        stackCueText.isAcceptableOrUnknown(
+          data['stack_cue_text']!,
+          _stackCueTextMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reminder_days_mask')) {
+      context.handle(
+        _reminderDaysMaskMeta,
+        reminderDaysMask.isAcceptableOrUnknown(
+          data['reminder_days_mask']!,
+          _reminderDaysMaskMeta,
+        ),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -6933,6 +7061,30 @@ class $HabitsTable extends Habits with TableInfo<$HabitsTable, Habit> {
         DriftSqlType.bool,
         data['${effectivePrefix}streak_paused'],
       )!,
+      tier: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}tier'],
+      )!,
+      habitGroupId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}habit_group_id'],
+      ),
+      isGroupParent: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_group_parent'],
+      )!,
+      stackAnchorHabitId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}stack_anchor_habit_id'],
+      ),
+      stackCueText: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}stack_cue_text'],
+      )!,
+      reminderDaysMask: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}reminder_days_mask'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -6972,6 +7124,12 @@ class Habit extends DataClass implements Insertable<Habit> {
   final int recoveryPasses;
   final int graceDays;
   final bool streakPaused;
+  final int tier;
+  final String? habitGroupId;
+  final bool isGroupParent;
+  final String? stackAnchorHabitId;
+  final String stackCueText;
+  final int reminderDaysMask;
   final DateTime createdAt;
   final DateTime updatedAt;
   const Habit({
@@ -6996,6 +7154,12 @@ class Habit extends DataClass implements Insertable<Habit> {
     required this.recoveryPasses,
     required this.graceDays,
     required this.streakPaused,
+    required this.tier,
+    this.habitGroupId,
+    required this.isGroupParent,
+    this.stackAnchorHabitId,
+    required this.stackCueText,
+    required this.reminderDaysMask,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -7025,6 +7189,16 @@ class Habit extends DataClass implements Insertable<Habit> {
     map['recovery_passes'] = Variable<int>(recoveryPasses);
     map['grace_days'] = Variable<int>(graceDays);
     map['streak_paused'] = Variable<bool>(streakPaused);
+    map['tier'] = Variable<int>(tier);
+    if (!nullToAbsent || habitGroupId != null) {
+      map['habit_group_id'] = Variable<String>(habitGroupId);
+    }
+    map['is_group_parent'] = Variable<bool>(isGroupParent);
+    if (!nullToAbsent || stackAnchorHabitId != null) {
+      map['stack_anchor_habit_id'] = Variable<String>(stackAnchorHabitId);
+    }
+    map['stack_cue_text'] = Variable<String>(stackCueText);
+    map['reminder_days_mask'] = Variable<int>(reminderDaysMask);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -7055,6 +7229,16 @@ class Habit extends DataClass implements Insertable<Habit> {
       recoveryPasses: Value(recoveryPasses),
       graceDays: Value(graceDays),
       streakPaused: Value(streakPaused),
+      tier: Value(tier),
+      habitGroupId: habitGroupId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(habitGroupId),
+      isGroupParent: Value(isGroupParent),
+      stackAnchorHabitId: stackAnchorHabitId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(stackAnchorHabitId),
+      stackCueText: Value(stackCueText),
+      reminderDaysMask: Value(reminderDaysMask),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -7089,6 +7273,14 @@ class Habit extends DataClass implements Insertable<Habit> {
       recoveryPasses: serializer.fromJson<int>(json['recoveryPasses']),
       graceDays: serializer.fromJson<int>(json['graceDays']),
       streakPaused: serializer.fromJson<bool>(json['streakPaused']),
+      tier: serializer.fromJson<int>(json['tier']),
+      habitGroupId: serializer.fromJson<String?>(json['habitGroupId']),
+      isGroupParent: serializer.fromJson<bool>(json['isGroupParent']),
+      stackAnchorHabitId: serializer.fromJson<String?>(
+        json['stackAnchorHabitId'],
+      ),
+      stackCueText: serializer.fromJson<String>(json['stackCueText']),
+      reminderDaysMask: serializer.fromJson<int>(json['reminderDaysMask']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -7118,6 +7310,12 @@ class Habit extends DataClass implements Insertable<Habit> {
       'recoveryPasses': serializer.toJson<int>(recoveryPasses),
       'graceDays': serializer.toJson<int>(graceDays),
       'streakPaused': serializer.toJson<bool>(streakPaused),
+      'tier': serializer.toJson<int>(tier),
+      'habitGroupId': serializer.toJson<String?>(habitGroupId),
+      'isGroupParent': serializer.toJson<bool>(isGroupParent),
+      'stackAnchorHabitId': serializer.toJson<String?>(stackAnchorHabitId),
+      'stackCueText': serializer.toJson<String>(stackCueText),
+      'reminderDaysMask': serializer.toJson<int>(reminderDaysMask),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -7145,6 +7343,12 @@ class Habit extends DataClass implements Insertable<Habit> {
     int? recoveryPasses,
     int? graceDays,
     bool? streakPaused,
+    int? tier,
+    Value<String?> habitGroupId = const Value.absent(),
+    bool? isGroupParent,
+    Value<String?> stackAnchorHabitId = const Value.absent(),
+    String? stackCueText,
+    int? reminderDaysMask,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => Habit(
@@ -7171,6 +7375,14 @@ class Habit extends DataClass implements Insertable<Habit> {
     recoveryPasses: recoveryPasses ?? this.recoveryPasses,
     graceDays: graceDays ?? this.graceDays,
     streakPaused: streakPaused ?? this.streakPaused,
+    tier: tier ?? this.tier,
+    habitGroupId: habitGroupId.present ? habitGroupId.value : this.habitGroupId,
+    isGroupParent: isGroupParent ?? this.isGroupParent,
+    stackAnchorHabitId: stackAnchorHabitId.present
+        ? stackAnchorHabitId.value
+        : this.stackAnchorHabitId,
+    stackCueText: stackCueText ?? this.stackCueText,
+    reminderDaysMask: reminderDaysMask ?? this.reminderDaysMask,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -7221,6 +7433,22 @@ class Habit extends DataClass implements Insertable<Habit> {
       streakPaused: data.streakPaused.present
           ? data.streakPaused.value
           : this.streakPaused,
+      tier: data.tier.present ? data.tier.value : this.tier,
+      habitGroupId: data.habitGroupId.present
+          ? data.habitGroupId.value
+          : this.habitGroupId,
+      isGroupParent: data.isGroupParent.present
+          ? data.isGroupParent.value
+          : this.isGroupParent,
+      stackAnchorHabitId: data.stackAnchorHabitId.present
+          ? data.stackAnchorHabitId.value
+          : this.stackAnchorHabitId,
+      stackCueText: data.stackCueText.present
+          ? data.stackCueText.value
+          : this.stackCueText,
+      reminderDaysMask: data.reminderDaysMask.present
+          ? data.reminderDaysMask.value
+          : this.reminderDaysMask,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -7250,6 +7478,12 @@ class Habit extends DataClass implements Insertable<Habit> {
           ..write('recoveryPasses: $recoveryPasses, ')
           ..write('graceDays: $graceDays, ')
           ..write('streakPaused: $streakPaused, ')
+          ..write('tier: $tier, ')
+          ..write('habitGroupId: $habitGroupId, ')
+          ..write('isGroupParent: $isGroupParent, ')
+          ..write('stackAnchorHabitId: $stackAnchorHabitId, ')
+          ..write('stackCueText: $stackCueText, ')
+          ..write('reminderDaysMask: $reminderDaysMask, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -7279,6 +7513,12 @@ class Habit extends DataClass implements Insertable<Habit> {
     recoveryPasses,
     graceDays,
     streakPaused,
+    tier,
+    habitGroupId,
+    isGroupParent,
+    stackAnchorHabitId,
+    stackCueText,
+    reminderDaysMask,
     createdAt,
     updatedAt,
   ]);
@@ -7307,6 +7547,12 @@ class Habit extends DataClass implements Insertable<Habit> {
           other.recoveryPasses == this.recoveryPasses &&
           other.graceDays == this.graceDays &&
           other.streakPaused == this.streakPaused &&
+          other.tier == this.tier &&
+          other.habitGroupId == this.habitGroupId &&
+          other.isGroupParent == this.isGroupParent &&
+          other.stackAnchorHabitId == this.stackAnchorHabitId &&
+          other.stackCueText == this.stackCueText &&
+          other.reminderDaysMask == this.reminderDaysMask &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -7333,6 +7579,12 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
   final Value<int> recoveryPasses;
   final Value<int> graceDays;
   final Value<bool> streakPaused;
+  final Value<int> tier;
+  final Value<String?> habitGroupId;
+  final Value<bool> isGroupParent;
+  final Value<String?> stackAnchorHabitId;
+  final Value<String> stackCueText;
+  final Value<int> reminderDaysMask;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -7358,6 +7610,12 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     this.recoveryPasses = const Value.absent(),
     this.graceDays = const Value.absent(),
     this.streakPaused = const Value.absent(),
+    this.tier = const Value.absent(),
+    this.habitGroupId = const Value.absent(),
+    this.isGroupParent = const Value.absent(),
+    this.stackAnchorHabitId = const Value.absent(),
+    this.stackCueText = const Value.absent(),
+    this.reminderDaysMask = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -7384,6 +7642,12 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     this.recoveryPasses = const Value.absent(),
     this.graceDays = const Value.absent(),
     this.streakPaused = const Value.absent(),
+    this.tier = const Value.absent(),
+    this.habitGroupId = const Value.absent(),
+    this.isGroupParent = const Value.absent(),
+    this.stackAnchorHabitId = const Value.absent(),
+    this.stackCueText = const Value.absent(),
+    this.reminderDaysMask = const Value.absent(),
     required DateTime createdAt,
     required DateTime updatedAt,
     this.rowid = const Value.absent(),
@@ -7413,6 +7677,12 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     Expression<int>? recoveryPasses,
     Expression<int>? graceDays,
     Expression<bool>? streakPaused,
+    Expression<int>? tier,
+    Expression<String>? habitGroupId,
+    Expression<bool>? isGroupParent,
+    Expression<String>? stackAnchorHabitId,
+    Expression<String>? stackCueText,
+    Expression<int>? reminderDaysMask,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -7440,6 +7710,13 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
       if (recoveryPasses != null) 'recovery_passes': recoveryPasses,
       if (graceDays != null) 'grace_days': graceDays,
       if (streakPaused != null) 'streak_paused': streakPaused,
+      if (tier != null) 'tier': tier,
+      if (habitGroupId != null) 'habit_group_id': habitGroupId,
+      if (isGroupParent != null) 'is_group_parent': isGroupParent,
+      if (stackAnchorHabitId != null)
+        'stack_anchor_habit_id': stackAnchorHabitId,
+      if (stackCueText != null) 'stack_cue_text': stackCueText,
+      if (reminderDaysMask != null) 'reminder_days_mask': reminderDaysMask,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -7468,6 +7745,12 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     Value<int>? recoveryPasses,
     Value<int>? graceDays,
     Value<bool>? streakPaused,
+    Value<int>? tier,
+    Value<String?>? habitGroupId,
+    Value<bool>? isGroupParent,
+    Value<String?>? stackAnchorHabitId,
+    Value<String>? stackCueText,
+    Value<int>? reminderDaysMask,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -7494,6 +7777,12 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
       recoveryPasses: recoveryPasses ?? this.recoveryPasses,
       graceDays: graceDays ?? this.graceDays,
       streakPaused: streakPaused ?? this.streakPaused,
+      tier: tier ?? this.tier,
+      habitGroupId: habitGroupId ?? this.habitGroupId,
+      isGroupParent: isGroupParent ?? this.isGroupParent,
+      stackAnchorHabitId: stackAnchorHabitId ?? this.stackAnchorHabitId,
+      stackCueText: stackCueText ?? this.stackCueText,
+      reminderDaysMask: reminderDaysMask ?? this.reminderDaysMask,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -7566,6 +7855,24 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
     if (streakPaused.present) {
       map['streak_paused'] = Variable<bool>(streakPaused.value);
     }
+    if (tier.present) {
+      map['tier'] = Variable<int>(tier.value);
+    }
+    if (habitGroupId.present) {
+      map['habit_group_id'] = Variable<String>(habitGroupId.value);
+    }
+    if (isGroupParent.present) {
+      map['is_group_parent'] = Variable<bool>(isGroupParent.value);
+    }
+    if (stackAnchorHabitId.present) {
+      map['stack_anchor_habit_id'] = Variable<String>(stackAnchorHabitId.value);
+    }
+    if (stackCueText.present) {
+      map['stack_cue_text'] = Variable<String>(stackCueText.value);
+    }
+    if (reminderDaysMask.present) {
+      map['reminder_days_mask'] = Variable<int>(reminderDaysMask.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -7602,6 +7909,12 @@ class HabitsCompanion extends UpdateCompanion<Habit> {
           ..write('recoveryPasses: $recoveryPasses, ')
           ..write('graceDays: $graceDays, ')
           ..write('streakPaused: $streakPaused, ')
+          ..write('tier: $tier, ')
+          ..write('habitGroupId: $habitGroupId, ')
+          ..write('isGroupParent: $isGroupParent, ')
+          ..write('stackAnchorHabitId: $stackAnchorHabitId, ')
+          ..write('stackCueText: $stackCueText, ')
+          ..write('reminderDaysMask: $reminderDaysMask, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -8220,6 +8533,1441 @@ class HabitCompletionsCompanion extends UpdateCompanion<HabitCompletion> {
           ..write('note: $note, ')
           ..write('status: $status, ')
           ..write('sourceEventId: $sourceEventId, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $HabitScorecardTable extends HabitScorecard
+    with TableInfo<$HabitScorecardTable, HabitScorecardData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $HabitScorecardTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('owner'),
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 200,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _ratingMeta = const VerificationMeta('rating');
+  @override
+  late final GeneratedColumn<String> rating = GeneratedColumn<String>(
+    'rating',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('+'),
+  );
+  static const VerificationMeta _categoryNameMeta = const VerificationMeta(
+    'categoryName',
+  );
+  @override
+  late final GeneratedColumn<String> categoryName = GeneratedColumn<String>(
+    'category_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('General'),
+  );
+  static const VerificationMeta _pillarMeta = const VerificationMeta('pillar');
+  @override
+  late final GeneratedColumn<String> pillar = GeneratedColumn<String>(
+    'pillar',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('Life'),
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    userId,
+    title,
+    rating,
+    categoryName,
+    pillar,
+    notes,
+    sortOrder,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'habit_scorecard';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<HabitScorecardData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('rating')) {
+      context.handle(
+        _ratingMeta,
+        rating.isAcceptableOrUnknown(data['rating']!, _ratingMeta),
+      );
+    }
+    if (data.containsKey('category_name')) {
+      context.handle(
+        _categoryNameMeta,
+        categoryName.isAcceptableOrUnknown(
+          data['category_name']!,
+          _categoryNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('pillar')) {
+      context.handle(
+        _pillarMeta,
+        pillar.isAcceptableOrUnknown(data['pillar']!, _pillarMeta),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  HabitScorecardData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return HabitScorecardData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      rating: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}rating'],
+      )!,
+      categoryName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_name'],
+      )!,
+      pillar: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pillar'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $HabitScorecardTable createAlias(String alias) {
+    return $HabitScorecardTable(attachedDatabase, alias);
+  }
+}
+
+class HabitScorecardData extends DataClass
+    implements Insertable<HabitScorecardData> {
+  final String id;
+  final String userId;
+  final String title;
+  final String rating;
+  final String categoryName;
+  final String pillar;
+  final String notes;
+  final int sortOrder;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const HabitScorecardData({
+    required this.id,
+    required this.userId,
+    required this.title,
+    required this.rating,
+    required this.categoryName,
+    required this.pillar,
+    required this.notes,
+    required this.sortOrder,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['user_id'] = Variable<String>(userId);
+    map['title'] = Variable<String>(title);
+    map['rating'] = Variable<String>(rating);
+    map['category_name'] = Variable<String>(categoryName);
+    map['pillar'] = Variable<String>(pillar);
+    map['notes'] = Variable<String>(notes);
+    map['sort_order'] = Variable<int>(sortOrder);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  HabitScorecardCompanion toCompanion(bool nullToAbsent) {
+    return HabitScorecardCompanion(
+      id: Value(id),
+      userId: Value(userId),
+      title: Value(title),
+      rating: Value(rating),
+      categoryName: Value(categoryName),
+      pillar: Value(pillar),
+      notes: Value(notes),
+      sortOrder: Value(sortOrder),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory HabitScorecardData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return HabitScorecardData(
+      id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String>(json['userId']),
+      title: serializer.fromJson<String>(json['title']),
+      rating: serializer.fromJson<String>(json['rating']),
+      categoryName: serializer.fromJson<String>(json['categoryName']),
+      pillar: serializer.fromJson<String>(json['pillar']),
+      notes: serializer.fromJson<String>(json['notes']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String>(userId),
+      'title': serializer.toJson<String>(title),
+      'rating': serializer.toJson<String>(rating),
+      'categoryName': serializer.toJson<String>(categoryName),
+      'pillar': serializer.toJson<String>(pillar),
+      'notes': serializer.toJson<String>(notes),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  HabitScorecardData copyWith({
+    String? id,
+    String? userId,
+    String? title,
+    String? rating,
+    String? categoryName,
+    String? pillar,
+    String? notes,
+    int? sortOrder,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => HabitScorecardData(
+    id: id ?? this.id,
+    userId: userId ?? this.userId,
+    title: title ?? this.title,
+    rating: rating ?? this.rating,
+    categoryName: categoryName ?? this.categoryName,
+    pillar: pillar ?? this.pillar,
+    notes: notes ?? this.notes,
+    sortOrder: sortOrder ?? this.sortOrder,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  HabitScorecardData copyWithCompanion(HabitScorecardCompanion data) {
+    return HabitScorecardData(
+      id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      title: data.title.present ? data.title.value : this.title,
+      rating: data.rating.present ? data.rating.value : this.rating,
+      categoryName: data.categoryName.present
+          ? data.categoryName.value
+          : this.categoryName,
+      pillar: data.pillar.present ? data.pillar.value : this.pillar,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HabitScorecardData(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('title: $title, ')
+          ..write('rating: $rating, ')
+          ..write('categoryName: $categoryName, ')
+          ..write('pillar: $pillar, ')
+          ..write('notes: $notes, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    userId,
+    title,
+    rating,
+    categoryName,
+    pillar,
+    notes,
+    sortOrder,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is HabitScorecardData &&
+          other.id == this.id &&
+          other.userId == this.userId &&
+          other.title == this.title &&
+          other.rating == this.rating &&
+          other.categoryName == this.categoryName &&
+          other.pillar == this.pillar &&
+          other.notes == this.notes &&
+          other.sortOrder == this.sortOrder &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class HabitScorecardCompanion extends UpdateCompanion<HabitScorecardData> {
+  final Value<String> id;
+  final Value<String> userId;
+  final Value<String> title;
+  final Value<String> rating;
+  final Value<String> categoryName;
+  final Value<String> pillar;
+  final Value<String> notes;
+  final Value<int> sortOrder;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const HabitScorecardCompanion({
+    this.id = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.title = const Value.absent(),
+    this.rating = const Value.absent(),
+    this.categoryName = const Value.absent(),
+    this.pillar = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  HabitScorecardCompanion.insert({
+    required String id,
+    this.userId = const Value.absent(),
+    required String title,
+    this.rating = const Value.absent(),
+    this.categoryName = const Value.absent(),
+    this.pillar = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    required DateTime createdAt,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       title = Value(title),
+       createdAt = Value(createdAt),
+       updatedAt = Value(updatedAt);
+  static Insertable<HabitScorecardData> custom({
+    Expression<String>? id,
+    Expression<String>? userId,
+    Expression<String>? title,
+    Expression<String>? rating,
+    Expression<String>? categoryName,
+    Expression<String>? pillar,
+    Expression<String>? notes,
+    Expression<int>? sortOrder,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
+      if (title != null) 'title': title,
+      if (rating != null) 'rating': rating,
+      if (categoryName != null) 'category_name': categoryName,
+      if (pillar != null) 'pillar': pillar,
+      if (notes != null) 'notes': notes,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  HabitScorecardCompanion copyWith({
+    Value<String>? id,
+    Value<String>? userId,
+    Value<String>? title,
+    Value<String>? rating,
+    Value<String>? categoryName,
+    Value<String>? pillar,
+    Value<String>? notes,
+    Value<int>? sortOrder,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return HabitScorecardCompanion(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      title: title ?? this.title,
+      rating: rating ?? this.rating,
+      categoryName: categoryName ?? this.categoryName,
+      pillar: pillar ?? this.pillar,
+      notes: notes ?? this.notes,
+      sortOrder: sortOrder ?? this.sortOrder,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (rating.present) {
+      map['rating'] = Variable<String>(rating.value);
+    }
+    if (categoryName.present) {
+      map['category_name'] = Variable<String>(categoryName.value);
+    }
+    if (pillar.present) {
+      map['pillar'] = Variable<String>(pillar.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HabitScorecardCompanion(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('title: $title, ')
+          ..write('rating: $rating, ')
+          ..write('categoryName: $categoryName, ')
+          ..write('pillar: $pillar, ')
+          ..write('notes: $notes, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PlacesTable extends Places with TableInfo<$PlacesTable, Place> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PlacesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('owner'),
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 200,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _placeTypeMeta = const VerificationMeta(
+    'placeType',
+  );
+  @override
+  late final GeneratedColumn<String> placeType = GeneratedColumn<String>(
+    'place_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('landmark'),
+  );
+  static const VerificationMeta _latitudeMeta = const VerificationMeta(
+    'latitude',
+  );
+  @override
+  late final GeneratedColumn<double> latitude = GeneratedColumn<double>(
+    'latitude',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _longitudeMeta = const VerificationMeta(
+    'longitude',
+  );
+  @override
+  late final GeneratedColumn<double> longitude = GeneratedColumn<double>(
+    'longitude',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _addressMeta = const VerificationMeta(
+    'address',
+  );
+  @override
+  late final GeneratedColumn<String> address = GeneratedColumn<String>(
+    'address',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _cityRegionMeta = const VerificationMeta(
+    'cityRegion',
+  );
+  @override
+  late final GeneratedColumn<String> cityRegion = GeneratedColumn<String>(
+    'city_region',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _countryMeta = const VerificationMeta(
+    'country',
+  );
+  @override
+  late final GeneratedColumn<String> country = GeneratedColumn<String>(
+    'country',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _radiusKmMeta = const VerificationMeta(
+    'radiusKm',
+  );
+  @override
+  late final GeneratedColumn<double> radiusKm = GeneratedColumn<double>(
+    'radius_km',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1.0),
+  );
+  static const VerificationMeta _driveUrlMeta = const VerificationMeta(
+    'driveUrl',
+  );
+  @override
+  late final GeneratedColumn<String> driveUrl = GeneratedColumn<String>(
+    'drive_url',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _linkedContactIdsJsonMeta =
+      const VerificationMeta('linkedContactIdsJson');
+  @override
+  late final GeneratedColumn<String> linkedContactIdsJson =
+      GeneratedColumn<String>(
+        'linked_contact_ids_json',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('[]'),
+      );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    userId,
+    name,
+    placeType,
+    latitude,
+    longitude,
+    address,
+    cityRegion,
+    country,
+    radiusKm,
+    driveUrl,
+    linkedContactIdsJson,
+    notes,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'places';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Place> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('place_type')) {
+      context.handle(
+        _placeTypeMeta,
+        placeType.isAcceptableOrUnknown(data['place_type']!, _placeTypeMeta),
+      );
+    }
+    if (data.containsKey('latitude')) {
+      context.handle(
+        _latitudeMeta,
+        latitude.isAcceptableOrUnknown(data['latitude']!, _latitudeMeta),
+      );
+    }
+    if (data.containsKey('longitude')) {
+      context.handle(
+        _longitudeMeta,
+        longitude.isAcceptableOrUnknown(data['longitude']!, _longitudeMeta),
+      );
+    }
+    if (data.containsKey('address')) {
+      context.handle(
+        _addressMeta,
+        address.isAcceptableOrUnknown(data['address']!, _addressMeta),
+      );
+    }
+    if (data.containsKey('city_region')) {
+      context.handle(
+        _cityRegionMeta,
+        cityRegion.isAcceptableOrUnknown(data['city_region']!, _cityRegionMeta),
+      );
+    }
+    if (data.containsKey('country')) {
+      context.handle(
+        _countryMeta,
+        country.isAcceptableOrUnknown(data['country']!, _countryMeta),
+      );
+    }
+    if (data.containsKey('radius_km')) {
+      context.handle(
+        _radiusKmMeta,
+        radiusKm.isAcceptableOrUnknown(data['radius_km']!, _radiusKmMeta),
+      );
+    }
+    if (data.containsKey('drive_url')) {
+      context.handle(
+        _driveUrlMeta,
+        driveUrl.isAcceptableOrUnknown(data['drive_url']!, _driveUrlMeta),
+      );
+    }
+    if (data.containsKey('linked_contact_ids_json')) {
+      context.handle(
+        _linkedContactIdsJsonMeta,
+        linkedContactIdsJson.isAcceptableOrUnknown(
+          data['linked_contact_ids_json']!,
+          _linkedContactIdsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Place map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Place(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      placeType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}place_type'],
+      )!,
+      latitude: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}latitude'],
+      ),
+      longitude: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}longitude'],
+      ),
+      address: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}address'],
+      )!,
+      cityRegion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}city_region'],
+      )!,
+      country: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}country'],
+      )!,
+      radiusKm: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}radius_km'],
+      )!,
+      driveUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}drive_url'],
+      )!,
+      linkedContactIdsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}linked_contact_ids_json'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PlacesTable createAlias(String alias) {
+    return $PlacesTable(attachedDatabase, alias);
+  }
+}
+
+class Place extends DataClass implements Insertable<Place> {
+  final String id;
+  final String userId;
+  final String name;
+  final String placeType;
+  final double? latitude;
+  final double? longitude;
+  final String address;
+  final String cityRegion;
+  final String country;
+  final double radiusKm;
+  final String driveUrl;
+  final String linkedContactIdsJson;
+  final String notes;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const Place({
+    required this.id,
+    required this.userId,
+    required this.name,
+    required this.placeType,
+    this.latitude,
+    this.longitude,
+    required this.address,
+    required this.cityRegion,
+    required this.country,
+    required this.radiusKm,
+    required this.driveUrl,
+    required this.linkedContactIdsJson,
+    required this.notes,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['user_id'] = Variable<String>(userId);
+    map['name'] = Variable<String>(name);
+    map['place_type'] = Variable<String>(placeType);
+    if (!nullToAbsent || latitude != null) {
+      map['latitude'] = Variable<double>(latitude);
+    }
+    if (!nullToAbsent || longitude != null) {
+      map['longitude'] = Variable<double>(longitude);
+    }
+    map['address'] = Variable<String>(address);
+    map['city_region'] = Variable<String>(cityRegion);
+    map['country'] = Variable<String>(country);
+    map['radius_km'] = Variable<double>(radiusKm);
+    map['drive_url'] = Variable<String>(driveUrl);
+    map['linked_contact_ids_json'] = Variable<String>(linkedContactIdsJson);
+    map['notes'] = Variable<String>(notes);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  PlacesCompanion toCompanion(bool nullToAbsent) {
+    return PlacesCompanion(
+      id: Value(id),
+      userId: Value(userId),
+      name: Value(name),
+      placeType: Value(placeType),
+      latitude: latitude == null && nullToAbsent
+          ? const Value.absent()
+          : Value(latitude),
+      longitude: longitude == null && nullToAbsent
+          ? const Value.absent()
+          : Value(longitude),
+      address: Value(address),
+      cityRegion: Value(cityRegion),
+      country: Value(country),
+      radiusKm: Value(radiusKm),
+      driveUrl: Value(driveUrl),
+      linkedContactIdsJson: Value(linkedContactIdsJson),
+      notes: Value(notes),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory Place.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Place(
+      id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String>(json['userId']),
+      name: serializer.fromJson<String>(json['name']),
+      placeType: serializer.fromJson<String>(json['placeType']),
+      latitude: serializer.fromJson<double?>(json['latitude']),
+      longitude: serializer.fromJson<double?>(json['longitude']),
+      address: serializer.fromJson<String>(json['address']),
+      cityRegion: serializer.fromJson<String>(json['cityRegion']),
+      country: serializer.fromJson<String>(json['country']),
+      radiusKm: serializer.fromJson<double>(json['radiusKm']),
+      driveUrl: serializer.fromJson<String>(json['driveUrl']),
+      linkedContactIdsJson: serializer.fromJson<String>(
+        json['linkedContactIdsJson'],
+      ),
+      notes: serializer.fromJson<String>(json['notes']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String>(userId),
+      'name': serializer.toJson<String>(name),
+      'placeType': serializer.toJson<String>(placeType),
+      'latitude': serializer.toJson<double?>(latitude),
+      'longitude': serializer.toJson<double?>(longitude),
+      'address': serializer.toJson<String>(address),
+      'cityRegion': serializer.toJson<String>(cityRegion),
+      'country': serializer.toJson<String>(country),
+      'radiusKm': serializer.toJson<double>(radiusKm),
+      'driveUrl': serializer.toJson<String>(driveUrl),
+      'linkedContactIdsJson': serializer.toJson<String>(linkedContactIdsJson),
+      'notes': serializer.toJson<String>(notes),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  Place copyWith({
+    String? id,
+    String? userId,
+    String? name,
+    String? placeType,
+    Value<double?> latitude = const Value.absent(),
+    Value<double?> longitude = const Value.absent(),
+    String? address,
+    String? cityRegion,
+    String? country,
+    double? radiusKm,
+    String? driveUrl,
+    String? linkedContactIdsJson,
+    String? notes,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => Place(
+    id: id ?? this.id,
+    userId: userId ?? this.userId,
+    name: name ?? this.name,
+    placeType: placeType ?? this.placeType,
+    latitude: latitude.present ? latitude.value : this.latitude,
+    longitude: longitude.present ? longitude.value : this.longitude,
+    address: address ?? this.address,
+    cityRegion: cityRegion ?? this.cityRegion,
+    country: country ?? this.country,
+    radiusKm: radiusKm ?? this.radiusKm,
+    driveUrl: driveUrl ?? this.driveUrl,
+    linkedContactIdsJson: linkedContactIdsJson ?? this.linkedContactIdsJson,
+    notes: notes ?? this.notes,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  Place copyWithCompanion(PlacesCompanion data) {
+    return Place(
+      id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      name: data.name.present ? data.name.value : this.name,
+      placeType: data.placeType.present ? data.placeType.value : this.placeType,
+      latitude: data.latitude.present ? data.latitude.value : this.latitude,
+      longitude: data.longitude.present ? data.longitude.value : this.longitude,
+      address: data.address.present ? data.address.value : this.address,
+      cityRegion: data.cityRegion.present
+          ? data.cityRegion.value
+          : this.cityRegion,
+      country: data.country.present ? data.country.value : this.country,
+      radiusKm: data.radiusKm.present ? data.radiusKm.value : this.radiusKm,
+      driveUrl: data.driveUrl.present ? data.driveUrl.value : this.driveUrl,
+      linkedContactIdsJson: data.linkedContactIdsJson.present
+          ? data.linkedContactIdsJson.value
+          : this.linkedContactIdsJson,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Place(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('name: $name, ')
+          ..write('placeType: $placeType, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
+          ..write('address: $address, ')
+          ..write('cityRegion: $cityRegion, ')
+          ..write('country: $country, ')
+          ..write('radiusKm: $radiusKm, ')
+          ..write('driveUrl: $driveUrl, ')
+          ..write('linkedContactIdsJson: $linkedContactIdsJson, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    userId,
+    name,
+    placeType,
+    latitude,
+    longitude,
+    address,
+    cityRegion,
+    country,
+    radiusKm,
+    driveUrl,
+    linkedContactIdsJson,
+    notes,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Place &&
+          other.id == this.id &&
+          other.userId == this.userId &&
+          other.name == this.name &&
+          other.placeType == this.placeType &&
+          other.latitude == this.latitude &&
+          other.longitude == this.longitude &&
+          other.address == this.address &&
+          other.cityRegion == this.cityRegion &&
+          other.country == this.country &&
+          other.radiusKm == this.radiusKm &&
+          other.driveUrl == this.driveUrl &&
+          other.linkedContactIdsJson == this.linkedContactIdsJson &&
+          other.notes == this.notes &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class PlacesCompanion extends UpdateCompanion<Place> {
+  final Value<String> id;
+  final Value<String> userId;
+  final Value<String> name;
+  final Value<String> placeType;
+  final Value<double?> latitude;
+  final Value<double?> longitude;
+  final Value<String> address;
+  final Value<String> cityRegion;
+  final Value<String> country;
+  final Value<double> radiusKm;
+  final Value<String> driveUrl;
+  final Value<String> linkedContactIdsJson;
+  final Value<String> notes;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const PlacesCompanion({
+    this.id = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.placeType = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
+    this.address = const Value.absent(),
+    this.cityRegion = const Value.absent(),
+    this.country = const Value.absent(),
+    this.radiusKm = const Value.absent(),
+    this.driveUrl = const Value.absent(),
+    this.linkedContactIdsJson = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PlacesCompanion.insert({
+    required String id,
+    this.userId = const Value.absent(),
+    required String name,
+    this.placeType = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
+    this.address = const Value.absent(),
+    this.cityRegion = const Value.absent(),
+    this.country = const Value.absent(),
+    this.radiusKm = const Value.absent(),
+    this.driveUrl = const Value.absent(),
+    this.linkedContactIdsJson = const Value.absent(),
+    this.notes = const Value.absent(),
+    required DateTime createdAt,
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name),
+       createdAt = Value(createdAt);
+  static Insertable<Place> custom({
+    Expression<String>? id,
+    Expression<String>? userId,
+    Expression<String>? name,
+    Expression<String>? placeType,
+    Expression<double>? latitude,
+    Expression<double>? longitude,
+    Expression<String>? address,
+    Expression<String>? cityRegion,
+    Expression<String>? country,
+    Expression<double>? radiusKm,
+    Expression<String>? driveUrl,
+    Expression<String>? linkedContactIdsJson,
+    Expression<String>? notes,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
+      if (name != null) 'name': name,
+      if (placeType != null) 'place_type': placeType,
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
+      if (address != null) 'address': address,
+      if (cityRegion != null) 'city_region': cityRegion,
+      if (country != null) 'country': country,
+      if (radiusKm != null) 'radius_km': radiusKm,
+      if (driveUrl != null) 'drive_url': driveUrl,
+      if (linkedContactIdsJson != null)
+        'linked_contact_ids_json': linkedContactIdsJson,
+      if (notes != null) 'notes': notes,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PlacesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? userId,
+    Value<String>? name,
+    Value<String>? placeType,
+    Value<double?>? latitude,
+    Value<double?>? longitude,
+    Value<String>? address,
+    Value<String>? cityRegion,
+    Value<String>? country,
+    Value<double>? radiusKm,
+    Value<String>? driveUrl,
+    Value<String>? linkedContactIdsJson,
+    Value<String>? notes,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return PlacesCompanion(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      name: name ?? this.name,
+      placeType: placeType ?? this.placeType,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
+      address: address ?? this.address,
+      cityRegion: cityRegion ?? this.cityRegion,
+      country: country ?? this.country,
+      radiusKm: radiusKm ?? this.radiusKm,
+      driveUrl: driveUrl ?? this.driveUrl,
+      linkedContactIdsJson: linkedContactIdsJson ?? this.linkedContactIdsJson,
+      notes: notes ?? this.notes,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (placeType.present) {
+      map['place_type'] = Variable<String>(placeType.value);
+    }
+    if (latitude.present) {
+      map['latitude'] = Variable<double>(latitude.value);
+    }
+    if (longitude.present) {
+      map['longitude'] = Variable<double>(longitude.value);
+    }
+    if (address.present) {
+      map['address'] = Variable<String>(address.value);
+    }
+    if (cityRegion.present) {
+      map['city_region'] = Variable<String>(cityRegion.value);
+    }
+    if (country.present) {
+      map['country'] = Variable<String>(country.value);
+    }
+    if (radiusKm.present) {
+      map['radius_km'] = Variable<double>(radiusKm.value);
+    }
+    if (driveUrl.present) {
+      map['drive_url'] = Variable<String>(driveUrl.value);
+    }
+    if (linkedContactIdsJson.present) {
+      map['linked_contact_ids_json'] = Variable<String>(
+        linkedContactIdsJson.value,
+      );
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PlacesCompanion(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('name: $name, ')
+          ..write('placeType: $placeType, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
+          ..write('address: $address, ')
+          ..write('cityRegion: $cityRegion, ')
+          ..write('country: $country, ')
+          ..write('radiusKm: $radiusKm, ')
+          ..write('driveUrl: $driveUrl, ')
+          ..write('linkedContactIdsJson: $linkedContactIdsJson, ')
+          ..write('notes: $notes, ')
+          ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -32949,6 +34697,51 @@ class $TravelHistoryTable extends TravelHistory
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _placeIdMeta = const VerificationMeta(
+    'placeId',
+  );
+  @override
+  late final GeneratedColumn<String> placeId = GeneratedColumn<String>(
+    'place_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _driveUrlMeta = const VerificationMeta(
+    'driveUrl',
+  );
+  @override
+  late final GeneratedColumn<String> driveUrl = GeneratedColumn<String>(
+    'drive_url',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _latitudeMeta = const VerificationMeta(
+    'latitude',
+  );
+  @override
+  late final GeneratedColumn<double> latitude = GeneratedColumn<double>(
+    'latitude',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _longitudeMeta = const VerificationMeta(
+    'longitude',
+  );
+  @override
+  late final GeneratedColumn<double> longitude = GeneratedColumn<double>(
+    'longitude',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _sourcePathMeta = const VerificationMeta(
     'sourcePath',
   );
@@ -33011,6 +34804,10 @@ class $TravelHistoryTable extends TravelHistory
     pillar,
     companionIdsJson,
     lifeVersionId,
+    placeId,
+    driveUrl,
+    latitude,
+    longitude,
     sourcePath,
     revision,
     createdAt,
@@ -33122,6 +34919,30 @@ class $TravelHistoryTable extends TravelHistory
         ),
       );
     }
+    if (data.containsKey('place_id')) {
+      context.handle(
+        _placeIdMeta,
+        placeId.isAcceptableOrUnknown(data['place_id']!, _placeIdMeta),
+      );
+    }
+    if (data.containsKey('drive_url')) {
+      context.handle(
+        _driveUrlMeta,
+        driveUrl.isAcceptableOrUnknown(data['drive_url']!, _driveUrlMeta),
+      );
+    }
+    if (data.containsKey('latitude')) {
+      context.handle(
+        _latitudeMeta,
+        latitude.isAcceptableOrUnknown(data['latitude']!, _latitudeMeta),
+      );
+    }
+    if (data.containsKey('longitude')) {
+      context.handle(
+        _longitudeMeta,
+        longitude.isAcceptableOrUnknown(data['longitude']!, _longitudeMeta),
+      );
+    }
     if (data.containsKey('source_path')) {
       context.handle(
         _sourcePathMeta,
@@ -33209,6 +35030,22 @@ class $TravelHistoryTable extends TravelHistory
         DriftSqlType.string,
         data['${effectivePrefix}life_version_id'],
       ),
+      placeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}place_id'],
+      ),
+      driveUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}drive_url'],
+      )!,
+      latitude: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}latitude'],
+      ),
+      longitude: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}longitude'],
+      ),
       sourcePath: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}source_path'],
@@ -33249,6 +35086,10 @@ class TravelHistoryData extends DataClass
   final String pillar;
   final String companionIdsJson;
   final String? lifeVersionId;
+  final String? placeId;
+  final String driveUrl;
+  final double? latitude;
+  final double? longitude;
   final String sourcePath;
   final int revision;
   final DateTime createdAt;
@@ -33267,6 +35108,10 @@ class TravelHistoryData extends DataClass
     required this.pillar,
     required this.companionIdsJson,
     this.lifeVersionId,
+    this.placeId,
+    required this.driveUrl,
+    this.latitude,
+    this.longitude,
     required this.sourcePath,
     required this.revision,
     required this.createdAt,
@@ -33289,6 +35134,16 @@ class TravelHistoryData extends DataClass
     map['companion_ids_json'] = Variable<String>(companionIdsJson);
     if (!nullToAbsent || lifeVersionId != null) {
       map['life_version_id'] = Variable<String>(lifeVersionId);
+    }
+    if (!nullToAbsent || placeId != null) {
+      map['place_id'] = Variable<String>(placeId);
+    }
+    map['drive_url'] = Variable<String>(driveUrl);
+    if (!nullToAbsent || latitude != null) {
+      map['latitude'] = Variable<double>(latitude);
+    }
+    if (!nullToAbsent || longitude != null) {
+      map['longitude'] = Variable<double>(longitude);
     }
     map['source_path'] = Variable<String>(sourcePath);
     map['revision'] = Variable<int>(revision);
@@ -33314,6 +35169,16 @@ class TravelHistoryData extends DataClass
       lifeVersionId: lifeVersionId == null && nullToAbsent
           ? const Value.absent()
           : Value(lifeVersionId),
+      placeId: placeId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(placeId),
+      driveUrl: Value(driveUrl),
+      latitude: latitude == null && nullToAbsent
+          ? const Value.absent()
+          : Value(latitude),
+      longitude: longitude == null && nullToAbsent
+          ? const Value.absent()
+          : Value(longitude),
       sourcePath: Value(sourcePath),
       revision: Value(revision),
       createdAt: Value(createdAt),
@@ -33340,6 +35205,10 @@ class TravelHistoryData extends DataClass
       pillar: serializer.fromJson<String>(json['pillar']),
       companionIdsJson: serializer.fromJson<String>(json['companionIdsJson']),
       lifeVersionId: serializer.fromJson<String?>(json['lifeVersionId']),
+      placeId: serializer.fromJson<String?>(json['placeId']),
+      driveUrl: serializer.fromJson<String>(json['driveUrl']),
+      latitude: serializer.fromJson<double?>(json['latitude']),
+      longitude: serializer.fromJson<double?>(json['longitude']),
       sourcePath: serializer.fromJson<String>(json['sourcePath']),
       revision: serializer.fromJson<int>(json['revision']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
@@ -33363,6 +35232,10 @@ class TravelHistoryData extends DataClass
       'pillar': serializer.toJson<String>(pillar),
       'companionIdsJson': serializer.toJson<String>(companionIdsJson),
       'lifeVersionId': serializer.toJson<String?>(lifeVersionId),
+      'placeId': serializer.toJson<String?>(placeId),
+      'driveUrl': serializer.toJson<String>(driveUrl),
+      'latitude': serializer.toJson<double?>(latitude),
+      'longitude': serializer.toJson<double?>(longitude),
       'sourcePath': serializer.toJson<String>(sourcePath),
       'revision': serializer.toJson<int>(revision),
       'createdAt': serializer.toJson<DateTime>(createdAt),
@@ -33384,6 +35257,10 @@ class TravelHistoryData extends DataClass
     String? pillar,
     String? companionIdsJson,
     Value<String?> lifeVersionId = const Value.absent(),
+    Value<String?> placeId = const Value.absent(),
+    String? driveUrl,
+    Value<double?> latitude = const Value.absent(),
+    Value<double?> longitude = const Value.absent(),
     String? sourcePath,
     int? revision,
     DateTime? createdAt,
@@ -33404,6 +35281,10 @@ class TravelHistoryData extends DataClass
     lifeVersionId: lifeVersionId.present
         ? lifeVersionId.value
         : this.lifeVersionId,
+    placeId: placeId.present ? placeId.value : this.placeId,
+    driveUrl: driveUrl ?? this.driveUrl,
+    latitude: latitude.present ? latitude.value : this.latitude,
+    longitude: longitude.present ? longitude.value : this.longitude,
     sourcePath: sourcePath ?? this.sourcePath,
     revision: revision ?? this.revision,
     createdAt: createdAt ?? this.createdAt,
@@ -33438,6 +35319,10 @@ class TravelHistoryData extends DataClass
       lifeVersionId: data.lifeVersionId.present
           ? data.lifeVersionId.value
           : this.lifeVersionId,
+      placeId: data.placeId.present ? data.placeId.value : this.placeId,
+      driveUrl: data.driveUrl.present ? data.driveUrl.value : this.driveUrl,
+      latitude: data.latitude.present ? data.latitude.value : this.latitude,
+      longitude: data.longitude.present ? data.longitude.value : this.longitude,
       sourcePath: data.sourcePath.present
           ? data.sourcePath.value
           : this.sourcePath,
@@ -33463,6 +35348,10 @@ class TravelHistoryData extends DataClass
           ..write('pillar: $pillar, ')
           ..write('companionIdsJson: $companionIdsJson, ')
           ..write('lifeVersionId: $lifeVersionId, ')
+          ..write('placeId: $placeId, ')
+          ..write('driveUrl: $driveUrl, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
           ..write('sourcePath: $sourcePath, ')
           ..write('revision: $revision, ')
           ..write('createdAt: $createdAt, ')
@@ -33472,7 +35361,7 @@ class TravelHistoryData extends DataClass
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     userId,
     destination,
@@ -33486,11 +35375,15 @@ class TravelHistoryData extends DataClass
     pillar,
     companionIdsJson,
     lifeVersionId,
+    placeId,
+    driveUrl,
+    latitude,
+    longitude,
     sourcePath,
     revision,
     createdAt,
     updatedAt,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -33508,6 +35401,10 @@ class TravelHistoryData extends DataClass
           other.pillar == this.pillar &&
           other.companionIdsJson == this.companionIdsJson &&
           other.lifeVersionId == this.lifeVersionId &&
+          other.placeId == this.placeId &&
+          other.driveUrl == this.driveUrl &&
+          other.latitude == this.latitude &&
+          other.longitude == this.longitude &&
           other.sourcePath == this.sourcePath &&
           other.revision == this.revision &&
           other.createdAt == this.createdAt &&
@@ -33528,6 +35425,10 @@ class TravelHistoryCompanion extends UpdateCompanion<TravelHistoryData> {
   final Value<String> pillar;
   final Value<String> companionIdsJson;
   final Value<String?> lifeVersionId;
+  final Value<String?> placeId;
+  final Value<String> driveUrl;
+  final Value<double?> latitude;
+  final Value<double?> longitude;
   final Value<String> sourcePath;
   final Value<int> revision;
   final Value<DateTime> createdAt;
@@ -33547,6 +35448,10 @@ class TravelHistoryCompanion extends UpdateCompanion<TravelHistoryData> {
     this.pillar = const Value.absent(),
     this.companionIdsJson = const Value.absent(),
     this.lifeVersionId = const Value.absent(),
+    this.placeId = const Value.absent(),
+    this.driveUrl = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
     this.sourcePath = const Value.absent(),
     this.revision = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -33567,6 +35472,10 @@ class TravelHistoryCompanion extends UpdateCompanion<TravelHistoryData> {
     this.pillar = const Value.absent(),
     this.companionIdsJson = const Value.absent(),
     this.lifeVersionId = const Value.absent(),
+    this.placeId = const Value.absent(),
+    this.driveUrl = const Value.absent(),
+    this.latitude = const Value.absent(),
+    this.longitude = const Value.absent(),
     this.sourcePath = const Value.absent(),
     this.revision = const Value.absent(),
     required DateTime createdAt,
@@ -33589,6 +35498,10 @@ class TravelHistoryCompanion extends UpdateCompanion<TravelHistoryData> {
     Expression<String>? pillar,
     Expression<String>? companionIdsJson,
     Expression<String>? lifeVersionId,
+    Expression<String>? placeId,
+    Expression<String>? driveUrl,
+    Expression<double>? latitude,
+    Expression<double>? longitude,
     Expression<String>? sourcePath,
     Expression<int>? revision,
     Expression<DateTime>? createdAt,
@@ -33609,6 +35522,10 @@ class TravelHistoryCompanion extends UpdateCompanion<TravelHistoryData> {
       if (pillar != null) 'pillar': pillar,
       if (companionIdsJson != null) 'companion_ids_json': companionIdsJson,
       if (lifeVersionId != null) 'life_version_id': lifeVersionId,
+      if (placeId != null) 'place_id': placeId,
+      if (driveUrl != null) 'drive_url': driveUrl,
+      if (latitude != null) 'latitude': latitude,
+      if (longitude != null) 'longitude': longitude,
       if (sourcePath != null) 'source_path': sourcePath,
       if (revision != null) 'revision': revision,
       if (createdAt != null) 'created_at': createdAt,
@@ -33631,6 +35548,10 @@ class TravelHistoryCompanion extends UpdateCompanion<TravelHistoryData> {
     Value<String>? pillar,
     Value<String>? companionIdsJson,
     Value<String?>? lifeVersionId,
+    Value<String?>? placeId,
+    Value<String>? driveUrl,
+    Value<double?>? latitude,
+    Value<double?>? longitude,
     Value<String>? sourcePath,
     Value<int>? revision,
     Value<DateTime>? createdAt,
@@ -33651,6 +35572,10 @@ class TravelHistoryCompanion extends UpdateCompanion<TravelHistoryData> {
       pillar: pillar ?? this.pillar,
       companionIdsJson: companionIdsJson ?? this.companionIdsJson,
       lifeVersionId: lifeVersionId ?? this.lifeVersionId,
+      placeId: placeId ?? this.placeId,
+      driveUrl: driveUrl ?? this.driveUrl,
+      latitude: latitude ?? this.latitude,
+      longitude: longitude ?? this.longitude,
       sourcePath: sourcePath ?? this.sourcePath,
       revision: revision ?? this.revision,
       createdAt: createdAt ?? this.createdAt,
@@ -33701,6 +35626,18 @@ class TravelHistoryCompanion extends UpdateCompanion<TravelHistoryData> {
     if (lifeVersionId.present) {
       map['life_version_id'] = Variable<String>(lifeVersionId.value);
     }
+    if (placeId.present) {
+      map['place_id'] = Variable<String>(placeId.value);
+    }
+    if (driveUrl.present) {
+      map['drive_url'] = Variable<String>(driveUrl.value);
+    }
+    if (latitude.present) {
+      map['latitude'] = Variable<double>(latitude.value);
+    }
+    if (longitude.present) {
+      map['longitude'] = Variable<double>(longitude.value);
+    }
     if (sourcePath.present) {
       map['source_path'] = Variable<String>(sourcePath.value);
     }
@@ -33735,6 +35672,10 @@ class TravelHistoryCompanion extends UpdateCompanion<TravelHistoryData> {
           ..write('pillar: $pillar, ')
           ..write('companionIdsJson: $companionIdsJson, ')
           ..write('lifeVersionId: $lifeVersionId, ')
+          ..write('placeId: $placeId, ')
+          ..write('driveUrl: $driveUrl, ')
+          ..write('latitude: $latitude, ')
+          ..write('longitude: $longitude, ')
           ..write('sourcePath: $sourcePath, ')
           ..write('revision: $revision, ')
           ..write('createdAt: $createdAt, ')
@@ -33864,6 +35805,17 @@ class $LifeMemoriesTable extends LifeMemories
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _placeIdMeta = const VerificationMeta(
+    'placeId',
+  );
+  @override
+  late final GeneratedColumn<String> placeId = GeneratedColumn<String>(
+    'place_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _isSensitiveMeta = const VerificationMeta(
     'isSensitive',
   );
@@ -33968,6 +35920,7 @@ class $LifeMemoriesTable extends LifeMemories
     lifeVersionId,
     sourceJournalId,
     linkedGoalId,
+    placeId,
     isSensitive,
     hideFromTimeline,
     allowAi,
@@ -34059,6 +36012,12 @@ class $LifeMemoriesTable extends LifeMemories
           data['linked_goal_id']!,
           _linkedGoalIdMeta,
         ),
+      );
+    }
+    if (data.containsKey('place_id')) {
+      context.handle(
+        _placeIdMeta,
+        placeId.isAcceptableOrUnknown(data['place_id']!, _placeIdMeta),
       );
     }
     if (data.containsKey('is_sensitive')) {
@@ -34160,6 +36119,10 @@ class $LifeMemoriesTable extends LifeMemories
         DriftSqlType.string,
         data['${effectivePrefix}linked_goal_id'],
       ),
+      placeId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}place_id'],
+      ),
       isSensitive: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_sensitive'],
@@ -34208,6 +36171,7 @@ class LifeMemory extends DataClass implements Insertable<LifeMemory> {
   final String? lifeVersionId;
   final String? sourceJournalId;
   final String? linkedGoalId;
+  final String? placeId;
   final bool isSensitive;
   final bool hideFromTimeline;
   final bool allowAi;
@@ -34226,6 +36190,7 @@ class LifeMemory extends DataClass implements Insertable<LifeMemory> {
     this.lifeVersionId,
     this.sourceJournalId,
     this.linkedGoalId,
+    this.placeId,
     required this.isSensitive,
     required this.hideFromTimeline,
     required this.allowAi,
@@ -34252,6 +36217,9 @@ class LifeMemory extends DataClass implements Insertable<LifeMemory> {
     }
     if (!nullToAbsent || linkedGoalId != null) {
       map['linked_goal_id'] = Variable<String>(linkedGoalId);
+    }
+    if (!nullToAbsent || placeId != null) {
+      map['place_id'] = Variable<String>(placeId);
     }
     map['is_sensitive'] = Variable<bool>(isSensitive);
     map['hide_from_timeline'] = Variable<bool>(hideFromTimeline);
@@ -34281,6 +36249,9 @@ class LifeMemory extends DataClass implements Insertable<LifeMemory> {
       linkedGoalId: linkedGoalId == null && nullToAbsent
           ? const Value.absent()
           : Value(linkedGoalId),
+      placeId: placeId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(placeId),
       isSensitive: Value(isSensitive),
       hideFromTimeline: Value(hideFromTimeline),
       allowAi: Value(allowAi),
@@ -34307,6 +36278,7 @@ class LifeMemory extends DataClass implements Insertable<LifeMemory> {
       lifeVersionId: serializer.fromJson<String?>(json['lifeVersionId']),
       sourceJournalId: serializer.fromJson<String?>(json['sourceJournalId']),
       linkedGoalId: serializer.fromJson<String?>(json['linkedGoalId']),
+      placeId: serializer.fromJson<String?>(json['placeId']),
       isSensitive: serializer.fromJson<bool>(json['isSensitive']),
       hideFromTimeline: serializer.fromJson<bool>(json['hideFromTimeline']),
       allowAi: serializer.fromJson<bool>(json['allowAi']),
@@ -34330,6 +36302,7 @@ class LifeMemory extends DataClass implements Insertable<LifeMemory> {
       'lifeVersionId': serializer.toJson<String?>(lifeVersionId),
       'sourceJournalId': serializer.toJson<String?>(sourceJournalId),
       'linkedGoalId': serializer.toJson<String?>(linkedGoalId),
+      'placeId': serializer.toJson<String?>(placeId),
       'isSensitive': serializer.toJson<bool>(isSensitive),
       'hideFromTimeline': serializer.toJson<bool>(hideFromTimeline),
       'allowAi': serializer.toJson<bool>(allowAi),
@@ -34351,6 +36324,7 @@ class LifeMemory extends DataClass implements Insertable<LifeMemory> {
     Value<String?> lifeVersionId = const Value.absent(),
     Value<String?> sourceJournalId = const Value.absent(),
     Value<String?> linkedGoalId = const Value.absent(),
+    Value<String?> placeId = const Value.absent(),
     bool? isSensitive,
     bool? hideFromTimeline,
     bool? allowAi,
@@ -34373,6 +36347,7 @@ class LifeMemory extends DataClass implements Insertable<LifeMemory> {
         ? sourceJournalId.value
         : this.sourceJournalId,
     linkedGoalId: linkedGoalId.present ? linkedGoalId.value : this.linkedGoalId,
+    placeId: placeId.present ? placeId.value : this.placeId,
     isSensitive: isSensitive ?? this.isSensitive,
     hideFromTimeline: hideFromTimeline ?? this.hideFromTimeline,
     allowAi: allowAi ?? this.allowAi,
@@ -34403,6 +36378,7 @@ class LifeMemory extends DataClass implements Insertable<LifeMemory> {
       linkedGoalId: data.linkedGoalId.present
           ? data.linkedGoalId.value
           : this.linkedGoalId,
+      placeId: data.placeId.present ? data.placeId.value : this.placeId,
       isSensitive: data.isSensitive.present
           ? data.isSensitive.value
           : this.isSensitive,
@@ -34432,6 +36408,7 @@ class LifeMemory extends DataClass implements Insertable<LifeMemory> {
           ..write('lifeVersionId: $lifeVersionId, ')
           ..write('sourceJournalId: $sourceJournalId, ')
           ..write('linkedGoalId: $linkedGoalId, ')
+          ..write('placeId: $placeId, ')
           ..write('isSensitive: $isSensitive, ')
           ..write('hideFromTimeline: $hideFromTimeline, ')
           ..write('allowAi: $allowAi, ')
@@ -34455,6 +36432,7 @@ class LifeMemory extends DataClass implements Insertable<LifeMemory> {
     lifeVersionId,
     sourceJournalId,
     linkedGoalId,
+    placeId,
     isSensitive,
     hideFromTimeline,
     allowAi,
@@ -34477,6 +36455,7 @@ class LifeMemory extends DataClass implements Insertable<LifeMemory> {
           other.lifeVersionId == this.lifeVersionId &&
           other.sourceJournalId == this.sourceJournalId &&
           other.linkedGoalId == this.linkedGoalId &&
+          other.placeId == this.placeId &&
           other.isSensitive == this.isSensitive &&
           other.hideFromTimeline == this.hideFromTimeline &&
           other.allowAi == this.allowAi &&
@@ -34497,6 +36476,7 @@ class LifeMemoriesCompanion extends UpdateCompanion<LifeMemory> {
   final Value<String?> lifeVersionId;
   final Value<String?> sourceJournalId;
   final Value<String?> linkedGoalId;
+  final Value<String?> placeId;
   final Value<bool> isSensitive;
   final Value<bool> hideFromTimeline;
   final Value<bool> allowAi;
@@ -34516,6 +36496,7 @@ class LifeMemoriesCompanion extends UpdateCompanion<LifeMemory> {
     this.lifeVersionId = const Value.absent(),
     this.sourceJournalId = const Value.absent(),
     this.linkedGoalId = const Value.absent(),
+    this.placeId = const Value.absent(),
     this.isSensitive = const Value.absent(),
     this.hideFromTimeline = const Value.absent(),
     this.allowAi = const Value.absent(),
@@ -34536,6 +36517,7 @@ class LifeMemoriesCompanion extends UpdateCompanion<LifeMemory> {
     this.lifeVersionId = const Value.absent(),
     this.sourceJournalId = const Value.absent(),
     this.linkedGoalId = const Value.absent(),
+    this.placeId = const Value.absent(),
     this.isSensitive = const Value.absent(),
     this.hideFromTimeline = const Value.absent(),
     this.allowAi = const Value.absent(),
@@ -34558,6 +36540,7 @@ class LifeMemoriesCompanion extends UpdateCompanion<LifeMemory> {
     Expression<String>? lifeVersionId,
     Expression<String>? sourceJournalId,
     Expression<String>? linkedGoalId,
+    Expression<String>? placeId,
     Expression<bool>? isSensitive,
     Expression<bool>? hideFromTimeline,
     Expression<bool>? allowAi,
@@ -34578,6 +36561,7 @@ class LifeMemoriesCompanion extends UpdateCompanion<LifeMemory> {
       if (lifeVersionId != null) 'life_version_id': lifeVersionId,
       if (sourceJournalId != null) 'source_journal_id': sourceJournalId,
       if (linkedGoalId != null) 'linked_goal_id': linkedGoalId,
+      if (placeId != null) 'place_id': placeId,
       if (isSensitive != null) 'is_sensitive': isSensitive,
       if (hideFromTimeline != null) 'hide_from_timeline': hideFromTimeline,
       if (allowAi != null) 'allow_ai': allowAi,
@@ -34600,6 +36584,7 @@ class LifeMemoriesCompanion extends UpdateCompanion<LifeMemory> {
     Value<String?>? lifeVersionId,
     Value<String?>? sourceJournalId,
     Value<String?>? linkedGoalId,
+    Value<String?>? placeId,
     Value<bool>? isSensitive,
     Value<bool>? hideFromTimeline,
     Value<bool>? allowAi,
@@ -34620,6 +36605,7 @@ class LifeMemoriesCompanion extends UpdateCompanion<LifeMemory> {
       lifeVersionId: lifeVersionId ?? this.lifeVersionId,
       sourceJournalId: sourceJournalId ?? this.sourceJournalId,
       linkedGoalId: linkedGoalId ?? this.linkedGoalId,
+      placeId: placeId ?? this.placeId,
       isSensitive: isSensitive ?? this.isSensitive,
       hideFromTimeline: hideFromTimeline ?? this.hideFromTimeline,
       allowAi: allowAi ?? this.allowAi,
@@ -34664,6 +36650,9 @@ class LifeMemoriesCompanion extends UpdateCompanion<LifeMemory> {
     if (linkedGoalId.present) {
       map['linked_goal_id'] = Variable<String>(linkedGoalId.value);
     }
+    if (placeId.present) {
+      map['place_id'] = Variable<String>(placeId.value);
+    }
     if (isSensitive.present) {
       map['is_sensitive'] = Variable<bool>(isSensitive.value);
     }
@@ -34704,6 +36693,7 @@ class LifeMemoriesCompanion extends UpdateCompanion<LifeMemory> {
           ..write('lifeVersionId: $lifeVersionId, ')
           ..write('sourceJournalId: $sourceJournalId, ')
           ..write('linkedGoalId: $linkedGoalId, ')
+          ..write('placeId: $placeId, ')
           ..write('isSensitive: $isSensitive, ')
           ..write('hideFromTimeline: $hideFromTimeline, ')
           ..write('allowAi: $allowAi, ')
@@ -36949,6 +38939,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $HabitCompletionsTable habitCompletions = $HabitCompletionsTable(
     this,
   );
+  late final $HabitScorecardTable habitScorecard = $HabitScorecardTable(this);
+  late final $PlacesTable places = $PlacesTable(this);
   late final $TasksTable tasks = $TasksTable(this);
   late final $LifeCategoriesTable lifeCategories = $LifeCategoriesTable(this);
   late final $JournalEntriesTable journalEntries = $JournalEntriesTable(this);
@@ -37119,6 +39111,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     budgets,
     habits,
     habitCompletions,
+    habitScorecard,
+    places,
     tasks,
     lifeCategories,
     journalEntries,
@@ -41778,6 +43772,12 @@ typedef $$HabitsTableCreateCompanionBuilder = HabitsCompanion Function({
   Value<int> recoveryPasses,
   Value<int> graceDays,
   Value<bool> streakPaused,
+  Value<int> tier,
+  Value<String?> habitGroupId,
+  Value<bool> isGroupParent,
+  Value<String?> stackAnchorHabitId,
+  Value<String> stackCueText,
+  Value<int> reminderDaysMask,
   required DateTime createdAt,
   required DateTime updatedAt,
   Value<int> rowid,
@@ -41804,6 +43804,12 @@ typedef $$HabitsTableUpdateCompanionBuilder = HabitsCompanion Function({
   Value<int> recoveryPasses,
   Value<int> graceDays,
   Value<bool> streakPaused,
+  Value<int> tier,
+  Value<String?> habitGroupId,
+  Value<bool> isGroupParent,
+  Value<String?> stackAnchorHabitId,
+  Value<String> stackCueText,
+  Value<int> reminderDaysMask,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
   Value<int> rowid,
@@ -41945,6 +43951,36 @@ class $$HabitsTableFilterComposer
 
   ColumnFilters<bool> get streakPaused => $composableBuilder(
     column: $table.streakPaused,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get tier => $composableBuilder(
+    column: $table.tier,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get habitGroupId => $composableBuilder(
+    column: $table.habitGroupId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isGroupParent => $composableBuilder(
+    column: $table.isGroupParent,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get stackAnchorHabitId => $composableBuilder(
+    column: $table.stackAnchorHabitId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get stackCueText => $composableBuilder(
+    column: $table.stackCueText,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get reminderDaysMask => $composableBuilder(
+    column: $table.reminderDaysMask,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -42098,6 +44134,36 @@ class $$HabitsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get tier => $composableBuilder(
+    column: $table.tier,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get habitGroupId => $composableBuilder(
+    column: $table.habitGroupId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isGroupParent => $composableBuilder(
+    column: $table.isGroupParent,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get stackAnchorHabitId => $composableBuilder(
+    column: $table.stackAnchorHabitId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get stackCueText => $composableBuilder(
+    column: $table.stackCueText,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get reminderDaysMask => $composableBuilder(
+    column: $table.reminderDaysMask,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -42205,6 +44271,34 @@ class $$HabitsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<int> get tier =>
+      $composableBuilder(column: $table.tier, builder: (column) => column);
+
+  GeneratedColumn<String> get habitGroupId => $composableBuilder(
+    column: $table.habitGroupId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isGroupParent => $composableBuilder(
+    column: $table.isGroupParent,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get stackAnchorHabitId => $composableBuilder(
+    column: $table.stackAnchorHabitId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get stackCueText => $composableBuilder(
+    column: $table.stackCueText,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get reminderDaysMask => $composableBuilder(
+    column: $table.reminderDaysMask,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -42286,6 +44380,12 @@ class $$HabitsTableTableManager
                 Value<int> recoveryPasses = const Value.absent(),
                 Value<int> graceDays = const Value.absent(),
                 Value<bool> streakPaused = const Value.absent(),
+                Value<int> tier = const Value.absent(),
+                Value<String?> habitGroupId = const Value.absent(),
+                Value<bool> isGroupParent = const Value.absent(),
+                Value<String?> stackAnchorHabitId = const Value.absent(),
+                Value<String> stackCueText = const Value.absent(),
+                Value<int> reminderDaysMask = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -42311,6 +44411,12 @@ class $$HabitsTableTableManager
                 recoveryPasses: recoveryPasses,
                 graceDays: graceDays,
                 streakPaused: streakPaused,
+                tier: tier,
+                habitGroupId: habitGroupId,
+                isGroupParent: isGroupParent,
+                stackAnchorHabitId: stackAnchorHabitId,
+                stackCueText: stackCueText,
+                reminderDaysMask: reminderDaysMask,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -42338,6 +44444,12 @@ class $$HabitsTableTableManager
                 Value<int> recoveryPasses = const Value.absent(),
                 Value<int> graceDays = const Value.absent(),
                 Value<bool> streakPaused = const Value.absent(),
+                Value<int> tier = const Value.absent(),
+                Value<String?> habitGroupId = const Value.absent(),
+                Value<bool> isGroupParent = const Value.absent(),
+                Value<String?> stackAnchorHabitId = const Value.absent(),
+                Value<String> stackCueText = const Value.absent(),
+                Value<int> reminderDaysMask = const Value.absent(),
                 required DateTime createdAt,
                 required DateTime updatedAt,
                 Value<int> rowid = const Value.absent(),
@@ -42363,6 +44475,12 @@ class $$HabitsTableTableManager
                 recoveryPasses: recoveryPasses,
                 graceDays: graceDays,
                 streakPaused: streakPaused,
+                tier: tier,
+                habitGroupId: habitGroupId,
+                isGroupParent: isGroupParent,
+                stackAnchorHabitId: stackAnchorHabitId,
+                stackCueText: stackCueText,
+                reminderDaysMask: reminderDaysMask,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -42847,6 +44965,713 @@ typedef $$HabitCompletionsTableProcessedTableManager =
       (HabitCompletion, $$HabitCompletionsTableReferences),
       HabitCompletion,
       PrefetchHooks Function({bool habitId})
+    >;
+typedef $$HabitScorecardTableCreateCompanionBuilder =
+    HabitScorecardCompanion Function({
+      required String id,
+      Value<String> userId,
+      required String title,
+      Value<String> rating,
+      Value<String> categoryName,
+      Value<String> pillar,
+      Value<String> notes,
+      Value<int> sortOrder,
+      required DateTime createdAt,
+      required DateTime updatedAt,
+      Value<int> rowid,
+    });
+typedef $$HabitScorecardTableUpdateCompanionBuilder =
+    HabitScorecardCompanion Function({
+      Value<String> id,
+      Value<String> userId,
+      Value<String> title,
+      Value<String> rating,
+      Value<String> categoryName,
+      Value<String> pillar,
+      Value<String> notes,
+      Value<int> sortOrder,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$HabitScorecardTableFilterComposer
+    extends Composer<_$AppDatabase, $HabitScorecardTable> {
+  $$HabitScorecardTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get rating => $composableBuilder(
+    column: $table.rating,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoryName => $composableBuilder(
+    column: $table.categoryName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pillar => $composableBuilder(
+    column: $table.pillar,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$HabitScorecardTableOrderingComposer
+    extends Composer<_$AppDatabase, $HabitScorecardTable> {
+  $$HabitScorecardTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get rating => $composableBuilder(
+    column: $table.rating,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoryName => $composableBuilder(
+    column: $table.categoryName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pillar => $composableBuilder(
+    column: $table.pillar,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$HabitScorecardTableAnnotationComposer
+    extends Composer<_$AppDatabase, $HabitScorecardTable> {
+  $$HabitScorecardTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get rating =>
+      $composableBuilder(column: $table.rating, builder: (column) => column);
+
+  GeneratedColumn<String> get categoryName => $composableBuilder(
+    column: $table.categoryName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get pillar =>
+      $composableBuilder(column: $table.pillar, builder: (column) => column);
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$HabitScorecardTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $HabitScorecardTable,
+          HabitScorecardData,
+          $$HabitScorecardTableFilterComposer,
+          $$HabitScorecardTableOrderingComposer,
+          $$HabitScorecardTableAnnotationComposer,
+          $$HabitScorecardTableCreateCompanionBuilder,
+          $$HabitScorecardTableUpdateCompanionBuilder,
+          (
+            HabitScorecardData,
+            BaseReferences<
+              _$AppDatabase,
+              $HabitScorecardTable,
+              HabitScorecardData
+            >,
+          ),
+          HabitScorecardData,
+          PrefetchHooks Function()
+        > {
+  $$HabitScorecardTableTableManager(
+    _$AppDatabase db,
+    $HabitScorecardTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$HabitScorecardTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$HabitScorecardTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$HabitScorecardTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> userId = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> rating = const Value.absent(),
+                Value<String> categoryName = const Value.absent(),
+                Value<String> pillar = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => HabitScorecardCompanion(
+                id: id,
+                userId: userId,
+                title: title,
+                rating: rating,
+                categoryName: categoryName,
+                pillar: pillar,
+                notes: notes,
+                sortOrder: sortOrder,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String> userId = const Value.absent(),
+                required String title,
+                Value<String> rating = const Value.absent(),
+                Value<String> categoryName = const Value.absent(),
+                Value<String> pillar = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                required DateTime createdAt,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => HabitScorecardCompanion.insert(
+                id: id,
+                userId: userId,
+                title: title,
+                rating: rating,
+                categoryName: categoryName,
+                pillar: pillar,
+                notes: notes,
+                sortOrder: sortOrder,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$HabitScorecardTable, HabitScorecardData>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $HabitScorecardTable,
+                    HabitScorecardData
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$HabitScorecardTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $HabitScorecardTable,
+      HabitScorecardData,
+      $$HabitScorecardTableFilterComposer,
+      $$HabitScorecardTableOrderingComposer,
+      $$HabitScorecardTableAnnotationComposer,
+      $$HabitScorecardTableCreateCompanionBuilder,
+      $$HabitScorecardTableUpdateCompanionBuilder,
+      (
+        HabitScorecardData,
+        BaseReferences<_$AppDatabase, $HabitScorecardTable, HabitScorecardData>,
+      ),
+      HabitScorecardData,
+      PrefetchHooks Function()
+    >;
+typedef $$PlacesTableCreateCompanionBuilder = PlacesCompanion Function({
+  required String id,
+  Value<String> userId,
+  required String name,
+  Value<String> placeType,
+  Value<double?> latitude,
+  Value<double?> longitude,
+  Value<String> address,
+  Value<String> cityRegion,
+  Value<String> country,
+  Value<double> radiusKm,
+  Value<String> driveUrl,
+  Value<String> linkedContactIdsJson,
+  Value<String> notes,
+  required DateTime createdAt,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+typedef $$PlacesTableUpdateCompanionBuilder = PlacesCompanion Function({
+  Value<String> id,
+  Value<String> userId,
+  Value<String> name,
+  Value<String> placeType,
+  Value<double?> latitude,
+  Value<double?> longitude,
+  Value<String> address,
+  Value<String> cityRegion,
+  Value<String> country,
+  Value<double> radiusKm,
+  Value<String> driveUrl,
+  Value<String> linkedContactIdsJson,
+  Value<String> notes,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+
+class $$PlacesTableFilterComposer
+    extends Composer<_$AppDatabase, $PlacesTable> {
+  $$PlacesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get placeType => $composableBuilder(
+    column: $table.placeType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get latitude => $composableBuilder(
+    column: $table.latitude,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get longitude => $composableBuilder(
+    column: $table.longitude,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get address => $composableBuilder(
+    column: $table.address,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get cityRegion => $composableBuilder(
+    column: $table.cityRegion,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get country => $composableBuilder(
+    column: $table.country,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get radiusKm => $composableBuilder(
+    column: $table.radiusKm,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get driveUrl => $composableBuilder(
+    column: $table.driveUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get linkedContactIdsJson => $composableBuilder(
+    column: $table.linkedContactIdsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PlacesTableOrderingComposer
+    extends Composer<_$AppDatabase, $PlacesTable> {
+  $$PlacesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get placeType => $composableBuilder(
+    column: $table.placeType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get latitude => $composableBuilder(
+    column: $table.latitude,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get longitude => $composableBuilder(
+    column: $table.longitude,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get address => $composableBuilder(
+    column: $table.address,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get cityRegion => $composableBuilder(
+    column: $table.cityRegion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get country => $composableBuilder(
+    column: $table.country,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get radiusKm => $composableBuilder(
+    column: $table.radiusKm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get driveUrl => $composableBuilder(
+    column: $table.driveUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get linkedContactIdsJson => $composableBuilder(
+    column: $table.linkedContactIdsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PlacesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PlacesTable> {
+  $$PlacesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get placeType =>
+      $composableBuilder(column: $table.placeType, builder: (column) => column);
+
+  GeneratedColumn<double> get latitude =>
+      $composableBuilder(column: $table.latitude, builder: (column) => column);
+
+  GeneratedColumn<double> get longitude =>
+      $composableBuilder(column: $table.longitude, builder: (column) => column);
+
+  GeneratedColumn<String> get address =>
+      $composableBuilder(column: $table.address, builder: (column) => column);
+
+  GeneratedColumn<String> get cityRegion => $composableBuilder(
+    column: $table.cityRegion,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get country =>
+      $composableBuilder(column: $table.country, builder: (column) => column);
+
+  GeneratedColumn<double> get radiusKm =>
+      $composableBuilder(column: $table.radiusKm, builder: (column) => column);
+
+  GeneratedColumn<String> get driveUrl =>
+      $composableBuilder(column: $table.driveUrl, builder: (column) => column);
+
+  GeneratedColumn<String> get linkedContactIdsJson => $composableBuilder(
+    column: $table.linkedContactIdsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$PlacesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PlacesTable,
+          Place,
+          $$PlacesTableFilterComposer,
+          $$PlacesTableOrderingComposer,
+          $$PlacesTableAnnotationComposer,
+          $$PlacesTableCreateCompanionBuilder,
+          $$PlacesTableUpdateCompanionBuilder,
+          (Place, BaseReferences<_$AppDatabase, $PlacesTable, Place>),
+          Place,
+          PrefetchHooks Function()
+        > {
+  $$PlacesTableTableManager(_$AppDatabase db, $PlacesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PlacesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PlacesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PlacesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> userId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> placeType = const Value.absent(),
+                Value<double?> latitude = const Value.absent(),
+                Value<double?> longitude = const Value.absent(),
+                Value<String> address = const Value.absent(),
+                Value<String> cityRegion = const Value.absent(),
+                Value<String> country = const Value.absent(),
+                Value<double> radiusKm = const Value.absent(),
+                Value<String> driveUrl = const Value.absent(),
+                Value<String> linkedContactIdsJson = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PlacesCompanion(
+                id: id,
+                userId: userId,
+                name: name,
+                placeType: placeType,
+                latitude: latitude,
+                longitude: longitude,
+                address: address,
+                cityRegion: cityRegion,
+                country: country,
+                radiusKm: radiusKm,
+                driveUrl: driveUrl,
+                linkedContactIdsJson: linkedContactIdsJson,
+                notes: notes,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String> userId = const Value.absent(),
+                required String name,
+                Value<String> placeType = const Value.absent(),
+                Value<double?> latitude = const Value.absent(),
+                Value<double?> longitude = const Value.absent(),
+                Value<String> address = const Value.absent(),
+                Value<String> cityRegion = const Value.absent(),
+                Value<String> country = const Value.absent(),
+                Value<double> radiusKm = const Value.absent(),
+                Value<String> driveUrl = const Value.absent(),
+                Value<String> linkedContactIdsJson = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                required DateTime createdAt,
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PlacesCompanion.insert(
+                id: id,
+                userId: userId,
+                name: name,
+                placeType: placeType,
+                latitude: latitude,
+                longitude: longitude,
+                address: address,
+                cityRegion: cityRegion,
+                country: country,
+                radiusKm: radiusKm,
+                driveUrl: driveUrl,
+                linkedContactIdsJson: linkedContactIdsJson,
+                notes: notes,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PlacesTable, Place>(table),
+                  BaseReferences<_$AppDatabase, $PlacesTable, Place>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PlacesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PlacesTable,
+      Place,
+      $$PlacesTableFilterComposer,
+      $$PlacesTableOrderingComposer,
+      $$PlacesTableAnnotationComposer,
+      $$PlacesTableCreateCompanionBuilder,
+      $$PlacesTableUpdateCompanionBuilder,
+      (Place, BaseReferences<_$AppDatabase, $PlacesTable, Place>),
+      Place,
+      PrefetchHooks Function()
     >;
 typedef $$TasksTableCreateCompanionBuilder = TasksCompanion Function({
   required String id,
@@ -57962,6 +60787,10 @@ typedef $$TravelHistoryTableCreateCompanionBuilder =
       Value<String> pillar,
       Value<String> companionIdsJson,
       Value<String?> lifeVersionId,
+      Value<String?> placeId,
+      Value<String> driveUrl,
+      Value<double?> latitude,
+      Value<double?> longitude,
       Value<String> sourcePath,
       Value<int> revision,
       required DateTime createdAt,
@@ -57983,6 +60812,10 @@ typedef $$TravelHistoryTableUpdateCompanionBuilder =
       Value<String> pillar,
       Value<String> companionIdsJson,
       Value<String?> lifeVersionId,
+      Value<String?> placeId,
+      Value<String> driveUrl,
+      Value<double?> latitude,
+      Value<double?> longitude,
       Value<String> sourcePath,
       Value<int> revision,
       Value<DateTime> createdAt,
@@ -58061,6 +60894,26 @@ class $$TravelHistoryTableFilterComposer
 
   ColumnFilters<String> get lifeVersionId => $composableBuilder(
     column: $table.lifeVersionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get placeId => $composableBuilder(
+    column: $table.placeId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get driveUrl => $composableBuilder(
+    column: $table.driveUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get latitude => $composableBuilder(
+    column: $table.latitude,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get longitude => $composableBuilder(
+    column: $table.longitude,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -58159,6 +61012,26 @@ class $$TravelHistoryTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get placeId => $composableBuilder(
+    column: $table.placeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get driveUrl => $composableBuilder(
+    column: $table.driveUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get latitude => $composableBuilder(
+    column: $table.latitude,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get longitude => $composableBuilder(
+    column: $table.longitude,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get sourcePath => $composableBuilder(
     column: $table.sourcePath,
     builder: (column) => ColumnOrderings(column),
@@ -58242,6 +61115,18 @@ class $$TravelHistoryTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get placeId =>
+      $composableBuilder(column: $table.placeId, builder: (column) => column);
+
+  GeneratedColumn<String> get driveUrl =>
+      $composableBuilder(column: $table.driveUrl, builder: (column) => column);
+
+  GeneratedColumn<double> get latitude =>
+      $composableBuilder(column: $table.latitude, builder: (column) => column);
+
+  GeneratedColumn<double> get longitude =>
+      $composableBuilder(column: $table.longitude, builder: (column) => column);
+
   GeneratedColumn<String> get sourcePath => $composableBuilder(
     column: $table.sourcePath,
     builder: (column) => column,
@@ -58305,6 +61190,10 @@ class $$TravelHistoryTableTableManager
                 Value<String> pillar = const Value.absent(),
                 Value<String> companionIdsJson = const Value.absent(),
                 Value<String?> lifeVersionId = const Value.absent(),
+                Value<String?> placeId = const Value.absent(),
+                Value<String> driveUrl = const Value.absent(),
+                Value<double?> latitude = const Value.absent(),
+                Value<double?> longitude = const Value.absent(),
                 Value<String> sourcePath = const Value.absent(),
                 Value<int> revision = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
@@ -58324,6 +61213,10 @@ class $$TravelHistoryTableTableManager
                 pillar: pillar,
                 companionIdsJson: companionIdsJson,
                 lifeVersionId: lifeVersionId,
+                placeId: placeId,
+                driveUrl: driveUrl,
+                latitude: latitude,
+                longitude: longitude,
                 sourcePath: sourcePath,
                 revision: revision,
                 createdAt: createdAt,
@@ -58345,6 +61238,10 @@ class $$TravelHistoryTableTableManager
                 Value<String> pillar = const Value.absent(),
                 Value<String> companionIdsJson = const Value.absent(),
                 Value<String?> lifeVersionId = const Value.absent(),
+                Value<String?> placeId = const Value.absent(),
+                Value<String> driveUrl = const Value.absent(),
+                Value<double?> latitude = const Value.absent(),
+                Value<double?> longitude = const Value.absent(),
                 Value<String> sourcePath = const Value.absent(),
                 Value<int> revision = const Value.absent(),
                 required DateTime createdAt,
@@ -58364,6 +61261,10 @@ class $$TravelHistoryTableTableManager
                 pillar: pillar,
                 companionIdsJson: companionIdsJson,
                 lifeVersionId: lifeVersionId,
+                placeId: placeId,
+                driveUrl: driveUrl,
+                latitude: latitude,
+                longitude: longitude,
                 sourcePath: sourcePath,
                 revision: revision,
                 createdAt: createdAt,
@@ -58416,6 +61317,7 @@ typedef $$LifeMemoriesTableCreateCompanionBuilder =
       Value<String?> lifeVersionId,
       Value<String?> sourceJournalId,
       Value<String?> linkedGoalId,
+      Value<String?> placeId,
       Value<bool> isSensitive,
       Value<bool> hideFromTimeline,
       Value<bool> allowAi,
@@ -58437,6 +61339,7 @@ typedef $$LifeMemoriesTableUpdateCompanionBuilder =
       Value<String?> lifeVersionId,
       Value<String?> sourceJournalId,
       Value<String?> linkedGoalId,
+      Value<String?> placeId,
       Value<bool> isSensitive,
       Value<bool> hideFromTimeline,
       Value<bool> allowAi,
@@ -58503,6 +61406,11 @@ class $$LifeMemoriesTableFilterComposer
 
   ColumnFilters<String> get linkedGoalId => $composableBuilder(
     column: $table.linkedGoalId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get placeId => $composableBuilder(
+    column: $table.placeId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -58601,6 +61509,11 @@ class $$LifeMemoriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get placeId => $composableBuilder(
+    column: $table.placeId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<bool> get isSensitive => $composableBuilder(
     column: $table.isSensitive,
     builder: (column) => ColumnOrderings(column),
@@ -58686,6 +61599,9 @@ class $$LifeMemoriesTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get placeId =>
+      $composableBuilder(column: $table.placeId, builder: (column) => column);
+
   GeneratedColumn<bool> get isSensitive => $composableBuilder(
     column: $table.isSensitive,
     builder: (column) => column,
@@ -58755,6 +61671,7 @@ class $$LifeMemoriesTableTableManager
                 Value<String?> lifeVersionId = const Value.absent(),
                 Value<String?> sourceJournalId = const Value.absent(),
                 Value<String?> linkedGoalId = const Value.absent(),
+                Value<String?> placeId = const Value.absent(),
                 Value<bool> isSensitive = const Value.absent(),
                 Value<bool> hideFromTimeline = const Value.absent(),
                 Value<bool> allowAi = const Value.absent(),
@@ -58774,6 +61691,7 @@ class $$LifeMemoriesTableTableManager
                 lifeVersionId: lifeVersionId,
                 sourceJournalId: sourceJournalId,
                 linkedGoalId: linkedGoalId,
+                placeId: placeId,
                 isSensitive: isSensitive,
                 hideFromTimeline: hideFromTimeline,
                 allowAi: allowAi,
@@ -58795,6 +61713,7 @@ class $$LifeMemoriesTableTableManager
                 Value<String?> lifeVersionId = const Value.absent(),
                 Value<String?> sourceJournalId = const Value.absent(),
                 Value<String?> linkedGoalId = const Value.absent(),
+                Value<String?> placeId = const Value.absent(),
                 Value<bool> isSensitive = const Value.absent(),
                 Value<bool> hideFromTimeline = const Value.absent(),
                 Value<bool> allowAi = const Value.absent(),
@@ -58814,6 +61733,7 @@ class $$LifeMemoriesTableTableManager
                 lifeVersionId: lifeVersionId,
                 sourceJournalId: sourceJournalId,
                 linkedGoalId: linkedGoalId,
+                placeId: placeId,
                 isSensitive: isSensitive,
                 hideFromTimeline: hideFromTimeline,
                 allowAi: allowAi,
@@ -59967,6 +62887,10 @@ class $AppDatabaseManager {
       $$HabitsTableTableManager(_db, _db.habits);
   $$HabitCompletionsTableTableManager get habitCompletions =>
       $$HabitCompletionsTableTableManager(_db, _db.habitCompletions);
+  $$HabitScorecardTableTableManager get habitScorecard =>
+      $$HabitScorecardTableTableManager(_db, _db.habitScorecard);
+  $$PlacesTableTableManager get places =>
+      $$PlacesTableTableManager(_db, _db.places);
   $$TasksTableTableManager get tasks =>
       $$TasksTableTableManager(_db, _db.tasks);
   $$LifeCategoriesTableTableManager get lifeCategories =>

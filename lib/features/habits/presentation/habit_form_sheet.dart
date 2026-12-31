@@ -30,11 +30,18 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
   late String _habitType; // binary, measurable
   late String _scheduleType;
   late int _daysMask;
+  late int _reminderDaysMask;
+  late int _tier;
+  String? _habitGroupId;
+  late bool _isGroupParent;
+  String? _stackAnchorHabitId;
+  late TextEditingController _stackCueCtrl;
   late String _colorHex;
   late String _iconName;
   late bool _isActive;
   int? _reminderMinutes;
   bool _saving = false;
+  List<Habit> _allHabits = const [];
 
   static const _dayLabels = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
   static const _unitPresets = ['minutes', 'pages', 'reps', 'km', 'ml', 'steps'];
@@ -53,12 +60,22 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
     _unitCtrl = TextEditingController(text: e?.unit ?? 'minutes');
     _scheduleType = e?.scheduleType ?? 'daily';
     _daysMask = e?.scheduleDaysMask ?? 127;
+    _reminderDaysMask = e?.reminderDaysMask ?? 127;
+    _tier = (e?.tier ?? 1).clamp(1, 3);
+    _habitGroupId = e?.habitGroupId;
+    _isGroupParent = e?.isGroupParent ?? false;
+    _stackAnchorHabitId = e?.stackAnchorHabitId;
+    _stackCueCtrl = TextEditingController(text: e?.stackCueText ?? '');
     _colorHex = _pillar.isNotEmpty
         ? MithPillars.hexFor(_pillar)
         : (e?.colorHex ?? '#EAB308');
     _iconName = e?.iconName ?? CategoryIcons.defaultForCategory(initialCat, pillar: _pillar);
     _isActive = !(e?.isArchived ?? false);
     _reminderMinutes = e?.reminderTimeMinutes;
+    Future.microtask(() async {
+      final list = await ref.read(habitsRepositoryProvider).watchHabits().first;
+      if (mounted) setState(() => _allHabits = list);
+    });
   }
 
   @override
@@ -68,6 +85,7 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
     _catCtrl.dispose();
     _targetCtrl.dispose();
     _unitCtrl.dispose();
+    _stackCueCtrl.dispose();
     super.dispose();
   }
 
@@ -483,6 +501,159 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
                   }
                 },
               ),
+              if (_reminderMinutes != null) ...[
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: List.generate(7, (idx) {
+                      final bit = 1 << idx;
+                      final sel = (_reminderDaysMask & bit) != 0;
+                      return GestureDetector(
+                        onTap: () => setState(() {
+                          if (sel) {
+                            _reminderDaysMask &= ~bit;
+                          } else {
+                            _reminderDaysMask |= bit;
+                          }
+                        }),
+                        child: Container(
+                          width: 34,
+                          height: 34,
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: sel ? cs.primary : cs.surfaceContainerLow,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: sel ? cs.primary : cs.outlineVariant,
+                            ),
+                          ),
+                          child: Text(
+                            _dayLabels[idx],
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              color: sel ? Colors.white : cs.onSurface,
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 8),
+              Text(
+                'Habit Tier (Priority)',
+                style: Theme.of(context)
+                    .textTheme
+                    .labelMedium
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                children: [
+                  for (final entry in const [
+                    (1, 'I · Primary'),
+                    (2, 'II · Secondary'),
+                    (3, 'III · Tertiary'),
+                  ])
+                    Expanded(
+                      child: Padding(
+                        padding: EdgeInsets.only(right: entry.$1 < 3 ? 6 : 0),
+                        child: ChoiceChip(
+                          label: Text(entry.$2, style: const TextStyle(fontSize: 11)),
+                          selected: _tier == entry.$1,
+                          visualDensity: VisualDensity.compact,
+                          onSelected: (_) => setState(() => _tier = entry.$1),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Habit Group (Auto-complete parent)',
+                style: Theme.of(context)
+                    .textTheme
+                    .labelMedium
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 6),
+              DropdownButtonFormField<String>(
+                isExpanded: true,
+                value: _isGroupParent ? '__PARENT__' : (_habitGroupId ?? ''),
+                decoration: const InputDecoration(
+                  isDense: true,
+                  border: OutlineInputBorder(),
+                ),
+                items: [
+                  const DropdownMenuItem(value: '', child: Text('Standalone habit')),
+                  const DropdownMenuItem(
+                    value: '__PARENT__',
+                    child: Text('Group Parent (e.g. Fitness / DEV Session)'),
+                  ),
+                  ..._allHabits
+                      .where((h) => h.isGroupParent && h.id != widget.existing?.id)
+                      .map((p) => DropdownMenuItem(
+                            value: p.id,
+                            child: Text('Member of: ${p.name}'),
+                          )),
+                ],
+                onChanged: (v) {
+                  setState(() {
+                    if (v == '__PARENT__') {
+                      _isGroupParent = true;
+                      _habitGroupId = null;
+                    } else if (v == null || v.isEmpty) {
+                      _isGroupParent = false;
+                      _habitGroupId = null;
+                    } else {
+                      _isGroupParent = false;
+                      _habitGroupId = v;
+                    }
+                  });
+                },
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Habit Stacking (Atomic Habits)',
+                style: Theme.of(context)
+                    .textTheme
+                    .labelMedium
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 6),
+              DropdownButtonFormField<String>(
+                isExpanded: true,
+                value: _stackAnchorHabitId ?? '',
+                decoration: const InputDecoration(
+                  isDense: true,
+                  labelText: 'After I complete...',
+                  border: OutlineInputBorder(),
+                ),
+                items: [
+                  const DropdownMenuItem(value: '', child: Text('None')),
+                  ..._allHabits
+                      .where((h) => h.id != widget.existing?.id)
+                      .map((h) => DropdownMenuItem(
+                            value: h.id,
+                            child: Text('After: ${h.name}'),
+                          )),
+                ],
+                onChanged: (v) => setState(
+                  () => _stackAnchorHabitId = (v == null || v.isEmpty) ? null : v,
+                ),
+              ),
+              const SizedBox(height: 8),
+              TextFormField(
+                controller: _stackCueCtrl,
+                decoration: const InputDecoration(
+                  isDense: true,
+                  labelText: 'Or custom daily cue (e.g. After brushing teeth)',
+                  border: OutlineInputBorder(),
+                ),
+              ),
               if (widget.existing != null && !isSystemWater)
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
@@ -574,6 +745,12 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
         targetValue: targetVal,
         unit: _unitCtrl.text,
         reminderTimeMinutes: _reminderMinutes,
+        reminderDaysMask: _reminderDaysMask == 0 ? 127 : _reminderDaysMask,
+        tier: _tier,
+        habitGroupId: _habitGroupId,
+        isGroupParent: _isGroupParent,
+        stackAnchorHabitId: _stackAnchorHabitId,
+        stackCueText: _stackCueCtrl.text,
         colorHex: _colorHex,
         iconName: _iconName,
       );
@@ -589,6 +766,12 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
         targetValue: targetVal,
         unit: _unitCtrl.text,
         reminderTimeMinutes: _reminderMinutes,
+        reminderDaysMask: _reminderDaysMask == 0 ? 127 : _reminderDaysMask,
+        tier: _tier,
+        habitGroupId: _habitGroupId,
+        isGroupParent: _isGroupParent,
+        stackAnchorHabitId: _stackAnchorHabitId,
+        stackCueText: _stackCueCtrl.text,
         colorHex: _colorHex,
         iconName: _iconName,
         isArchived: !_isActive,

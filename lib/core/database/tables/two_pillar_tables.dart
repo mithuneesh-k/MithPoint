@@ -119,6 +119,10 @@ class TravelHistory extends Table {
   TextColumn get pillar => text().withDefault(const Constant('Life'))();
   TextColumn get companionIdsJson => text().withDefault(const Constant('[]'))();
   TextColumn get lifeVersionId => text().nullable()();
+  TextColumn get placeId => text().nullable()();
+  TextColumn get driveUrl => text().withDefault(const Constant(''))();
+  RealColumn get latitude => real().nullable()();
+  RealColumn get longitude => real().nullable()();
   TextColumn get sourcePath => text().withDefault(const Constant(''))();
   IntColumn get revision => integer().withDefault(const Constant(1))();
   DateTimeColumn get createdAt => dateTime()();
@@ -141,6 +145,7 @@ class LifeMemories extends Table {
   TextColumn get lifeVersionId => text().nullable()();
   TextColumn get sourceJournalId => text().nullable()();
   TextColumn get linkedGoalId => text().nullable()();
+  TextColumn get placeId => text().nullable()();
   BoolColumn get isSensitive => boolean().withDefault(const Constant(false))();
   BoolColumn get hideFromTimeline =>
       boolean().withDefault(const Constant(false))();
@@ -169,6 +174,28 @@ class Reviews extends Table {
   TextColumn get summaryMarkdown => text().withDefault(const Constant(''))();
   TextColumn get status => text().withDefault(const Constant('completed'))();
   IntColumn get revision => integer().withDefault(const Constant(1))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+
+class Places extends Table {
+  TextColumn get id => text()();
+  TextColumn get userId => text().withDefault(const Constant('owner'))();
+  TextColumn get name => text().withLength(min: 1, max: 200)();
+  TextColumn get placeType => text().withDefault(const Constant('landmark'))();
+  RealColumn get latitude => real().nullable()();
+  RealColumn get longitude => real().nullable()();
+  TextColumn get address => text().withDefault(const Constant(''))();
+  TextColumn get cityRegion => text().withDefault(const Constant(''))();
+  TextColumn get country => text().withDefault(const Constant(''))();
+  RealColumn get radiusKm => real().withDefault(const Constant(1.0))();
+  TextColumn get driveUrl => text().withDefault(const Constant(''))();
+  TextColumn get linkedContactIdsJson => text().withDefault(const Constant('[]'))();
+  TextColumn get notes => text().withDefault(const Constant(''))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 

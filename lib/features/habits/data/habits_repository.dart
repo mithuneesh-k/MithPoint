@@ -90,6 +90,7 @@ class HabitsRepository {
         .asyncMap((_) async {
           final habits = await (db.select(db.habits)
                 ..orderBy([
+                  (h) => OrderingTerm.asc(h.tier),
                   (h) => OrderingTerm.asc(h.sortOrder),
                   (h) => OrderingTerm.asc(h.createdAt),
                 ]))
@@ -140,6 +141,12 @@ class HabitsRepository {
     int targetValue = 1,
     String unit = '',
     int? reminderTimeMinutes,
+    int reminderDaysMask = 127,
+    int tier = 1,
+    String? habitGroupId,
+    bool isGroupParent = false,
+    String? stackAnchorHabitId,
+    String stackCueText = '',
     String colorHex = '#1565C0',
     String iconName = 'check_circle',
   }) async {
@@ -163,6 +170,12 @@ class HabitsRepository {
             targetValue: Value(effectiveTarget),
             unit: Value(unit.trim()),
             reminderTimeMinutes: Value(reminderTimeMinutes),
+            reminderDaysMask: Value(reminderDaysMask),
+            tier: Value(tier.clamp(1, 3)),
+            habitGroupId: Value(habitGroupId),
+            isGroupParent: Value(isGroupParent),
+            stackAnchorHabitId: Value(stackAnchorHabitId),
+            stackCueText: Value(stackCueText.trim()),
             colorHex: Value(colorHex),
             iconName: Value(iconName),
             sortOrder: Value(nextOrder),
@@ -175,7 +188,7 @@ class HabitsRepository {
         habitId: id,
         habitName: name.trim(),
         minutesFromMidnight: reminderTimeMinutes,
-        scheduleDaysMask: scheduleDaysMask,
+        scheduleDaysMask: reminderDaysMask,
       );
     }
     await WidgetSyncService.instance.refreshStreakWidget();
@@ -194,6 +207,12 @@ class HabitsRepository {
     int targetValue = 1,
     String unit = '',
     int? reminderTimeMinutes,
+    int reminderDaysMask = 127,
+    int tier = 1,
+    String? habitGroupId,
+    bool isGroupParent = false,
+    String? stackAnchorHabitId,
+    String stackCueText = '',
     String colorHex = '#1565C0',
     String iconName = 'check_circle',
     bool isArchived = false,
@@ -210,6 +229,12 @@ class HabitsRepository {
         targetValue: Value(effectiveTarget),
         unit: Value(unit.trim()),
         reminderTimeMinutes: Value(reminderTimeMinutes),
+        reminderDaysMask: Value(reminderDaysMask),
+        tier: Value(tier.clamp(1, 3)),
+        habitGroupId: Value(habitGroupId),
+        isGroupParent: Value(isGroupParent),
+        stackAnchorHabitId: Value(stackAnchorHabitId),
+        stackCueText: Value(stackCueText.trim()),
         colorHex: Value(colorHex),
         iconName: Value(iconName),
         isArchived: Value(isArchived),
@@ -221,7 +246,7 @@ class HabitsRepository {
         habitId: id,
         habitName: name.trim(),
         minutesFromMidnight: reminderTimeMinutes,
-        scheduleDaysMask: scheduleDaysMask,
+        scheduleDaysMask: reminderDaysMask,
       );
     } else {
       await NotificationService.instance.cancelHabitReminder(id);
@@ -376,10 +401,93 @@ class HabitsRepository {
           metadata: {'habitId': habitId},
         );
       });
+      await _checkGroupAutoCompletion(habit, dateKey, when);
       await WidgetSyncService.instance.refreshStreakWidget();
       onImmediateSync?.call();
       return true;
     }
+  }
+
+  Future<void> _checkGroupAutoCompletion(
+      Habit habit, String dateKey, DateTime when) async {
+    final groupId = habit.habitGroupId;
+    if (groupId == null || groupId.isEmpty) return;
+    final members = await (db.select(db.habits)
+          ..where((h) => h.habitGroupId.equals(groupId) & h.isArchived.equals(false)))
+        .get();
+    if (members.isEmpty) return;
+    final dayCompletions = await (db.select(db.habitCompletions)
+          ..where((c) => c.dateKey.equals(dateKey)))
+        .get();
+    final compMap = {for (final c in dayCompletions) c.habitId: c.progressValue};
+    final allDone = members.every((m) => (compMap[m.id] ?? 0) >= m.targetValue);
+    if (!allDone) return;
+    final parentDone = (compMap[groupId] ?? 0) >= 1;
+    if (parentDone) return;
+    final compId = _uuid.v4();
+    await db.into(db.habitCompletions).insert(
+          HabitCompletionsCompanion.insert(
+            id: compId,
+            habitId: groupId,
+            dateKey: dateKey,
+            completedAt: when,
+            progressValue: const Value(1),
+          ),
+        );
+    await activityRepo.recordEvent(
+      type: ActivityEventType.habitCompleted,
+      occurredAt: when,
+      dateKey: dateKey,
+      referenceId: compId,
+      metadata: {'habitId': groupId, 'autoFromGroup': true},
+    );
+  }
+
+  Stream<List<HabitScorecardData>> watchScorecard() {
+    return (db.select(db.habitScorecard)
+          ..orderBy([
+            (s) => OrderingTerm.asc(s.sortOrder),
+            (s) => OrderingTerm.asc(s.createdAt),
+          ]))
+        .watch();
+  }
+
+  Future<void> addScorecardItem({
+    required String title,
+    required String rating,
+    String categoryName = 'General',
+    String pillar = 'Life',
+    String notes = '',
+  }) async {
+    final now = DateTime.now().toUtc();
+    await db.into(db.habitScorecard).insert(
+          HabitScorecardCompanion.insert(
+            id: _uuid.v4(),
+            title: title.trim(),
+            rating: Value(rating == '-' ? '-' : '+'),
+            categoryName: Value(categoryName),
+            pillar: Value(pillar),
+            notes: Value(notes.trim()),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    onImmediateSync?.call();
+  }
+
+  Future<void> updateScorecardRating(String id, String rating) async {
+    await (db.update(db.habitScorecard)..where((s) => s.id.equals(id))).write(
+      HabitScorecardCompanion(
+        rating: Value(rating == '-' ? '-' : '+'),
+        updatedAt: Value(DateTime.now().toUtc()),
+      ),
+    );
+    onImmediateSync?.call();
+  }
+
+  Future<void> deleteScorecardItem(String id) async {
+    await (db.delete(db.habitScorecard)..where((s) => s.id.equals(id))).go();
+    onImmediateSync?.call();
   }
 
   /// Sets or increments progress for a measurable habit (including Water Target).

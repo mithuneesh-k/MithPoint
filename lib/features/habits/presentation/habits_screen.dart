@@ -9,6 +9,7 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/module_providers.dart';
 import '../../../core/services/timezone_service.dart';
 import '../../../core/utils/category_icons.dart';
+import '../../../core/widgets/activity_heatmap.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/mith_glossy_ui.dart';
 import '../../../core/widgets/pillar_radar_card.dart';
@@ -96,6 +97,17 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                     },
             )
           else if (_tab == 'habits') ...[
+            IconButton(
+              tooltip: 'Habit Scorecard (+ / −)',
+              icon: const Icon(LucideIcons.clipboard_check),
+              onPressed: () {
+                showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (_) => _ScorecardSheet(repo: repo),
+                );
+              },
+            ),
             IconButton(
               tooltip: 'Select & Delete Habits',
               icon: const Icon(LucideIcons.trash),
@@ -714,6 +726,37 @@ class _HabitsListState extends ConsumerState<_HabitsList> {
       Navigator.of(context).push(
         MaterialPageRoute(builder: (_) => const FocusScreen()),
       );
+    } else if (action == 'heatmap') {
+      final stat = (await widget.repo
+              .watchHabitsWithStats(widget.activeDateKey)
+              .first)
+          .where((s) => s.habit.id == h.id)
+          .firstOrNull;
+      final counts = <String, int>{
+        for (final dk in stat?.completedDateKeys ?? const <String>{}) dk: 1,
+      };
+      if (!mounted) return;
+      showModalBottomSheet(
+        context: context,
+        builder: (_) => Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ActivityHeatmap(
+                title: '${h.name} — Activity Heatmap',
+                countsByDate: counts,
+                accentColor: CategoryIcons.parseHex(
+                  h.colorHex,
+                  Theme.of(context).colorScheme.primary,
+                ),
+              ),
+              const SizedBox(height: 12),
+            ],
+          ),
+        ),
+      );
+      return;
     } else if (action == 'edit') {
       showModalBottomSheet(
         context: context,
@@ -1274,6 +1317,8 @@ class _JotsyHabitTile extends StatelessWidget {
                     const PopupMenuItem(
                         value: 'move_down', child: Text('Move Down')),
                     const PopupMenuItem(
+                        value: 'heatmap', child: Text('Activity Heatmap')),
+                    const PopupMenuItem(
                         value: 'focus', child: Text('Start Focus Session')),
                     const PopupMenuItem(value: 'edit', child: Text('Edit')),
                     if (!h.isSystemWater)
@@ -1426,12 +1471,41 @@ class _HabitCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        h.name,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15.5,
-                        ),
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 6, vertical: 1),
+                            margin: const EdgeInsets.only(right: 6),
+                            decoration: BoxDecoration(
+                              color: h.tier == 1
+                                  ? cs.primary.withValues(alpha: 0.14)
+                                  : cs.surfaceContainerHighest,
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                            child: Text(
+                              h.tier == 3
+                                  ? 'III'
+                                  : (h.tier == 2 ? 'II' : 'I'),
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w900,
+                                color: h.tier == 1
+                                    ? cs.primary
+                                    : cs.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: Text(
+                              h.name,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 15.5,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                       Row(
                         children: [
@@ -1507,6 +1581,8 @@ class _HabitCard extends StatelessWidget {
                         value: 'move_up', child: Text('Move Up')),
                     const PopupMenuItem(
                         value: 'move_down', child: Text('Move Down')),
+                    const PopupMenuItem(
+                        value: 'heatmap', child: Text('Activity Heatmap')),
                     const PopupMenuItem(
                         value: 'focus', child: Text('Start Focus Session')),
                     const PopupMenuItem(value: 'edit', child: Text('Edit')),
@@ -1963,6 +2039,208 @@ class _QuickBoxesHabitsView extends StatelessWidget {
             );
           }).toList(),
         ),
+      ),
+    );
+  }
+}
+
+
+class _ScorecardSheet extends StatefulWidget {
+  const _ScorecardSheet({required this.repo});
+  final HabitsRepository repo;
+
+  @override
+  State<_ScorecardSheet> createState() => _ScorecardSheetState();
+}
+
+class _ScorecardSheetState extends State<_ScorecardSheet> {
+  final _ctrl = TextEditingController();
+  String _rating = '+';
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Padding(
+      padding: EdgeInsets.only(
+        left: 20,
+        right: 20,
+        top: 16,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 24,
+      ),
+      child: SizedBox(
+        height: MediaQuery.of(context).size.height * 0.72,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Habit Scorecard',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                  ),
+                ),
+                IconButton(
+                  icon: const Icon(LucideIcons.x),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ],
+            ),
+            Text(
+              'Atomic Habits: classify daily behaviors strictly as + (Keep) or − (Regulate).',
+              style: TextStyle(fontSize: 12, color: cs.onSurfaceVariant),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _ctrl,
+                    decoration: const InputDecoration(
+                      isDense: true,
+                      hintText: 'Add a daily behavior...',
+                      border: OutlineInputBorder(),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                ChoiceChip(
+                  label: const Text('+', style: TextStyle(fontWeight: FontWeight.w900)),
+                  selected: _rating == '+',
+                  onSelected: (_) => setState(() => _rating = '+'),
+                ),
+                const SizedBox(width: 4),
+                ChoiceChip(
+                  label: const Text('−', style: TextStyle(fontWeight: FontWeight.w900)),
+                  selected: _rating == '-',
+                  onSelected: (_) => setState(() => _rating = '-'),
+                ),
+                const SizedBox(width: 6),
+                IconButton.filled(
+                  icon: const Icon(LucideIcons.plus, size: 18),
+                  onPressed: () async {
+                    final text = _ctrl.text.trim();
+                    if (text.isEmpty) return;
+                    await widget.repo.addScorecardItem(title: text, rating: _rating);
+                    _ctrl.clear();
+                  },
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Expanded(
+              child: StreamBuilder<List<HabitScorecardData>>(
+                stream: widget.repo.watchScorecard(),
+                builder: (context, snap) {
+                  final items = snap.data ?? const [];
+                  final plus = items.where((i) => i.rating != '-').toList();
+                  final minus = items.where((i) => i.rating == '-').toList();
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(
+                        child: _ScorecardColumn(
+                          title: '+ Keep (${plus.length})',
+                          color: const Color(0xFF16A36A),
+                          items: plus,
+                          onToggle: (it) => widget.repo.updateScorecardRating(it.id, '-'),
+                          onDelete: (it) => widget.repo.deleteScorecardItem(it.id),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _ScorecardColumn(
+                          title: '− Regulate (${minus.length})',
+                          color: const Color(0xFFDC6B54),
+                          items: minus,
+                          onToggle: (it) => widget.repo.updateScorecardRating(it.id, '+'),
+                          onDelete: (it) => widget.repo.deleteScorecardItem(it.id),
+                        ),
+                      ),
+                    ],
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ScorecardColumn extends StatelessWidget {
+  const _ScorecardColumn({
+    required this.title,
+    required this.color,
+    required this.items,
+    required this.onToggle,
+    required this.onDelete,
+  });
+
+  final String title;
+  final Color color;
+  final List<HabitScorecardData> items;
+  final void Function(HabitScorecardData) onToggle;
+  final void Function(HabitScorecardData) onDelete;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.06),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: color.withValues(alpha: 0.25)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: color),
+          ),
+          const SizedBox(height: 8),
+          Expanded(
+            child: items.isEmpty
+                ? const Center(
+                    child: Text('Empty', style: TextStyle(fontSize: 11)),
+                  )
+                : ListView.builder(
+                    itemCount: items.length,
+                    itemBuilder: (_, idx) {
+                      final it = items[idx];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () => onToggle(it),
+                                child: Text(
+                                  it.title,
+                                  style: const TextStyle(
+                                      fontSize: 12, fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                            ),
+                            InkWell(
+                              onTap: () => onDelete(it),
+                              child: const Icon(LucideIcons.trash, size: 13),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  ),
+          ),
+        ],
       ),
     );
   }

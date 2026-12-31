@@ -15,6 +15,7 @@ import '../../../core/providers/module_providers.dart';
 import '../../../core/services/mithdb_sync_service.dart';
 import '../../../core/services/timezone_service.dart';
 import '../../../core/utils/category_icons.dart';
+import '../../../core/widgets/activity_heatmap.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/mith_glossy_ui.dart';
 import 'goal_mind_map_widget.dart';
@@ -1952,6 +1953,33 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                                                   ),
                                                 ),
                                               ],
+                                              const SizedBox(height: 12),
+                                              StreamBuilder<List<HabitCompletion>>(
+                                                stream: db.select(db.habitCompletions).watch(),
+                                                builder: (_, compSnap) {
+                                                  final allComps = compSnap.data ?? const <HabitCompletion>[];
+                                                  final counts = <String, int>{};
+                                                  for (final hc in allComps) {
+                                                    if (linkedHabitIds.contains(hc.habitId)) {
+                                                      counts[hc.dateKey] = (counts[hc.dateKey] ?? 0) + 1;
+                                                    }
+                                                  }
+                                                  for (final jl in jarLogs) {
+                                                    if (jl is Map && jl['date_key'] is String) {
+                                                      final dk = jl['date_key'] as String;
+                                                      counts[dk] = (counts[dk] ?? 0) + 1;
+                                                    }
+                                                  }
+                                                  if (curGoal.status == 'completed') {
+                                                    final dk = curGoal.updatedAt.toIso8601String().substring(0, 10);
+                                                    counts[dk] = (counts[dk] ?? 0) + 1;
+                                                  }
+                                                  return ActivityHeatmap(
+                                                    title: '${curGoal.name} — Activity Heatmap',
+                                                    countsByDate: counts,
+                                                  );
+                                                },
+                                              ),
                                               const SizedBox(height: 12),
                                               Row(
                                                 mainAxisAlignment:

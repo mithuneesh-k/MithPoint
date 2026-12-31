@@ -3,6 +3,7 @@ import 'package:flutter_lucide/flutter_lucide.dart';
 
 import '../../data_management/presentation/data_management_screen.dart';
 import '../../manage/presentation/manage_screen.dart';
+import '../../map/presentation/world_map_screen.dart';
 import '../../search/presentation/global_search_screen.dart';
 import 'account_sync_page.dart';
 import 'modules_page.dart';
@@ -28,6 +29,13 @@ class _MoreScreenState extends State<MoreScreen> {
         subtitle:
             'Home, Journal, Habits, Finance, People, Calendar, Tasks, Knowledge, Library, Focus & Insights',
         page: const ModulesPage(),
+      ),
+      (
+        icon: LucideIcons.globe,
+        title: 'World Map & Places',
+        subtitle:
+            'Pin places, explore Travel & Happiness spots, and see People by city/region',
+        page: const WorldMapScreen(),
       ),
       (
         icon: LucideIcons.circle_user,
