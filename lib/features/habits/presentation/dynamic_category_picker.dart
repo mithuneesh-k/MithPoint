@@ -6,6 +6,8 @@ import '../../../core/database/app_database.dart';
 import '../../../core/providers/module_providers.dart';
 import '../../../core/utils/category_icons.dart';
 import '../../../core/widgets/icon_color_picker.dart';
+import '../../../core/widgets/mith_glossy_ui.dart';
+import '../../../core/widgets/pillar_radar_card.dart';
 
 class DynamicCategoryPicker extends ConsumerWidget {
   const DynamicCategoryPicker({
@@ -32,9 +34,15 @@ class DynamicCategoryPicker extends ConsumerWidget {
               (c) => c!.name.toLowerCase() == selectedCategory.toLowerCase(),
               orElse: () => null,
             );
-        final catColor = matched != null
-            ? CategoryIcons.parseHex(matched.colorHex, cs.primary)
-            : cs.primary;
+        final resolvedPillar =
+            PillarAnalyticsEngine.resolvePillar(selectedCategory, categories);
+        final pillarMeta =
+            resolvedPillar != null ? MithPillars.byName(resolvedPillar) : null;
+        final catColor = pillarMeta != null
+            ? (pillarMeta.name == 'Life' ? const Color(0xFF475569) : pillarMeta.color)
+            : (matched != null
+                ? CategoryIcons.parseHex(matched.colorHex, cs.primary)
+                : cs.primary);
         final catIcon = matched != null
             ? CategoryIcons.forName(matched.iconName)
             : LucideIcons.shapes;
@@ -50,7 +58,9 @@ class DynamicCategoryPicker extends ConsumerWidget {
               isDense: true,
             ),
             child: Text(
-              selectedCategory.trim().isEmpty ? 'General' : selectedCategory,
+              resolvedPillar != null
+                  ? '$resolvedPillar · ${selectedCategory.trim().isEmpty ? resolvedPillar : selectedCategory}'
+                  : (selectedCategory.trim().isEmpty ? 'General' : selectedCategory),
               style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
             ),
           ),
@@ -87,13 +97,14 @@ class _LifeCategoryManagerSheet extends ConsumerStatefulWidget {
 
 class _LifeCategoryManagerSheetState
     extends ConsumerState<_LifeCategoryManagerSheet> {
-  String _search = '';
+  String _selectedPillar = 'Body';
+  bool _initializedPillar = false;
 
   @override
   Widget build(BuildContext context) {
     final catRepo = ref.watch(categoryRepositoryProvider);
     final cs = Theme.of(context).colorScheme;
-    final q = _search.trim().toLowerCase();
+    final brightness = Theme.of(context).brightness;
 
     return DraggableScrollableSheet(
       initialChildSize: 0.7,
@@ -105,11 +116,21 @@ class _LifeCategoryManagerSheetState
           stream: catRepo.watchCategories(),
           builder: (context, snap) {
             final all = snap.data ?? const [];
-            final filtered = q.isEmpty
-                ? all
-                : all
-                    .where((c) => c.name.toLowerCase().contains(q))
-                    .toList();
+            if (!_initializedPillar && all.isNotEmpty) {
+              _initializedPillar = true;
+              _selectedPillar = PillarAnalyticsEngine.resolvePillar(
+                    widget.selectedCategory,
+                    all,
+                  ) ??
+                  'Body';
+            }
+
+            final filtered = all.where((c) {
+              final p = c.pillar.trim().isNotEmpty
+                  ? c.pillar.trim()
+                  : (MithPillars.resolveFromName(c.name) ?? '');
+              return p.toLowerCase() == _selectedPillar.toLowerCase();
+            }).toList();
 
             return Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -120,7 +141,7 @@ class _LifeCategoryManagerSheetState
                     children: [
                       Expanded(
                         child: Text(
-                          'Select or Manage Category',
+                          'Life Pillar & Category',
                           style: Theme.of(context)
                               .textTheme
                               .titleLarge
@@ -128,27 +149,62 @@ class _LifeCategoryManagerSheetState
                         ),
                       ),
                       FilledButton.tonalIcon(
-                        onPressed: () => _showCategoryDialog(context, ref),
+                        onPressed: () => _showCategoryDialog(
+                          context,
+                          ref,
+                          defaultPillar: _selectedPillar,
+                        ),
                         icon: const Icon(LucideIcons.plus, size: 18),
                         label: const Text('New'),
                       ),
                     ],
                   ),
                   const SizedBox(height: 10),
-                  TextField(
-                    decoration: const InputDecoration(
-                      hintText: 'Search categories...',
-                      prefixIcon: Icon(LucideIcons.search, size: 20),
-                      isDense: true,
-                    ),
-                    onChanged: (v) => setState(() => _search = v),
+                  // ONLY the 5 Life Pillars
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: MithPillars.all.map((p) {
+                      final active = p.name == _selectedPillar;
+                      return ChoiceChip(
+                        showCheckmark: false,
+                        selected: active,
+                        selectedColor: p.badgeBg(brightness),
+                        backgroundColor: cs.surface,
+                        side: BorderSide(
+                          color: active
+                              ? p.ringColor
+                              : p.badgeBorder(brightness),
+                          width: active ? 1.6 : 1.0,
+                        ),
+                        avatar: Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: p.dotColor,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: p.ringColor, width: 1.2),
+                          ),
+                        ),
+                        label: Text(
+                          p.name,
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                            color: p.badgeText(brightness),
+                          ),
+                        ),
+                        onSelected: (_) =>
+                            setState(() => _selectedPillar = p.name),
+                      );
+                    }).toList(),
                   ),
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 12),
                   Expanded(
                     child: filtered.isEmpty
                         ? Center(
                             child: Text(
-                              'No categories found',
+                              'No categories under $_selectedPillar',
                               style: TextStyle(color: cs.onSurfaceVariant),
                             ),
                           )
@@ -159,8 +215,10 @@ class _LifeCategoryManagerSheetState
                                 const SizedBox(height: 4),
                             itemBuilder: (_, i) {
                               final cat = filtered[i];
-                              final color = CategoryIcons.parseHex(
-                                  cat.colorHex, cs.primary);
+                              final pm = MithPillars.byName(_selectedPillar);
+                              final accent = pm.name == 'Life'
+                                  ? const Color(0xFF475569)
+                                  : pm.color;
                               final isSelected = cat.name.toLowerCase() ==
                                   widget.selectedCategory.toLowerCase();
                               return ListTile(
@@ -169,14 +227,14 @@ class _LifeCategoryManagerSheetState
                                 ),
                                 selected: isSelected,
                                 selectedTileColor:
-                                    color.withValues(alpha: 0.12),
+                                    pm.badgeBg(brightness),
                                 leading: CircleAvatar(
                                   radius: 18,
                                   backgroundColor:
-                                      color.withValues(alpha: 0.16),
+                                      pm.badgeBg(brightness),
                                   child: Icon(
                                     CategoryIcons.forName(cat.iconName),
-                                    color: color,
+                                    color: accent,
                                     size: 18,
                                   ),
                                 ),
@@ -200,9 +258,12 @@ class _LifeCategoryManagerSheetState
                                         context,
                                         ref,
                                         existing: cat,
+                                        defaultPillar: _selectedPillar,
                                       ),
                                     ),
-                                    if (cat.name.toLowerCase() != 'general')
+                                    if (cat.name.toLowerCase() != 'general' &&
+                                        cat.name.toLowerCase() !=
+                                            _selectedPillar.toLowerCase())
                                       IconButton(
                                         tooltip: 'Delete category',
                                         icon: const Icon(
@@ -230,10 +291,14 @@ class _LifeCategoryManagerSheetState
     BuildContext context,
     WidgetRef ref, {
     LifeCategory? existing,
+    required String defaultPillar,
   }) async {
     final ctrl = TextEditingController(text: existing?.name ?? '');
+    var pillar = existing != null && existing.pillar.trim().isNotEmpty
+        ? existing.pillar.trim()
+        : defaultPillar;
     var iconName = existing?.iconName ?? 'category';
-    var colorHex = existing?.colorHex ?? '#2563EB';
+    var colorHex = existing?.colorHex ?? MithPillars.hexFor(pillar);
 
     final savedName = await showDialog<String>(
       context: context,
@@ -251,8 +316,29 @@ class _LifeCategoryManagerSheetState
                   textCapitalization: TextCapitalization.words,
                   decoration: const InputDecoration(
                     labelText: 'Category Name',
-                    hintText: 'e.g. Coding, Reading, Social',
                   ),
+                ),
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  value: MithPillars.all.any((p) => p.name == pillar)
+                      ? pillar
+                      : 'Body',
+                  decoration: const InputDecoration(
+                    labelText: 'Life Pillar',
+                    isDense: true,
+                  ),
+                  items: [
+                    for (final p in MithPillars.all)
+                      DropdownMenuItem(value: p.name, child: Text(p.name)),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) {
+                      setState(() {
+                        pillar = v;
+                        colorHex = MithPillars.hexFor(v);
+                      });
+                    }
+                  },
                 ),
                 const SizedBox(height: 14),
                 IconAndColorSelectorRow(
@@ -279,6 +365,7 @@ class _LifeCategoryManagerSheetState
                     name,
                     iconName: iconName,
                     colorHex: colorHex,
+                    pillar: pillar,
                   );
                   if (ctx.mounted) Navigator.pop(ctx, canonical);
                 } else {
@@ -288,6 +375,7 @@ class _LifeCategoryManagerSheetState
                     iconName: iconName,
                     colorHex: colorHex,
                     linkedFinanceCategoryId: existing.linkedFinanceCategoryId,
+                    pillar: pillar,
                   );
                   if (ctx.mounted) Navigator.pop(ctx, name);
                 }

@@ -10,6 +10,8 @@ import '../../../core/providers/module_providers.dart';
 import '../../../core/services/timezone_service.dart';
 import '../../../core/utils/category_icons.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/mith_glossy_ui.dart';
+import '../../../core/widgets/pillar_radar_card.dart';
 import '../../focus/presentation/focus_screen.dart';
 import '../data/habits_repository.dart';
 import 'category_improvement_zone.dart';
@@ -357,117 +359,167 @@ class _HabitsListState extends ConsumerState<_HabitsList> {
       (i) => tz.dateKeyFor(anchor.subtract(Duration(days: 6 - i))),
     );
 
-    return StreamBuilder<List<HabitStats>>(
-      stream: repo.watchHabitsWithStats(activeDateKey),
-      builder: (context, snap) {
-        final allStats = snap.data ?? const [];
-        if (allStats.isEmpty) {
-          return const EmptyState(
-            icon: LucideIcons.repeat,
-            title: 'No habits yet',
-            subtitle: 'Tap + New Habit to create binary or measurable habits.',
-          );
-        }
+    return StreamBuilder<List<LifeCategory>>(
+      stream: ref.watch(categoryRepositoryProvider).watchCategories(),
+      builder: (context, catSnap) {
+        final lifeCategories = catSnap.data ?? const <LifeCategory>[];
+        return StreamBuilder<List<HabitStats>>(
+          stream: repo.watchHabitsWithStats(activeDateKey),
+          builder: (context, snap) {
+            final allStats = snap.data ?? const [];
+            if (allStats.isEmpty) {
+              return const EmptyState(
+                icon: LucideIcons.repeat,
+                title: 'No habits yet',
+                subtitle: 'Tap + New Habit to create binary or measurable habits.',
+              );
+            }
 
-        if (widget.reorderMode) {
-          final items = _localReorderList ?? List<HabitStats>.from(allStats);
-          return Column(
-            children: [
-              Container(
-                margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: cs.primaryContainer.withValues(alpha: 0.55),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Row(
-                  children: [
-                    Icon(LucideIcons.grip_vertical,
-                        size: 18, color: cs.primary),
-                    const SizedBox(width: 8),
-                    const Expanded(
-                      child: Text(
-                        'Drag habits to set your custom order',
-                        style: TextStyle(
-                            fontWeight: FontWeight.w600, fontSize: 13),
-                      ),
+            if (widget.reorderMode) {
+              final items = _localReorderList ?? List<HabitStats>.from(allStats);
+              return Column(
+                children: [
+                  Container(
+                    margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    decoration: BoxDecoration(
+                      color: cs.primaryContainer.withValues(alpha: 0.55),
+                      borderRadius: BorderRadius.circular(12),
                     ),
-                    TextButton(
-                      onPressed: widget.onExitReorder,
-                      child: const Text('Done'),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: ReorderableListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 112),
-                  itemCount: items.length,
-                  onReorder: (oldIndex, newIndex) async {
-                    if (newIndex > oldIndex) newIndex -= 1;
-                    final updated = List<HabitStats>.from(items);
-                    final moved = updated.removeAt(oldIndex);
-                    updated.insert(newIndex, moved);
-                    setState(() => _localReorderList = updated);
-                    await repo.reorderHabits(
-                        updated.map((s) => s.habit.id).toList());
-                  },
-                  itemBuilder: (context, index) {
-                    final s = items[index];
-                    final accent =
-                        CategoryIcons.parseHex(s.habit.colorHex, cs.primary);
-                    return Card(
-                      key: ValueKey(s.habit.id),
-                      margin: const EdgeInsets.only(bottom: 8),
-                      child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: accent.withValues(alpha: 0.15),
-                          child: Icon(
-                            CategoryIcons.forName(s.habit.iconName),
-                            color: accent,
-                            size: 20,
+                    child: Row(
+                      children: [
+                        Icon(LucideIcons.grip_vertical,
+                            size: 18, color: cs.primary),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text(
+                            'Reorder habits',
+                            style: TextStyle(
+                                fontWeight: FontWeight.w600, fontSize: 13),
                           ),
                         ),
-                        title: Text(
-                          s.habit.name,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        TextButton(
+                          onPressed: widget.onExitReorder,
+                          child: const Text('Done'),
                         ),
-                        subtitle: Text(
-                          '${s.habit.categoryName} • ${s.currentStreak}d streak',
-                        ),
-                        trailing: ReorderableDragStartListener(
-                          index: index,
-                          child: const Icon(LucideIcons.grip_horizontal),
-                        ),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          );
-        }
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: ReorderableListView.builder(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 112),
+                      itemCount: items.length,
+                      onReorder: (oldIndex, newIndex) async {
+                        if (newIndex > oldIndex) newIndex -= 1;
+                        final updated = List<HabitStats>.from(items);
+                        final moved = updated.removeAt(oldIndex);
+                        updated.insert(newIndex, moved);
+                        setState(() => _localReorderList = updated);
+                        await repo.reorderHabits(
+                            updated.map((s) => s.habit.id).toList());
+                      },
+                      itemBuilder: (context, index) {
+                        final s = items[index];
+                        final pillar = PillarAnalyticsEngine.resolvePillar(
+                            s.habit.categoryName, lifeCategories);
+                        final pm = pillar != null ? MithPillars.byName(pillar) : null;
+                        final brightness = Theme.of(context).brightness;
+                        final accent = pm != null
+                            ? pm.badgeText(brightness)
+                            : CategoryIcons.parseHex(s.habit.colorHex, cs.primary);
+                        return Card(
+                          key: ValueKey(s.habit.id),
+                          margin: const EdgeInsets.only(bottom: 8),
+                          child: ListTile(
+                            leading: CircleAvatar(
+                              backgroundColor: pm != null
+                                  ? pm.badgeBg(brightness)
+                                  : accent.withValues(alpha: 0.15),
+                              child: Icon(
+                                CategoryIcons.forName(s.habit.iconName),
+                                color: accent,
+                                size: 20,
+                              ),
+                            ),
+                            title: Text(
+                              s.habit.name,
+                              style: const TextStyle(fontWeight: FontWeight.w700),
+                            ),
+                            subtitle: Text(
+                              pillar != null
+                                  ? '$pillar · ${s.habit.categoryName}'
+                                  : s.habit.categoryName,
+                            ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  tooltip: 'Move Up',
+                                  icon: const Icon(LucideIcons.arrow_up, size: 18),
+                                  onPressed: index == 0
+                                      ? null
+                                      : () async {
+                                          final updated = List<HabitStats>.from(items);
+                                          final moved = updated.removeAt(index);
+                                          updated.insert(index - 1, moved);
+                                          setState(() => _localReorderList = updated);
+                                          await repo.reorderHabits(
+                                              updated.map((x) => x.habit.id).toList());
+                                        },
+                                ),
+                                IconButton(
+                                  tooltip: 'Move Down',
+                                  icon: const Icon(LucideIcons.arrow_down, size: 18),
+                                  onPressed: index == items.length - 1
+                                      ? null
+                                      : () async {
+                                          final updated = List<HabitStats>.from(items);
+                                          final moved = updated.removeAt(index);
+                                          updated.insert(index + 1, moved);
+                                          setState(() => _localReorderList = updated);
+                                          await repo.reorderHabits(
+                                              updated.map((x) => x.habit.id).toList());
+                                        },
+                                ),
+                                ReorderableDragStartListener(
+                                  index: index,
+                                  child: const Padding(
+                                    padding: EdgeInsets.only(left: 4),
+                                    child: Icon(LucideIcons.grip_horizontal),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ],
+              );
+            }
 
-        // Collect dynamic categories present in habits
-        final usedCategories = <String>{
-          for (final s in allStats) s.habit.categoryName.trim(),
-        }.where((c) => c.isNotEmpty).toList();
+            final q = _search.trim().toLowerCase();
+            final stats = allStats.where((s) {
+              final matchesSearch = q.isEmpty ||
+                  s.habit.name.toLowerCase().contains(q) ||
+                  s.habit.categoryName.toLowerCase().contains(q);
+              if (!matchesSearch) return false;
+              if (widget.selectedCategory == null) return true;
+              final sel = widget.selectedCategory!.trim().toLowerCase();
+              final pillar = (PillarAnalyticsEngine.resolvePillar(
+                          s.habit.categoryName, lifeCategories) ??
+                      '')
+                  .toLowerCase();
+              return pillar == sel ||
+                  s.habit.categoryName.trim().toLowerCase() == sel;
+            }).toList();
 
-        final q = _search.trim().toLowerCase();
-        final stats = allStats.where((s) {
-          final matchesSearch = q.isEmpty ||
-              s.habit.name.toLowerCase().contains(q) ||
-              s.habit.categoryName.toLowerCase().contains(q);
-          final matchesCat = widget.selectedCategory == null ||
-              s.habit.categoryName.trim().toLowerCase() ==
-                  widget.selectedCategory!.trim().toLowerCase();
-          return matchesSearch && matchesCat;
-        }).toList();
-
-        final doneCount = stats.where((s) => s.completedToday).length;
-        final pct =
-            stats.isEmpty ? 0 : ((doneCount / stats.length) * 100).round();
+            final brightness = Theme.of(context).brightness;
+            final doneCount = stats.where((s) => s.completedToday).length;
+            final pct =
+                stats.isEmpty ? 0 : ((doneCount / stats.length) * 100).round();
 
         return ListView(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 112),
@@ -495,35 +547,51 @@ class _HabitsListState extends ConsumerState<_HabitsList> {
                 ),
               ],
             ),
-            if (usedCategories.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  children: [
+            const SizedBox(height: 8),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.only(right: 6),
+                    child: FilterChip(
+                      label: Text('All (${allStats.length})'),
+                      selected: widget.selectedCategory == null,
+                      onSelected: (_) => widget.onCategoryChanged(null),
+                    ),
+                  ),
+                  for (final p in MithPillars.all)
                     Padding(
                       padding: const EdgeInsets.only(right: 6),
                       child: FilterChip(
-                        label: const Text('All'),
-                        selected: widget.selectedCategory == null,
-                        onSelected: (_) => widget.onCategoryChanged(null),
+                        showCheckmark: false,
+                        avatar: Container(
+                          width: 10,
+                          height: 10,
+                          decoration: BoxDecoration(
+                            color: p.dotColor,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: p.ringColor, width: 1.2),
+                          ),
+                        ),
+                        label: Text(
+                          p.name,
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            color: p.badgeText(brightness),
+                          ),
+                        ),
+                        selected: widget.selectedCategory?.toLowerCase() ==
+                            p.name.toLowerCase(),
+                        selectedColor: p.badgeBg(brightness),
+                        side: BorderSide(color: p.badgeBorder(brightness)),
+                        onSelected: (sel) =>
+                            widget.onCategoryChanged(sel ? p.name : null),
                       ),
                     ),
-                    for (final cat in usedCategories)
-                      Padding(
-                        padding: const EdgeInsets.only(right: 6),
-                        child: FilterChip(
-                          label: Text(cat),
-                          selected: widget.selectedCategory?.toLowerCase() ==
-                              cat.toLowerCase(),
-                          onSelected: (sel) =>
-                              widget.onCategoryChanged(sel ? cat : null),
-                        ),
-                      ),
-                  ],
-                ),
+                ],
               ),
-            ],
+            ),
             const SizedBox(height: 8),
             Card(
               child: Padding(
@@ -564,6 +632,7 @@ class _HabitsListState extends ConsumerState<_HabitsList> {
             else if (widget.viewMode == 'loop')
               _LoopHabitsMatrixView(
                 stats: stats,
+                lifeCategories: lifeCategories,
                 repo: repo,
                 activeDateKey: activeDateKey,
                 selectMode: widget.selectMode,
@@ -577,6 +646,8 @@ class _HabitsListState extends ConsumerState<_HabitsList> {
                   padding: const EdgeInsets.only(bottom: 10),
                   child: _JotsyHabitTile(
                     stat: s,
+                    pillarName: PillarAnalyticsEngine.resolvePillar(
+                        s.habit.categoryName, lifeCategories),
                     repo: repo,
                     activeDateKey: activeDateKey,
                     selectMode: widget.selectMode,
@@ -589,6 +660,7 @@ class _HabitsListState extends ConsumerState<_HabitsList> {
             else if (widget.viewMode == 'boxes')
               _QuickBoxesHabitsView(
                 stats: stats,
+                lifeCategories: lifeCategories,
                 repo: repo,
                 activeDateKey: activeDateKey,
                 selectMode: widget.selectMode,
@@ -602,6 +674,8 @@ class _HabitsListState extends ConsumerState<_HabitsList> {
                   padding: const EdgeInsets.only(bottom: 10),
                   child: _HabitCard(
                     stat: s,
+                    pillarName: PillarAnalyticsEngine.resolvePillar(
+                        s.habit.categoryName, lifeCategories),
                     repo: repo,
                     activeDateKey: activeDateKey,
                     last7: last7,
@@ -614,6 +688,8 @@ class _HabitsListState extends ConsumerState<_HabitsList> {
                 ),
           ],
         );
+          },
+        );
       },
     );
   }
@@ -624,7 +700,13 @@ class _HabitsListState extends ConsumerState<_HabitsList> {
     Habit h,
     String action,
   ) async {
-    if (action == 'focus') {
+    if (action == 'move_up') {
+      await widget.repo.moveHabit(h.id, -1);
+      return;
+    } else if (action == 'move_down') {
+      await widget.repo.moveHabit(h.id, 1);
+      return;
+    } else if (action == 'focus') {
       ref.read(focusTimerProvider.notifier).configure(
             label: h.name,
             categoryName: h.categoryName,
@@ -757,6 +839,7 @@ class _QuickViewPill extends StatelessWidget {
 class _LoopHabitsMatrixView extends StatelessWidget {
   const _LoopHabitsMatrixView({
     required this.stats,
+    required this.lifeCategories,
     required this.repo,
     required this.activeDateKey,
     required this.selectMode,
@@ -766,6 +849,7 @@ class _LoopHabitsMatrixView extends StatelessWidget {
   });
 
   final List<HabitStats> stats;
+  final List<LifeCategory> lifeCategories;
   final HabitsRepository repo;
   final String activeDateKey;
   final bool selectMode;
@@ -847,6 +931,8 @@ class _LoopHabitsMatrixView extends StatelessWidget {
           for (var i = 0; i < stats.length; i++) ...[
             _LoopHabitRow(
               stat: stats[i],
+              pillarName: PillarAnalyticsEngine.resolvePillar(
+                  stats[i].habit.categoryName, lifeCategories),
               days: days,
               activeDateKey: activeDateKey,
               repo: repo,
@@ -866,6 +952,7 @@ class _LoopHabitsMatrixView extends StatelessWidget {
 class _LoopHabitRow extends StatelessWidget {
   const _LoopHabitRow({
     required this.stat,
+    this.pillarName,
     required this.days,
     required this.activeDateKey,
     required this.repo,
@@ -876,6 +963,7 @@ class _LoopHabitRow extends StatelessWidget {
   });
 
   final HabitStats stat;
+  final String? pillarName;
   final List<String> days;
   final String activeDateKey;
   final HabitsRepository repo;
@@ -887,8 +975,12 @@ class _LoopHabitRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
     final h = stat.habit;
-    final accent = CategoryIcons.parseHex(h.colorHex, cs.primary);
+    final pm = pillarName != null ? MithPillars.byName(pillarName) : null;
+    final accent = pm != null
+        ? pm.badgeText(brightness)
+        : CategoryIcons.parseHex(h.colorHex, cs.primary);
     final scoreRatio = days.isEmpty
         ? 0.0
         : stat.completedDateKeys.where(days.contains).length / days.length;
@@ -941,14 +1033,34 @@ class _LoopHabitRow extends StatelessWidget {
                       fontSize: 13.5,
                     ),
                   ),
-                  Text(
-                    '${h.categoryName} • ${stat.currentStreak}d',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: cs.onSurfaceVariant,
-                    ),
+                  Row(
+                    children: [
+                      if (pm != null) ...[
+                        Container(
+                          width: 8,
+                          height: 8,
+                          margin: const EdgeInsets.only(right: 5),
+                          decoration: BoxDecoration(
+                            color: pm.dotColor,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: pm.ringColor, width: 1.2),
+                          ),
+                        ),
+                      ],
+                      Expanded(
+                        child: Text(
+                          pm != null
+                              ? '${pm.name} · ${h.categoryName} • ${stat.currentStreak}d'
+                              : '${h.categoryName} • ${stat.currentStreak}d',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
@@ -1024,6 +1136,7 @@ class _LoopHabitRow extends StatelessWidget {
 class _JotsyHabitTile extends StatelessWidget {
   const _JotsyHabitTile({
     required this.stat,
+    this.pillarName,
     required this.repo,
     required this.activeDateKey,
     required this.selectMode,
@@ -1033,6 +1146,7 @@ class _JotsyHabitTile extends StatelessWidget {
   });
 
   final HabitStats stat;
+  final String? pillarName;
   final HabitsRepository repo;
   final String activeDateKey;
   final bool selectMode;
@@ -1043,8 +1157,12 @@ class _JotsyHabitTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
     final h = stat.habit;
-    final accent = CategoryIcons.parseHex(h.colorHex, cs.primary);
+    final pm = pillarName != null ? MithPillars.byName(pillarName) : null;
+    final accent = pm != null
+        ? (pm.name == 'Life' ? const Color(0xFF475569) : pm.color)
+        : CategoryIcons.parseHex(h.colorHex, cs.primary);
     final tz = TimezoneService.instance;
     final anchor = tz.parseDateKey(activeDateKey);
     final gridKeys = List.generate(
@@ -1082,12 +1200,17 @@ class _JotsyHabitTile extends StatelessWidget {
                   width: 34,
                   height: 34,
                   decoration: BoxDecoration(
-                    color: accent.withValues(alpha: 0.14),
+                    color: pm != null
+                        ? pm.badgeBg(brightness)
+                        : accent.withValues(alpha: 0.14),
                     borderRadius: BorderRadius.circular(10),
+                    border: pm != null
+                        ? Border.all(color: pm.ringColor, width: 1.4)
+                        : null,
                   ),
                   child: Icon(
                     CategoryIcons.forName(h.iconName),
-                    color: accent,
+                    color: pm != null ? pm.badgeText(brightness) : accent,
                     size: 18,
                   ),
                 ),
@@ -1104,7 +1227,9 @@ class _JotsyHabitTile extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '${h.categoryName} • ${stat.currentStreak}d streak • ${stat.totalCompletions} total',
+                        pm != null
+                            ? '${pm.name} · ${h.categoryName} • ${stat.currentStreak}d • ${stat.totalCompletions} total'
+                            : '${h.categoryName} • ${stat.currentStreak}d • ${stat.totalCompletions} total',
                         style: TextStyle(
                           fontSize: 11.5,
                           color: cs.onSurfaceVariant,
@@ -1144,6 +1269,10 @@ class _JotsyHabitTile extends StatelessWidget {
                 PopupMenuButton<String>(
                   onSelected: onAction,
                   itemBuilder: (_) => [
+                    const PopupMenuItem(
+                        value: 'move_up', child: Text('Move Up')),
+                    const PopupMenuItem(
+                        value: 'move_down', child: Text('Move Down')),
                     const PopupMenuItem(
                         value: 'focus', child: Text('Start Focus Session')),
                     const PopupMenuItem(value: 'edit', child: Text('Edit')),
@@ -1201,6 +1330,7 @@ class _JotsyHabitTile extends StatelessWidget {
 class _HabitCard extends StatelessWidget {
   const _HabitCard({
     required this.stat,
+    this.pillarName,
     required this.repo,
     required this.activeDateKey,
     required this.last7,
@@ -1211,6 +1341,7 @@ class _HabitCard extends StatelessWidget {
   });
 
   final HabitStats stat;
+  final String? pillarName;
   final HabitsRepository repo;
   final String activeDateKey;
   final List<String> last7;
@@ -1222,9 +1353,13 @@ class _HabitCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
     final tz = TimezoneService.instance;
     final h = stat.habit;
-    final accent = CategoryIcons.parseHex(h.colorHex, cs.primary);
+    final pm = pillarName != null ? MithPillars.byName(pillarName) : null;
+    final accent = pm != null
+        ? (pm.name == 'Life' ? const Color(0xFF475569) : pm.color)
+        : CategoryIcons.parseHex(h.colorHex, cs.primary);
 
     return Card(
       child: Padding(
@@ -1265,14 +1400,24 @@ class _HabitCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: stat.completedToday
                           ? accent
-                          : cs.surfaceContainerHighest,
+                          : (pm != null
+                              ? pm.badgeBg(brightness)
+                              : cs.surfaceContainerHighest),
                       borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: pm != null
+                            ? pm.ringColor
+                            : accent.withValues(alpha: 0.35),
+                        width: 1.5,
+                      ),
                     ),
                     child: Icon(
                       stat.completedToday
                           ? LucideIcons.check
                           : CategoryIcons.forName(h.iconName),
-                      color: stat.completedToday ? Colors.white : accent,
+                      color: stat.completedToday
+                          ? Colors.white
+                          : (pm != null ? pm.badgeText(brightness) : accent),
                     ),
                   ),
                 ),
@@ -1290,6 +1435,42 @@ class _HabitCard extends StatelessWidget {
                       ),
                       Row(
                         children: [
+                          if (pm != null) ...[
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 6, vertical: 1),
+                              margin: const EdgeInsets.only(right: 5),
+                              decoration: BoxDecoration(
+                                color: pm.badgeBg(brightness),
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                    color: pm.badgeBorder(brightness)),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 6,
+                                    height: 6,
+                                    decoration: BoxDecoration(
+                                      color: pm.dotColor,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(color: pm.ringColor),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    pm.name,
+                                    style: TextStyle(
+                                      fontSize: 10.5,
+                                      fontWeight: FontWeight.w700,
+                                      color: pm.badgeText(brightness),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                           Text(
                             '${h.categoryName} • ',
                             style: TextStyle(
@@ -1305,7 +1486,7 @@ class _HabitCard extends StatelessWidget {
                           const SizedBox(width: 2),
                           Expanded(
                             child: Text(
-                              '${stat.currentStreak}d streak (best ${stat.longestStreak}d)',
+                              '${stat.currentStreak}d (best ${stat.longestStreak}d)',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -1322,6 +1503,10 @@ class _HabitCard extends StatelessWidget {
                 PopupMenuButton<String>(
                   onSelected: onAction,
                   itemBuilder: (_) => [
+                    const PopupMenuItem(
+                        value: 'move_up', child: Text('Move Up')),
+                    const PopupMenuItem(
+                        value: 'move_down', child: Text('Move Down')),
                     const PopupMenuItem(
                         value: 'focus', child: Text('Start Focus Session')),
                     const PopupMenuItem(value: 'edit', child: Text('Edit')),
@@ -1645,6 +1830,7 @@ class _HabitsStatsView extends ConsumerWidget {
 class _QuickBoxesHabitsView extends StatelessWidget {
   const _QuickBoxesHabitsView({
     required this.stats,
+    required this.lifeCategories,
     required this.repo,
     required this.activeDateKey,
     required this.selectMode,
@@ -1654,6 +1840,7 @@ class _QuickBoxesHabitsView extends StatelessWidget {
   });
 
   final List<HabitStats> stats;
+  final List<LifeCategory> lifeCategories;
   final HabitsRepository repo;
   final String activeDateKey;
   final bool selectMode;
@@ -1664,6 +1851,7 @@ class _QuickBoxesHabitsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
+    final brightness = Theme.of(context).brightness;
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -1672,7 +1860,12 @@ class _QuickBoxesHabitsView extends StatelessWidget {
           runSpacing: 8,
           children: stats.map((s) {
             final h = s.habit;
-            final accent = CategoryIcons.parseHex(h.colorHex, cs.primary);
+            final pillar =
+                PillarAnalyticsEngine.resolvePillar(h.categoryName, lifeCategories);
+            final pm = pillar != null ? MithPillars.byName(pillar) : null;
+            final accent = pm != null
+                ? pm.badgeText(brightness)
+                : CategoryIcons.parseHex(h.colorHex, cs.primary);
             final done = s.completedToday;
             final selected = selectedIds.contains(h.id);
             return InkWell(
@@ -1706,16 +1899,22 @@ class _QuickBoxesHabitsView extends StatelessWidget {
                   color: selectMode && selected
                       ? cs.errorContainer.withValues(alpha: 0.4)
                       : done
-                          ? accent.withValues(alpha: 0.18)
-                          : cs.surfaceContainerHighest.withValues(alpha: 0.45),
+                          ? (pm != null
+                              ? pm.badgeBg(brightness)
+                              : accent.withValues(alpha: 0.18))
+                          : (pm != null
+                              ? pm.badgeBg(brightness).withValues(alpha: 0.55)
+                              : cs.surfaceContainerHighest.withValues(alpha: 0.45)),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: selectMode && selected
                         ? cs.error
-                        : done
-                            ? accent
-                            : cs.outlineVariant.withValues(alpha: 0.4),
-                    width: (selectMode && selected) || done ? 1.5 : 1.0,
+                        : (pm != null
+                            ? pm.ringColor
+                            : (done
+                                ? accent
+                                : cs.outlineVariant.withValues(alpha: 0.4))),
+                    width: (selectMode && selected) || done ? 1.6 : 1.0,
                   ),
                 ),
                 child: Row(

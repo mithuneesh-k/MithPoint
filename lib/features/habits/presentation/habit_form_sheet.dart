@@ -6,6 +6,8 @@ import '../../../core/database/app_database.dart';
 import '../../../core/providers/module_providers.dart';
 import '../../../core/utils/category_icons.dart';
 import '../../../core/widgets/icon_color_picker.dart';
+import '../../../core/widgets/mith_glossy_ui.dart';
+import '../../../core/widgets/pillar_radar_card.dart';
 import 'dynamic_category_picker.dart';
 
 class HabitFormSheet extends ConsumerStatefulWidget {
@@ -24,6 +26,7 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
   late TextEditingController _catCtrl;
   late TextEditingController _targetCtrl;
   late TextEditingController _unitCtrl;
+  late String _pillar;
   late String _habitType; // binary, measurable
   late String _scheduleType;
   late int _daysMask;
@@ -40,16 +43,20 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
   void initState() {
     super.initState();
     final e = widget.existing;
+    final initialCat = e?.categoryName ?? 'Fitness';
+    _pillar = MithPillars.resolveFromName(initialCat) ?? (e == null ? 'Body' : '');
     _nameCtrl = TextEditingController(text: e?.name ?? '');
     _descCtrl = TextEditingController(text: e?.description ?? '');
-    _catCtrl = TextEditingController(text: e?.categoryName ?? 'Body');
+    _catCtrl = TextEditingController(text: initialCat);
     _habitType = e?.habitType ?? 'binary';
     _targetCtrl = TextEditingController(text: '${e?.targetValue ?? 30}');
     _unitCtrl = TextEditingController(text: e?.unit ?? 'minutes');
     _scheduleType = e?.scheduleType ?? 'daily';
     _daysMask = e?.scheduleDaysMask ?? 127;
-    _colorHex = e?.colorHex ?? '#2563EB';
-    _iconName = e?.iconName ?? CategoryIcons.defaultForCategory(e?.categoryName ?? 'Body');
+    _colorHex = _pillar.isNotEmpty
+        ? MithPillars.hexFor(_pillar)
+        : (e?.colorHex ?? '#EAB308');
+    _iconName = e?.iconName ?? CategoryIcons.defaultForCategory(initialCat, pillar: _pillar);
     _isActive = !(e?.isArchived ?? false);
     _reminderMinutes = e?.reminderTimeMinutes;
   }
@@ -124,7 +131,6 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
                 enabled: !isSystemWater,
                 decoration: const InputDecoration(
                   labelText: 'Habit Name',
-                  hintText: 'e.g. Exercise, Meditation, Reading, DSA practice',
                 ),
                 validator: (v) =>
                     (v == null || v.trim().isEmpty) ? 'Enter habit name' : null,
@@ -182,22 +188,171 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
                 ],
               ],
               const SizedBox(height: 12),
-              TextFormField(
-                controller: _descCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Description (Optional)',
-                  isDense: true,
+              Text(
+                'Life Pillar',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w700,
+                  color: cs.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 12),
-              DynamicCategoryPicker(
-                selectedCategory: _catCtrl.text,
-                onSelected: (name) => setState(() {
-                  _catCtrl.text = name;
-                  if (widget.existing == null) {
-                    _iconName = CategoryIcons.defaultForCategory(name);
-                  }
-                }),
+              const SizedBox(height: 6),
+              StreamBuilder<List<LifeCategory>>(
+                stream: ref.watch(categoryRepositoryProvider).watchCategories(),
+                builder: (context, snap) {
+                  final categories = snap.data ?? const [];
+                  final brightness = Theme.of(context).brightness;
+                  final effectivePillar = _pillar.isNotEmpty
+                      ? _pillar
+                      : (PillarAnalyticsEngine.resolvePillar(
+                              _catCtrl.text, categories) ??
+                          '');
+                  final subcats = effectivePillar.isEmpty
+                      ? const <LifeCategory>[]
+                      : categories.where((c) {
+                          final p = c.pillar.trim().isNotEmpty
+                              ? c.pillar.trim()
+                              : (MithPillars.resolveFromName(c.name) ?? '');
+                          return p.toLowerCase() ==
+                              effectivePillar.toLowerCase();
+                        }).toList();
+
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: MithPillars.all.map((p) {
+                          final active = effectivePillar == p.name;
+                          return ChoiceChip(
+                            showCheckmark: false,
+                            selected: active,
+                            selectedColor: p.badgeBg(brightness),
+                            backgroundColor: cs.surface,
+                            side: BorderSide(
+                              color: active
+                                  ? p.ringColor
+                                  : p.badgeBorder(brightness),
+                              width: active ? 1.6 : 1.0,
+                            ),
+                            avatar: Container(
+                              width: 10,
+                              height: 10,
+                              decoration: BoxDecoration(
+                                color: p.dotColor,
+                                shape: BoxShape.circle,
+                                border:
+                                    Border.all(color: p.ringColor, width: 1.2),
+                              ),
+                            ),
+                            label: Text(
+                              p.name,
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: p.badgeText(brightness),
+                              ),
+                            ),
+                            onSelected: isSystemWater
+                                ? null
+                                : (_) {
+                                    setState(() {
+                                      _pillar = p.name;
+                                      _colorHex = MithPillars.hexFor(p.name);
+                                      final pillarCats = categories.where((c) {
+                                        final cp = c.pillar.trim().isNotEmpty
+                                            ? c.pillar.trim()
+                                            : (MithPillars.resolveFromName(
+                                                    c.name) ??
+                                                '');
+                                        return cp.toLowerCase() ==
+                                            p.name.toLowerCase();
+                                      }).toList();
+                                      final firstNonRoot =
+                                          pillarCats.cast<LifeCategory?>().firstWhere(
+                                                (c) =>
+                                                    c!.name.toLowerCase() !=
+                                                    p.name.toLowerCase(),
+                                                orElse: () => null,
+                                              );
+                                      final nextCat =
+                                          firstNonRoot?.name ?? p.name;
+                                      _catCtrl.text = nextCat;
+                                      _iconName = CategoryIcons.defaultForCategory(
+                                        nextCat,
+                                        pillar: p.name,
+                                      );
+                                    });
+                                  },
+                          );
+                        }).toList(),
+                      ),
+                      if (effectivePillar.isNotEmpty) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          '$effectivePillar Category',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            for (final c in subcats)
+                              ChoiceChip(
+                                showCheckmark: false,
+                                selected: _catCtrl.text.trim().toLowerCase() ==
+                                    c.name.toLowerCase(),
+                                selectedColor: MithPillars.byName(effectivePillar)
+                                    .badgeBg(brightness),
+                                label: Text(
+                                  c.name,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                onSelected: isSystemWater
+                                    ? null
+                                    : (_) => setState(() {
+                                          _catCtrl.text = c.name;
+                                          _iconName = c.iconName.isNotEmpty
+                                              ? c.iconName
+                                              : CategoryIcons.defaultForCategory(
+                                                  c.name,
+                                                  pillar: effectivePillar,
+                                                );
+                                        }),
+                              ),
+                          ],
+                        ),
+                      ],
+                      const SizedBox(height: 10),
+                      DynamicCategoryPicker(
+                        selectedCategory: _catCtrl.text,
+                        label: 'Category',
+                        onSelected: (name) => setState(() {
+                          _catCtrl.text = name;
+                          final rp = PillarAnalyticsEngine.resolvePillar(
+                              name, categories);
+                          if (rp != null) {
+                            _pillar = rp;
+                            _colorHex = MithPillars.hexFor(rp);
+                          }
+                          _iconName = CategoryIcons.defaultForCategory(
+                            name,
+                            pillar: rp,
+                          );
+                        }),
+                      ),
+                    ],
+                  );
+                },
               ),
               const SizedBox(height: 12),
               IconAndColorSelectorRow(
@@ -397,9 +552,12 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
     final repo = ref.read(habitsRepositoryProvider);
     final catRepo = ref.read(categoryRepositoryProvider);
     final canonicalCat = await catRepo.ensureCategory(
-      _catCtrl.text.trim().isEmpty ? 'General' : _catCtrl.text.trim(),
+      _catCtrl.text.trim().isEmpty
+          ? (_pillar.isNotEmpty ? _pillar : 'Life')
+          : _catCtrl.text.trim(),
       iconName: _iconName,
       colorHex: _colorHex,
+      pillar: _pillar.isNotEmpty ? _pillar : null,
     );
     final targetVal = _habitType == 'measurable'
         ? int.parse(_targetCtrl.text.trim())

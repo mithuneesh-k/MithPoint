@@ -8,6 +8,7 @@ import '../../../core/providers/module_providers.dart';
 import '../../../core/utils/category_icons.dart';
 import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/icon_color_picker.dart';
+import '../../../core/widgets/mith_glossy_ui.dart';
 import '../data/category_repository.dart';
 
 class CategoryImprovementZone extends ConsumerWidget {
@@ -447,6 +448,7 @@ class _ConfigureCategorySheet extends ConsumerStatefulWidget {
 class _ConfigureCategorySheetState
     extends ConsumerState<_ConfigureCategorySheet> {
   late TextEditingController _nameCtrl;
+  late String _pillar;
   late String _iconName;
   late String _colorHex;
   String? _linkedFinanceId;
@@ -456,6 +458,9 @@ class _ConfigureCategorySheetState
   void initState() {
     super.initState();
     _nameCtrl = TextEditingController(text: widget.zone.category.name);
+    _pillar = widget.zone.category.pillar.trim().isNotEmpty
+        ? widget.zone.category.pillar.trim()
+        : (MithPillars.resolveFromName(widget.zone.category.name) ?? 'Body');
     _iconName = widget.zone.category.iconName;
     _colorHex = widget.zone.category.colorHex;
     _linkedFinanceId = widget.zone.category.linkedFinanceCategoryId;
@@ -494,8 +499,29 @@ class _ConfigureCategorySheetState
             TextField(
               controller: _nameCtrl,
               decoration: const InputDecoration(
-                labelText: 'Category Name (cascades to Habits, Tasks & Focus)',
+                labelText: 'Category Name',
               ),
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<String>(
+              value: MithPillars.all.any((p) => p.name == _pillar)
+                  ? _pillar
+                  : 'Body',
+              decoration: const InputDecoration(
+                labelText: 'Life Pillar',
+              ),
+              items: [
+                for (final p in MithPillars.all)
+                  DropdownMenuItem(value: p.name, child: Text(p.name)),
+              ],
+              onChanged: (v) {
+                if (v != null) {
+                  setState(() {
+                    _pillar = v;
+                    _colorHex = MithPillars.hexFor(v);
+                  });
+                }
+              },
             ),
             const SizedBox(height: 12),
             StreamBuilder<List<FinanceCategory>>(
@@ -545,6 +571,7 @@ class _ConfigureCategorySheetState
                             iconName: _iconName,
                             colorHex: _colorHex,
                             linkedFinanceCategoryId: _linkedFinanceId,
+                            pillar: _pillar,
                           );
                       if (context.mounted) Navigator.pop(context);
                     },

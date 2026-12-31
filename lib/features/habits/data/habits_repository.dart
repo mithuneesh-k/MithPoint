@@ -253,6 +253,24 @@ class HabitsRepository {
         );
       }
     });
+    onImmediateSync?.call();
+  }
+
+  Future<void> moveHabit(String habitId, int delta) async {
+    final active = await (db.select(db.habits)
+          ..where((h) => h.isArchived.equals(false))
+          ..orderBy([
+            (h) => OrderingTerm.asc(h.sortOrder),
+            (h) => OrderingTerm.asc(h.createdAt),
+          ]))
+        .get();
+    final idx = active.indexWhere((h) => h.id == habitId);
+    final nextIdx = idx + delta;
+    if (idx < 0 || nextIdx < 0 || nextIdx >= active.length) return;
+    final reordered = active.map((h) => h.id).toList();
+    final moved = reordered.removeAt(idx);
+    reordered.insert(nextIdx, moved);
+    await reorderHabits(reordered);
   }
 
   Future<void> deleteHabit(String id) async {

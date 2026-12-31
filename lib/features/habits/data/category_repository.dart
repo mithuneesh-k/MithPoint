@@ -104,6 +104,7 @@ class CategoryRepository {
     String iconName = 'category',
     String? colorHex,
     String? linkedFinanceCategoryId,
+    String? pillar,
   }) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return 'General';
@@ -111,6 +112,18 @@ class CategoryRepository {
     final existing = await getCategories();
     for (final c in existing) {
       if (c.name.toLowerCase() == trimmed.toLowerCase()) {
+        if (pillar != null &&
+            pillar.trim().isNotEmpty &&
+            c.pillar.trim().toLowerCase() != pillar.trim().toLowerCase()) {
+          await (db.update(db.lifeCategories)..where((row) => row.id.equals(c.id))).write(
+            LifeCategoriesCompanion(
+              pillar: Value(pillar.trim()),
+              colorHex: colorHex != null ? Value(colorHex) : const Value.absent(),
+              updatedAt: Value(DateTime.now().toUtc()),
+            ),
+          );
+          onImmediateSync?.call();
+        }
         return c.name;
       }
     }
@@ -130,6 +143,7 @@ class CategoryRepository {
             colorHex: Value(pickedColor),
             sortOrder: Value(nextOrder),
             linkedFinanceCategoryId: Value(linkedFinanceCategoryId),
+            pillar: Value(pillar?.trim() ?? ''),
             createdAt: now,
             updatedAt: now,
           ),
@@ -144,6 +158,7 @@ class CategoryRepository {
     required String iconName,
     required String colorHex,
     String? linkedFinanceCategoryId,
+    String? pillar,
   }) async {
     final trimmed = name.trim();
     if (trimmed.isEmpty) return;
@@ -163,6 +178,7 @@ class CategoryRepository {
           iconName: Value(iconName),
           colorHex: Value(colorHex),
           linkedFinanceCategoryId: Value(linkedFinanceCategoryId),
+          pillar: Value(pillar ?? current.pillar),
           updatedAt: Value(now),
         ),
       );
@@ -557,24 +573,6 @@ class CategoryRepository {
     required int focusMin7d,
     required int learningCount,
   }) {
-    if (habitCount == 0 && taskPending == 0 && focusMin7d == 0) {
-      return 'No active habits or tasks in $catName yet. Add one to start tracking momentum.';
-    }
-    if (improvementDelta >= 15) {
-      return 'Strong upward momentum (+$improvementDelta% vs last week). Keep locking in this routine!';
-    }
-    if (improvementDelta <= -10) {
-      return 'Activity dipped $improvementDelta% this week. Try one small quick-win today to rebuild consistency.';
-    }
-    if (habitCount > 0 && rate7d >= 0.8 && focusMin7d == 0) {
-      return 'Great habit consistency (${(rate7d * 100).round()}%)! Pair it with a 25m Focus session for deeper progress.';
-    }
-    if (taskPending > 0) {
-      return '$taskPending pending task${taskPending == 1 ? '' : 's'} in $catName — clearing one boosts your zone score.';
-    }
-    if (learningCount > 0 && focusMin7d > 0) {
-      return '$focusMin7d min focused & $learningCount saved resource${learningCount == 1 ? '' : 's'} linked to $catName.';
-    }
-    return 'Steady progress in $catName (${(rate7d * 100).round()}% 7-day habit rate).';
+    return '$habitCount habits • ${focusMin7d}m focus • $taskPending open tasks';
   }
 }

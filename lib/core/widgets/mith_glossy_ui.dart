@@ -15,6 +15,57 @@ class MithPillarMeta {
   final Color ringColor;
   final String description;
   final IconData icon;
+
+  Color get dotColor => name == 'Life' ? const Color(0xFFFFFFFF) : color;
+
+  Color badgeBg(Brightness brightness) {
+    if (brightness == Brightness.dark) {
+      return name == 'Life'
+          ? const Color(0xFF334155)
+          : color.withValues(alpha: 0.22);
+    }
+    return switch (name) {
+      'Body' => const Color(0xFFFEF9C3),
+      'Mind' => const Color(0xFFDCFCE7),
+      'Career' => const Color(0xFFDBEAFE),
+      'Heart' => const Color(0xFFFEE2E2),
+      _ => const Color(0xFFFFFFFF),
+    };
+  }
+
+  Color badgeBorder(Brightness brightness) {
+    if (brightness == Brightness.dark) {
+      return name == 'Life'
+          ? const Color(0xFF94A3B8)
+          : color.withValues(alpha: 0.65);
+    }
+    return switch (name) {
+      'Body' => const Color(0xFFFDE047),
+      'Mind' => const Color(0xFF86EFAC),
+      'Career' => const Color(0xFF93C5FD),
+      'Heart' => const Color(0xFFFCA5A5),
+      _ => const Color(0xFFCBD5E1),
+    };
+  }
+
+  Color badgeText(Brightness brightness) {
+    if (brightness == Brightness.dark) {
+      return switch (name) {
+        'Body' => const Color(0xFFFDE047),
+        'Mind' => const Color(0xFF86EFAC),
+        'Career' => const Color(0xFF93C5FD),
+        'Heart' => const Color(0xFFFCA5A5),
+        _ => const Color(0xFFF8FAFC),
+      };
+    }
+    return switch (name) {
+      'Body' => const Color(0xFF854D0E),
+      'Mind' => const Color(0xFF166534),
+      'Career' => const Color(0xFF1E40AF),
+      'Heart' => const Color(0xFFB91C1C),
+      _ => const Color(0xFF334155),
+    };
+  }
 }
 
 class MithPillars {
@@ -23,38 +74,46 @@ class MithPillars {
       name: 'Body',
       color: Color(0xFFEAB308),
       ringColor: Color(0xFFCA8A04),
-      description: 'Health, Fitness, Nutrition, Sleep',
+      description: '',
       icon: LucideIcons.dumbbell,
     ),
     MithPillarMeta(
       name: 'Mind',
       color: Color(0xFF16A34A),
       ringColor: Color(0xFF15803D),
-      description: 'Reading, Mindfulness, Journaling, Meditation, Detox',
+      description: '',
       icon: LucideIcons.leaf,
     ),
     MithPillarMeta(
       name: 'Career',
       color: Color(0xFF0866FF),
       ringColor: Color(0xFF1D4ED8),
-      description: 'Learning, Coding, Projects, Business, Ideas',
+      description: '',
       icon: LucideIcons.briefcase,
     ),
     MithPillarMeta(
       name: 'Heart',
       color: Color(0xFFEF4444),
       ringColor: Color(0xFFDC2626),
-      description: 'Family, Friends, Social, Kindness',
+      description: '',
       icon: LucideIcons.heart,
     ),
     MithPillarMeta(
       name: 'Life',
       color: Color(0xFF64748B),
-      ringColor: Color(0xFF475569),
-      description: 'Finance, Home, Travel, Hobbies, Play',
+      ringColor: Color(0xFF64748B),
+      description: '',
       icon: LucideIcons.compass,
     ),
   ];
+
+  static String hexFor(String pillar) => switch (pillar.trim().toLowerCase()) {
+        'body' => '#EAB308',
+        'mind' => '#16A34A',
+        'career' => '#0866FF',
+        'heart' => '#EF4444',
+        _ => '#F8FAFC',
+      };
 
   static MithPillarMeta byName(String? raw) {
     final lower = (raw ?? '').trim().toLowerCase();

@@ -84,18 +84,11 @@ class _IconPickerSheetState extends State<_IconPickerSheet> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'MithOS Icon Pack (${CategoryIcons.selectableIconNames.length} Icons)',
+                          'Icons (${CategoryIcons.selectableIconNames.length})',
                           style: Theme.of(context)
                               .textTheme
                               .titleMedium
                               ?.copyWith(fontWeight: FontWeight.w800),
-                        ),
-                        Text(
-                          'Shared 1:1 Lucide icons across MithPoint & MithHQ',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: cs.onSurfaceVariant,
-                          ),
                         ),
                       ],
                     ),
