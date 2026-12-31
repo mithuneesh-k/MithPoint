@@ -13,10 +13,20 @@ import '../../people/presentation/contact_form_sheet.dart';
 import 'category_picker_sheet.dart';
 
 class TransactionFormSheet extends ConsumerStatefulWidget {
-  const TransactionFormSheet({super.key, this.existing, this.initialType});
+  const TransactionFormSheet({
+    super.key,
+    this.existing,
+    this.initialType,
+    this.initialLoanDirection,
+    this.initialLoanTerm,
+    this.initialScheduleKind,
+  });
 
   final Transaction? existing;
   final String? initialType;
+  final String? initialLoanDirection;
+  final String? initialLoanTerm;
+  final String? initialScheduleKind;
 
   @override
   ConsumerState<TransactionFormSheet> createState() =>
@@ -74,7 +84,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
     _categoryId = e?.categoryId;
     _goalId = e?.goalId;
     _contactId = e?.contactId;
-    _loanDirection = e?.loanDirection ?? 'none';
+    _loanDirection = e?.loanDirection ?? widget.initialLoanDirection ?? 'none';
     _occurredAt = e != null
         ? TimezoneService.instance.toLocal(e.occurredAt)
         : TimezoneService.instance.now();
@@ -105,18 +115,23 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
       _recurrenceTime = TimeOfDay.fromDateTime(_occurredAt);
     }
 
-    _isSubscription = e?.isSubscription ?? false;
+    _isSubscription = e?.isSubscription ?? (widget.initialScheduleKind == 'subscription');
     _decisionLeaf = e?.decisionLeaf ?? 'none';
-    _scheduleKind = e?.scheduleKind ?? (_isSubscription ? 'subscription' : 'none');
-    _reminderFrequency = e?.reminderFrequency ?? 'none';
-    _loanTerm = e?.loanTerm ?? 'one_time';
+    _scheduleKind = e?.scheduleKind ??
+        widget.initialScheduleKind ??
+        (_isSubscription ? 'subscription' : 'none');
+    _reminderFrequency = e?.reminderFrequency ??
+        ((_scheduleKind != 'none') ? 'monthly' : 'none');
+    _loanTerm = e?.loanTerm ?? widget.initialLoanTerm ?? 'one_time';
     _paymentMethod = e?.paymentMethod ?? 'UPI';
-    _detailsExpanded = e != null &&
-        ((e.note.isNotEmpty) ||
-            e.contactId != null ||
-            e.recurrenceRule != 'none' ||
-            e.goalId != null ||
-            e.locationName.isNotEmpty);
+    _detailsExpanded = (e != null &&
+            ((e.note.isNotEmpty) ||
+                e.contactId != null ||
+                e.recurrenceRule != 'none' ||
+                e.goalId != null ||
+                e.locationName.isNotEmpty)) ||
+        (widget.initialLoanDirection != null && widget.initialLoanDirection != 'none') ||
+        (widget.initialScheduleKind != null && widget.initialScheduleKind != 'none');
     if (e == null) {
       Future.microtask(_captureLocation);
     }
@@ -1034,7 +1049,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                                           value: _loanTerm,
                                           decoration: const InputDecoration(
                                             isDense: true,
-                                            labelText: 'Loan Term',
+                                            labelText: 'Term',
                                             border: OutlineInputBorder(),
                                           ),
                                           items: const [
@@ -1151,36 +1166,34 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                                     );
                                   },
                                 ),
-                                if (_contactId != null) ...[
-                                  const SizedBox(height: 12),
-                                  DropdownButtonFormField<String>(
-                                    value: _loanDirection,
-                                    decoration: const InputDecoration(
-                                      labelText:
-                                          'Loan / Repayment (Optional)',
-                                    ),
-                                    items: const [
-                                      DropdownMenuItem(
-                                          value: 'none',
-                                          child:
-                                              Text('Standard Payment / Receipt')),
-                                      DropdownMenuItem(
-                                          value: 'lent',
-                                          child: Text('Lent Money')),
-                                      DropdownMenuItem(
-                                          value: 'borrowed',
-                                          child: Text('Borrowed Money')),
-                                      DropdownMenuItem(
-                                          value: 'repayment_received',
-                                          child: Text('Repayment Received')),
-                                      DropdownMenuItem(
-                                          value: 'repayment_paid',
-                                          child: Text('Repayment Paid')),
-                                    ],
-                                    onChanged: (v) => setState(
-                                        () => _loanDirection = v ?? 'none'),
+                                const SizedBox(height: 12),
+                                DropdownButtonFormField<String>(
+                                  value: _loanDirection,
+                                  decoration: const InputDecoration(
+                                    labelText:
+                                        'Lending & Borrowing (Optional)',
                                   ),
-                                ],
+                                  items: const [
+                                    DropdownMenuItem(
+                                        value: 'none',
+                                        child:
+                                            Text('Standard Payment / Receipt')),
+                                    DropdownMenuItem(
+                                        value: 'lent',
+                                        child: Text('Lent Money')),
+                                    DropdownMenuItem(
+                                        value: 'borrowed',
+                                        child: Text('Borrowed Money')),
+                                    DropdownMenuItem(
+                                        value: 'repayment_received',
+                                        child: Text('Repayment Received')),
+                                    DropdownMenuItem(
+                                        value: 'repayment_paid',
+                                        child: Text('Repayment Paid')),
+                                  ],
+                                  onChanged: (v) => setState(
+                                      () => _loanDirection = v ?? 'none'),
+                                ),
                                 const SizedBox(height: 12),
                                 TextFormField(
                                   controller: _noteCtrl,
@@ -1308,7 +1321,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
         isSubscription: _isSubscription,
         goalId: _goalId,
         contactId: _contactId,
-        loanDirection: _contactId == null ? 'none' : _loanDirection,
+        loanDirection: _loanDirection,
         decisionLeaf: _decisionLeaf,
         scheduleKind: _scheduleKind,
         reminderFrequency: _reminderFrequency,
@@ -1332,7 +1345,7 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
         recurrenceRule: _buildRecurrenceRule(),
         isSubscription: _isSubscription,
         contactId: _contactId,
-        loanDirection: _contactId == null ? 'none' : _loanDirection,
+        loanDirection: _loanDirection,
         decisionLeaf: _decisionLeaf,
         scheduleKind: _scheduleKind,
         reminderFrequency: _reminderFrequency,

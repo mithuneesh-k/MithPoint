@@ -6,10 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/database/app_database.dart';
-import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/module_providers.dart';
 import '../../../core/utils/category_icons.dart';
+import '../../../core/widgets/icon_color_picker.dart';
 import 'piggy_bank_widget.dart';
+import 'transaction_form_sheet.dart';
 
 class CashewBudgetsSheet extends ConsumerStatefulWidget {
   const CashewBudgetsSheet({super.key});
@@ -35,149 +36,155 @@ class _CashewBudgetsSheetState extends ConsumerState<CashewBudgetsSheet> {
     final repo = ref.watch(financeRepositoryProvider);
     final cs = Theme.of(context).colorScheme;
 
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Budgets (Expense & Savings)',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                ),
-              ),
-              FilledButton.icon(
-                onPressed: () => _openAddBudgetDialog(context),
-                icon: const Icon(LucideIcons.plus, size: 16),
-                label: const Text('Add'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: StreamBuilder<List<Budget>>(
-              stream: repo.watchBudgets(),
-              builder: (ctx, bSnap) {
-                final budgets = bSnap.data ?? const <Budget>[];
-                if (budgets.isEmpty) {
-                  return Center(
-                    child: Text(
-                      'No budgets yet. Tap Add to create an Expense or Savings budget.',
-                      style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12.5),
-                    ),
-                  );
-                }
-                return StreamBuilder<List<Transaction>>(
-                  stream: repo.watchTransactions(),
-                  builder: (ctx, tSnap) {
-                    final txs = tSnap.data ?? const <Transaction>[];
-                    return ListView.separated(
-                      itemCount: budgets.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 10),
-                      itemBuilder: (_, idx) {
-                        final b = budgets[idx];
-                        final isSavings = b.budgetKind == 'savings';
-                        final catIds = (jsonDecode(b.categoryIdsJson) as List<dynamic>)
-                            .map((e) => e.toString())
-                            .toSet();
-                        if (catIds.isEmpty && b.categoryId != null) {
-                          catIds.add(b.categoryId!);
-                        }
-                        final actual = txs.where((t) {
-                          if (t.occurredAt.isBefore(b.startDate) ||
-                              t.occurredAt.isAfter(b.endDate)) {
-                            return false;
+    return Scaffold(
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _openAddBudgetDialog(context),
+        child: const Icon(LucideIcons.plus),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Budgets (Expense & Savings)',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: StreamBuilder<List<Budget>>(
+                stream: repo.watchBudgets(),
+                builder: (ctx, bSnap) {
+                  final budgets = bSnap.data ?? const <Budget>[];
+                  if (budgets.isEmpty) {
+                    return Center(
+                      child: Text(
+                        'No budgets yet. Tap + to create an Expense or Savings budget.',
+                        style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12.5),
+                      ),
+                    );
+                  }
+                  return StreamBuilder<List<Transaction>>(
+                    stream: repo.watchTransactions(),
+                    builder: (ctx, tSnap) {
+                      final txs = tSnap.data ?? const <Transaction>[];
+                      return ListView.separated(
+                        padding: const EdgeInsets.only(bottom: 88),
+                        itemCount: budgets.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
+                        itemBuilder: (_, idx) {
+                          final b = budgets[idx];
+                          final isSavings = b.budgetKind == 'savings';
+                          final catIds = (jsonDecode(b.categoryIdsJson) as List<dynamic>)
+                              .map((e) => e.toString())
+                              .toSet();
+                          if (catIds.isEmpty && b.categoryId != null) {
+                            catIds.add(b.categoryId!);
                           }
-                          if (catIds.isNotEmpty && !catIds.contains(t.categoryId)) {
-                            return false;
-                          }
-                          return isSavings
-                              ? (t.type == 'income' || t.type == 'transfer')
-                              : t.type == 'expense';
-                        }).fold<int>(0, (s, t) => s + t.amountMinor);
-                        final ratio = b.amountMinor <= 0
-                            ? 0.0
-                            : (actual / b.amountMinor).clamp(0.0, 1.0);
-                        final color = CategoryIcons.parseHex(b.colorHex, cs.primary);
-                        return Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(14),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Row(
+                          final actual = txs.where((t) {
+                            if (t.occurredAt.isBefore(b.startDate) ||
+                                t.occurredAt.isAfter(b.endDate)) {
+                              return false;
+                            }
+                            if (catIds.isNotEmpty && !catIds.contains(t.categoryId)) {
+                              return false;
+                            }
+                            return isSavings
+                                ? (t.type == 'income' || t.type == 'transfer')
+                                : t.type == 'expense';
+                          }).fold<int>(0, (s, t) => s + t.amountMinor);
+                          final ratio = b.amountMinor <= 0
+                              ? 0.0
+                              : (actual / b.amountMinor).clamp(0.0, 1.0);
+                          final remain = (b.amountMinor - actual).clamp(0, b.amountMinor);
+                          final color = CategoryIcons.parseHex(b.colorHex, cs.primary);
+                          return Card(
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(16),
+                              onTap: () => _openAddBudgetDialog(context, existing: b),
+                              child: Padding(
+                                padding: const EdgeInsets.all(14),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                          horizontal: 8, vertical: 2),
-                                      decoration: BoxDecoration(
-                                        color: color,
-                                        borderRadius: BorderRadius.circular(999),
-                                      ),
-                                      child: Text(
-                                        isSavings ? 'Savings Budget' : 'Expense Budget',
-                                        style: const TextStyle(
-                                            color: Colors.white,
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w700),
-                                      ),
+                                    Row(
+                                      children: [
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                              horizontal: 8, vertical: 2),
+                                          decoration: BoxDecoration(
+                                            color: color,
+                                            borderRadius: BorderRadius.circular(999),
+                                          ),
+                                          child: Text(
+                                            isSavings ? 'Savings Budget' : 'Expense Budget',
+                                            style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 10,
+                                                fontWeight: FontWeight.w700),
+                                          ),
+                                        ),
+                                        const Spacer(),
+                                        IconButton(
+                                          icon: const Icon(LucideIcons.trash, size: 16),
+                                          onPressed: () => repo.deleteBudget(b.id),
+                                        ),
+                                      ],
                                     ),
-                                    const Spacer(),
-                                    IconButton(
-                                      icon: const Icon(LucideIcons.trash, size: 16),
-                                      onPressed: () => repo.deleteBudget(b.id),
+                                    Text(b.name,
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.w800, fontSize: 15)),
+                                    Text(
+                                      '${DateFormat('dd-MM-yyyy').format(b.startDate)} – ${DateFormat('dd-MM-yyyy').format(b.endDate)} · ${b.periodCount} ${b.periodType}',
+                                      style: TextStyle(
+                                          fontSize: 11, color: cs.onSurfaceVariant),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    LinearProgressIndicator(
+                                      value: ratio,
+                                      color: color,
+                                      minHeight: 8,
+                                      borderRadius: BorderRadius.circular(8),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      '₹${(actual / 100).toStringAsFixed(0)} / ₹${(b.amountMinor / 100).toStringAsFixed(0)} (${(ratio * 100).round()}% · ₹${(remain / 100).toStringAsFixed(0)} left)',
+                                      style: const TextStyle(
+                                          fontSize: 12, fontWeight: FontWeight.w700),
                                     ),
                                   ],
                                 ),
-                                Text(b.name,
-                                    style: const TextStyle(
-                                        fontWeight: FontWeight.w800, fontSize: 15)),
-                                Text(
-                                  '${DateFormat('dd-MM-yyyy').format(b.startDate)} – ${DateFormat('dd-MM-yyyy').format(b.endDate)} · ${b.periodCount} ${b.periodType}',
-                                  style: TextStyle(
-                                      fontSize: 11, color: cs.onSurfaceVariant),
-                                ),
-                                const SizedBox(height: 8),
-                                LinearProgressIndicator(
-                                  value: ratio,
-                                  color: color,
-                                  minHeight: 8,
-                                  borderRadius: BorderRadius.circular(8),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  '₹${(actual / 100).toStringAsFixed(0)} / ₹${(b.amountMinor / 100).toStringAsFixed(0)} (${(ratio * 100).round()}%)',
-                                  style: const TextStyle(
-                                      fontSize: 12, fontWeight: FontWeight.w700),
-                                ),
-                              ],
+                              ),
                             ),
-                          ),
-                        );
-                      },
-                    );
-                  },
-                );
-              },
+                          );
+                        },
+                      );
+                    },
+                  );
+                },
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  Future<void> _openAddBudgetDialog(BuildContext context) async {
-    final nameCtrl = TextEditingController();
-    final amtCtrl = TextEditingController();
-    final countCtrl = TextEditingController(text: '1');
-    String kind = 'expense';
-    String periodType = 'month';
-    String trackMode = 'all';
-    String colorHex = _colors[3];
-    final start = DateTime.now();
-    final selectedCats = <String>{};
+  Future<void> _openAddBudgetDialog(BuildContext context, {Budget? existing}) async {
+    final nameCtrl = TextEditingController(text: existing?.name ?? '');
+    final amtCtrl = TextEditingController(
+      text: existing != null ? (existing.amountMinor / 100).toStringAsFixed(0) : '',
+    );
+    final countCtrl = TextEditingController(text: '${existing?.periodCount ?? 1}');
+    String kind = existing?.budgetKind ?? 'expense';
+    String periodType = existing?.periodType ?? 'month';
+    String trackMode = existing?.trackingMode ?? 'all';
+    String colorHex = existing?.colorHex ?? _colors[3];
+    final start = existing?.startDate ?? DateTime.now();
+    final selectedCats = <String>{
+      if (existing != null)
+        ...(jsonDecode(existing.categoryIdsJson) as List<dynamic>).map((e) => e.toString()),
+    };
     final cats = await ref.read(financeRepositoryProvider).watchCategories().first;
     if (!context.mounted) return;
 
@@ -338,43 +345,38 @@ class _PiggyBanksSheetState extends ConsumerState<PiggyBanksSheet> {
     final repo = ref.watch(financeRepositoryProvider);
     final cs = Theme.of(context).colorScheme;
 
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Virtual Piggy Banks',
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-                ),
-              ),
-              FilledButton.icon(
-                onPressed: () => _openAddPiggyDialog(context),
-                icon: const Icon(LucideIcons.plus, size: 16),
-                label: const Text('New'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: StreamBuilder<List<SavingsGoal>>(
-              stream: repo.watchSavingsGoals(),
-              builder: (ctx, snap) {
-                final list = snap.data ?? const <SavingsGoal>[];
-                if (list.isEmpty) {
-                  return Center(
-                    child: Text(
-                      'No piggy banks yet. Tap New to dedicate one!',
-                      style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12.5),
-                    ),
-                  );
-                }
-                return ListView.separated(
-                  itemCount: list.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 10),
+    return Scaffold(
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _openAddPiggyDialog(context),
+        child: const Icon(LucideIcons.plus),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Virtual Piggy Banks',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 12),
+            Expanded(
+              child: StreamBuilder<List<SavingsGoal>>(
+                stream: repo.watchSavingsGoals(),
+                builder: (ctx, snap) {
+                  final list = snap.data ?? const <SavingsGoal>[];
+                  if (list.isEmpty) {
+                    return Center(
+                      child: Text(
+                        'No piggy banks yet. Tap + to dedicate one!',
+                        style: TextStyle(color: cs.onSurfaceVariant, fontSize: 12.5),
+                      ),
+                    );
+                  }
+                  return ListView.separated(
+                    padding: const EdgeInsets.only(bottom: 88),
+                    itemCount: list.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (_, idx) {
                     final g = list[idx];
                     final color = CategoryIcons.parseHex(g.colorHex, cs.primary);
@@ -420,7 +422,7 @@ class _PiggyBanksSheetState extends ConsumerState<PiggyBanksSheet> {
                                     Text(
                                       g.hasDefiniteEnd && g.targetDate != null
                                           ? 'Break Date: ${DateFormat('dd-MM-yyyy').format(g.targetDate!)}'
-                                          : 'Open-ended · Tap for Ledger',
+                                          : 'Open-ended saving',
                                       style: TextStyle(
                                           fontSize: 11,
                                           color: cs.onSurfaceVariant),
@@ -457,6 +459,7 @@ class _PiggyBanksSheetState extends ConsumerState<PiggyBanksSheet> {
             ),
           ),
         ],
+      ),
       ),
     );
   }
@@ -503,7 +506,7 @@ class _PiggyBanksSheetState extends ConsumerState<PiggyBanksSheet> {
                       children: [
                         Expanded(
                           child: Text(
-                            '${g.name} Ledger',
+                            g.name,
                             style: const TextStyle(
                                 fontSize: 18, fontWeight: FontWeight.w800),
                           ),
@@ -613,7 +616,7 @@ class _PiggyBanksSheetState extends ConsumerState<PiggyBanksSheet> {
                             final minor = (amt * 100).round();
                             if (selectedAccId != null) {
                               await repo.addTransaction(
-                                accountId: selectedAccId!,
+                                accountId: selectedAccId,
                                 categoryId: 'cat_savings',
                                 amountMinor: minor,
                                 type: 'transfer',
@@ -636,7 +639,7 @@ class _PiggyBanksSheetState extends ConsumerState<PiggyBanksSheet> {
                     ),
                     const SizedBox(height: 10),
                     const Text(
-                      'Deposit Ledger',
+                      'Deposits',
                       style:
                           TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
                     ),
@@ -746,6 +749,7 @@ class _PiggyBanksSheetState extends ConsumerState<PiggyBanksSheet> {
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 6,
+                  runSpacing: 6,
                   children: [
                     for (final hex in ['#2563EB', '#16A36A', '#EC4899', '#F59E0B', '#7C3AED'])
                       GestureDetector(
@@ -758,6 +762,17 @@ class _PiggyBanksSheetState extends ConsumerState<PiggyBanksSheet> {
                               : null,
                         ),
                       ),
+                    ActionChip(
+                      label: const Text('Palette', style: TextStyle(fontSize: 11)),
+                      visualDensity: VisualDensity.compact,
+                      onPressed: () async {
+                        final picked = await showColorPaletteSheet(
+                          ctx,
+                          currentHex: colorHex,
+                        );
+                        if (picked != null) setDlg(() => colorHex = picked);
+                      },
+                    ),
                   ],
                 ),
                 CheckboxListTile(
@@ -817,75 +832,134 @@ class _LoansManagerSheetState extends ConsumerState<LoansManagerSheet> {
   String _term = 'one_time';
   String _dir = 'all';
 
+  void _openAddLending(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => TransactionFormSheet(
+        initialType: _dir == 'borrowed' ? 'income' : 'expense',
+        initialLoanDirection: _dir == 'borrowed' ? 'borrowed' : 'lent',
+        initialLoanTerm: _term,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final repo = ref.watch(financeRepositoryProvider);
     final cs = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text('Loans', style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 10),
-          SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(value: 'one_time', label: Text('One Time')),
-              ButtonSegment(value: 'long_term', label: Text('Long Term')),
-            ],
-            selected: {_term},
-            onSelectionChanged: (s) => setState(() => _term = s.first),
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 6,
-            children: [
-              for (final d in [('all', 'All'), ('lent', 'Lent'), ('borrowed', 'Borrowed')])
-                ChoiceChip(
-                  label: Text(d.$2),
-                  selected: _dir == d.$1,
-                  onSelected: (_) => setState(() => _dir = d.$1),
+    return Scaffold(
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _openAddLending(context),
+        child: const Icon(LucideIcons.plus),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'Lending & Borrowing',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+                  ),
                 ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Expanded(
-            child: StreamBuilder<List<Transaction>>(
-              stream: repo.watchTransactions(),
-              builder: (_, snap) {
-                final loans = (snap.data ?? const <Transaction>[]).where((t) {
-                  if (t.loanDirection == 'none') return false;
-                  if (t.loanTerm != _term) return false;
-                  if (_dir == 'lent' && !t.loanDirection.contains('lent')) return false;
-                  if (_dir == 'borrowed' && !t.loanDirection.contains('borrowed')) return false;
-                  return true;
-                }).toList();
-                if (loans.isEmpty) {
-                  return Center(
-                    child: Text('No loans found.', style: TextStyle(color: cs.onSurfaceVariant)),
-                  );
-                }
-                return ListView.builder(
-                  itemCount: loans.length,
-                  itemBuilder: (_, idx) {
-                    final t = loans[idx];
-                    return ListTile(
-                      title: Row(
-                        children: [
-                          Expanded(child: Text(t.title)),
-                          DecisionLeafBadge(decision: t.decisionLeaf, size: 15),
-                        ],
-                      ),
-                      subtitle: Text('${t.loanDirection} • ${DateFormat('dd-MM-yyyy').format(t.occurredAt)}'),
-                      trailing: Text('₹${(t.amountMinor / 100).toStringAsFixed(0)}',
-                          style: const TextStyle(fontWeight: FontWeight.w800)),
-                    );
-                  },
-                );
-              },
+                FilledButton.icon(
+                  onPressed: () => _openAddLending(context),
+                  icon: const Icon(LucideIcons.plus, size: 16),
+                  label: const Text('Add'),
+                ),
+              ],
             ),
-          ),
-        ],
+            const SizedBox(height: 10),
+            SegmentedButton<String>(
+              segments: const [
+                ButtonSegment(value: 'one_time', label: Text('One Time')),
+                ButtonSegment(value: 'long_term', label: Text('Long Term')),
+              ],
+              selected: {_term},
+              onSelectionChanged: (s) => setState(() => _term = s.first),
+            ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 6,
+              children: [
+                for (final d in [('all', 'All'), ('lent', 'Lent'), ('borrowed', 'Borrowed')])
+                  ChoiceChip(
+                    label: Text(d.$2),
+                    selected: _dir == d.$1,
+                    onSelected: (_) => setState(() => _dir = d.$1),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Expanded(
+              child: StreamBuilder<List<Transaction>>(
+                stream: repo.watchTransactions(),
+                builder: (_, snap) {
+                  final loans = (snap.data ?? const <Transaction>[]).where((t) {
+                    if (t.loanDirection == 'none') return false;
+                    if (t.loanTerm != _term) return false;
+                    if (_dir == 'lent' && !t.loanDirection.contains('lent')) return false;
+                    if (_dir == 'borrowed' && !t.loanDirection.contains('borrowed')) return false;
+                    return true;
+                  }).toList();
+                  if (loans.isEmpty) {
+                    return Center(
+                      child: Text(
+                        'No lending or borrowing records yet. Tap + to add one.',
+                        style: TextStyle(color: cs.onSurfaceVariant),
+                      ),
+                    );
+                  }
+                  return ListView.builder(
+                    padding: const EdgeInsets.only(bottom: 88),
+                    itemCount: loans.length,
+                    itemBuilder: (_, idx) {
+                      final t = loans[idx];
+                      final isLent = t.loanDirection.contains('lent');
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Row(
+                          children: [
+                            Expanded(child: Text(t.title)),
+                            DecisionLeafBadge(decision: t.decisionLeaf, size: 15),
+                          ],
+                        ),
+                        subtitle: Text('${isLent ? "Lent" : "Borrowed"} • ${DateFormat('dd-MM-yyyy').format(t.occurredAt)}'),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '₹${(t.amountMinor / 100).toStringAsFixed(0)}',
+                              style: const TextStyle(fontWeight: FontWeight.w800),
+                            ),
+                            TextButton(
+                              onPressed: () => repo.addTransaction(
+                                accountId: t.accountId,
+                                categoryId: t.categoryId,
+                                amountMinor: t.amountMinor,
+                                type: isLent ? 'income' : 'expense',
+                                title: 'Settled: ${t.title}',
+                                paymentMethod: t.paymentMethod,
+                                occurredAt: DateTime.now(),
+                                contactId: t.contactId,
+                                loanDirection: 'none',
+                              ),
+                              child: const Text('Settle'),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -903,94 +977,130 @@ class _RecurringBillsManagerSheetState
     extends ConsumerState<RecurringBillsManagerSheet> {
   String _kind = 'all';
 
+  void _openAddRecurring(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (_) => TransactionFormSheet(
+        initialType: 'expense',
+        initialScheduleKind: _kind == 'all' ? 'subscription' : _kind,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final repo = ref.watch(financeRepositoryProvider);
     final cs = Theme.of(context).colorScheme;
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Subscriptions, Recurring & Bills',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 10),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
+    return Scaffold(
+      floatingActionButton: FloatingActionButton(
+        onPressed: () => _openAddRecurring(context),
+        child: const Icon(LucideIcons.plus),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                for (final k in [
-                  ('all', 'All'),
-                  ('subscription', 'Subscriptions'),
-                  ('recurring', 'Recurring'),
-                  ('scheduled_bill', 'Scheduled Bills'),
-                ])
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: ChoiceChip(
-                      label: Text(k.$2),
-                      selected: _kind == k.$1,
-                      onSelected: (_) => setState(() => _kind = k.$1),
-                    ),
+                const Expanded(
+                  child: Text(
+                    'Subscriptions, Recurring & Bills',
+                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
                   ),
+                ),
+                FilledButton.icon(
+                  onPressed: () => _openAddRecurring(context),
+                  icon: const Icon(LucideIcons.plus, size: 16),
+                  label: const Text('Add'),
+                ),
               ],
             ),
-          ),
-          const SizedBox(height: 10),
-          Expanded(
-            child: StreamBuilder<List<Transaction>>(
-              stream: repo.watchTransactions(),
-              builder: (_, snap) {
-                final items = (snap.data ?? const <Transaction>[]).where((t) {
-                  final sk = t.scheduleKind != 'none'
-                      ? t.scheduleKind
-                      : (t.isSubscription ? 'subscription' : 'none');
-                  final isRec = t.isSubscription || t.recurrenceRule != 'none' || sk != 'none';
-                  if (!isRec) return false;
-                  if (_kind != 'all' && sk != _kind) return false;
-                  return true;
-                }).toList();
-                if (items.isEmpty) {
-                  return Center(
-                    child: Text('No recurring items or bills yet.',
-                        style: TextStyle(color: cs.onSurfaceVariant)),
-                  );
-                }
-                return ListView.builder(
-                  itemCount: items.length,
-                  itemBuilder: (_, idx) {
-                    final t = items[idx];
-                    return ListTile(
-                      title: Text(t.title, style: const TextStyle(fontWeight: FontWeight.w700)),
-                      subtitle: Text(
-                        '${t.recurrenceRule} • Due ${t.nextOccurrenceAt != null ? DateFormat('dd-MM-yyyy').format(t.nextOccurrenceAt!) : DateFormat('dd-MM-yyyy').format(t.occurredAt)}',
+            const SizedBox(height: 10),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final k in [
+                    ('all', 'All'),
+                    ('subscription', 'Subscriptions'),
+                    ('recurring', 'Recurring'),
+                    ('scheduled_bill', 'Scheduled Bills'),
+                  ])
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: ChoiceChip(
+                        label: Text(k.$2),
+                        selected: _kind == k.$1,
+                        onSelected: (_) => setState(() => _kind = k.$1),
                       ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          TextButton(
-                            onPressed: () => repo.payRecurringNow(t),
-                            child: const Text('Pay'),
-                          ),
-                          IconButton(
-                            icon: Icon(
-                              t.isActiveRecurring ? LucideIcons.pause : LucideIcons.play,
-                              size: 16,
-                            ),
-                            onPressed: () =>
-                                repo.toggleRecurringActive(t.id, !t.isActiveRecurring),
-                          ),
-                        ],
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 10),
+            Expanded(
+              child: StreamBuilder<List<Transaction>>(
+                stream: repo.watchTransactions(),
+                builder: (_, snap) {
+                  final items = (snap.data ?? const <Transaction>[]).where((t) {
+                    final sk = t.scheduleKind != 'none'
+                        ? t.scheduleKind
+                        : (t.isSubscription ? 'subscription' : 'none');
+                    final isRec = t.isSubscription || t.recurrenceRule != 'none' || sk != 'none';
+                    if (!isRec) return false;
+                    if (_kind != 'all' && sk != _kind) return false;
+                    return true;
+                  }).toList();
+                  if (items.isEmpty) {
+                    return Center(
+                      child: Text(
+                        'No subscriptions or bills yet. Tap + to add one.',
+                        style: TextStyle(color: cs.onSurfaceVariant),
                       ),
                     );
-                  },
-                );
-              },
+                  }
+                  return ListView.builder(
+                    padding: const EdgeInsets.only(bottom: 88),
+                    itemCount: items.length,
+                    itemBuilder: (_, idx) {
+                      final t = items[idx];
+                      return ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(t.title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                        subtitle: Text(
+                          '${t.recurrenceRule} • Due ${t.nextOccurrenceAt != null ? DateFormat('dd-MM-yyyy').format(t.nextOccurrenceAt!) : DateFormat('dd-MM-yyyy').format(t.occurredAt)}',
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            TextButton(
+                              onPressed: () => repo.payRecurringNow(t),
+                              child: const Text('Pay'),
+                            ),
+                            IconButton(
+                              icon: Icon(
+                                t.isActiveRecurring ? LucideIcons.pause : LucideIcons.play,
+                                size: 16,
+                              ),
+                              onPressed: () =>
+                                  repo.toggleRecurringActive(t.id, !t.isActiveRecurring),
+                            ),
+                            IconButton(
+                              icon: const Icon(LucideIcons.trash, size: 16),
+                              onPressed: () => repo.deleteTransaction(t.id),
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

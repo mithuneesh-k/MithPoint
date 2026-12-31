@@ -20,6 +20,7 @@ import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/mith_glossy_ui.dart';
 import 'goal_mind_map_widget.dart';
 import 'mason_jar_widget.dart';
+import 'tracker_shelf_widget.dart';
 
 /// Dedicated MithNicle module screen (The Recorded Past: Versions, Happiness, Health & Reviews).
 class MithNicleScreen extends StatelessWidget {
@@ -3337,7 +3338,7 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
             // TAB 1: MITHNICLE (Current & Past Versions, Happiness Things/Places, Tastes + Library Link, Memories, Travel)
             StreamBuilder<List<LifeVersion>>(
             stream: (db.select(db.lifeVersions)
-                  ..orderBy([(v) => OrderingTerm.asc(v.versionNumber)]))
+                  ..orderBy([(v) => OrderingTerm.desc(v.versionNumber)]))
                 .watch(),
             builder: (context, vSnap) {
               final versions = (vSnap.data ?? const [])
@@ -5200,6 +5201,13 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                                                 ],
                                               ),
                                             ),
+                                            const SizedBox(height: 12),
+                                            TrackerShelfWidget(
+                                              db: db,
+                                              onTapJar: (g) =>
+                                                  _openGoalDetailSheet(
+                                                      g, allGoals),
+                                            ),
                                           ],
                                         );
                                       }
@@ -5541,6 +5549,13 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                                                         onToggleDone:
                                                             _toggleGoalComplete,
                                                         onSelectGoal: (g) =>
+                                                            _openGoalDetailSheet(
+                                                                g, allGoals),
+                                                      ),
+                                                      const SizedBox(height: 14),
+                                                      TrackerShelfWidget(
+                                                        db: db,
+                                                        onTapJar: (g) =>
                                                             _openGoalDetailSheet(
                                                                 g, allGoals),
                                                       ),

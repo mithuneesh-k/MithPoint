@@ -119,49 +119,58 @@ class LifeAreasStripWidget extends ConsumerWidget {
                                   ),
                                 );
                               },
-                              child: Container(
-                                width: isLastOdd
-                                    ? constraints.maxWidth
-                                    : cardW,
-                                padding: const EdgeInsets.all(12),
-                                decoration: BoxDecoration(
-                                  color: cs.surface,
-                                  borderRadius: BorderRadius.circular(18),
-                                  border: Border(
-                                    top: BorderSide(color: p.color, width: 3),
-                                    left: BorderSide(color: cs.outlineVariant),
-                                    right: BorderSide(color: cs.outlineVariant),
-                                    bottom: BorderSide(color: cs.outlineVariant),
-                                  ),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Icon(
-                                          _pillarIcon(p.name),
-                                          size: 18,
-                                          color: p.color,
-                                        ),
-                                        const SizedBox(width: 6),
-                                        Expanded(
-                                          child: Text(
-                                            p.name,
-                                            style: const TextStyle(
-                                              fontWeight: FontWeight.w800,
-                                              fontSize: 14.5,
-                                            ),
-                                          ),
-                                        ),
-                                        Icon(
-                                          LucideIcons.chevron_right,
-                                          size: 15,
-                                          color: cs.onSurfaceVariant,
-                                        ),
-                                      ],
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(18),
+                                child: Container(
+                                  width: isLastOdd
+                                      ? constraints.maxWidth
+                                      : cardW,
+                                  decoration: BoxDecoration(
+                                    color: cs.surface,
+                                    borderRadius: BorderRadius.circular(18),
+                                    border: Border.all(
+                                      color: cs.outlineVariant,
+                                      width: 1,
                                     ),
-                                    const SizedBox(height: 4),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Container(
+                                        height: 3.5,
+                                        width: double.infinity,
+                                        color: p.color,
+                                      ),
+                                      Padding(
+                                        padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Row(
+                                              children: [
+                                                Icon(
+                                                  _pillarIcon(p.name),
+                                                  size: 18,
+                                                  color: p.color,
+                                                ),
+                                                const SizedBox(width: 6),
+                                                Expanded(
+                                                  child: Text(
+                                                    p.name,
+                                                    style: const TextStyle(
+                                                      fontWeight: FontWeight.w800,
+                                                      fontSize: 14.5,
+                                                    ),
+                                                  ),
+                                                ),
+                                                Icon(
+                                                  LucideIcons.chevron_right,
+                                                  size: 15,
+                                                  color: cs.onSurfaceVariant,
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 4),
                                     Text(
                                       _pillarSubtitle(p.name),
                                       maxLines: 1,
@@ -190,7 +199,11 @@ class LifeAreasStripWidget extends ConsumerWidget {
                                   ],
                                 ),
                               ),
-                            );
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
                           }),
                       ],
                     );

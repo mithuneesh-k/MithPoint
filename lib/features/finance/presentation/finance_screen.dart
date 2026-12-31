@@ -480,7 +480,7 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                       children: [
                         ActionChip(
                           avatar: const Icon(
-                              LucideIcons.wallet,
+                              LucideIcons.indian_rupee,
                               size: 16),
                           label: const Text('Accounts'),
                           onPressed: () => _openSheet(
@@ -503,7 +503,7 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                         const SizedBox(width: 8),
                         ActionChip(
                           avatar: const Icon(LucideIcons.hand_coins, size: 16),
-                          label: const Text('Loans'),
+                          label: const Text('Lending & Borrowing'),
                           onPressed: () =>
                               _openSheet(context, const LoansManagerSheet()),
                         ),

@@ -131,9 +131,9 @@ final moduleRegistryProvider = Provider<MithModuleRegistry>((ref) {
   reg.registerModule(MithModuleDefinition(
     id: 'finance',
     name: 'Finance',
-    description: 'Accounts, transactions, budgets & loans',
-    icon: LucideIcons.wallet,
-    selectedIcon: LucideIcons.wallet,
+    description: 'Accounts, transactions, budgets & lending',
+    icon: LucideIcons.indian_rupee,
+    selectedIcon: LucideIcons.indian_rupee,
     routeKey: 'finance',
     supportsQuickCapture: true,
     builder: (_) => const FinanceScreen(),

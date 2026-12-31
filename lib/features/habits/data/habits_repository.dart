@@ -315,6 +315,20 @@ class HabitsRepository {
     onImmediateSync?.call();
   }
 
+  Future<int> setHabitsTierBatch(List<String> ids, int tier) async {
+    final cleanIds = ids.toSet().toList();
+    if (cleanIds.isEmpty) return 0;
+    final safeTier = tier.clamp(1, 3);
+    await (db.update(db.habits)..where((h) => h.id.isIn(cleanIds))).write(
+      HabitsCompanion(
+        tier: Value(safeTier),
+        updatedAt: Value(DateTime.now().toUtc()),
+      ),
+    );
+    onImmediateSync?.call();
+    return cleanIds.length;
+  }
+
   Future<int> deleteHabitsBatch(List<String> ids) async {
     final deletable = ids.where((id) => id != waterHabitId).toSet().toList();
     if (deletable.isEmpty) return 0;

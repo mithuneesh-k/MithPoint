@@ -9927,12 +9927,36 @@ class $PlacesTable extends Places with TableInfo<$PlacesTable, Place> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _stateRegionMeta = const VerificationMeta(
+    'stateRegion',
+  );
+  @override
+  late final GeneratedColumn<String> stateRegion = GeneratedColumn<String>(
+    'state_region',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _countryMeta = const VerificationMeta(
     'country',
   );
   @override
   late final GeneratedColumn<String> country = GeneratedColumn<String>(
     'country',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _customLabelMeta = const VerificationMeta(
+    'customLabel',
+  );
+  @override
+  late final GeneratedColumn<String> customLabel = GeneratedColumn<String>(
+    'custom_label',
     aliasedName,
     false,
     type: DriftSqlType.string,
@@ -9969,6 +9993,30 @@ class $PlacesTable extends Places with TableInfo<$PlacesTable, Place> {
   late final GeneratedColumn<String> linkedContactIdsJson =
       GeneratedColumn<String>(
         'linked_contact_ids_json',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('[]'),
+      );
+  static const VerificationMeta _linkedVersionIdsJsonMeta =
+      const VerificationMeta('linkedVersionIdsJson');
+  @override
+  late final GeneratedColumn<String> linkedVersionIdsJson =
+      GeneratedColumn<String>(
+        'linked_version_ids_json',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('[]'),
+      );
+  static const VerificationMeta _linkedQuestIdsJsonMeta =
+      const VerificationMeta('linkedQuestIdsJson');
+  @override
+  late final GeneratedColumn<String> linkedQuestIdsJson =
+      GeneratedColumn<String>(
+        'linked_quest_ids_json',
         aliasedName,
         false,
         type: DriftSqlType.string,
@@ -10018,10 +10066,14 @@ class $PlacesTable extends Places with TableInfo<$PlacesTable, Place> {
     longitude,
     address,
     cityRegion,
+    stateRegion,
     country,
+    customLabel,
     radiusKm,
     driveUrl,
     linkedContactIdsJson,
+    linkedVersionIdsJson,
+    linkedQuestIdsJson,
     notes,
     createdAt,
     updatedAt,
@@ -10087,10 +10139,28 @@ class $PlacesTable extends Places with TableInfo<$PlacesTable, Place> {
         cityRegion.isAcceptableOrUnknown(data['city_region']!, _cityRegionMeta),
       );
     }
+    if (data.containsKey('state_region')) {
+      context.handle(
+        _stateRegionMeta,
+        stateRegion.isAcceptableOrUnknown(
+          data['state_region']!,
+          _stateRegionMeta,
+        ),
+      );
+    }
     if (data.containsKey('country')) {
       context.handle(
         _countryMeta,
         country.isAcceptableOrUnknown(data['country']!, _countryMeta),
+      );
+    }
+    if (data.containsKey('custom_label')) {
+      context.handle(
+        _customLabelMeta,
+        customLabel.isAcceptableOrUnknown(
+          data['custom_label']!,
+          _customLabelMeta,
+        ),
       );
     }
     if (data.containsKey('radius_km')) {
@@ -10111,6 +10181,24 @@ class $PlacesTable extends Places with TableInfo<$PlacesTable, Place> {
         linkedContactIdsJson.isAcceptableOrUnknown(
           data['linked_contact_ids_json']!,
           _linkedContactIdsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('linked_version_ids_json')) {
+      context.handle(
+        _linkedVersionIdsJsonMeta,
+        linkedVersionIdsJson.isAcceptableOrUnknown(
+          data['linked_version_ids_json']!,
+          _linkedVersionIdsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('linked_quest_ids_json')) {
+      context.handle(
+        _linkedQuestIdsJsonMeta,
+        linkedQuestIdsJson.isAcceptableOrUnknown(
+          data['linked_quest_ids_json']!,
+          _linkedQuestIdsJsonMeta,
         ),
       );
     }
@@ -10175,9 +10263,17 @@ class $PlacesTable extends Places with TableInfo<$PlacesTable, Place> {
         DriftSqlType.string,
         data['${effectivePrefix}city_region'],
       )!,
+      stateRegion: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}state_region'],
+      )!,
       country: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}country'],
+      )!,
+      customLabel: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}custom_label'],
       )!,
       radiusKm: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
@@ -10190,6 +10286,14 @@ class $PlacesTable extends Places with TableInfo<$PlacesTable, Place> {
       linkedContactIdsJson: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}linked_contact_ids_json'],
+      )!,
+      linkedVersionIdsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}linked_version_ids_json'],
+      )!,
+      linkedQuestIdsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}linked_quest_ids_json'],
       )!,
       notes: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
@@ -10221,10 +10325,14 @@ class Place extends DataClass implements Insertable<Place> {
   final double? longitude;
   final String address;
   final String cityRegion;
+  final String stateRegion;
   final String country;
+  final String customLabel;
   final double radiusKm;
   final String driveUrl;
   final String linkedContactIdsJson;
+  final String linkedVersionIdsJson;
+  final String linkedQuestIdsJson;
   final String notes;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -10237,10 +10345,14 @@ class Place extends DataClass implements Insertable<Place> {
     this.longitude,
     required this.address,
     required this.cityRegion,
+    required this.stateRegion,
     required this.country,
+    required this.customLabel,
     required this.radiusKm,
     required this.driveUrl,
     required this.linkedContactIdsJson,
+    required this.linkedVersionIdsJson,
+    required this.linkedQuestIdsJson,
     required this.notes,
     required this.createdAt,
     required this.updatedAt,
@@ -10260,10 +10372,14 @@ class Place extends DataClass implements Insertable<Place> {
     }
     map['address'] = Variable<String>(address);
     map['city_region'] = Variable<String>(cityRegion);
+    map['state_region'] = Variable<String>(stateRegion);
     map['country'] = Variable<String>(country);
+    map['custom_label'] = Variable<String>(customLabel);
     map['radius_km'] = Variable<double>(radiusKm);
     map['drive_url'] = Variable<String>(driveUrl);
     map['linked_contact_ids_json'] = Variable<String>(linkedContactIdsJson);
+    map['linked_version_ids_json'] = Variable<String>(linkedVersionIdsJson);
+    map['linked_quest_ids_json'] = Variable<String>(linkedQuestIdsJson);
     map['notes'] = Variable<String>(notes);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
@@ -10284,10 +10400,14 @@ class Place extends DataClass implements Insertable<Place> {
           : Value(longitude),
       address: Value(address),
       cityRegion: Value(cityRegion),
+      stateRegion: Value(stateRegion),
       country: Value(country),
+      customLabel: Value(customLabel),
       radiusKm: Value(radiusKm),
       driveUrl: Value(driveUrl),
       linkedContactIdsJson: Value(linkedContactIdsJson),
+      linkedVersionIdsJson: Value(linkedVersionIdsJson),
+      linkedQuestIdsJson: Value(linkedQuestIdsJson),
       notes: Value(notes),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
@@ -10308,11 +10428,19 @@ class Place extends DataClass implements Insertable<Place> {
       longitude: serializer.fromJson<double?>(json['longitude']),
       address: serializer.fromJson<String>(json['address']),
       cityRegion: serializer.fromJson<String>(json['cityRegion']),
+      stateRegion: serializer.fromJson<String>(json['stateRegion']),
       country: serializer.fromJson<String>(json['country']),
+      customLabel: serializer.fromJson<String>(json['customLabel']),
       radiusKm: serializer.fromJson<double>(json['radiusKm']),
       driveUrl: serializer.fromJson<String>(json['driveUrl']),
       linkedContactIdsJson: serializer.fromJson<String>(
         json['linkedContactIdsJson'],
+      ),
+      linkedVersionIdsJson: serializer.fromJson<String>(
+        json['linkedVersionIdsJson'],
+      ),
+      linkedQuestIdsJson: serializer.fromJson<String>(
+        json['linkedQuestIdsJson'],
       ),
       notes: serializer.fromJson<String>(json['notes']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
@@ -10331,10 +10459,14 @@ class Place extends DataClass implements Insertable<Place> {
       'longitude': serializer.toJson<double?>(longitude),
       'address': serializer.toJson<String>(address),
       'cityRegion': serializer.toJson<String>(cityRegion),
+      'stateRegion': serializer.toJson<String>(stateRegion),
       'country': serializer.toJson<String>(country),
+      'customLabel': serializer.toJson<String>(customLabel),
       'radiusKm': serializer.toJson<double>(radiusKm),
       'driveUrl': serializer.toJson<String>(driveUrl),
       'linkedContactIdsJson': serializer.toJson<String>(linkedContactIdsJson),
+      'linkedVersionIdsJson': serializer.toJson<String>(linkedVersionIdsJson),
+      'linkedQuestIdsJson': serializer.toJson<String>(linkedQuestIdsJson),
       'notes': serializer.toJson<String>(notes),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -10350,10 +10482,14 @@ class Place extends DataClass implements Insertable<Place> {
     Value<double?> longitude = const Value.absent(),
     String? address,
     String? cityRegion,
+    String? stateRegion,
     String? country,
+    String? customLabel,
     double? radiusKm,
     String? driveUrl,
     String? linkedContactIdsJson,
+    String? linkedVersionIdsJson,
+    String? linkedQuestIdsJson,
     String? notes,
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -10366,10 +10502,14 @@ class Place extends DataClass implements Insertable<Place> {
     longitude: longitude.present ? longitude.value : this.longitude,
     address: address ?? this.address,
     cityRegion: cityRegion ?? this.cityRegion,
+    stateRegion: stateRegion ?? this.stateRegion,
     country: country ?? this.country,
+    customLabel: customLabel ?? this.customLabel,
     radiusKm: radiusKm ?? this.radiusKm,
     driveUrl: driveUrl ?? this.driveUrl,
     linkedContactIdsJson: linkedContactIdsJson ?? this.linkedContactIdsJson,
+    linkedVersionIdsJson: linkedVersionIdsJson ?? this.linkedVersionIdsJson,
+    linkedQuestIdsJson: linkedQuestIdsJson ?? this.linkedQuestIdsJson,
     notes: notes ?? this.notes,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -10386,12 +10526,24 @@ class Place extends DataClass implements Insertable<Place> {
       cityRegion: data.cityRegion.present
           ? data.cityRegion.value
           : this.cityRegion,
+      stateRegion: data.stateRegion.present
+          ? data.stateRegion.value
+          : this.stateRegion,
       country: data.country.present ? data.country.value : this.country,
+      customLabel: data.customLabel.present
+          ? data.customLabel.value
+          : this.customLabel,
       radiusKm: data.radiusKm.present ? data.radiusKm.value : this.radiusKm,
       driveUrl: data.driveUrl.present ? data.driveUrl.value : this.driveUrl,
       linkedContactIdsJson: data.linkedContactIdsJson.present
           ? data.linkedContactIdsJson.value
           : this.linkedContactIdsJson,
+      linkedVersionIdsJson: data.linkedVersionIdsJson.present
+          ? data.linkedVersionIdsJson.value
+          : this.linkedVersionIdsJson,
+      linkedQuestIdsJson: data.linkedQuestIdsJson.present
+          ? data.linkedQuestIdsJson.value
+          : this.linkedQuestIdsJson,
       notes: data.notes.present ? data.notes.value : this.notes,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
@@ -10409,10 +10561,14 @@ class Place extends DataClass implements Insertable<Place> {
           ..write('longitude: $longitude, ')
           ..write('address: $address, ')
           ..write('cityRegion: $cityRegion, ')
+          ..write('stateRegion: $stateRegion, ')
           ..write('country: $country, ')
+          ..write('customLabel: $customLabel, ')
           ..write('radiusKm: $radiusKm, ')
           ..write('driveUrl: $driveUrl, ')
           ..write('linkedContactIdsJson: $linkedContactIdsJson, ')
+          ..write('linkedVersionIdsJson: $linkedVersionIdsJson, ')
+          ..write('linkedQuestIdsJson: $linkedQuestIdsJson, ')
           ..write('notes: $notes, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -10430,10 +10586,14 @@ class Place extends DataClass implements Insertable<Place> {
     longitude,
     address,
     cityRegion,
+    stateRegion,
     country,
+    customLabel,
     radiusKm,
     driveUrl,
     linkedContactIdsJson,
+    linkedVersionIdsJson,
+    linkedQuestIdsJson,
     notes,
     createdAt,
     updatedAt,
@@ -10450,10 +10610,14 @@ class Place extends DataClass implements Insertable<Place> {
           other.longitude == this.longitude &&
           other.address == this.address &&
           other.cityRegion == this.cityRegion &&
+          other.stateRegion == this.stateRegion &&
           other.country == this.country &&
+          other.customLabel == this.customLabel &&
           other.radiusKm == this.radiusKm &&
           other.driveUrl == this.driveUrl &&
           other.linkedContactIdsJson == this.linkedContactIdsJson &&
+          other.linkedVersionIdsJson == this.linkedVersionIdsJson &&
+          other.linkedQuestIdsJson == this.linkedQuestIdsJson &&
           other.notes == this.notes &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
@@ -10468,10 +10632,14 @@ class PlacesCompanion extends UpdateCompanion<Place> {
   final Value<double?> longitude;
   final Value<String> address;
   final Value<String> cityRegion;
+  final Value<String> stateRegion;
   final Value<String> country;
+  final Value<String> customLabel;
   final Value<double> radiusKm;
   final Value<String> driveUrl;
   final Value<String> linkedContactIdsJson;
+  final Value<String> linkedVersionIdsJson;
+  final Value<String> linkedQuestIdsJson;
   final Value<String> notes;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -10485,10 +10653,14 @@ class PlacesCompanion extends UpdateCompanion<Place> {
     this.longitude = const Value.absent(),
     this.address = const Value.absent(),
     this.cityRegion = const Value.absent(),
+    this.stateRegion = const Value.absent(),
     this.country = const Value.absent(),
+    this.customLabel = const Value.absent(),
     this.radiusKm = const Value.absent(),
     this.driveUrl = const Value.absent(),
     this.linkedContactIdsJson = const Value.absent(),
+    this.linkedVersionIdsJson = const Value.absent(),
+    this.linkedQuestIdsJson = const Value.absent(),
     this.notes = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -10503,10 +10675,14 @@ class PlacesCompanion extends UpdateCompanion<Place> {
     this.longitude = const Value.absent(),
     this.address = const Value.absent(),
     this.cityRegion = const Value.absent(),
+    this.stateRegion = const Value.absent(),
     this.country = const Value.absent(),
+    this.customLabel = const Value.absent(),
     this.radiusKm = const Value.absent(),
     this.driveUrl = const Value.absent(),
     this.linkedContactIdsJson = const Value.absent(),
+    this.linkedVersionIdsJson = const Value.absent(),
+    this.linkedQuestIdsJson = const Value.absent(),
     this.notes = const Value.absent(),
     required DateTime createdAt,
     this.updatedAt = const Value.absent(),
@@ -10523,10 +10699,14 @@ class PlacesCompanion extends UpdateCompanion<Place> {
     Expression<double>? longitude,
     Expression<String>? address,
     Expression<String>? cityRegion,
+    Expression<String>? stateRegion,
     Expression<String>? country,
+    Expression<String>? customLabel,
     Expression<double>? radiusKm,
     Expression<String>? driveUrl,
     Expression<String>? linkedContactIdsJson,
+    Expression<String>? linkedVersionIdsJson,
+    Expression<String>? linkedQuestIdsJson,
     Expression<String>? notes,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -10541,11 +10721,17 @@ class PlacesCompanion extends UpdateCompanion<Place> {
       if (longitude != null) 'longitude': longitude,
       if (address != null) 'address': address,
       if (cityRegion != null) 'city_region': cityRegion,
+      if (stateRegion != null) 'state_region': stateRegion,
       if (country != null) 'country': country,
+      if (customLabel != null) 'custom_label': customLabel,
       if (radiusKm != null) 'radius_km': radiusKm,
       if (driveUrl != null) 'drive_url': driveUrl,
       if (linkedContactIdsJson != null)
         'linked_contact_ids_json': linkedContactIdsJson,
+      if (linkedVersionIdsJson != null)
+        'linked_version_ids_json': linkedVersionIdsJson,
+      if (linkedQuestIdsJson != null)
+        'linked_quest_ids_json': linkedQuestIdsJson,
       if (notes != null) 'notes': notes,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -10562,10 +10748,14 @@ class PlacesCompanion extends UpdateCompanion<Place> {
     Value<double?>? longitude,
     Value<String>? address,
     Value<String>? cityRegion,
+    Value<String>? stateRegion,
     Value<String>? country,
+    Value<String>? customLabel,
     Value<double>? radiusKm,
     Value<String>? driveUrl,
     Value<String>? linkedContactIdsJson,
+    Value<String>? linkedVersionIdsJson,
+    Value<String>? linkedQuestIdsJson,
     Value<String>? notes,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -10580,10 +10770,14 @@ class PlacesCompanion extends UpdateCompanion<Place> {
       longitude: longitude ?? this.longitude,
       address: address ?? this.address,
       cityRegion: cityRegion ?? this.cityRegion,
+      stateRegion: stateRegion ?? this.stateRegion,
       country: country ?? this.country,
+      customLabel: customLabel ?? this.customLabel,
       radiusKm: radiusKm ?? this.radiusKm,
       driveUrl: driveUrl ?? this.driveUrl,
       linkedContactIdsJson: linkedContactIdsJson ?? this.linkedContactIdsJson,
+      linkedVersionIdsJson: linkedVersionIdsJson ?? this.linkedVersionIdsJson,
+      linkedQuestIdsJson: linkedQuestIdsJson ?? this.linkedQuestIdsJson,
       notes: notes ?? this.notes,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -10618,8 +10812,14 @@ class PlacesCompanion extends UpdateCompanion<Place> {
     if (cityRegion.present) {
       map['city_region'] = Variable<String>(cityRegion.value);
     }
+    if (stateRegion.present) {
+      map['state_region'] = Variable<String>(stateRegion.value);
+    }
     if (country.present) {
       map['country'] = Variable<String>(country.value);
+    }
+    if (customLabel.present) {
+      map['custom_label'] = Variable<String>(customLabel.value);
     }
     if (radiusKm.present) {
       map['radius_km'] = Variable<double>(radiusKm.value);
@@ -10631,6 +10831,14 @@ class PlacesCompanion extends UpdateCompanion<Place> {
       map['linked_contact_ids_json'] = Variable<String>(
         linkedContactIdsJson.value,
       );
+    }
+    if (linkedVersionIdsJson.present) {
+      map['linked_version_ids_json'] = Variable<String>(
+        linkedVersionIdsJson.value,
+      );
+    }
+    if (linkedQuestIdsJson.present) {
+      map['linked_quest_ids_json'] = Variable<String>(linkedQuestIdsJson.value);
     }
     if (notes.present) {
       map['notes'] = Variable<String>(notes.value);
@@ -10658,10 +10866,14 @@ class PlacesCompanion extends UpdateCompanion<Place> {
           ..write('longitude: $longitude, ')
           ..write('address: $address, ')
           ..write('cityRegion: $cityRegion, ')
+          ..write('stateRegion: $stateRegion, ')
           ..write('country: $country, ')
+          ..write('customLabel: $customLabel, ')
           ..write('radiusKm: $radiusKm, ')
           ..write('driveUrl: $driveUrl, ')
           ..write('linkedContactIdsJson: $linkedContactIdsJson, ')
+          ..write('linkedVersionIdsJson: $linkedVersionIdsJson, ')
+          ..write('linkedQuestIdsJson: $linkedQuestIdsJson, ')
           ..write('notes: $notes, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -46269,10 +46481,14 @@ typedef $$PlacesTableCreateCompanionBuilder = PlacesCompanion Function({
   Value<double?> longitude,
   Value<String> address,
   Value<String> cityRegion,
+  Value<String> stateRegion,
   Value<String> country,
+  Value<String> customLabel,
   Value<double> radiusKm,
   Value<String> driveUrl,
   Value<String> linkedContactIdsJson,
+  Value<String> linkedVersionIdsJson,
+  Value<String> linkedQuestIdsJson,
   Value<String> notes,
   required DateTime createdAt,
   Value<DateTime> updatedAt,
@@ -46287,10 +46503,14 @@ typedef $$PlacesTableUpdateCompanionBuilder = PlacesCompanion Function({
   Value<double?> longitude,
   Value<String> address,
   Value<String> cityRegion,
+  Value<String> stateRegion,
   Value<String> country,
+  Value<String> customLabel,
   Value<double> radiusKm,
   Value<String> driveUrl,
   Value<String> linkedContactIdsJson,
+  Value<String> linkedVersionIdsJson,
+  Value<String> linkedQuestIdsJson,
   Value<String> notes,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
@@ -46346,8 +46566,18 @@ class $$PlacesTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<String> get stateRegion => $composableBuilder(
+    column: $table.stateRegion,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<String> get country => $composableBuilder(
     column: $table.country,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get customLabel => $composableBuilder(
+    column: $table.customLabel,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -46363,6 +46593,16 @@ class $$PlacesTableFilterComposer
 
   ColumnFilters<String> get linkedContactIdsJson => $composableBuilder(
     column: $table.linkedContactIdsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get linkedVersionIdsJson => $composableBuilder(
+    column: $table.linkedVersionIdsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get linkedQuestIdsJson => $composableBuilder(
+    column: $table.linkedQuestIdsJson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -46431,8 +46671,18 @@ class $$PlacesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get stateRegion => $composableBuilder(
+    column: $table.stateRegion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get country => $composableBuilder(
     column: $table.country,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get customLabel => $composableBuilder(
+    column: $table.customLabel,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -46448,6 +46698,16 @@ class $$PlacesTableOrderingComposer
 
   ColumnOrderings<String> get linkedContactIdsJson => $composableBuilder(
     column: $table.linkedContactIdsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get linkedVersionIdsJson => $composableBuilder(
+    column: $table.linkedVersionIdsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get linkedQuestIdsJson => $composableBuilder(
+    column: $table.linkedQuestIdsJson,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -46502,8 +46762,18 @@ class $$PlacesTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get stateRegion => $composableBuilder(
+    column: $table.stateRegion,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get country =>
       $composableBuilder(column: $table.country, builder: (column) => column);
+
+  GeneratedColumn<String> get customLabel => $composableBuilder(
+    column: $table.customLabel,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<double> get radiusKm =>
       $composableBuilder(column: $table.radiusKm, builder: (column) => column);
@@ -46513,6 +46783,16 @@ class $$PlacesTableAnnotationComposer
 
   GeneratedColumn<String> get linkedContactIdsJson => $composableBuilder(
     column: $table.linkedContactIdsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get linkedVersionIdsJson => $composableBuilder(
+    column: $table.linkedVersionIdsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get linkedQuestIdsJson => $composableBuilder(
+    column: $table.linkedQuestIdsJson,
     builder: (column) => column,
   );
 
@@ -46562,10 +46842,14 @@ class $$PlacesTableTableManager
                 Value<double?> longitude = const Value.absent(),
                 Value<String> address = const Value.absent(),
                 Value<String> cityRegion = const Value.absent(),
+                Value<String> stateRegion = const Value.absent(),
                 Value<String> country = const Value.absent(),
+                Value<String> customLabel = const Value.absent(),
                 Value<double> radiusKm = const Value.absent(),
                 Value<String> driveUrl = const Value.absent(),
                 Value<String> linkedContactIdsJson = const Value.absent(),
+                Value<String> linkedVersionIdsJson = const Value.absent(),
+                Value<String> linkedQuestIdsJson = const Value.absent(),
                 Value<String> notes = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -46579,10 +46863,14 @@ class $$PlacesTableTableManager
                 longitude: longitude,
                 address: address,
                 cityRegion: cityRegion,
+                stateRegion: stateRegion,
                 country: country,
+                customLabel: customLabel,
                 radiusKm: radiusKm,
                 driveUrl: driveUrl,
                 linkedContactIdsJson: linkedContactIdsJson,
+                linkedVersionIdsJson: linkedVersionIdsJson,
+                linkedQuestIdsJson: linkedQuestIdsJson,
                 notes: notes,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -46598,10 +46886,14 @@ class $$PlacesTableTableManager
                 Value<double?> longitude = const Value.absent(),
                 Value<String> address = const Value.absent(),
                 Value<String> cityRegion = const Value.absent(),
+                Value<String> stateRegion = const Value.absent(),
                 Value<String> country = const Value.absent(),
+                Value<String> customLabel = const Value.absent(),
                 Value<double> radiusKm = const Value.absent(),
                 Value<String> driveUrl = const Value.absent(),
                 Value<String> linkedContactIdsJson = const Value.absent(),
+                Value<String> linkedVersionIdsJson = const Value.absent(),
+                Value<String> linkedQuestIdsJson = const Value.absent(),
                 Value<String> notes = const Value.absent(),
                 required DateTime createdAt,
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -46615,10 +46907,14 @@ class $$PlacesTableTableManager
                 longitude: longitude,
                 address: address,
                 cityRegion: cityRegion,
+                stateRegion: stateRegion,
                 country: country,
+                customLabel: customLabel,
                 radiusKm: radiusKm,
                 driveUrl: driveUrl,
                 linkedContactIdsJson: linkedContactIdsJson,
+                linkedVersionIdsJson: linkedVersionIdsJson,
+                linkedQuestIdsJson: linkedQuestIdsJson,
                 notes: notes,
                 createdAt: createdAt,
                 updatedAt: updatedAt,

@@ -1,14 +1,39 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/module_providers.dart';
 import '../data/people_repository.dart';
+
+const _contactCategoryPresets = <String>[
+  'Family',
+  'Relatives',
+  'Friends',
+  'Classmates',
+  'College Professors',
+  'School',
+  'Colleagues',
+  'Mentors',
+  'Acquaintances',
+  'Other',
+];
+
+bool _isAcademicContactCategory(String cat) {
+  final s = cat.trim().toLowerCase();
+  return s.contains('classmate') ||
+      s.contains('college') ||
+      s.contains('professor') ||
+      s.contains('school') ||
+      s.contains('faculty') ||
+      s.contains('teacher');
+}
 
 class ContactFormSheet extends ConsumerStatefulWidget {
   const ContactFormSheet({super.key, this.existing, this.initialName});
@@ -452,56 +477,20 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
               Row(
                 children: [
                   Expanded(
-                    child: TextFormField(
-                      controller: _schoolCtrl,
-                      decoration: const InputDecoration(labelText: 'School'),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: TextFormField(
-                      controller: _collegeCtrl,
-                      decoration: const InputDecoration(labelText: 'College'),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _deptCtrl,
+                    child: DropdownButtonFormField<String>(
+                      isExpanded: true,
+                      value: _contactCategoryPresets
+                              .contains(_relCatCtrl.text.trim())
+                          ? _relCatCtrl.text.trim()
+                          : 'Other',
                       decoration: const InputDecoration(
-                          labelText: 'Department / Class'),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: TextFormField(
-                      controller: _rollCtrl,
-                      decoration:
-                          const InputDecoration(labelText: 'Roll / Reg No.'),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              TextFormField(
-                controller: _hometownCtrl,
-                decoration:
-                    const InputDecoration(labelText: 'Hometown / Place'),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      controller: _relCatCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Relationship Category',
-                        hintText: 'Friend, Family, College',
+                        labelText: 'Category',
                       ),
+                      items: _contactCategoryPresets
+                          .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                          .toList(),
+                      onChanged: (v) =>
+                          setState(() => _relCatCtrl.text = v ?? 'Friends'),
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -515,6 +504,56 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                     ),
                   ),
                 ],
+              ),
+              if (_isAcademicContactCategory(_relCatCtrl.text) ||
+                  _schoolCtrl.text.trim().isNotEmpty ||
+                  _collegeCtrl.text.trim().isNotEmpty ||
+                  _deptCtrl.text.trim().isNotEmpty ||
+                  _rollCtrl.text.trim().isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _schoolCtrl,
+                        decoration: const InputDecoration(labelText: 'School'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _collegeCtrl,
+                        decoration: const InputDecoration(labelText: 'College'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        controller: _deptCtrl,
+                        decoration: const InputDecoration(
+                            labelText: 'Department / Class'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: TextFormField(
+                        controller: _rollCtrl,
+                        decoration:
+                            const InputDecoration(labelText: 'Roll / Reg No.'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: _hometownCtrl,
+                decoration:
+                    const InputDecoration(labelText: 'Hometown / Place'),
               ),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
@@ -671,12 +710,88 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                   ),
                 ],
               ),
-              const SizedBox(height: 10),
+              if (widget.existing != null)
+                StreamBuilder<List<Place>>(
+                  stream: ref.read(appDatabaseProvider).select(ref.read(appDatabaseProvider).places).watch(),
+                  builder: (_, pSnap) {
+                    final places = pSnap.data ?? const <Place>[];
+                    if (places.isEmpty) return const SizedBox.shrink();
+                    final contactId = widget.existing!.id;
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 10),
+                        const Text('Pin World Map Place',
+                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 4),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 4,
+                          children: [
+                            for (final pl in places)
+                              FilterChip(
+                                label: Text(
+                                  pl.cityRegion.isNotEmpty
+                                      ? '${pl.name} · ${pl.cityRegion}'
+                                      : pl.name,
+                                  style: const TextStyle(fontSize: 11),
+                                ),
+                                selected: () {
+                                  try {
+                                    final list = jsonDecode(pl.linkedContactIdsJson) as List<dynamic>;
+                                    return list.map((e) => e.toString()).contains(contactId);
+                                  } catch (_) {
+                                    return false;
+                                  }
+                                }(),
+                                onSelected: (sel) async {
+                                  final db = ref.read(appDatabaseProvider);
+                                  List<String> prev = [];
+                                  try {
+                                    prev = (jsonDecode(pl.linkedContactIdsJson) as List<dynamic>)
+                                        .map((e) => e.toString())
+                                        .toList();
+                                  } catch (_) {}
+                                  if (sel && !prev.contains(contactId)) {
+                                    prev.add(contactId);
+                                  } else if (!sel) {
+                                    prev.remove(contactId);
+                                  }
+                                  await (db.update(db.places)..where((x) => x.id.equals(pl.id))).write(
+                                    PlacesCompanion(
+                                      linkedContactIdsJson: Value(jsonEncode(prev)),
+                                      updatedAt: Value(DateTime.now().toUtc()),
+                                    ),
+                                  );
+                                },
+                              ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              const SizedBox(height: 12),
               TextFormField(
                 controller: _notesCtrl,
-                minLines: 2,
-                maxLines: 4,
-                decoration: const InputDecoration(labelText: 'Personal Notes'),
+                minLines: 3,
+                maxLines: 5,
+                decoration: InputDecoration(
+                  labelText: 'Notes',
+                  hintText: 'Write personal notes, shared memories, gift ideas...',
+                  filled: true,
+                  fillColor: Theme.of(context).colorScheme.surface,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(14),
+                    borderSide: BorderSide(
+                      color: Theme.of(context).colorScheme.outline,
+                      width: 1.4,
+                    ),
+                  ),
+                ),
               ),
               const SizedBox(height: 16),
               FilledButton(

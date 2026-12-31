@@ -9,8 +9,8 @@ import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/providers/core_providers.dart';
-import '../../../core/services/mithdb_sync_service.dart';
 import '../../../core/widgets/mith_glossy_ui.dart';
+import '../../goals/presentation/tracker_shelf_widget.dart';
 
 enum MithGraphKind {
   pillar,
@@ -844,6 +844,22 @@ class _MithGraphScreenState extends ConsumerState<MithGraphScreen> {
           appBar: AppBar(
             title: const Text('Lifedots'),
             actions: [
+              IconButton(
+                tooltip: 'Trackers Shelf (Jars & Piggy Banks)',
+                icon: const Icon(LucideIcons.package_open),
+                onPressed: () {
+                  showModalBottomSheet(
+                    context: context,
+                    isScrollControlled: true,
+                    builder: (_) => Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+                      child: SingleChildScrollView(
+                        child: TrackerShelfWidget(db: db),
+                      ),
+                    ),
+                  );
+                },
+              ),
               IconButton(
                 tooltip: '1-Hop Local Focus',
                 icon: Icon(

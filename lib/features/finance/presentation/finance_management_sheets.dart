@@ -251,6 +251,7 @@ class _AccountsManagerSheetState extends ConsumerState<AccountsManagerSheet> {
                   decoration: const InputDecoration(labelText: 'Type'),
                   items: const [
                     DropdownMenuItem(value: 'bank', child: Text('Bank')),
+                    DropdownMenuItem(value: 'online', child: Text('Online')),
                     DropdownMenuItem(value: 'cash', child: Text('Cash')),
                     DropdownMenuItem(value: 'upi', child: Text('UPI')),
                     DropdownMenuItem(value: 'card', child: Text('Card')),
@@ -285,35 +286,25 @@ class _AccountsManagerSheetState extends ConsumerState<AccountsManagerSheet> {
                   ],
                 ),
                 const SizedBox(height: 12),
-                Wrap(
-                  spacing: 6,
-                  children: [
-                    for (final entry in const [
-                      ('account_balance_wallet', LucideIcons.wallet),
-                      ('account_balance', LucideIcons.landmark),
-                      ('payments', LucideIcons.banknote),
-                      ('credit_card', LucideIcons.credit_card),
-                      ('savings', LucideIcons.piggy_bank),
-                    ])
-                      ChoiceChip(
-                        label: Icon(entry.$2, size: 18),
-                        selected: iconName == entry.$1,
-                        onSelected: (_) => setState(() => iconName = entry.$1),
-                      ),
-                  ],
+                IconAndColorSelectorRow(
+                  iconName: iconName,
+                  colorHex: colorHex,
+                  onIconChanged: (v) => setState(() => iconName = v),
+                  onColorChanged: (v) => setState(() => colorHex = v),
                 ),
                 const SizedBox(height: 10),
-                Row(
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
-                    const Text('Colour', style: TextStyle(fontSize: 12.5)),
-                    const Spacer(),
+                    const Text('Account Color:', style: TextStyle(fontSize: 12.5)),
                     for (final hex in _accountColors)
                       GestureDetector(
                         onTap: () => setState(() => colorHex = hex),
                         child: Container(
                           width: 24,
                           height: 24,
-                          margin: const EdgeInsets.only(left: 6),
                           decoration: BoxDecoration(
                             color: _parseHex(hex, Colors.blue),
                             shape: BoxShape.circle,
@@ -389,13 +380,7 @@ class _AccountsManagerSheetState extends ConsumerState<AccountsManagerSheet> {
   }
 
   static IconData _iconForAccount(String name) {
-    return switch (name) {
-      'account_balance' => LucideIcons.landmark,
-      'payments' => LucideIcons.banknote,
-      'credit_card' => LucideIcons.credit_card,
-      'savings' => LucideIcons.piggy_bank,
-      _ => LucideIcons.wallet,
-    };
+    return CategoryIcons.forName(name);
   }
 }
 

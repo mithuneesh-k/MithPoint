@@ -56,7 +56,27 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
             ? '${_selectedHabitIds.length} selected'
             : 'Habits'),
         actions: [
-          if (_selectMode)
+          if (_selectMode) ...[
+            PopupMenuButton<int>(
+              tooltip: 'Assign Tier (I / II / III)',
+              enabled: _selectedHabitIds.isNotEmpty,
+              icon: const Icon(LucideIcons.layers),
+              onSelected: (tier) async {
+                final ids = _selectedHabitIds.toList();
+                await repo.setHabitsTierBatch(ids, tier);
+                if (mounted) {
+                  setState(() {
+                    _selectMode = false;
+                    _selectedHabitIds.clear();
+                  });
+                }
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(value: 1, child: Text('Move to Tier I (Primary)')),
+                PopupMenuItem(value: 2, child: Text('Move to Tier II (Secondary)')),
+                PopupMenuItem(value: 3, child: Text('Move to Tier III (Tertiary)')),
+              ],
+            ),
             IconButton(
               tooltip: 'Delete Selected Habits',
               icon: Icon(LucideIcons.trash, color: cs.error),
@@ -95,7 +115,8 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                         }
                       }
                     },
-            )
+            ),
+          ]
           else if (_tab == 'habits') ...[
             IconButton(
               tooltip: 'Habit Scorecard (+ / −)',
@@ -109,8 +130,8 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
               },
             ),
             IconButton(
-              tooltip: 'Select & Delete Habits',
-              icon: const Icon(LucideIcons.trash),
+              tooltip: 'Select Habits (Tier / Delete)',
+              icon: const Icon(LucideIcons.list_checks),
               onPressed: () {
                 setState(() {
                   _reorderMode = false;

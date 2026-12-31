@@ -11,8 +11,19 @@ import '../../../core/providers/module_providers.dart';
 import '../../../core/services/timezone_service.dart';
 import '../../finance/presentation/transaction_form_sheet.dart';
 import '../../journal/presentation/journal_screen.dart';
+import '../../map/presentation/world_map_screen.dart';
 import '../data/people_repository.dart';
 import 'contact_form_sheet.dart';
+
+bool _isAcademicCategory(String cat) {
+  final s = cat.trim().toLowerCase();
+  return s.contains('classmate') ||
+      s.contains('college') ||
+      s.contains('professor') ||
+      s.contains('school') ||
+      s.contains('faculty') ||
+      s.contains('teacher');
+}
 
 class ContactProfileScreen extends ConsumerWidget {
   const ContactProfileScreen({super.key, required this.contactId});
@@ -201,21 +212,27 @@ class ContactProfileScreen extends ConsumerWidget {
                         const SizedBox(height: 4),
                         Text('Birthday: ${TimezoneService.instance.normalizeDdMmYyyy(c.birthday!)}'),
                       ],
-                      if (c.school.isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Text('School: ${c.school}'),
-                      ],
-                      if (c.college.isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Text('College: ${c.college}'),
-                      ],
-                      if (c.department.isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Text('Department / Class: ${c.department}'),
-                      ],
-                      if (c.rollNumber.isNotEmpty) ...[
-                        const SizedBox(height: 4),
-                        Text('Roll / Reg No: ${c.rollNumber}'),
+                      if (_isAcademicCategory(c.relationshipCategory) ||
+                          c.school.isNotEmpty ||
+                          c.college.isNotEmpty ||
+                          c.department.isNotEmpty ||
+                          c.rollNumber.isNotEmpty) ...[
+                        if (c.school.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text('School: ${c.school}'),
+                        ],
+                        if (c.college.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text('College: ${c.college}'),
+                        ],
+                        if (c.department.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text('Department / Class: ${c.department}'),
+                        ],
+                        if (c.rollNumber.isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Text('Roll / Reg No: ${c.rollNumber}'),
+                        ],
                       ],
                       if (c.hometown.isNotEmpty) ...[
                         const SizedBox(height: 4),
@@ -284,10 +301,72 @@ class ContactProfileScreen extends ConsumerWidget {
                               .toList(),
                         ),
                       ],
+                      StreamBuilder<List<Place>>(
+                        stream: ref.read(appDatabaseProvider).select(ref.read(appDatabaseProvider).places).watch(),
+                        builder: (_, pSnap) {
+                          final linkedPlaces = (pSnap.data ?? const <Place>[]).where((pl) {
+                            try {
+                              final ids = jsonDecode(pl.linkedContactIdsJson) as List<dynamic>;
+                              return ids.map((e) => e.toString()).contains(c.id);
+                            } catch (_) {
+                              return false;
+                            }
+                          }).toList();
+                          if (linkedPlaces.isEmpty) return const SizedBox.shrink();
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const SizedBox(height: 10),
+                              const Text('Pinned Places',
+                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                              const SizedBox(height: 4),
+                              Wrap(
+                                spacing: 6,
+                                runSpacing: 6,
+                                children: linkedPlaces
+                                    .map((pl) => ActionChip(
+                                          avatar: const Icon(LucideIcons.map_pin, size: 14),
+                                          label: Text(pl.name, style: const TextStyle(fontSize: 11.5)),
+                                          visualDensity: VisualDensity.compact,
+                                          onPressed: () => Navigator.of(context).push(
+                                            MaterialPageRoute(
+                                              builder: (_) => WorldMapScreen(initialQuery: pl.name),
+                                            ),
+                                          ),
+                                        ))
+                                    .toList(),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
                       if (c.notes.isNotEmpty) ...[
                         const SizedBox(height: 10),
-                        Text(c.notes,
-                            style: TextStyle(color: cs.onSurfaceVariant)),
+                        Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: cs.surfaceContainerHighest.withValues(alpha: 0.4),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: cs.outlineVariant),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'NOTES',
+                                style: TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w800,
+                                  letterSpacing: 0.7,
+                                  color: cs.onSurfaceVariant,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(c.notes, style: const TextStyle(fontSize: 13)),
+                            ],
+                          ),
+                        ),
                       ],
                     ],
                   ),
