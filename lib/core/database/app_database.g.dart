@@ -1532,6 +1532,45 @@ class $SavingsGoalsTable extends SavingsGoals
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _piggySizeMeta = const VerificationMeta(
+    'piggySize',
+  );
+  @override
+  late final GeneratedColumn<String> piggySize = GeneratedColumn<String>(
+    'piggy_size',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('medium'),
+  );
+  static const VerificationMeta _hasDefiniteEndMeta = const VerificationMeta(
+    'hasDefiniteEnd',
+  );
+  @override
+  late final GeneratedColumn<bool> hasDefiniteEnd = GeneratedColumn<bool>(
+    'has_definite_end',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("has_definite_end" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _purposeMeta = const VerificationMeta(
+    'purpose',
+  );
+  @override
+  late final GeneratedColumn<String> purpose = GeneratedColumn<String>(
+    'purpose',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -1565,6 +1604,9 @@ class $SavingsGoalsTable extends SavingsGoals
     colorHex,
     iconName,
     isCompleted,
+    piggySize,
+    hasDefiniteEnd,
+    purpose,
     createdAt,
     updatedAt,
   ];
@@ -1640,6 +1682,27 @@ class $SavingsGoalsTable extends SavingsGoals
         ),
       );
     }
+    if (data.containsKey('piggy_size')) {
+      context.handle(
+        _piggySizeMeta,
+        piggySize.isAcceptableOrUnknown(data['piggy_size']!, _piggySizeMeta),
+      );
+    }
+    if (data.containsKey('has_definite_end')) {
+      context.handle(
+        _hasDefiniteEndMeta,
+        hasDefiniteEnd.isAcceptableOrUnknown(
+          data['has_definite_end']!,
+          _hasDefiniteEndMeta,
+        ),
+      );
+    }
+    if (data.containsKey('purpose')) {
+      context.handle(
+        _purposeMeta,
+        purpose.isAcceptableOrUnknown(data['purpose']!, _purposeMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -1695,6 +1758,18 @@ class $SavingsGoalsTable extends SavingsGoals
         DriftSqlType.bool,
         data['${effectivePrefix}is_completed'],
       )!,
+      piggySize: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}piggy_size'],
+      )!,
+      hasDefiniteEnd: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}has_definite_end'],
+      )!,
+      purpose: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}purpose'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -1721,6 +1796,9 @@ class SavingsGoal extends DataClass implements Insertable<SavingsGoal> {
   final String colorHex;
   final String iconName;
   final bool isCompleted;
+  final String piggySize;
+  final bool hasDefiniteEnd;
+  final String purpose;
   final DateTime createdAt;
   final DateTime updatedAt;
   const SavingsGoal({
@@ -1732,6 +1810,9 @@ class SavingsGoal extends DataClass implements Insertable<SavingsGoal> {
     required this.colorHex,
     required this.iconName,
     required this.isCompleted,
+    required this.piggySize,
+    required this.hasDefiniteEnd,
+    required this.purpose,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -1748,6 +1829,9 @@ class SavingsGoal extends DataClass implements Insertable<SavingsGoal> {
     map['color_hex'] = Variable<String>(colorHex);
     map['icon_name'] = Variable<String>(iconName);
     map['is_completed'] = Variable<bool>(isCompleted);
+    map['piggy_size'] = Variable<String>(piggySize);
+    map['has_definite_end'] = Variable<bool>(hasDefiniteEnd);
+    map['purpose'] = Variable<String>(purpose);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -1765,6 +1849,9 @@ class SavingsGoal extends DataClass implements Insertable<SavingsGoal> {
       colorHex: Value(colorHex),
       iconName: Value(iconName),
       isCompleted: Value(isCompleted),
+      piggySize: Value(piggySize),
+      hasDefiniteEnd: Value(hasDefiniteEnd),
+      purpose: Value(purpose),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -1784,6 +1871,9 @@ class SavingsGoal extends DataClass implements Insertable<SavingsGoal> {
       colorHex: serializer.fromJson<String>(json['colorHex']),
       iconName: serializer.fromJson<String>(json['iconName']),
       isCompleted: serializer.fromJson<bool>(json['isCompleted']),
+      piggySize: serializer.fromJson<String>(json['piggySize']),
+      hasDefiniteEnd: serializer.fromJson<bool>(json['hasDefiniteEnd']),
+      purpose: serializer.fromJson<String>(json['purpose']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -1800,6 +1890,9 @@ class SavingsGoal extends DataClass implements Insertable<SavingsGoal> {
       'colorHex': serializer.toJson<String>(colorHex),
       'iconName': serializer.toJson<String>(iconName),
       'isCompleted': serializer.toJson<bool>(isCompleted),
+      'piggySize': serializer.toJson<String>(piggySize),
+      'hasDefiniteEnd': serializer.toJson<bool>(hasDefiniteEnd),
+      'purpose': serializer.toJson<String>(purpose),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -1814,6 +1907,9 @@ class SavingsGoal extends DataClass implements Insertable<SavingsGoal> {
     String? colorHex,
     String? iconName,
     bool? isCompleted,
+    String? piggySize,
+    bool? hasDefiniteEnd,
+    String? purpose,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => SavingsGoal(
@@ -1825,6 +1921,9 @@ class SavingsGoal extends DataClass implements Insertable<SavingsGoal> {
     colorHex: colorHex ?? this.colorHex,
     iconName: iconName ?? this.iconName,
     isCompleted: isCompleted ?? this.isCompleted,
+    piggySize: piggySize ?? this.piggySize,
+    hasDefiniteEnd: hasDefiniteEnd ?? this.hasDefiniteEnd,
+    purpose: purpose ?? this.purpose,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -1846,6 +1945,11 @@ class SavingsGoal extends DataClass implements Insertable<SavingsGoal> {
       isCompleted: data.isCompleted.present
           ? data.isCompleted.value
           : this.isCompleted,
+      piggySize: data.piggySize.present ? data.piggySize.value : this.piggySize,
+      hasDefiniteEnd: data.hasDefiniteEnd.present
+          ? data.hasDefiniteEnd.value
+          : this.hasDefiniteEnd,
+      purpose: data.purpose.present ? data.purpose.value : this.purpose,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -1862,6 +1966,9 @@ class SavingsGoal extends DataClass implements Insertable<SavingsGoal> {
           ..write('colorHex: $colorHex, ')
           ..write('iconName: $iconName, ')
           ..write('isCompleted: $isCompleted, ')
+          ..write('piggySize: $piggySize, ')
+          ..write('hasDefiniteEnd: $hasDefiniteEnd, ')
+          ..write('purpose: $purpose, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -1878,6 +1985,9 @@ class SavingsGoal extends DataClass implements Insertable<SavingsGoal> {
     colorHex,
     iconName,
     isCompleted,
+    piggySize,
+    hasDefiniteEnd,
+    purpose,
     createdAt,
     updatedAt,
   );
@@ -1893,6 +2003,9 @@ class SavingsGoal extends DataClass implements Insertable<SavingsGoal> {
           other.colorHex == this.colorHex &&
           other.iconName == this.iconName &&
           other.isCompleted == this.isCompleted &&
+          other.piggySize == this.piggySize &&
+          other.hasDefiniteEnd == this.hasDefiniteEnd &&
+          other.purpose == this.purpose &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -1906,6 +2019,9 @@ class SavingsGoalsCompanion extends UpdateCompanion<SavingsGoal> {
   final Value<String> colorHex;
   final Value<String> iconName;
   final Value<bool> isCompleted;
+  final Value<String> piggySize;
+  final Value<bool> hasDefiniteEnd;
+  final Value<String> purpose;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -1918,6 +2034,9 @@ class SavingsGoalsCompanion extends UpdateCompanion<SavingsGoal> {
     this.colorHex = const Value.absent(),
     this.iconName = const Value.absent(),
     this.isCompleted = const Value.absent(),
+    this.piggySize = const Value.absent(),
+    this.hasDefiniteEnd = const Value.absent(),
+    this.purpose = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1931,6 +2050,9 @@ class SavingsGoalsCompanion extends UpdateCompanion<SavingsGoal> {
     this.colorHex = const Value.absent(),
     this.iconName = const Value.absent(),
     this.isCompleted = const Value.absent(),
+    this.piggySize = const Value.absent(),
+    this.hasDefiniteEnd = const Value.absent(),
+    this.purpose = const Value.absent(),
     required DateTime createdAt,
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -1947,6 +2069,9 @@ class SavingsGoalsCompanion extends UpdateCompanion<SavingsGoal> {
     Expression<String>? colorHex,
     Expression<String>? iconName,
     Expression<bool>? isCompleted,
+    Expression<String>? piggySize,
+    Expression<bool>? hasDefiniteEnd,
+    Expression<String>? purpose,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -1961,6 +2086,9 @@ class SavingsGoalsCompanion extends UpdateCompanion<SavingsGoal> {
       if (colorHex != null) 'color_hex': colorHex,
       if (iconName != null) 'icon_name': iconName,
       if (isCompleted != null) 'is_completed': isCompleted,
+      if (piggySize != null) 'piggy_size': piggySize,
+      if (hasDefiniteEnd != null) 'has_definite_end': hasDefiniteEnd,
+      if (purpose != null) 'purpose': purpose,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -1976,6 +2104,9 @@ class SavingsGoalsCompanion extends UpdateCompanion<SavingsGoal> {
     Value<String>? colorHex,
     Value<String>? iconName,
     Value<bool>? isCompleted,
+    Value<String>? piggySize,
+    Value<bool>? hasDefiniteEnd,
+    Value<String>? purpose,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -1989,6 +2120,9 @@ class SavingsGoalsCompanion extends UpdateCompanion<SavingsGoal> {
       colorHex: colorHex ?? this.colorHex,
       iconName: iconName ?? this.iconName,
       isCompleted: isCompleted ?? this.isCompleted,
+      piggySize: piggySize ?? this.piggySize,
+      hasDefiniteEnd: hasDefiniteEnd ?? this.hasDefiniteEnd,
+      purpose: purpose ?? this.purpose,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -2022,6 +2156,15 @@ class SavingsGoalsCompanion extends UpdateCompanion<SavingsGoal> {
     if (isCompleted.present) {
       map['is_completed'] = Variable<bool>(isCompleted.value);
     }
+    if (piggySize.present) {
+      map['piggy_size'] = Variable<String>(piggySize.value);
+    }
+    if (hasDefiniteEnd.present) {
+      map['has_definite_end'] = Variable<bool>(hasDefiniteEnd.value);
+    }
+    if (purpose.present) {
+      map['purpose'] = Variable<String>(purpose.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -2045,6 +2188,9 @@ class SavingsGoalsCompanion extends UpdateCompanion<SavingsGoal> {
           ..write('colorHex: $colorHex, ')
           ..write('iconName: $iconName, ')
           ..write('isCompleted: $isCompleted, ')
+          ..write('piggySize: $piggySize, ')
+          ..write('hasDefiniteEnd: $hasDefiniteEnd, ')
+          ..write('purpose: $purpose, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -4687,6 +4833,70 @@ class $TransactionsTable extends Transactions
     requiredDuringInsert: false,
     defaultValue: const Constant('none'),
   );
+  static const VerificationMeta _decisionLeafMeta = const VerificationMeta(
+    'decisionLeaf',
+  );
+  @override
+  late final GeneratedColumn<String> decisionLeaf = GeneratedColumn<String>(
+    'decision_leaf',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('none'),
+  );
+  static const VerificationMeta _scheduleKindMeta = const VerificationMeta(
+    'scheduleKind',
+  );
+  @override
+  late final GeneratedColumn<String> scheduleKind = GeneratedColumn<String>(
+    'schedule_kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('none'),
+  );
+  static const VerificationMeta _reminderFrequencyMeta = const VerificationMeta(
+    'reminderFrequency',
+  );
+  @override
+  late final GeneratedColumn<String> reminderFrequency =
+      GeneratedColumn<String>(
+        'reminder_frequency',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+        defaultValue: const Constant('none'),
+      );
+  static const VerificationMeta _isActiveRecurringMeta = const VerificationMeta(
+    'isActiveRecurring',
+  );
+  @override
+  late final GeneratedColumn<bool> isActiveRecurring = GeneratedColumn<bool>(
+    'is_active_recurring',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_active_recurring" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _loanTermMeta = const VerificationMeta(
+    'loanTerm',
+  );
+  @override
+  late final GeneratedColumn<String> loanTerm = GeneratedColumn<String>(
+    'loan_term',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('one_time'),
+  );
   static const VerificationMeta _locationNameMeta = const VerificationMeta(
     'locationName',
   );
@@ -4762,6 +4972,11 @@ class $TransactionsTable extends Transactions
     goalId,
     contactId,
     loanDirection,
+    decisionLeaf,
+    scheduleKind,
+    reminderFrequency,
+    isActiveRecurring,
+    loanTerm,
     locationName,
     latitude,
     longitude,
@@ -4914,6 +5129,48 @@ class $TransactionsTable extends Transactions
         ),
       );
     }
+    if (data.containsKey('decision_leaf')) {
+      context.handle(
+        _decisionLeafMeta,
+        decisionLeaf.isAcceptableOrUnknown(
+          data['decision_leaf']!,
+          _decisionLeafMeta,
+        ),
+      );
+    }
+    if (data.containsKey('schedule_kind')) {
+      context.handle(
+        _scheduleKindMeta,
+        scheduleKind.isAcceptableOrUnknown(
+          data['schedule_kind']!,
+          _scheduleKindMeta,
+        ),
+      );
+    }
+    if (data.containsKey('reminder_frequency')) {
+      context.handle(
+        _reminderFrequencyMeta,
+        reminderFrequency.isAcceptableOrUnknown(
+          data['reminder_frequency']!,
+          _reminderFrequencyMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_active_recurring')) {
+      context.handle(
+        _isActiveRecurringMeta,
+        isActiveRecurring.isAcceptableOrUnknown(
+          data['is_active_recurring']!,
+          _isActiveRecurringMeta,
+        ),
+      );
+    }
+    if (data.containsKey('loan_term')) {
+      context.handle(
+        _loanTermMeta,
+        loanTerm.isAcceptableOrUnknown(data['loan_term']!, _loanTermMeta),
+      );
+    }
     if (data.containsKey('location_name')) {
       context.handle(
         _locationNameMeta,
@@ -5028,6 +5285,26 @@ class $TransactionsTable extends Transactions
         DriftSqlType.string,
         data['${effectivePrefix}loan_direction'],
       )!,
+      decisionLeaf: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}decision_leaf'],
+      )!,
+      scheduleKind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}schedule_kind'],
+      )!,
+      reminderFrequency: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}reminder_frequency'],
+      )!,
+      isActiveRecurring: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_active_recurring'],
+      )!,
+      loanTerm: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}loan_term'],
+      )!,
       locationName: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}location_name'],
@@ -5075,6 +5352,11 @@ class Transaction extends DataClass implements Insertable<Transaction> {
   final String? goalId;
   final String? contactId;
   final String loanDirection;
+  final String decisionLeaf;
+  final String scheduleKind;
+  final String reminderFrequency;
+  final bool isActiveRecurring;
+  final String loanTerm;
   final String locationName;
   final double? latitude;
   final double? longitude;
@@ -5098,6 +5380,11 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     this.goalId,
     this.contactId,
     required this.loanDirection,
+    required this.decisionLeaf,
+    required this.scheduleKind,
+    required this.reminderFrequency,
+    required this.isActiveRecurring,
+    required this.loanTerm,
     required this.locationName,
     this.latitude,
     this.longitude,
@@ -5134,6 +5421,11 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       map['contact_id'] = Variable<String>(contactId);
     }
     map['loan_direction'] = Variable<String>(loanDirection);
+    map['decision_leaf'] = Variable<String>(decisionLeaf);
+    map['schedule_kind'] = Variable<String>(scheduleKind);
+    map['reminder_frequency'] = Variable<String>(reminderFrequency);
+    map['is_active_recurring'] = Variable<bool>(isActiveRecurring);
+    map['loan_term'] = Variable<String>(loanTerm);
     map['location_name'] = Variable<String>(locationName);
     if (!nullToAbsent || latitude != null) {
       map['latitude'] = Variable<double>(latitude);
@@ -5175,6 +5467,11 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           ? const Value.absent()
           : Value(contactId),
       loanDirection: Value(loanDirection),
+      decisionLeaf: Value(decisionLeaf),
+      scheduleKind: Value(scheduleKind),
+      reminderFrequency: Value(reminderFrequency),
+      isActiveRecurring: Value(isActiveRecurring),
+      loanTerm: Value(loanTerm),
       locationName: Value(locationName),
       latitude: latitude == null && nullToAbsent
           ? const Value.absent()
@@ -5214,6 +5511,11 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       goalId: serializer.fromJson<String?>(json['goalId']),
       contactId: serializer.fromJson<String?>(json['contactId']),
       loanDirection: serializer.fromJson<String>(json['loanDirection']),
+      decisionLeaf: serializer.fromJson<String>(json['decisionLeaf']),
+      scheduleKind: serializer.fromJson<String>(json['scheduleKind']),
+      reminderFrequency: serializer.fromJson<String>(json['reminderFrequency']),
+      isActiveRecurring: serializer.fromJson<bool>(json['isActiveRecurring']),
+      loanTerm: serializer.fromJson<String>(json['loanTerm']),
       locationName: serializer.fromJson<String>(json['locationName']),
       latitude: serializer.fromJson<double?>(json['latitude']),
       longitude: serializer.fromJson<double?>(json['longitude']),
@@ -5242,6 +5544,11 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       'goalId': serializer.toJson<String?>(goalId),
       'contactId': serializer.toJson<String?>(contactId),
       'loanDirection': serializer.toJson<String>(loanDirection),
+      'decisionLeaf': serializer.toJson<String>(decisionLeaf),
+      'scheduleKind': serializer.toJson<String>(scheduleKind),
+      'reminderFrequency': serializer.toJson<String>(reminderFrequency),
+      'isActiveRecurring': serializer.toJson<bool>(isActiveRecurring),
+      'loanTerm': serializer.toJson<String>(loanTerm),
       'locationName': serializer.toJson<String>(locationName),
       'latitude': serializer.toJson<double?>(latitude),
       'longitude': serializer.toJson<double?>(longitude),
@@ -5268,6 +5575,11 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     Value<String?> goalId = const Value.absent(),
     Value<String?> contactId = const Value.absent(),
     String? loanDirection,
+    String? decisionLeaf,
+    String? scheduleKind,
+    String? reminderFrequency,
+    bool? isActiveRecurring,
+    String? loanTerm,
     String? locationName,
     Value<double?> latitude = const Value.absent(),
     Value<double?> longitude = const Value.absent(),
@@ -5295,6 +5607,11 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     goalId: goalId.present ? goalId.value : this.goalId,
     contactId: contactId.present ? contactId.value : this.contactId,
     loanDirection: loanDirection ?? this.loanDirection,
+    decisionLeaf: decisionLeaf ?? this.decisionLeaf,
+    scheduleKind: scheduleKind ?? this.scheduleKind,
+    reminderFrequency: reminderFrequency ?? this.reminderFrequency,
+    isActiveRecurring: isActiveRecurring ?? this.isActiveRecurring,
+    loanTerm: loanTerm ?? this.loanTerm,
     locationName: locationName ?? this.locationName,
     latitude: latitude.present ? latitude.value : this.latitude,
     longitude: longitude.present ? longitude.value : this.longitude,
@@ -5338,6 +5655,19 @@ class Transaction extends DataClass implements Insertable<Transaction> {
       loanDirection: data.loanDirection.present
           ? data.loanDirection.value
           : this.loanDirection,
+      decisionLeaf: data.decisionLeaf.present
+          ? data.decisionLeaf.value
+          : this.decisionLeaf,
+      scheduleKind: data.scheduleKind.present
+          ? data.scheduleKind.value
+          : this.scheduleKind,
+      reminderFrequency: data.reminderFrequency.present
+          ? data.reminderFrequency.value
+          : this.reminderFrequency,
+      isActiveRecurring: data.isActiveRecurring.present
+          ? data.isActiveRecurring.value
+          : this.isActiveRecurring,
+      loanTerm: data.loanTerm.present ? data.loanTerm.value : this.loanTerm,
       locationName: data.locationName.present
           ? data.locationName.value
           : this.locationName,
@@ -5368,6 +5698,11 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           ..write('goalId: $goalId, ')
           ..write('contactId: $contactId, ')
           ..write('loanDirection: $loanDirection, ')
+          ..write('decisionLeaf: $decisionLeaf, ')
+          ..write('scheduleKind: $scheduleKind, ')
+          ..write('reminderFrequency: $reminderFrequency, ')
+          ..write('isActiveRecurring: $isActiveRecurring, ')
+          ..write('loanTerm: $loanTerm, ')
           ..write('locationName: $locationName, ')
           ..write('latitude: $latitude, ')
           ..write('longitude: $longitude, ')
@@ -5396,6 +5731,11 @@ class Transaction extends DataClass implements Insertable<Transaction> {
     goalId,
     contactId,
     loanDirection,
+    decisionLeaf,
+    scheduleKind,
+    reminderFrequency,
+    isActiveRecurring,
+    loanTerm,
     locationName,
     latitude,
     longitude,
@@ -5423,6 +5763,11 @@ class Transaction extends DataClass implements Insertable<Transaction> {
           other.goalId == this.goalId &&
           other.contactId == this.contactId &&
           other.loanDirection == this.loanDirection &&
+          other.decisionLeaf == this.decisionLeaf &&
+          other.scheduleKind == this.scheduleKind &&
+          other.reminderFrequency == this.reminderFrequency &&
+          other.isActiveRecurring == this.isActiveRecurring &&
+          other.loanTerm == this.loanTerm &&
           other.locationName == this.locationName &&
           other.latitude == this.latitude &&
           other.longitude == this.longitude &&
@@ -5448,6 +5793,11 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
   final Value<String?> goalId;
   final Value<String?> contactId;
   final Value<String> loanDirection;
+  final Value<String> decisionLeaf;
+  final Value<String> scheduleKind;
+  final Value<String> reminderFrequency;
+  final Value<bool> isActiveRecurring;
+  final Value<String> loanTerm;
   final Value<String> locationName;
   final Value<double?> latitude;
   final Value<double?> longitude;
@@ -5472,6 +5822,11 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     this.goalId = const Value.absent(),
     this.contactId = const Value.absent(),
     this.loanDirection = const Value.absent(),
+    this.decisionLeaf = const Value.absent(),
+    this.scheduleKind = const Value.absent(),
+    this.reminderFrequency = const Value.absent(),
+    this.isActiveRecurring = const Value.absent(),
+    this.loanTerm = const Value.absent(),
     this.locationName = const Value.absent(),
     this.latitude = const Value.absent(),
     this.longitude = const Value.absent(),
@@ -5497,6 +5852,11 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     this.goalId = const Value.absent(),
     this.contactId = const Value.absent(),
     this.loanDirection = const Value.absent(),
+    this.decisionLeaf = const Value.absent(),
+    this.scheduleKind = const Value.absent(),
+    this.reminderFrequency = const Value.absent(),
+    this.isActiveRecurring = const Value.absent(),
+    this.loanTerm = const Value.absent(),
     this.locationName = const Value.absent(),
     this.latitude = const Value.absent(),
     this.longitude = const Value.absent(),
@@ -5530,6 +5890,11 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     Expression<String>? goalId,
     Expression<String>? contactId,
     Expression<String>? loanDirection,
+    Expression<String>? decisionLeaf,
+    Expression<String>? scheduleKind,
+    Expression<String>? reminderFrequency,
+    Expression<bool>? isActiveRecurring,
+    Expression<String>? loanTerm,
     Expression<String>? locationName,
     Expression<double>? latitude,
     Expression<double>? longitude,
@@ -5556,6 +5921,11 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       if (goalId != null) 'goal_id': goalId,
       if (contactId != null) 'contact_id': contactId,
       if (loanDirection != null) 'loan_direction': loanDirection,
+      if (decisionLeaf != null) 'decision_leaf': decisionLeaf,
+      if (scheduleKind != null) 'schedule_kind': scheduleKind,
+      if (reminderFrequency != null) 'reminder_frequency': reminderFrequency,
+      if (isActiveRecurring != null) 'is_active_recurring': isActiveRecurring,
+      if (loanTerm != null) 'loan_term': loanTerm,
       if (locationName != null) 'location_name': locationName,
       if (latitude != null) 'latitude': latitude,
       if (longitude != null) 'longitude': longitude,
@@ -5583,6 +5953,11 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     Value<String?>? goalId,
     Value<String?>? contactId,
     Value<String>? loanDirection,
+    Value<String>? decisionLeaf,
+    Value<String>? scheduleKind,
+    Value<String>? reminderFrequency,
+    Value<bool>? isActiveRecurring,
+    Value<String>? loanTerm,
     Value<String>? locationName,
     Value<double?>? latitude,
     Value<double?>? longitude,
@@ -5608,6 +5983,11 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
       goalId: goalId ?? this.goalId,
       contactId: contactId ?? this.contactId,
       loanDirection: loanDirection ?? this.loanDirection,
+      decisionLeaf: decisionLeaf ?? this.decisionLeaf,
+      scheduleKind: scheduleKind ?? this.scheduleKind,
+      reminderFrequency: reminderFrequency ?? this.reminderFrequency,
+      isActiveRecurring: isActiveRecurring ?? this.isActiveRecurring,
+      loanTerm: loanTerm ?? this.loanTerm,
       locationName: locationName ?? this.locationName,
       latitude: latitude ?? this.latitude,
       longitude: longitude ?? this.longitude,
@@ -5673,6 +6053,21 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
     if (loanDirection.present) {
       map['loan_direction'] = Variable<String>(loanDirection.value);
     }
+    if (decisionLeaf.present) {
+      map['decision_leaf'] = Variable<String>(decisionLeaf.value);
+    }
+    if (scheduleKind.present) {
+      map['schedule_kind'] = Variable<String>(scheduleKind.value);
+    }
+    if (reminderFrequency.present) {
+      map['reminder_frequency'] = Variable<String>(reminderFrequency.value);
+    }
+    if (isActiveRecurring.present) {
+      map['is_active_recurring'] = Variable<bool>(isActiveRecurring.value);
+    }
+    if (loanTerm.present) {
+      map['loan_term'] = Variable<String>(loanTerm.value);
+    }
     if (locationName.present) {
       map['location_name'] = Variable<String>(locationName.value);
     }
@@ -5714,6 +6109,11 @@ class TransactionsCompanion extends UpdateCompanion<Transaction> {
           ..write('goalId: $goalId, ')
           ..write('contactId: $contactId, ')
           ..write('loanDirection: $loanDirection, ')
+          ..write('decisionLeaf: $decisionLeaf, ')
+          ..write('scheduleKind: $scheduleKind, ')
+          ..write('reminderFrequency: $reminderFrequency, ')
+          ..write('isActiveRecurring: $isActiveRecurring, ')
+          ..write('loanTerm: $loanTerm, ')
           ..write('locationName: $locationName, ')
           ..write('latitude: $latitude, ')
           ..write('longitude: $longitude, ')
@@ -5823,6 +6223,76 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, Budget> {
     requiredDuringInsert: false,
     defaultValue: const Constant('#5E35B1'),
   );
+  static const VerificationMeta _budgetKindMeta = const VerificationMeta(
+    'budgetKind',
+  );
+  @override
+  late final GeneratedColumn<String> budgetKind = GeneratedColumn<String>(
+    'budget_kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('expense'),
+  );
+  static const VerificationMeta _periodCountMeta = const VerificationMeta(
+    'periodCount',
+  );
+  @override
+  late final GeneratedColumn<int> periodCount = GeneratedColumn<int>(
+    'period_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(1),
+  );
+  static const VerificationMeta _trackingModeMeta = const VerificationMeta(
+    'trackingMode',
+  );
+  @override
+  late final GeneratedColumn<String> trackingMode = GeneratedColumn<String>(
+    'tracking_mode',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('all'),
+  );
+  static const VerificationMeta _categoryIdsJsonMeta = const VerificationMeta(
+    'categoryIdsJson',
+  );
+  @override
+  late final GeneratedColumn<String> categoryIdsJson = GeneratedColumn<String>(
+    'category_ids_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _selectedDaysJsonMeta = const VerificationMeta(
+    'selectedDaysJson',
+  );
+  @override
+  late final GeneratedColumn<String> selectedDaysJson = GeneratedColumn<String>(
+    'selected_days_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',
   );
@@ -5856,6 +6326,12 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, Budget> {
     endDate,
     categoryId,
     colorHex,
+    budgetKind,
+    periodCount,
+    trackingMode,
+    categoryIdsJson,
+    selectedDaysJson,
+    notes,
     createdAt,
     updatedAt,
   ];
@@ -5929,6 +6405,54 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, Budget> {
         colorHex.isAcceptableOrUnknown(data['color_hex']!, _colorHexMeta),
       );
     }
+    if (data.containsKey('budget_kind')) {
+      context.handle(
+        _budgetKindMeta,
+        budgetKind.isAcceptableOrUnknown(data['budget_kind']!, _budgetKindMeta),
+      );
+    }
+    if (data.containsKey('period_count')) {
+      context.handle(
+        _periodCountMeta,
+        periodCount.isAcceptableOrUnknown(
+          data['period_count']!,
+          _periodCountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('tracking_mode')) {
+      context.handle(
+        _trackingModeMeta,
+        trackingMode.isAcceptableOrUnknown(
+          data['tracking_mode']!,
+          _trackingModeMeta,
+        ),
+      );
+    }
+    if (data.containsKey('category_ids_json')) {
+      context.handle(
+        _categoryIdsJsonMeta,
+        categoryIdsJson.isAcceptableOrUnknown(
+          data['category_ids_json']!,
+          _categoryIdsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('selected_days_json')) {
+      context.handle(
+        _selectedDaysJsonMeta,
+        selectedDaysJson.isAcceptableOrUnknown(
+          data['selected_days_json']!,
+          _selectedDaysJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
     if (data.containsKey('created_at')) {
       context.handle(
         _createdAtMeta,
@@ -5984,6 +6508,30 @@ class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, Budget> {
         DriftSqlType.string,
         data['${effectivePrefix}color_hex'],
       )!,
+      budgetKind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}budget_kind'],
+      )!,
+      periodCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}period_count'],
+      )!,
+      trackingMode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}tracking_mode'],
+      )!,
+      categoryIdsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_ids_json'],
+      )!,
+      selectedDaysJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}selected_days_json'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
       createdAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}created_at'],
@@ -6010,6 +6558,12 @@ class Budget extends DataClass implements Insertable<Budget> {
   final DateTime endDate;
   final String? categoryId;
   final String colorHex;
+  final String budgetKind;
+  final int periodCount;
+  final String trackingMode;
+  final String categoryIdsJson;
+  final String selectedDaysJson;
+  final String notes;
   final DateTime createdAt;
   final DateTime updatedAt;
   const Budget({
@@ -6021,6 +6575,12 @@ class Budget extends DataClass implements Insertable<Budget> {
     required this.endDate,
     this.categoryId,
     required this.colorHex,
+    required this.budgetKind,
+    required this.periodCount,
+    required this.trackingMode,
+    required this.categoryIdsJson,
+    required this.selectedDaysJson,
+    required this.notes,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -6037,6 +6597,12 @@ class Budget extends DataClass implements Insertable<Budget> {
       map['category_id'] = Variable<String>(categoryId);
     }
     map['color_hex'] = Variable<String>(colorHex);
+    map['budget_kind'] = Variable<String>(budgetKind);
+    map['period_count'] = Variable<int>(periodCount);
+    map['tracking_mode'] = Variable<String>(trackingMode);
+    map['category_ids_json'] = Variable<String>(categoryIdsJson);
+    map['selected_days_json'] = Variable<String>(selectedDaysJson);
+    map['notes'] = Variable<String>(notes);
     map['created_at'] = Variable<DateTime>(createdAt);
     map['updated_at'] = Variable<DateTime>(updatedAt);
     return map;
@@ -6054,6 +6620,12 @@ class Budget extends DataClass implements Insertable<Budget> {
           ? const Value.absent()
           : Value(categoryId),
       colorHex: Value(colorHex),
+      budgetKind: Value(budgetKind),
+      periodCount: Value(periodCount),
+      trackingMode: Value(trackingMode),
+      categoryIdsJson: Value(categoryIdsJson),
+      selectedDaysJson: Value(selectedDaysJson),
+      notes: Value(notes),
       createdAt: Value(createdAt),
       updatedAt: Value(updatedAt),
     );
@@ -6073,6 +6645,12 @@ class Budget extends DataClass implements Insertable<Budget> {
       endDate: serializer.fromJson<DateTime>(json['endDate']),
       categoryId: serializer.fromJson<String?>(json['categoryId']),
       colorHex: serializer.fromJson<String>(json['colorHex']),
+      budgetKind: serializer.fromJson<String>(json['budgetKind']),
+      periodCount: serializer.fromJson<int>(json['periodCount']),
+      trackingMode: serializer.fromJson<String>(json['trackingMode']),
+      categoryIdsJson: serializer.fromJson<String>(json['categoryIdsJson']),
+      selectedDaysJson: serializer.fromJson<String>(json['selectedDaysJson']),
+      notes: serializer.fromJson<String>(json['notes']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
     );
@@ -6089,6 +6667,12 @@ class Budget extends DataClass implements Insertable<Budget> {
       'endDate': serializer.toJson<DateTime>(endDate),
       'categoryId': serializer.toJson<String?>(categoryId),
       'colorHex': serializer.toJson<String>(colorHex),
+      'budgetKind': serializer.toJson<String>(budgetKind),
+      'periodCount': serializer.toJson<int>(periodCount),
+      'trackingMode': serializer.toJson<String>(trackingMode),
+      'categoryIdsJson': serializer.toJson<String>(categoryIdsJson),
+      'selectedDaysJson': serializer.toJson<String>(selectedDaysJson),
+      'notes': serializer.toJson<String>(notes),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
     };
@@ -6103,6 +6687,12 @@ class Budget extends DataClass implements Insertable<Budget> {
     DateTime? endDate,
     Value<String?> categoryId = const Value.absent(),
     String? colorHex,
+    String? budgetKind,
+    int? periodCount,
+    String? trackingMode,
+    String? categoryIdsJson,
+    String? selectedDaysJson,
+    String? notes,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) => Budget(
@@ -6114,6 +6704,12 @@ class Budget extends DataClass implements Insertable<Budget> {
     endDate: endDate ?? this.endDate,
     categoryId: categoryId.present ? categoryId.value : this.categoryId,
     colorHex: colorHex ?? this.colorHex,
+    budgetKind: budgetKind ?? this.budgetKind,
+    periodCount: periodCount ?? this.periodCount,
+    trackingMode: trackingMode ?? this.trackingMode,
+    categoryIdsJson: categoryIdsJson ?? this.categoryIdsJson,
+    selectedDaysJson: selectedDaysJson ?? this.selectedDaysJson,
+    notes: notes ?? this.notes,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
@@ -6133,6 +6729,22 @@ class Budget extends DataClass implements Insertable<Budget> {
           ? data.categoryId.value
           : this.categoryId,
       colorHex: data.colorHex.present ? data.colorHex.value : this.colorHex,
+      budgetKind: data.budgetKind.present
+          ? data.budgetKind.value
+          : this.budgetKind,
+      periodCount: data.periodCount.present
+          ? data.periodCount.value
+          : this.periodCount,
+      trackingMode: data.trackingMode.present
+          ? data.trackingMode.value
+          : this.trackingMode,
+      categoryIdsJson: data.categoryIdsJson.present
+          ? data.categoryIdsJson.value
+          : this.categoryIdsJson,
+      selectedDaysJson: data.selectedDaysJson.present
+          ? data.selectedDaysJson.value
+          : this.selectedDaysJson,
+      notes: data.notes.present ? data.notes.value : this.notes,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
@@ -6149,6 +6761,12 @@ class Budget extends DataClass implements Insertable<Budget> {
           ..write('endDate: $endDate, ')
           ..write('categoryId: $categoryId, ')
           ..write('colorHex: $colorHex, ')
+          ..write('budgetKind: $budgetKind, ')
+          ..write('periodCount: $periodCount, ')
+          ..write('trackingMode: $trackingMode, ')
+          ..write('categoryIdsJson: $categoryIdsJson, ')
+          ..write('selectedDaysJson: $selectedDaysJson, ')
+          ..write('notes: $notes, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
@@ -6165,6 +6783,12 @@ class Budget extends DataClass implements Insertable<Budget> {
     endDate,
     categoryId,
     colorHex,
+    budgetKind,
+    periodCount,
+    trackingMode,
+    categoryIdsJson,
+    selectedDaysJson,
+    notes,
     createdAt,
     updatedAt,
   );
@@ -6180,6 +6804,12 @@ class Budget extends DataClass implements Insertable<Budget> {
           other.endDate == this.endDate &&
           other.categoryId == this.categoryId &&
           other.colorHex == this.colorHex &&
+          other.budgetKind == this.budgetKind &&
+          other.periodCount == this.periodCount &&
+          other.trackingMode == this.trackingMode &&
+          other.categoryIdsJson == this.categoryIdsJson &&
+          other.selectedDaysJson == this.selectedDaysJson &&
+          other.notes == this.notes &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
 }
@@ -6193,6 +6823,12 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
   final Value<DateTime> endDate;
   final Value<String?> categoryId;
   final Value<String> colorHex;
+  final Value<String> budgetKind;
+  final Value<int> periodCount;
+  final Value<String> trackingMode;
+  final Value<String> categoryIdsJson;
+  final Value<String> selectedDaysJson;
+  final Value<String> notes;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
   final Value<int> rowid;
@@ -6205,6 +6841,12 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
     this.endDate = const Value.absent(),
     this.categoryId = const Value.absent(),
     this.colorHex = const Value.absent(),
+    this.budgetKind = const Value.absent(),
+    this.periodCount = const Value.absent(),
+    this.trackingMode = const Value.absent(),
+    this.categoryIdsJson = const Value.absent(),
+    this.selectedDaysJson = const Value.absent(),
+    this.notes = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -6218,6 +6860,12 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
     required DateTime endDate,
     this.categoryId = const Value.absent(),
     this.colorHex = const Value.absent(),
+    this.budgetKind = const Value.absent(),
+    this.periodCount = const Value.absent(),
+    this.trackingMode = const Value.absent(),
+    this.categoryIdsJson = const Value.absent(),
+    this.selectedDaysJson = const Value.absent(),
+    this.notes = const Value.absent(),
     required DateTime createdAt,
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -6236,6 +6884,12 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
     Expression<DateTime>? endDate,
     Expression<String>? categoryId,
     Expression<String>? colorHex,
+    Expression<String>? budgetKind,
+    Expression<int>? periodCount,
+    Expression<String>? trackingMode,
+    Expression<String>? categoryIdsJson,
+    Expression<String>? selectedDaysJson,
+    Expression<String>? notes,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
     Expression<int>? rowid,
@@ -6249,6 +6903,12 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
       if (endDate != null) 'end_date': endDate,
       if (categoryId != null) 'category_id': categoryId,
       if (colorHex != null) 'color_hex': colorHex,
+      if (budgetKind != null) 'budget_kind': budgetKind,
+      if (periodCount != null) 'period_count': periodCount,
+      if (trackingMode != null) 'tracking_mode': trackingMode,
+      if (categoryIdsJson != null) 'category_ids_json': categoryIdsJson,
+      if (selectedDaysJson != null) 'selected_days_json': selectedDaysJson,
+      if (notes != null) 'notes': notes,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
@@ -6264,6 +6924,12 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
     Value<DateTime>? endDate,
     Value<String?>? categoryId,
     Value<String>? colorHex,
+    Value<String>? budgetKind,
+    Value<int>? periodCount,
+    Value<String>? trackingMode,
+    Value<String>? categoryIdsJson,
+    Value<String>? selectedDaysJson,
+    Value<String>? notes,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
     Value<int>? rowid,
@@ -6277,6 +6943,12 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
       endDate: endDate ?? this.endDate,
       categoryId: categoryId ?? this.categoryId,
       colorHex: colorHex ?? this.colorHex,
+      budgetKind: budgetKind ?? this.budgetKind,
+      periodCount: periodCount ?? this.periodCount,
+      trackingMode: trackingMode ?? this.trackingMode,
+      categoryIdsJson: categoryIdsJson ?? this.categoryIdsJson,
+      selectedDaysJson: selectedDaysJson ?? this.selectedDaysJson,
+      notes: notes ?? this.notes,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
@@ -6310,6 +6982,24 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
     if (colorHex.present) {
       map['color_hex'] = Variable<String>(colorHex.value);
     }
+    if (budgetKind.present) {
+      map['budget_kind'] = Variable<String>(budgetKind.value);
+    }
+    if (periodCount.present) {
+      map['period_count'] = Variable<int>(periodCount.value);
+    }
+    if (trackingMode.present) {
+      map['tracking_mode'] = Variable<String>(trackingMode.value);
+    }
+    if (categoryIdsJson.present) {
+      map['category_ids_json'] = Variable<String>(categoryIdsJson.value);
+    }
+    if (selectedDaysJson.present) {
+      map['selected_days_json'] = Variable<String>(selectedDaysJson.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
     if (createdAt.present) {
       map['created_at'] = Variable<DateTime>(createdAt.value);
     }
@@ -6333,6 +7023,12 @@ class BudgetsCompanion extends UpdateCompanion<Budget> {
           ..write('endDate: $endDate, ')
           ..write('categoryId: $categoryId, ')
           ..write('colorHex: $colorHex, ')
+          ..write('budgetKind: $budgetKind, ')
+          ..write('periodCount: $periodCount, ')
+          ..write('trackingMode: $trackingMode, ')
+          ..write('categoryIdsJson: $categoryIdsJson, ')
+          ..write('selectedDaysJson: $selectedDaysJson, ')
+          ..write('notes: $notes, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
@@ -40391,6 +41087,9 @@ typedef $$SavingsGoalsTableCreateCompanionBuilder =
       Value<String> colorHex,
       Value<String> iconName,
       Value<bool> isCompleted,
+      Value<String> piggySize,
+      Value<bool> hasDefiniteEnd,
+      Value<String> purpose,
       required DateTime createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -40405,6 +41104,9 @@ typedef $$SavingsGoalsTableUpdateCompanionBuilder =
       Value<String> colorHex,
       Value<String> iconName,
       Value<bool> isCompleted,
+      Value<String> piggySize,
+      Value<bool> hasDefiniteEnd,
+      Value<String> purpose,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
       Value<int> rowid,
@@ -40479,6 +41181,21 @@ class $$SavingsGoalsTableFilterComposer
 
   ColumnFilters<bool> get isCompleted => $composableBuilder(
     column: $table.isCompleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get piggySize => $composableBuilder(
+    column: $table.piggySize,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get hasDefiniteEnd => $composableBuilder(
+    column: $table.hasDefiniteEnd,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get purpose => $composableBuilder(
+    column: $table.purpose,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -40567,6 +41284,21 @@ class $$SavingsGoalsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get piggySize => $composableBuilder(
+    column: $table.piggySize,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get hasDefiniteEnd => $composableBuilder(
+    column: $table.hasDefiniteEnd,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get purpose => $composableBuilder(
+    column: $table.purpose,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -40618,6 +41350,17 @@ class $$SavingsGoalsTableAnnotationComposer
     column: $table.isCompleted,
     builder: (column) => column,
   );
+
+  GeneratedColumn<String> get piggySize =>
+      $composableBuilder(column: $table.piggySize, builder: (column) => column);
+
+  GeneratedColumn<bool> get hasDefiniteEnd => $composableBuilder(
+    column: $table.hasDefiniteEnd,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get purpose =>
+      $composableBuilder(column: $table.purpose, builder: (column) => column);
 
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
@@ -40687,6 +41430,9 @@ class $$SavingsGoalsTableTableManager
                 Value<String> colorHex = const Value.absent(),
                 Value<String> iconName = const Value.absent(),
                 Value<bool> isCompleted = const Value.absent(),
+                Value<String> piggySize = const Value.absent(),
+                Value<bool> hasDefiniteEnd = const Value.absent(),
+                Value<String> purpose = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -40699,6 +41445,9 @@ class $$SavingsGoalsTableTableManager
                 colorHex: colorHex,
                 iconName: iconName,
                 isCompleted: isCompleted,
+                piggySize: piggySize,
+                hasDefiniteEnd: hasDefiniteEnd,
+                purpose: purpose,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -40713,6 +41462,9 @@ class $$SavingsGoalsTableTableManager
                 Value<String> colorHex = const Value.absent(),
                 Value<String> iconName = const Value.absent(),
                 Value<bool> isCompleted = const Value.absent(),
+                Value<String> piggySize = const Value.absent(),
+                Value<bool> hasDefiniteEnd = const Value.absent(),
+                Value<String> purpose = const Value.absent(),
                 required DateTime createdAt,
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -40725,6 +41477,9 @@ class $$SavingsGoalsTableTableManager
                 colorHex: colorHex,
                 iconName: iconName,
                 isCompleted: isCompleted,
+                piggySize: piggySize,
+                hasDefiniteEnd: hasDefiniteEnd,
+                purpose: purpose,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -42339,6 +43094,11 @@ typedef $$TransactionsTableCreateCompanionBuilder =
       Value<String?> goalId,
       Value<String?> contactId,
       Value<String> loanDirection,
+      Value<String> decisionLeaf,
+      Value<String> scheduleKind,
+      Value<String> reminderFrequency,
+      Value<bool> isActiveRecurring,
+      Value<String> loanTerm,
       Value<String> locationName,
       Value<double?> latitude,
       Value<double?> longitude,
@@ -42365,6 +43125,11 @@ typedef $$TransactionsTableUpdateCompanionBuilder =
       Value<String?> goalId,
       Value<String?> contactId,
       Value<String> loanDirection,
+      Value<String> decisionLeaf,
+      Value<String> scheduleKind,
+      Value<String> reminderFrequency,
+      Value<bool> isActiveRecurring,
+      Value<String> loanTerm,
       Value<String> locationName,
       Value<double?> latitude,
       Value<double?> longitude,
@@ -42533,6 +43298,31 @@ class $$TransactionsTableFilterComposer
 
   ColumnFilters<String> get loanDirection => $composableBuilder(
     column: $table.loanDirection,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get decisionLeaf => $composableBuilder(
+    column: $table.decisionLeaf,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get scheduleKind => $composableBuilder(
+    column: $table.scheduleKind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get reminderFrequency => $composableBuilder(
+    column: $table.reminderFrequency,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isActiveRecurring => $composableBuilder(
+    column: $table.isActiveRecurring,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get loanTerm => $composableBuilder(
+    column: $table.loanTerm,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -42746,6 +43536,31 @@ class $$TransactionsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get decisionLeaf => $composableBuilder(
+    column: $table.decisionLeaf,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get scheduleKind => $composableBuilder(
+    column: $table.scheduleKind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get reminderFrequency => $composableBuilder(
+    column: $table.reminderFrequency,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isActiveRecurring => $composableBuilder(
+    column: $table.isActiveRecurring,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get loanTerm => $composableBuilder(
+    column: $table.loanTerm,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get locationName => $composableBuilder(
     column: $table.locationName,
     builder: (column) => ColumnOrderings(column),
@@ -42946,6 +43761,29 @@ class $$TransactionsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get decisionLeaf => $composableBuilder(
+    column: $table.decisionLeaf,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get scheduleKind => $composableBuilder(
+    column: $table.scheduleKind,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get reminderFrequency => $composableBuilder(
+    column: $table.reminderFrequency,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isActiveRecurring => $composableBuilder(
+    column: $table.isActiveRecurring,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get loanTerm =>
+      $composableBuilder(column: $table.loanTerm, builder: (column) => column);
+
   GeneratedColumn<String> get locationName => $composableBuilder(
     column: $table.locationName,
     builder: (column) => column,
@@ -43133,6 +43971,11 @@ class $$TransactionsTableTableManager
                 Value<String?> goalId = const Value.absent(),
                 Value<String?> contactId = const Value.absent(),
                 Value<String> loanDirection = const Value.absent(),
+                Value<String> decisionLeaf = const Value.absent(),
+                Value<String> scheduleKind = const Value.absent(),
+                Value<String> reminderFrequency = const Value.absent(),
+                Value<bool> isActiveRecurring = const Value.absent(),
+                Value<String> loanTerm = const Value.absent(),
                 Value<String> locationName = const Value.absent(),
                 Value<double?> latitude = const Value.absent(),
                 Value<double?> longitude = const Value.absent(),
@@ -43157,6 +44000,11 @@ class $$TransactionsTableTableManager
                 goalId: goalId,
                 contactId: contactId,
                 loanDirection: loanDirection,
+                decisionLeaf: decisionLeaf,
+                scheduleKind: scheduleKind,
+                reminderFrequency: reminderFrequency,
+                isActiveRecurring: isActiveRecurring,
+                loanTerm: loanTerm,
                 locationName: locationName,
                 latitude: latitude,
                 longitude: longitude,
@@ -43183,6 +44031,11 @@ class $$TransactionsTableTableManager
                 Value<String?> goalId = const Value.absent(),
                 Value<String?> contactId = const Value.absent(),
                 Value<String> loanDirection = const Value.absent(),
+                Value<String> decisionLeaf = const Value.absent(),
+                Value<String> scheduleKind = const Value.absent(),
+                Value<String> reminderFrequency = const Value.absent(),
+                Value<bool> isActiveRecurring = const Value.absent(),
+                Value<String> loanTerm = const Value.absent(),
                 Value<String> locationName = const Value.absent(),
                 Value<double?> latitude = const Value.absent(),
                 Value<double?> longitude = const Value.absent(),
@@ -43207,6 +44060,11 @@ class $$TransactionsTableTableManager
                 goalId: goalId,
                 contactId: contactId,
                 loanDirection: loanDirection,
+                decisionLeaf: decisionLeaf,
+                scheduleKind: scheduleKind,
+                reminderFrequency: reminderFrequency,
+                isActiveRecurring: isActiveRecurring,
+                loanTerm: loanTerm,
                 locationName: locationName,
                 latitude: latitude,
                 longitude: longitude,
@@ -43345,6 +44203,12 @@ typedef $$BudgetsTableCreateCompanionBuilder = BudgetsCompanion Function({
   required DateTime endDate,
   Value<String?> categoryId,
   Value<String> colorHex,
+  Value<String> budgetKind,
+  Value<int> periodCount,
+  Value<String> trackingMode,
+  Value<String> categoryIdsJson,
+  Value<String> selectedDaysJson,
+  Value<String> notes,
   required DateTime createdAt,
   Value<DateTime> updatedAt,
   Value<int> rowid,
@@ -43358,6 +44222,12 @@ typedef $$BudgetsTableUpdateCompanionBuilder = BudgetsCompanion Function({
   Value<DateTime> endDate,
   Value<String?> categoryId,
   Value<String> colorHex,
+  Value<String> budgetKind,
+  Value<int> periodCount,
+  Value<String> trackingMode,
+  Value<String> categoryIdsJson,
+  Value<String> selectedDaysJson,
+  Value<String> notes,
   Value<DateTime> createdAt,
   Value<DateTime> updatedAt,
   Value<int> rowid,
@@ -43427,6 +44297,36 @@ class $$BudgetsTableFilterComposer
 
   ColumnFilters<String> get colorHex => $composableBuilder(
     column: $table.colorHex,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get budgetKind => $composableBuilder(
+    column: $table.budgetKind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get periodCount => $composableBuilder(
+    column: $table.periodCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get trackingMode => $composableBuilder(
+    column: $table.trackingMode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoryIdsJson => $composableBuilder(
+    column: $table.categoryIdsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get selectedDaysJson => $composableBuilder(
+    column: $table.selectedDaysJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -43508,6 +44408,36 @@ class $$BudgetsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get budgetKind => $composableBuilder(
+    column: $table.budgetKind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get periodCount => $composableBuilder(
+    column: $table.periodCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get trackingMode => $composableBuilder(
+    column: $table.trackingMode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoryIdsJson => $composableBuilder(
+    column: $table.categoryIdsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get selectedDaysJson => $composableBuilder(
+    column: $table.selectedDaysJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get createdAt => $composableBuilder(
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
@@ -43576,6 +44506,34 @@ class $$BudgetsTableAnnotationComposer
   GeneratedColumn<String> get colorHex =>
       $composableBuilder(column: $table.colorHex, builder: (column) => column);
 
+  GeneratedColumn<String> get budgetKind => $composableBuilder(
+    column: $table.budgetKind,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get periodCount => $composableBuilder(
+    column: $table.periodCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get trackingMode => $composableBuilder(
+    column: $table.trackingMode,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get categoryIdsJson => $composableBuilder(
+    column: $table.categoryIdsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get selectedDaysJson => $composableBuilder(
+    column: $table.selectedDaysJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
   GeneratedColumn<DateTime> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
 
@@ -43643,6 +44601,12 @@ class $$BudgetsTableTableManager
                 Value<DateTime> endDate = const Value.absent(),
                 Value<String?> categoryId = const Value.absent(),
                 Value<String> colorHex = const Value.absent(),
+                Value<String> budgetKind = const Value.absent(),
+                Value<int> periodCount = const Value.absent(),
+                Value<String> trackingMode = const Value.absent(),
+                Value<String> categoryIdsJson = const Value.absent(),
+                Value<String> selectedDaysJson = const Value.absent(),
+                Value<String> notes = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -43655,6 +44619,12 @@ class $$BudgetsTableTableManager
                 endDate: endDate,
                 categoryId: categoryId,
                 colorHex: colorHex,
+                budgetKind: budgetKind,
+                periodCount: periodCount,
+                trackingMode: trackingMode,
+                categoryIdsJson: categoryIdsJson,
+                selectedDaysJson: selectedDaysJson,
+                notes: notes,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
@@ -43669,6 +44639,12 @@ class $$BudgetsTableTableManager
                 required DateTime endDate,
                 Value<String?> categoryId = const Value.absent(),
                 Value<String> colorHex = const Value.absent(),
+                Value<String> budgetKind = const Value.absent(),
+                Value<int> periodCount = const Value.absent(),
+                Value<String> trackingMode = const Value.absent(),
+                Value<String> categoryIdsJson = const Value.absent(),
+                Value<String> selectedDaysJson = const Value.absent(),
+                Value<String> notes = const Value.absent(),
                 required DateTime createdAt,
                 Value<DateTime> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -43681,6 +44657,12 @@ class $$BudgetsTableTableManager
                 endDate: endDate,
                 categoryId: categoryId,
                 colorHex: colorHex,
+                budgetKind: budgetKind,
+                periodCount: periodCount,
+                trackingMode: trackingMode,
+                categoryIdsJson: categoryIdsJson,
+                selectedDaysJson: selectedDaysJson,
+                notes: notes,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
                 rowid: rowid,

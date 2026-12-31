@@ -182,6 +182,8 @@ class MithDbSyncService {
     'is_subscription',
     'is_system_water',
     'is_group_parent',
+    'is_active_recurring',
+    'has_definite_end',
     'is_all_day',
     'has_reminder',
     'is_sensitive',

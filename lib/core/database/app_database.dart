@@ -172,7 +172,7 @@ class AppDatabase extends _$AppDatabase {
   set suppressWriteNotifications(bool v) => _notifier.suppress = v;
 
   @override
-  int get schemaVersion => 20;
+  int get schemaVersion => 21;
 
   @override
   MigrationStrategy get migration {
@@ -472,6 +472,22 @@ class AppDatabase extends _$AppDatabase {
           if (!await _tableExists('places')) {
             await m.createTable(places);
           }
+        }
+        if (from < 21) {
+          await _addColIfMissing('savings_goals', 'piggy_size', "TEXT NOT NULL DEFAULT 'medium'");
+          await _addColIfMissing('savings_goals', 'has_definite_end', 'INTEGER NOT NULL DEFAULT 0');
+          await _addColIfMissing('savings_goals', 'purpose', "TEXT NOT NULL DEFAULT ''");
+          await _addColIfMissing('transactions', 'decision_leaf', "TEXT NOT NULL DEFAULT 'none'");
+          await _addColIfMissing('transactions', 'schedule_kind', "TEXT NOT NULL DEFAULT 'none'");
+          await _addColIfMissing('transactions', 'reminder_frequency', "TEXT NOT NULL DEFAULT 'none'");
+          await _addColIfMissing('transactions', 'is_active_recurring', 'INTEGER NOT NULL DEFAULT 1');
+          await _addColIfMissing('transactions', 'loan_term', "TEXT NOT NULL DEFAULT 'one_time'");
+          await _addColIfMissing('budgets', 'budget_kind', "TEXT NOT NULL DEFAULT 'expense'");
+          await _addColIfMissing('budgets', 'period_count', 'INTEGER NOT NULL DEFAULT 1');
+          await _addColIfMissing('budgets', 'tracking_mode', "TEXT NOT NULL DEFAULT 'all'");
+          await _addColIfMissing('budgets', 'category_ids_json', "TEXT NOT NULL DEFAULT '[]'");
+          await _addColIfMissing('budgets', 'selected_days_json', "TEXT NOT NULL DEFAULT '[]'");
+          await _addColIfMissing('budgets', 'notes', "TEXT NOT NULL DEFAULT ''");
         }
       },
       beforeOpen: (details) async {

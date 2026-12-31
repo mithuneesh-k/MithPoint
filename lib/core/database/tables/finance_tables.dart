@@ -46,6 +46,9 @@ class SavingsGoals extends Table {
   TextColumn get colorHex => text().withDefault(const Constant('#00897B'))();
   TextColumn get iconName => text().withDefault(const Constant('savings'))();
   BoolColumn get isCompleted => boolean().withDefault(const Constant(false))();
+  TextColumn get piggySize => text().withDefault(const Constant('medium'))();
+  BoolColumn get hasDefiniteEnd => boolean().withDefault(const Constant(false))();
+  TextColumn get purpose => text().withDefault(const Constant(''))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 
@@ -74,6 +77,11 @@ class Transactions extends Table {
   TextColumn get goalId => text().nullable().references(SavingsGoals, #id, onDelete: KeyAction.setNull)();
   TextColumn get contactId => text().nullable().references(Contacts, #id, onDelete: KeyAction.setNull)();
   TextColumn get loanDirection => text().withDefault(const Constant('none'))(); // none, lent, borrowed, repayment_received, repayment_paid
+  TextColumn get decisionLeaf => text().withDefault(const Constant('none'))(); // good, bad, none
+  TextColumn get scheduleKind => text().withDefault(const Constant('none'))(); // none, subscription, recurring, scheduled_bill
+  TextColumn get reminderFrequency => text().withDefault(const Constant('none'))(); // none, monthly, yearly
+  BoolColumn get isActiveRecurring => boolean().withDefault(const Constant(true))();
+  TextColumn get loanTerm => text().withDefault(const Constant('one_time'))(); // one_time, long_term
   TextColumn get locationName => text().withDefault(const Constant(''))();
   RealColumn get latitude => real().nullable()();
   RealColumn get longitude => real().nullable()();
@@ -93,6 +101,12 @@ class Budgets extends Table {
   DateTimeColumn get endDate => dateTime()();
   TextColumn get categoryId => text().nullable().references(FinanceCategories, #id, onDelete: KeyAction.cascade)();
   TextColumn get colorHex => text().withDefault(const Constant('#5E35B1'))();
+  TextColumn get budgetKind => text().withDefault(const Constant('expense'))(); // expense, savings
+  IntColumn get periodCount => integer().withDefault(const Constant(1))();
+  TextColumn get trackingMode => text().withDefault(const Constant('all'))(); // added_only, all
+  TextColumn get categoryIdsJson => text().withDefault(const Constant('[]'))();
+  TextColumn get selectedDaysJson => text().withDefault(const Constant('[]'))();
+  TextColumn get notes => text().withDefault(const Constant(''))();
   DateTimeColumn get createdAt => dateTime()();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
 

@@ -158,6 +158,11 @@ class FinanceRepository {
     String? goalId,
     String? contactId,
     String loanDirection = 'none',
+    String decisionLeaf = 'none',
+    String scheduleKind = 'none',
+    String reminderFrequency = 'none',
+    bool isActiveRecurring = true,
+    String loanTerm = 'one_time',
     String locationName = '',
     double? latitude,
     double? longitude,
@@ -165,8 +170,10 @@ class FinanceRepository {
     final id = _uuid.v4();
     final now = DateTime.now().toUtc();
     final dateKey = TimezoneService.instance.dateKeyFor(occurredAt);
+    final effectiveRule =
+        recurrenceRule != 'none' ? recurrenceRule : (reminderFrequency != 'none' ? reminderFrequency : 'none');
     final nextOccurrence =
-        recurrenceRule == 'none' ? null : _computeNextOccurrence(occurredAt, recurrenceRule);
+        effectiveRule == 'none' ? null : _computeNextOccurrence(occurredAt, effectiveRule);
 
     await db.transaction(() async {
       await db.into(db.transactions).insert(
@@ -182,12 +189,17 @@ class FinanceRepository {
               paymentMethod: Value(paymentMethod),
               occurredAt: occurredAt.toUtc(),
               dateKey: dateKey,
-              recurrenceRule: Value(recurrenceRule),
-              isSubscription: Value(isSubscription),
+              recurrenceRule: Value(effectiveRule),
+              isSubscription: Value(isSubscription || scheduleKind == 'subscription'),
               nextOccurrenceAt: Value(nextOccurrence?.toUtc()),
               goalId: Value(goalId),
               contactId: Value(contactId),
               loanDirection: Value(loanDirection),
+              decisionLeaf: Value(decisionLeaf),
+              scheduleKind: Value(scheduleKind),
+              reminderFrequency: Value(reminderFrequency),
+              isActiveRecurring: Value(isActiveRecurring),
+              loanTerm: Value(loanTerm),
               locationName: Value(locationName.trim()),
               latitude: Value(latitude),
               longitude: Value(longitude),
@@ -242,12 +254,19 @@ class FinanceRepository {
     bool isSubscription = false,
     String? contactId,
     String loanDirection = 'none',
+    String decisionLeaf = 'none',
+    String scheduleKind = 'none',
+    String reminderFrequency = 'none',
+    bool isActiveRecurring = true,
+    String loanTerm = 'one_time',
     String locationName = '',
     double? latitude,
     double? longitude,
   }) async {
     final now = DateTime.now().toUtc();
     final dateKey = TimezoneService.instance.dateKeyFor(occurredAt);
+    final effectiveRule =
+        recurrenceRule != 'none' ? recurrenceRule : (reminderFrequency != 'none' ? reminderFrequency : 'none');
 
     await db.transaction(() async {
       await (db.update(db.transactions)..where((t) => t.id.equals(id))).write(
@@ -262,10 +281,15 @@ class FinanceRepository {
           paymentMethod: Value(paymentMethod),
           occurredAt: Value(occurredAt.toUtc()),
           dateKey: Value(dateKey),
-          recurrenceRule: Value(recurrenceRule),
-          isSubscription: Value(isSubscription),
+          recurrenceRule: Value(effectiveRule),
+          isSubscription: Value(isSubscription || scheduleKind == 'subscription'),
           contactId: Value(contactId),
           loanDirection: Value(loanDirection),
+          decisionLeaf: Value(decisionLeaf),
+          scheduleKind: Value(scheduleKind),
+          reminderFrequency: Value(reminderFrequency),
+          isActiveRecurring: Value(isActiveRecurring),
+          loanTerm: Value(loanTerm),
           locationName: Value(locationName.trim()),
           latitude: Value(latitude),
           longitude: Value(longitude),
@@ -564,6 +588,12 @@ class FinanceRepository {
     });
   }
 
+  Stream<List<Budget>> watchBudgets() {
+    return (db.select(db.budgets)
+          ..orderBy([(b) => OrderingTerm.desc(b.createdAt)]))
+        .watch();
+  }
+
   Future<String> createBudget({
     required String name,
     required int amountMinor,
@@ -571,6 +601,13 @@ class FinanceRepository {
     required DateTime startDate,
     required DateTime endDate,
     String? categoryId,
+    String budgetKind = 'expense',
+    int periodCount = 1,
+    String trackingMode = 'all',
+    String categoryIdsJson = '[]',
+    String selectedDaysJson = '[]',
+    String colorHex = '#2563EB',
+    String notes = '',
   }) async {
     final id = _uuid.v4();
     await db.into(db.budgets).insert(
@@ -582,14 +619,23 @@ class FinanceRepository {
             startDate: startDate.toUtc(),
             endDate: endDate.toUtc(),
             categoryId: Value(categoryId),
+            colorHex: Value(colorHex),
+            budgetKind: Value(budgetKind),
+            periodCount: Value(periodCount),
+            trackingMode: Value(trackingMode),
+            categoryIdsJson: Value(categoryIdsJson),
+            selectedDaysJson: Value(selectedDaysJson),
+            notes: Value(notes.trim()),
             createdAt: DateTime.now().toUtc(),
           ),
         );
+    onImmediateSync?.call();
     return id;
   }
 
   Future<void> deleteBudget(String id) async {
     await (db.delete(db.budgets)..where((b) => b.id.equals(id))).go();
+    onImmediateSync?.call();
   }
 
   Stream<List<SavingsGoal>> watchSavingsGoals() {
@@ -601,7 +647,12 @@ class FinanceRepository {
   Future<String> createSavingsGoal({
     required String name,
     required int targetAmountMinor,
+    int currentAmountMinor = 0,
     DateTime? targetDate,
+    String piggySize = 'medium',
+    bool hasDefiniteEnd = false,
+    String purpose = '',
+    String colorHex = '#2563EB',
   }) async {
     final id = _uuid.v4();
     await db.into(db.savingsGoals).insert(
@@ -609,11 +660,54 @@ class FinanceRepository {
             id: id,
             name: name.trim(),
             targetAmountMinor: targetAmountMinor,
+            currentAmountMinor: Value(currentAmountMinor),
             targetDate: Value(targetDate?.toUtc()),
+            piggySize: Value(piggySize),
+            hasDefiniteEnd: Value(hasDefiniteEnd),
+            purpose: Value(purpose.trim()),
+            colorHex: Value(colorHex),
             createdAt: DateTime.now().toUtc(),
           ),
         );
+    onImmediateSync?.call();
     return id;
+  }
+
+  Future<void> toggleRecurringActive(String id, bool active) async {
+    await (db.update(db.transactions)..where((t) => t.id.equals(id))).write(
+      TransactionsCompanion(
+        isActiveRecurring: Value(active),
+        updatedAt: Value(DateTime.now().toUtc()),
+      ),
+    );
+    onImmediateSync?.call();
+  }
+
+  Future<void> payRecurringNow(Transaction t) async {
+    final now = TimezoneService.instance.now();
+    await addTransaction(
+      accountId: t.accountId,
+      categoryId: t.categoryId,
+      amountMinor: t.amountMinor,
+      type: t.type,
+      transferToAccountId: t.transferToAccountId,
+      title: t.title,
+      note: t.note,
+      paymentMethod: t.paymentMethod,
+      occurredAt: now,
+      decisionLeaf: t.decisionLeaf,
+    );
+    final nextOcc = _computeNextOccurrence(
+      t.nextOccurrenceAt ?? now,
+      t.recurrenceRule == 'none' ? 'monthly' : t.recurrenceRule,
+    );
+    await (db.update(db.transactions)..where((x) => x.id.equals(t.id))).write(
+      TransactionsCompanion(
+        nextOccurrenceAt: Value(nextOcc.toUtc()),
+        updatedAt: Value(DateTime.now().toUtc()),
+      ),
+    );
+    onImmediateSync?.call();
   }
 
   Future<void> contributeToGoal(String goalId, int deltaMinor) async {

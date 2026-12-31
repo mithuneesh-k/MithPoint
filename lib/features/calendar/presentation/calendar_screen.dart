@@ -1185,6 +1185,30 @@ class _MonthView extends StatelessWidget {
                                         : cs.error,
                                   ));
                                 }
+                                final goodLeaf = b.transactions
+                                    .where((t) => t.decisionLeaf == 'good')
+                                    .length;
+                                final badLeaf = b.transactions
+                                    .where((t) => t.decisionLeaf == 'bad')
+                                    .length;
+                                if (_showModule(
+                                    filter, CalendarFilter.finance)) {
+                                  for (final rt in data.txByDate.values.expand((e) => e)) {
+                                    final isBill = rt.isActiveRecurring &&
+                                        (rt.isSubscription ||
+                                            rt.scheduleKind != 'none' ||
+                                            rt.recurrenceRule != 'none');
+                                    if (isBill &&
+                                        rt.nextOccurrenceAt != null &&
+                                        tz.dateKeyFor(rt.nextOccurrenceAt!) ==
+                                            dk) {
+                                      pills.add((
+                                        label: '💳 ${rt.title}',
+                                        color: const Color(0xFF4F46E5),
+                                      ));
+                                    }
+                                  }
+                                }
                                 if (_showModule(filter, CalendarFilter.focus) &&
                                     b.focusMinutes > 0) {
                                   pills.add((
@@ -1237,6 +1261,22 @@ class _MonthView extends StatelessWidget {
                                                 ),
                                               ),
                                             ),
+                                            if (_showModule(filter,
+                                                    CalendarFilter.finance) &&
+                                                goodLeaf > badLeaf)
+                                              const Icon(
+                                                Icons.eco_rounded,
+                                                size: 11,
+                                                color: Color(0xFF16A36A),
+                                              )
+                                            else if (_showModule(filter,
+                                                    CalendarFilter.finance) &&
+                                                badLeaf > goodLeaf)
+                                              const Icon(
+                                                Icons.eco_rounded,
+                                                size: 11,
+                                                color: Color(0xFF92400E),
+                                              ),
                                             if (streakMode && streakScore > 0)
                                               Row(
                                                 mainAxisSize: MainAxisSize.min,

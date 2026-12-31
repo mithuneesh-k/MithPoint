@@ -38,6 +38,10 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
   String? _goalId;
   String? _contactId;
   late String _loanDirection;
+  late String _loanTerm;
+  late String _decisionLeaf; // 'none', 'good', 'bad'
+  late String _scheduleKind; // 'none', 'subscription', 'recurring', 'scheduled_bill'
+  late String _reminderFrequency; // 'none', 'monthly', 'yearly'
   late DateTime _occurredAt;
   late String _recurrence;
   late Set<int> _recurrenceDays;
@@ -102,6 +106,10 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
     }
 
     _isSubscription = e?.isSubscription ?? false;
+    _decisionLeaf = e?.decisionLeaf ?? 'none';
+    _scheduleKind = e?.scheduleKind ?? (_isSubscription ? 'subscription' : 'none');
+    _reminderFrequency = e?.reminderFrequency ?? 'none';
+    _loanTerm = e?.loanTerm ?? 'one_time';
     _paymentMethod = e?.paymentMethod ?? 'UPI';
     _detailsExpanded = e != null &&
         ((e.note.isNotEmpty) ||
@@ -914,17 +922,139 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                                     title:
                                         const Text('Track as Subscription'),
                                     value: _isSubscription,
-                                    onChanged: (v) =>
-                                        setState(() => _isSubscription = v),
+                                    onChanged: (v) => setState(() {
+                                      _isSubscription = v;
+                                      if (v && _scheduleKind == 'none') {
+                                        _scheduleKind = 'subscription';
+                                      }
+                                    }),
                                   ),
                                 ],
-                                if (goals.isNotEmpty && _type != 'expense') ...[
+                                const SizedBox(height: 10),
+                                Row(
+                                  children: [
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(12),
+                                      onTap: () => setState(() =>
+                                          _decisionLeaf = _decisionLeaf == 'good' ? 'none' : 'good'),
+                                      child: Container(
+                                        padding: const EdgeInsets.all(10),
+                                        decoration: BoxDecoration(
+                                          color: _decisionLeaf == 'good'
+                                              ? const Color(0xFF16A36A).withValues(alpha: 0.14)
+                                              : Theme.of(context).colorScheme.surfaceContainerLow,
+                                          borderRadius: BorderRadius.circular(12),
+                                          border: Border.all(
+                                            color: _decisionLeaf == 'good'
+                                                ? const Color(0xFF16A36A)
+                                                : Theme.of(context).colorScheme.outlineVariant,
+                                          ),
+                                        ),
+                                        child: const Icon(
+                                          Icons.eco_rounded,
+                                          size: 20,
+                                          color: Color(0xFF16A36A),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 10),
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(12),
+                                      onTap: () => setState(() =>
+                                          _decisionLeaf = _decisionLeaf == 'bad' ? 'none' : 'bad'),
+                                      child: Container(
+                                        padding: const EdgeInsets.all(10),
+                                        decoration: BoxDecoration(
+                                          color: _decisionLeaf == 'bad'
+                                              ? const Color(0xFF92400E).withValues(alpha: 0.14)
+                                              : Theme.of(context).colorScheme.surfaceContainerLow,
+                                          borderRadius: BorderRadius.circular(12),
+                                          border: Border.all(
+                                            color: _decisionLeaf == 'bad'
+                                                ? const Color(0xFF92400E)
+                                                : Theme.of(context).colorScheme.outlineVariant,
+                                          ),
+                                        ),
+                                        child: const Icon(
+                                          Icons.eco_rounded,
+                                          size: 20,
+                                          color: Color(0xFF92400E),
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 12),
+                                    Expanded(
+                                      child: DropdownButtonFormField<String>(
+                                        isExpanded: true,
+                                        value: _reminderFrequency,
+                                        decoration: const InputDecoration(
+                                          isDense: true,
+                                          labelText: 'Reminder',
+                                          border: OutlineInputBorder(),
+                                        ),
+                                        items: const [
+                                          DropdownMenuItem(value: 'none', child: Text('No Reminder')),
+                                          DropdownMenuItem(value: 'monthly', child: Text('Monthly')),
+                                          DropdownMenuItem(value: 'yearly', child: Text('Yearly')),
+                                        ],
+                                        onChanged: (v) => setState(() => _reminderFrequency = v ?? 'none'),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 10),
+                                Row(
+                                  children: [
+                                    Expanded(
+                                      child: DropdownButtonFormField<String>(
+                                        isExpanded: true,
+                                        value: _scheduleKind,
+                                        decoration: const InputDecoration(
+                                          isDense: true,
+                                          labelText: 'Schedule Type',
+                                          border: OutlineInputBorder(),
+                                        ),
+                                        items: const [
+                                          DropdownMenuItem(value: 'none', child: Text('One-time')),
+                                          DropdownMenuItem(value: 'subscription', child: Text('Subscription')),
+                                          DropdownMenuItem(value: 'recurring', child: Text('Recurring')),
+                                          DropdownMenuItem(value: 'scheduled_bill', child: Text('Scheduled Bill')),
+                                        ],
+                                        onChanged: (v) => setState(() {
+                                          _scheduleKind = v ?? 'none';
+                                          _isSubscription = _scheduleKind == 'subscription';
+                                        }),
+                                      ),
+                                    ),
+                                    if (_loanDirection != 'none') ...[
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: DropdownButtonFormField<String>(
+                                          isExpanded: true,
+                                          value: _loanTerm,
+                                          decoration: const InputDecoration(
+                                            isDense: true,
+                                            labelText: 'Loan Term',
+                                            border: OutlineInputBorder(),
+                                          ),
+                                          items: const [
+                                            DropdownMenuItem(value: 'one_time', child: Text('One Time')),
+                                            DropdownMenuItem(value: 'long_term', child: Text('Long Term')),
+                                          ],
+                                          onChanged: (v) => setState(() => _loanTerm = v ?? 'one_time'),
+                                        ),
+                                      ),
+                                    ],
+                                  ],
+                                ),
+                                if (goals.isNotEmpty) ...[
                                   const SizedBox(height: 12),
                                   DropdownButtonFormField<String?>(
+                                    isExpanded: true,
                                     value: _goalId,
                                     decoration: const InputDecoration(
                                       labelText:
-                                          'Link to Savings Goal (Optional)',
+                                          'Piggy Bank (Optional)',
                                     ),
                                     items: [
                                       const DropdownMenuItem<String?>(
@@ -1179,6 +1309,10 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
         goalId: _goalId,
         contactId: _contactId,
         loanDirection: _contactId == null ? 'none' : _loanDirection,
+        decisionLeaf: _decisionLeaf,
+        scheduleKind: _scheduleKind,
+        reminderFrequency: _reminderFrequency,
+        loanTerm: _loanTerm,
         locationName: _locationCtrl.text,
         latitude: _latitude,
         longitude: _longitude,
@@ -1199,6 +1333,10 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
         isSubscription: _isSubscription,
         contactId: _contactId,
         loanDirection: _contactId == null ? 'none' : _loanDirection,
+        decisionLeaf: _decisionLeaf,
+        scheduleKind: _scheduleKind,
+        reminderFrequency: _reminderFrequency,
+        loanTerm: _loanTerm,
         locationName: _locationCtrl.text,
         latitude: _latitude,
         longitude: _longitude,

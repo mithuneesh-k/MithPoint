@@ -19,7 +19,9 @@ import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../calendar/presentation/calendar_screen.dart';
 import '../../ai/presentation/ai_assistant_sheet.dart';
+import 'cashew_finance_sheets.dart';
 import 'finance_management_sheets.dart';
+import 'piggy_bank_widget.dart';
 import 'transaction_form_sheet.dart';
 
 class FinanceScreen extends ConsumerStatefulWidget {
@@ -489,14 +491,28 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                           avatar: const Icon(LucideIcons.chart_pie, size: 16),
                           label: const Text('Budgets'),
                           onPressed: () =>
-                              _openSheet(context, const BudgetsManagerSheet()),
+                              _openSheet(context, const CashewBudgetsSheet()),
                         ),
                         const SizedBox(width: 8),
                         ActionChip(
                           avatar: const Icon(LucideIcons.piggy_bank, size: 16),
-                          label: const Text('Goals'),
+                          label: const Text('Piggy Banks'),
                           onPressed: () =>
-                              _openSheet(context, const GoalsManagerSheet()),
+                              _openSheet(context, const PiggyBanksSheet()),
+                        ),
+                        const SizedBox(width: 8),
+                        ActionChip(
+                          avatar: const Icon(LucideIcons.hand_coins, size: 16),
+                          label: const Text('Loans'),
+                          onPressed: () =>
+                              _openSheet(context, const LoansManagerSheet()),
+                        ),
+                        const SizedBox(width: 8),
+                        ActionChip(
+                          avatar: const Icon(LucideIcons.repeat, size: 16),
+                          label: const Text('Subscriptions & Bills'),
+                          onPressed: () => _openSheet(
+                              context, const RecurringBillsManagerSheet()),
                         ),
                         const SizedBox(width: 8),
                         ActionChip(
@@ -640,9 +656,17 @@ class _FinanceScreenState extends ConsumerState<FinanceScreen> {
                                 size: 20,
                               ),
                             ),
-                            title: Text(tx.title,
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w600)),
+                            title: Row(
+                              children: [
+                                Expanded(
+                                  child: Text(tx.title,
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.w600)),
+                                ),
+                                DecisionLeafBadge(
+                                    decision: tx.decisionLeaf, size: 15),
+                              ],
+                            ),
                             subtitle: Text(
                               '${cat?.name ?? tx.type} • ${DateFormat('dd-MM-yyyy, h:mm a').format(TimezoneService.instance.toLocal(tx.occurredAt))}${tx.locationName.isNotEmpty ? ' • ${tx.locationName}' : ''}',
                             ),
