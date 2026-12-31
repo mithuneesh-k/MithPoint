@@ -36142,6 +36142,655 @@ class AutomationRulesCompanion extends UpdateCompanion<AutomationRule> {
   }
 }
 
+class $EntityLinksTable extends EntityLinks
+    with TableInfo<$EntityLinksTable, EntityLink> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $EntityLinksTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<String> userId = GeneratedColumn<String>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('owner'),
+  );
+  static const VerificationMeta _sourceTypeMeta = const VerificationMeta(
+    'sourceType',
+  );
+  @override
+  late final GeneratedColumn<String> sourceType = GeneratedColumn<String>(
+    'source_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sourceIdMeta = const VerificationMeta(
+    'sourceId',
+  );
+  @override
+  late final GeneratedColumn<String> sourceId = GeneratedColumn<String>(
+    'source_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _targetTypeMeta = const VerificationMeta(
+    'targetType',
+  );
+  @override
+  late final GeneratedColumn<String> targetType = GeneratedColumn<String>(
+    'target_type',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _targetIdMeta = const VerificationMeta(
+    'targetId',
+  );
+  @override
+  late final GeneratedColumn<String> targetId = GeneratedColumn<String>(
+    'target_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _relationLabelMeta = const VerificationMeta(
+    'relationLabel',
+  );
+  @override
+  late final GeneratedColumn<String> relationLabel = GeneratedColumn<String>(
+    'relation_label',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('related'),
+  );
+  static const VerificationMeta _notesMeta = const VerificationMeta('notes');
+  @override
+  late final GeneratedColumn<String> notes = GeneratedColumn<String>(
+    'notes',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _pillarMeta = const VerificationMeta('pillar');
+  @override
+  late final GeneratedColumn<String> pillar = GeneratedColumn<String>(
+    'pillar',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    userId,
+    sourceType,
+    sourceId,
+    targetType,
+    targetId,
+    relationLabel,
+    notes,
+    pillar,
+    createdAt,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'entity_links';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<EntityLink> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    }
+    if (data.containsKey('source_type')) {
+      context.handle(
+        _sourceTypeMeta,
+        sourceType.isAcceptableOrUnknown(data['source_type']!, _sourceTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceTypeMeta);
+    }
+    if (data.containsKey('source_id')) {
+      context.handle(
+        _sourceIdMeta,
+        sourceId.isAcceptableOrUnknown(data['source_id']!, _sourceIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sourceIdMeta);
+    }
+    if (data.containsKey('target_type')) {
+      context.handle(
+        _targetTypeMeta,
+        targetType.isAcceptableOrUnknown(data['target_type']!, _targetTypeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_targetTypeMeta);
+    }
+    if (data.containsKey('target_id')) {
+      context.handle(
+        _targetIdMeta,
+        targetId.isAcceptableOrUnknown(data['target_id']!, _targetIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_targetIdMeta);
+    }
+    if (data.containsKey('relation_label')) {
+      context.handle(
+        _relationLabelMeta,
+        relationLabel.isAcceptableOrUnknown(
+          data['relation_label']!,
+          _relationLabelMeta,
+        ),
+      );
+    }
+    if (data.containsKey('notes')) {
+      context.handle(
+        _notesMeta,
+        notes.isAcceptableOrUnknown(data['notes']!, _notesMeta),
+      );
+    }
+    if (data.containsKey('pillar')) {
+      context.handle(
+        _pillarMeta,
+        pillar.isAcceptableOrUnknown(data['pillar']!, _pillarMeta),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  EntityLink map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return EntityLink(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_id'],
+      )!,
+      sourceType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_type'],
+      )!,
+      sourceId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}source_id'],
+      )!,
+      targetType: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}target_type'],
+      )!,
+      targetId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}target_id'],
+      )!,
+      relationLabel: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}relation_label'],
+      )!,
+      notes: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}notes'],
+      )!,
+      pillar: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pillar'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $EntityLinksTable createAlias(String alias) {
+    return $EntityLinksTable(attachedDatabase, alias);
+  }
+}
+
+class EntityLink extends DataClass implements Insertable<EntityLink> {
+  final String id;
+  final String userId;
+  final String sourceType;
+  final String sourceId;
+  final String targetType;
+  final String targetId;
+  final String relationLabel;
+  final String notes;
+  final String pillar;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const EntityLink({
+    required this.id,
+    required this.userId,
+    required this.sourceType,
+    required this.sourceId,
+    required this.targetType,
+    required this.targetId,
+    required this.relationLabel,
+    required this.notes,
+    required this.pillar,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['user_id'] = Variable<String>(userId);
+    map['source_type'] = Variable<String>(sourceType);
+    map['source_id'] = Variable<String>(sourceId);
+    map['target_type'] = Variable<String>(targetType);
+    map['target_id'] = Variable<String>(targetId);
+    map['relation_label'] = Variable<String>(relationLabel);
+    map['notes'] = Variable<String>(notes);
+    map['pillar'] = Variable<String>(pillar);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  EntityLinksCompanion toCompanion(bool nullToAbsent) {
+    return EntityLinksCompanion(
+      id: Value(id),
+      userId: Value(userId),
+      sourceType: Value(sourceType),
+      sourceId: Value(sourceId),
+      targetType: Value(targetType),
+      targetId: Value(targetId),
+      relationLabel: Value(relationLabel),
+      notes: Value(notes),
+      pillar: Value(pillar),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory EntityLink.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return EntityLink(
+      id: serializer.fromJson<String>(json['id']),
+      userId: serializer.fromJson<String>(json['userId']),
+      sourceType: serializer.fromJson<String>(json['sourceType']),
+      sourceId: serializer.fromJson<String>(json['sourceId']),
+      targetType: serializer.fromJson<String>(json['targetType']),
+      targetId: serializer.fromJson<String>(json['targetId']),
+      relationLabel: serializer.fromJson<String>(json['relationLabel']),
+      notes: serializer.fromJson<String>(json['notes']),
+      pillar: serializer.fromJson<String>(json['pillar']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'userId': serializer.toJson<String>(userId),
+      'sourceType': serializer.toJson<String>(sourceType),
+      'sourceId': serializer.toJson<String>(sourceId),
+      'targetType': serializer.toJson<String>(targetType),
+      'targetId': serializer.toJson<String>(targetId),
+      'relationLabel': serializer.toJson<String>(relationLabel),
+      'notes': serializer.toJson<String>(notes),
+      'pillar': serializer.toJson<String>(pillar),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  EntityLink copyWith({
+    String? id,
+    String? userId,
+    String? sourceType,
+    String? sourceId,
+    String? targetType,
+    String? targetId,
+    String? relationLabel,
+    String? notes,
+    String? pillar,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => EntityLink(
+    id: id ?? this.id,
+    userId: userId ?? this.userId,
+    sourceType: sourceType ?? this.sourceType,
+    sourceId: sourceId ?? this.sourceId,
+    targetType: targetType ?? this.targetType,
+    targetId: targetId ?? this.targetId,
+    relationLabel: relationLabel ?? this.relationLabel,
+    notes: notes ?? this.notes,
+    pillar: pillar ?? this.pillar,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  EntityLink copyWithCompanion(EntityLinksCompanion data) {
+    return EntityLink(
+      id: data.id.present ? data.id.value : this.id,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      sourceType: data.sourceType.present
+          ? data.sourceType.value
+          : this.sourceType,
+      sourceId: data.sourceId.present ? data.sourceId.value : this.sourceId,
+      targetType: data.targetType.present
+          ? data.targetType.value
+          : this.targetType,
+      targetId: data.targetId.present ? data.targetId.value : this.targetId,
+      relationLabel: data.relationLabel.present
+          ? data.relationLabel.value
+          : this.relationLabel,
+      notes: data.notes.present ? data.notes.value : this.notes,
+      pillar: data.pillar.present ? data.pillar.value : this.pillar,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EntityLink(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('sourceType: $sourceType, ')
+          ..write('sourceId: $sourceId, ')
+          ..write('targetType: $targetType, ')
+          ..write('targetId: $targetId, ')
+          ..write('relationLabel: $relationLabel, ')
+          ..write('notes: $notes, ')
+          ..write('pillar: $pillar, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    userId,
+    sourceType,
+    sourceId,
+    targetType,
+    targetId,
+    relationLabel,
+    notes,
+    pillar,
+    createdAt,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is EntityLink &&
+          other.id == this.id &&
+          other.userId == this.userId &&
+          other.sourceType == this.sourceType &&
+          other.sourceId == this.sourceId &&
+          other.targetType == this.targetType &&
+          other.targetId == this.targetId &&
+          other.relationLabel == this.relationLabel &&
+          other.notes == this.notes &&
+          other.pillar == this.pillar &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class EntityLinksCompanion extends UpdateCompanion<EntityLink> {
+  final Value<String> id;
+  final Value<String> userId;
+  final Value<String> sourceType;
+  final Value<String> sourceId;
+  final Value<String> targetType;
+  final Value<String> targetId;
+  final Value<String> relationLabel;
+  final Value<String> notes;
+  final Value<String> pillar;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const EntityLinksCompanion({
+    this.id = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.sourceType = const Value.absent(),
+    this.sourceId = const Value.absent(),
+    this.targetType = const Value.absent(),
+    this.targetId = const Value.absent(),
+    this.relationLabel = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.pillar = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  EntityLinksCompanion.insert({
+    required String id,
+    this.userId = const Value.absent(),
+    required String sourceType,
+    required String sourceId,
+    required String targetType,
+    required String targetId,
+    this.relationLabel = const Value.absent(),
+    this.notes = const Value.absent(),
+    this.pillar = const Value.absent(),
+    required DateTime createdAt,
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       sourceType = Value(sourceType),
+       sourceId = Value(sourceId),
+       targetType = Value(targetType),
+       targetId = Value(targetId),
+       createdAt = Value(createdAt);
+  static Insertable<EntityLink> custom({
+    Expression<String>? id,
+    Expression<String>? userId,
+    Expression<String>? sourceType,
+    Expression<String>? sourceId,
+    Expression<String>? targetType,
+    Expression<String>? targetId,
+    Expression<String>? relationLabel,
+    Expression<String>? notes,
+    Expression<String>? pillar,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (userId != null) 'user_id': userId,
+      if (sourceType != null) 'source_type': sourceType,
+      if (sourceId != null) 'source_id': sourceId,
+      if (targetType != null) 'target_type': targetType,
+      if (targetId != null) 'target_id': targetId,
+      if (relationLabel != null) 'relation_label': relationLabel,
+      if (notes != null) 'notes': notes,
+      if (pillar != null) 'pillar': pillar,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  EntityLinksCompanion copyWith({
+    Value<String>? id,
+    Value<String>? userId,
+    Value<String>? sourceType,
+    Value<String>? sourceId,
+    Value<String>? targetType,
+    Value<String>? targetId,
+    Value<String>? relationLabel,
+    Value<String>? notes,
+    Value<String>? pillar,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return EntityLinksCompanion(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      sourceType: sourceType ?? this.sourceType,
+      sourceId: sourceId ?? this.sourceId,
+      targetType: targetType ?? this.targetType,
+      targetId: targetId ?? this.targetId,
+      relationLabel: relationLabel ?? this.relationLabel,
+      notes: notes ?? this.notes,
+      pillar: pillar ?? this.pillar,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<String>(userId.value);
+    }
+    if (sourceType.present) {
+      map['source_type'] = Variable<String>(sourceType.value);
+    }
+    if (sourceId.present) {
+      map['source_id'] = Variable<String>(sourceId.value);
+    }
+    if (targetType.present) {
+      map['target_type'] = Variable<String>(targetType.value);
+    }
+    if (targetId.present) {
+      map['target_id'] = Variable<String>(targetId.value);
+    }
+    if (relationLabel.present) {
+      map['relation_label'] = Variable<String>(relationLabel.value);
+    }
+    if (notes.present) {
+      map['notes'] = Variable<String>(notes.value);
+    }
+    if (pillar.present) {
+      map['pillar'] = Variable<String>(pillar.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('EntityLinksCompanion(')
+          ..write('id: $id, ')
+          ..write('userId: $userId, ')
+          ..write('sourceType: $sourceType, ')
+          ..write('sourceId: $sourceId, ')
+          ..write('targetType: $targetType, ')
+          ..write('targetId: $targetId, ')
+          ..write('relationLabel: $relationLabel, ')
+          ..write('notes: $notes, ')
+          ..write('pillar: $pillar, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -36221,6 +36870,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $AutomationRulesTable automationRules = $AutomationRulesTable(
     this,
   );
+  late final $EntityLinksTable entityLinks = $EntityLinksTable(this);
   late final Index idxTransactionsDateKey = Index(
     'idx_transactions_date_key',
     'CREATE INDEX idx_transactions_date_key ON transactions (date_key)',
@@ -36368,6 +37018,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     lifeMemories,
     reviews,
     automationRules,
+    entityLinks,
     idxTransactionsDateKey,
     idxTransactionsAccount,
     idxTransactionsCategory,
@@ -58763,6 +59414,335 @@ typedef $$AutomationRulesTableProcessedTableManager =
       AutomationRule,
       PrefetchHooks Function()
     >;
+typedef $$EntityLinksTableCreateCompanionBuilder =
+    EntityLinksCompanion Function({
+      required String id,
+      Value<String> userId,
+      required String sourceType,
+      required String sourceId,
+      required String targetType,
+      required String targetId,
+      Value<String> relationLabel,
+      Value<String> notes,
+      Value<String> pillar,
+      required DateTime createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+typedef $$EntityLinksTableUpdateCompanionBuilder =
+    EntityLinksCompanion Function({
+      Value<String> id,
+      Value<String> userId,
+      Value<String> sourceType,
+      Value<String> sourceId,
+      Value<String> targetType,
+      Value<String> targetId,
+      Value<String> relationLabel,
+      Value<String> notes,
+      Value<String> pillar,
+      Value<DateTime> createdAt,
+      Value<DateTime> updatedAt,
+      Value<int> rowid,
+    });
+
+class $$EntityLinksTableFilterComposer
+    extends Composer<_$AppDatabase, $EntityLinksTable> {
+  $$EntityLinksTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceType => $composableBuilder(
+    column: $table.sourceType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sourceId => $composableBuilder(
+    column: $table.sourceId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get targetType => $composableBuilder(
+    column: $table.targetType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get targetId => $composableBuilder(
+    column: $table.targetId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get relationLabel => $composableBuilder(
+    column: $table.relationLabel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pillar => $composableBuilder(
+    column: $table.pillar,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$EntityLinksTableOrderingComposer
+    extends Composer<_$AppDatabase, $EntityLinksTable> {
+  $$EntityLinksTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceType => $composableBuilder(
+    column: $table.sourceType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sourceId => $composableBuilder(
+    column: $table.sourceId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get targetType => $composableBuilder(
+    column: $table.targetType,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get targetId => $composableBuilder(
+    column: $table.targetId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get relationLabel => $composableBuilder(
+    column: $table.relationLabel,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get notes => $composableBuilder(
+    column: $table.notes,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pillar => $composableBuilder(
+    column: $table.pillar,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$EntityLinksTableAnnotationComposer
+    extends Composer<_$AppDatabase, $EntityLinksTable> {
+  $$EntityLinksTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<String> get sourceType => $composableBuilder(
+    column: $table.sourceType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get sourceId =>
+      $composableBuilder(column: $table.sourceId, builder: (column) => column);
+
+  GeneratedColumn<String> get targetType => $composableBuilder(
+    column: $table.targetType,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get targetId =>
+      $composableBuilder(column: $table.targetId, builder: (column) => column);
+
+  GeneratedColumn<String> get relationLabel => $composableBuilder(
+    column: $table.relationLabel,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get notes =>
+      $composableBuilder(column: $table.notes, builder: (column) => column);
+
+  GeneratedColumn<String> get pillar =>
+      $composableBuilder(column: $table.pillar, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$EntityLinksTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $EntityLinksTable,
+          EntityLink,
+          $$EntityLinksTableFilterComposer,
+          $$EntityLinksTableOrderingComposer,
+          $$EntityLinksTableAnnotationComposer,
+          $$EntityLinksTableCreateCompanionBuilder,
+          $$EntityLinksTableUpdateCompanionBuilder,
+          (
+            EntityLink,
+            BaseReferences<_$AppDatabase, $EntityLinksTable, EntityLink>,
+          ),
+          EntityLink,
+          PrefetchHooks Function()
+        > {
+  $$EntityLinksTableTableManager(_$AppDatabase db, $EntityLinksTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$EntityLinksTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$EntityLinksTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$EntityLinksTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> userId = const Value.absent(),
+                Value<String> sourceType = const Value.absent(),
+                Value<String> sourceId = const Value.absent(),
+                Value<String> targetType = const Value.absent(),
+                Value<String> targetId = const Value.absent(),
+                Value<String> relationLabel = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<String> pillar = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => EntityLinksCompanion(
+                id: id,
+                userId: userId,
+                sourceType: sourceType,
+                sourceId: sourceId,
+                targetType: targetType,
+                targetId: targetId,
+                relationLabel: relationLabel,
+                notes: notes,
+                pillar: pillar,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String> userId = const Value.absent(),
+                required String sourceType,
+                required String sourceId,
+                required String targetType,
+                required String targetId,
+                Value<String> relationLabel = const Value.absent(),
+                Value<String> notes = const Value.absent(),
+                Value<String> pillar = const Value.absent(),
+                required DateTime createdAt,
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => EntityLinksCompanion.insert(
+                id: id,
+                userId: userId,
+                sourceType: sourceType,
+                sourceId: sourceId,
+                targetType: targetType,
+                targetId: targetId,
+                relationLabel: relationLabel,
+                notes: notes,
+                pillar: pillar,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$EntityLinksTable, EntityLink>(table),
+                  BaseReferences<_$AppDatabase, $EntityLinksTable, EntityLink>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$EntityLinksTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $EntityLinksTable,
+      EntityLink,
+      $$EntityLinksTableFilterComposer,
+      $$EntityLinksTableOrderingComposer,
+      $$EntityLinksTableAnnotationComposer,
+      $$EntityLinksTableCreateCompanionBuilder,
+      $$EntityLinksTableUpdateCompanionBuilder,
+      (
+        EntityLink,
+        BaseReferences<_$AppDatabase, $EntityLinksTable, EntityLink>,
+      ),
+      EntityLink,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -58870,4 +59850,6 @@ class $AppDatabaseManager {
       $$ReviewsTableTableManager(_db, _db.reviews);
   $$AutomationRulesTableTableManager get automationRules =>
       $$AutomationRulesTableTableManager(_db, _db.automationRules);
+  $$EntityLinksTableTableManager get entityLinks =>
+      $$EntityLinksTableTableManager(_db, _db.entityLinks);
 }

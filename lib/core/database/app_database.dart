@@ -148,6 +148,7 @@ class _SyncNotifyingExecutor extends QueryExecutor {
     LifeMemories,
     Reviews,
     AutomationRules,
+    EntityLinks,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -169,7 +170,7 @@ class AppDatabase extends _$AppDatabase {
   set suppressWriteNotifications(bool v) => _notifier.suppress = v;
 
   @override
-  int get schemaVersion => 17;
+  int get schemaVersion => 18;
 
   @override
   MigrationStrategy get migration {
@@ -440,6 +441,11 @@ class AppDatabase extends _$AppDatabase {
           await _addColIfMissing('library_items', 'needles_json', "TEXT NOT NULL DEFAULT '[]'");
           await _addColIfMissing('library_items', 'people_ids_json', "TEXT NOT NULL DEFAULT '[]'");
           await _addColIfMissing('library_items', 'categories_json', "TEXT NOT NULL DEFAULT '[]'");
+        }
+        if (from < 18) {
+          if (!await _tableExists('entity_links')) {
+            await m.createTable(entityLinks);
+          }
         }
       },
       beforeOpen: (details) async {

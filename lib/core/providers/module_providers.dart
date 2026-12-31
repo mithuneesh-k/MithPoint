@@ -11,6 +11,7 @@ import '../../features/focus/data/focus_repository.dart';
 import '../../features/focus/data/focus_timer_controller.dart';
 import '../../features/focus/presentation/focus_screen.dart';
 import '../../features/goals/presentation/goals_reviews_screen.dart';
+import '../../features/graph/presentation/mith_graph_screen.dart';
 import '../../features/habits/data/category_repository.dart';
 import '../../features/habits/data/habits_repository.dart';
 import '../../features/habits/presentation/habits_screen.dart';
@@ -231,6 +232,15 @@ final moduleRegistryProvider = Provider<MithModuleRegistry>((ref) {
     selectedIcon: LucideIcons.compass,
     routeKey: 'mithquest',
     builder: (_) => const MithQuestScreen(),
+  ));
+  reg.registerModule(MithModuleDefinition(
+    id: 'mithgraph',
+    name: 'MithGraph',
+    description: 'Interconnected knowledge islands around the 5 Life Categories',
+    icon: LucideIcons.git_branch,
+    selectedIcon: LucideIcons.git_branch,
+    routeKey: 'mithgraph',
+    builder: (_) => const MithGraphScreen(),
   ));
   // Phase 7 extension validation module (no core AppShell/HomeScreen rewrite needed)
   registerFitnessExtensionModule(reg);

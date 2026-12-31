@@ -110,3 +110,20 @@ class AutomationRules extends Table {
   @override
   Set<Column> get primaryKey => {id};
 }
+
+class EntityLinks extends Table {
+  TextColumn get id => text()();
+  TextColumn get userId => text().withDefault(const Constant('owner'))();
+  TextColumn get sourceType => text()();
+  TextColumn get sourceId => text()();
+  TextColumn get targetType => text()();
+  TextColumn get targetId => text()();
+  TextColumn get relationLabel => text().withDefault(const Constant('related'))();
+  TextColumn get notes => text().withDefault(const Constant(''))();
+  TextColumn get pillar => text().withDefault(const Constant(''))();
+  DateTimeColumn get createdAt => dateTime()();
+  DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
