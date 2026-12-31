@@ -15,6 +15,7 @@ import '../../../core/widgets/mith_glossy_ui.dart';
 import '../../../core/widgets/pillar_radar_card.dart';
 import '../../../core/widgets/section_header.dart';
 import '../../ai/presentation/ai_assistant_sheet.dart';
+import '../../areas/presentation/life_areas_screen.dart';
 import '../../calendar/presentation/calendar_screen.dart';
 import '../../finance/presentation/transaction_form_sheet.dart';
 import '../../fitness/presentation/fitness_screen.dart';
@@ -323,6 +324,10 @@ class HomeScreen extends ConsumerWidget {
                 );
               },
             ),
+            const SizedBox(height: 12),
+
+            // 2. 5-Pillar Life Areas (First thing below hero on Dashboard)
+            LifeAreasStripWidget(onNavigateTab: onNavigateTab),
             const SizedBox(height: 12),
 
             // Active focus banner if timer is running

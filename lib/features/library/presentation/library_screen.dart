@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart' show Value;
 import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
@@ -1662,9 +1664,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                                 label: item.releaseYear,
                                 color: cs.primary,
                               ),
-                            if (item.rating != null)
+                            if ((item.personalRating ?? item.rating) != null)
                               MithGlassPill(
-                                label: '★ ${item.rating}/10',
+                                label:
+                                    '★ ${item.personalRating ?? item.rating}/5',
                                 color: Colors.amber.shade800,
                               ),
                             MithGlassPill(
@@ -1714,6 +1717,393 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       style: const TextStyle(fontSize: 13.5, height: 1.45)),
                 ),
               ],
+              const SizedBox(height: 14),
+              Builder(builder: (context) {
+                List<String> decodeList(String raw) {
+                  try {
+                    final parsed = jsonDecode(raw);
+                    if (parsed is List) {
+                      return parsed.map((e) => '$e').toList();
+                    }
+                  } catch (_) {}
+                  return <String>[];
+                }
+
+                final needles = decodeList(item.needlesJson);
+                final cats = decodeList(item.categoriesJson);
+                final peopleIds = decodeList(item.peopleIdsJson);
+                final curRating = item.personalRating ?? item.rating ?? 0;
+
+                return Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: cs.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: cs.outlineVariant),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'My Personal Rating',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13,
+                            ),
+                          ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              for (var s = 1; s <= 5; s++)
+                                InkWell(
+                                  onTap: () async {
+                                    final nextR = curRating == s ? null : s;
+                                    await repo.saveItem(
+                                      id: item.id,
+                                      mediaType: item.mediaType,
+                                      title: item.title,
+                                      creator: item.creator,
+                                      status: item.status,
+                                      rating: nextR,
+                                      personalRating: nextR,
+                                      needlesJson: item.needlesJson,
+                                      peopleIdsJson: item.peopleIdsJson,
+                                      categoriesJson: item.categoriesJson,
+                                      url: item.url,
+                                      notes: item.notes,
+                                      consumedDateKey: item.consumedDateKey,
+                                      coverUrl: item.coverUrl,
+                                      pdfUrl: item.pdfUrl,
+                                      synopsis: item.synopsis,
+                                      releaseYear: item.releaseYear,
+                                      genres: item.genres,
+                                    );
+                                    ref
+                                        .read(mithDbSyncServiceProvider)
+                                        .scheduleSync();
+                                  },
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 2, vertical: 2),
+                                    child: Icon(
+                                      s <= curRating
+                                          ? Icons.star_rounded
+                                          : Icons.star_outline_rounded,
+                                      size: 22,
+                                      color: s <= curRating
+                                          ? Colors.amber.shade700
+                                          : cs.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      const Divider(height: 18),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Needles (${needles.length})',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 13,
+                            ),
+                          ),
+                          TextButton.icon(
+                            onPressed: () async {
+                              final ctrl = TextEditingController();
+                              final added = await showDialog<String>(
+                                context: context,
+                                builder: (dCtx) => AlertDialog(
+                                  title: const Text('Add a Needle'),
+                                  content: TextField(
+                                    controller: ctrl,
+                                    autofocus: true,
+                                    maxLines: 3,
+                                    decoration: const InputDecoration(
+                                      hintText:
+                                          'Core lesson, insight, or quote...',
+                                    ),
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(dCtx),
+                                      child: const Text('Cancel'),
+                                    ),
+                                    FilledButton(
+                                      onPressed: () =>
+                                          Navigator.pop(dCtx, ctrl.text.trim()),
+                                      child: const Text('Save Needle'),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              ctrl.dispose();
+                              if (added != null && added.isNotEmpty) {
+                                final next = [...needles, added];
+                                await repo.saveItem(
+                                  id: item.id,
+                                  mediaType: item.mediaType,
+                                  title: item.title,
+                                  creator: item.creator,
+                                  status: item.status,
+                                  rating: item.rating,
+                                  personalRating: item.personalRating,
+                                  needlesJson: jsonEncode(next),
+                                  peopleIdsJson: item.peopleIdsJson,
+                                  categoriesJson: item.categoriesJson,
+                                  url: item.url,
+                                  notes: item.notes,
+                                  consumedDateKey: item.consumedDateKey,
+                                  coverUrl: item.coverUrl,
+                                  pdfUrl: item.pdfUrl,
+                                  synopsis: item.synopsis,
+                                  releaseYear: item.releaseYear,
+                                  genres: item.genres,
+                                );
+                                ref
+                                    .read(mithDbSyncServiceProvider)
+                                    .scheduleSync();
+                              }
+                            },
+                            icon: const Icon(LucideIcons.plus, size: 14),
+                            label: const Text('Add Needle'),
+                          ),
+                        ],
+                      ),
+                      for (var idx = 0; idx < needles.length; idx++)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '#${idx + 1} ',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 12,
+                                  color: cs.primary,
+                                ),
+                              ),
+                              Expanded(
+                                child: Text(
+                                  needles[idx],
+                                  style: const TextStyle(fontSize: 12.5),
+                                ),
+                              ),
+                              InkWell(
+                                onTap: () async {
+                                  final next = [...needles]..removeAt(idx);
+                                  await repo.saveItem(
+                                    id: item.id,
+                                    mediaType: item.mediaType,
+                                    title: item.title,
+                                    creator: item.creator,
+                                    status: item.status,
+                                    rating: item.rating,
+                                    personalRating: item.personalRating,
+                                    needlesJson: jsonEncode(next),
+                                    peopleIdsJson: item.peopleIdsJson,
+                                    categoriesJson: item.categoriesJson,
+                                    url: item.url,
+                                    notes: item.notes,
+                                    consumedDateKey: item.consumedDateKey,
+                                    coverUrl: item.coverUrl,
+                                    pdfUrl: item.pdfUrl,
+                                    synopsis: item.synopsis,
+                                    releaseYear: item.releaseYear,
+                                    genres: item.genres,
+                                  );
+                                  ref
+                                      .read(mithDbSyncServiceProvider)
+                                      .scheduleSync();
+                                },
+                                child: Icon(LucideIcons.x,
+                                    size: 14, color: cs.onSurfaceVariant),
+                              ),
+                            ],
+                          ),
+                        ),
+                      const Divider(height: 16),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Categories (${cats.length}) & People (${peopleIds.length})',
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 12,
+                            ),
+                          ),
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              TextButton(
+                                onPressed: () async {
+                                  final ctrl = TextEditingController();
+                                  final added = await showDialog<String>(
+                                    context: context,
+                                    builder: (dCtx) => AlertDialog(
+                                      title: const Text('Add Category'),
+                                      content: TextField(
+                                        controller: ctrl,
+                                        autofocus: true,
+                                        decoration: const InputDecoration(
+                                          hintText: 'e.g. Philosophy, Career',
+                                        ),
+                                      ),
+                                      actions: [
+                                        TextButton(
+                                          onPressed: () => Navigator.pop(dCtx),
+                                          child: const Text('Cancel'),
+                                        ),
+                                        FilledButton(
+                                          onPressed: () => Navigator.pop(
+                                              dCtx, ctrl.text.trim()),
+                                          child: const Text('Add'),
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                  ctrl.dispose();
+                                  if (added != null &&
+                                      added.isNotEmpty &&
+                                      !cats.contains(added)) {
+                                    await repo.saveItem(
+                                      id: item.id,
+                                      mediaType: item.mediaType,
+                                      title: item.title,
+                                      creator: item.creator,
+                                      status: item.status,
+                                      rating: item.rating,
+                                      personalRating: item.personalRating,
+                                      needlesJson: item.needlesJson,
+                                      peopleIdsJson: item.peopleIdsJson,
+                                      categoriesJson:
+                                          jsonEncode([...cats, added]),
+                                      url: item.url,
+                                      notes: item.notes,
+                                      consumedDateKey: item.consumedDateKey,
+                                      coverUrl: item.coverUrl,
+                                      pdfUrl: item.pdfUrl,
+                                      synopsis: item.synopsis,
+                                      releaseYear: item.releaseYear,
+                                      genres: item.genres,
+                                    );
+                                    ref
+                                        .read(mithDbSyncServiceProvider)
+                                        .scheduleSync();
+                                  }
+                                },
+                                child: const Text('+ Category'),
+                              ),
+                              TextButton(
+                                onPressed: () async {
+                                  final db = ref.read(appDatabaseProvider);
+                                  final contacts =
+                                      await db.select(db.contacts).get();
+                                  if (!context.mounted) return;
+                                  final selected = Set<String>.from(peopleIds);
+                                  await showDialog(
+                                    context: context,
+                                    builder: (dCtx) => StatefulBuilder(
+                                      builder: (dCtx, setD) => AlertDialog(
+                                        title: const Text('Important People'),
+                                        content: SizedBox(
+                                          width: 300,
+                                          height: 320,
+                                          child: ListView(
+                                            children: [
+                                              for (final c in contacts)
+                                                CheckboxListTile(
+                                                  dense: true,
+                                                  value:
+                                                      selected.contains(c.id),
+                                                  title: Text(c.fullName),
+                                                  onChanged: (v) {
+                                                    setD(() {
+                                                      if (v == true) {
+                                                        selected.add(c.id);
+                                                      } else {
+                                                        selected.remove(c.id);
+                                                      }
+                                                    });
+                                                  },
+                                                ),
+                                            ],
+                                          ),
+                                        ),
+                                        actions: [
+                                          TextButton(
+                                            onPressed: () =>
+                                                Navigator.pop(dCtx),
+                                            child: const Text('Cancel'),
+                                          ),
+                                          FilledButton(
+                                            onPressed: () async {
+                                              await repo.saveItem(
+                                                id: item.id,
+                                                mediaType: item.mediaType,
+                                                title: item.title,
+                                                creator: item.creator,
+                                                status: item.status,
+                                                rating: item.rating,
+                                                personalRating:
+                                                    item.personalRating,
+                                                needlesJson: item.needlesJson,
+                                                peopleIdsJson: jsonEncode(
+                                                    selected.toList()),
+                                                categoriesJson:
+                                                    item.categoriesJson,
+                                                url: item.url,
+                                                notes: item.notes,
+                                                consumedDateKey:
+                                                    item.consumedDateKey,
+                                                coverUrl: item.coverUrl,
+                                                pdfUrl: item.pdfUrl,
+                                                synopsis: item.synopsis,
+                                                releaseYear: item.releaseYear,
+                                                genres: item.genres,
+                                              );
+                                              ref
+                                                  .read(
+                                                      mithDbSyncServiceProvider)
+                                                  .scheduleSync();
+                                              if (dCtx.mounted) {
+                                                Navigator.pop(dCtx);
+                                              }
+                                            },
+                                            child: const Text('Save'),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  );
+                                },
+                                child: const Text('+ Person'),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                      if (cats.isNotEmpty)
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            for (final c in cats)
+                              MithGlassPill(label: c, color: Colors.teal),
+                          ],
+                        ),
+                    ],
+                  ),
+                );
+              }),
               const SizedBox(height: 16),
               StreamBuilder<List<TasteHistoryData>>(
                 stream: ref.read(appDatabaseProvider).select(ref.read(appDatabaseProvider).tasteHistory).watch(),
@@ -1856,7 +2246,7 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
     final synopsisCtrl = TextEditingController(text: existing?.synopsis ?? '');
     final notesCtrl = TextEditingController(text: existing?.notes ?? '');
     var status = existing?.status ?? 'planned';
-    var rating = existing?.rating;
+    var rating = existing?.personalRating ?? existing?.rating;
     var mediaType = existing?.mediaType ??
         LibraryShelvesSpec.mediaTypeForShelf(initialShelf);
 
@@ -1918,14 +2308,16 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                     const SizedBox(width: 10),
                     Expanded(
                       child: DropdownButtonFormField<int?>(
-                        value: rating,
-                        decoration:
-                            const InputDecoration(labelText: 'Rating /10'),
+                        value: (rating != null && rating! >= 1 && rating! <= 5)
+                            ? rating
+                            : null,
+                        decoration: const InputDecoration(
+                            labelText: 'My Rating (1–5 ★)'),
                         items: [
                           const DropdownMenuItem(
                               value: null, child: Text('Unrated')),
-                          for (var r = 10; r >= 1; r--)
-                            DropdownMenuItem(value: r, child: Text('★ $r/10')),
+                          for (var r = 5; r >= 1; r--)
+                            DropdownMenuItem(value: r, child: Text('★ $r/5')),
                         ],
                         onChanged: (v) => setSheet(() => rating = v),
                       ),
@@ -1996,6 +2388,10 @@ class _LibraryScreenState extends ConsumerState<LibraryScreen> {
                       creator: creatorCtrl.text,
                       status: status,
                       rating: rating,
+                      personalRating: rating,
+                      needlesJson: existing?.needlesJson,
+                      peopleIdsJson: existing?.peopleIdsJson,
+                      categoriesJson: existing?.categoriesJson,
                       url: urlCtrl.text,
                       notes: notesCtrl.text,
                       coverUrl: coverCtrl.text,

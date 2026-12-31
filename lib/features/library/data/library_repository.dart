@@ -41,6 +41,10 @@ class LibraryRepository {
     String creator = '',
     String status = 'planned',
     int? rating,
+    int? personalRating,
+    String? needlesJson,
+    String? peopleIdsJson,
+    String? categoriesJson,
     String url = '',
     String notes = '',
     String? consumedDateKey,
@@ -61,6 +65,16 @@ class LibraryRepository {
               creator: Value(creator.trim()),
               status: Value(status),
               rating: Value(rating),
+              personalRating: Value(personalRating),
+              needlesJson: needlesJson != null
+                  ? Value(needlesJson)
+                  : const Value.absent(),
+              peopleIdsJson: peopleIdsJson != null
+                  ? Value(peopleIdsJson)
+                  : const Value.absent(),
+              categoriesJson: categoriesJson != null
+                  ? Value(categoriesJson)
+                  : const Value.absent(),
               url: Value(url.trim()),
               notes: Value(notes.trim()),
               consumedDateKey: Value(consumedDateKey),
@@ -83,6 +97,18 @@ class LibraryRepository {
         creator: Value(creator.trim()),
         status: Value(status),
         rating: Value(rating),
+        personalRating: personalRating != null
+            ? Value(personalRating)
+            : const Value.absent(),
+        needlesJson: needlesJson != null
+            ? Value(needlesJson)
+            : const Value.absent(),
+        peopleIdsJson: peopleIdsJson != null
+            ? Value(peopleIdsJson)
+            : const Value.absent(),
+        categoriesJson: categoriesJson != null
+            ? Value(categoriesJson)
+            : const Value.absent(),
         url: Value(url.trim()),
         notes: Value(notes.trim()),
         consumedDateKey: Value(consumedDateKey),

@@ -9,6 +9,10 @@ class LibraryItems extends Table {
   TextColumn get status =>
       text().withDefault(const Constant('planned'))(); // planned, consuming, completed, dropped
   IntColumn get rating => integer().nullable()();
+  IntColumn get personalRating => integer().nullable()();
+  TextColumn get needlesJson => text().withDefault(const Constant('[]'))();
+  TextColumn get peopleIdsJson => text().withDefault(const Constant('[]'))();
+  TextColumn get categoriesJson => text().withDefault(const Constant('[]'))();
   TextColumn get url => text().withDefault(const Constant(''))();
   TextColumn get notes => text().withDefault(const Constant(''))();
   TextColumn get consumedDateKey => text().nullable()();

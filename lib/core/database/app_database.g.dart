@@ -19751,6 +19751,53 @@ class $LibraryItemsTable extends LibraryItems
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _personalRatingMeta = const VerificationMeta(
+    'personalRating',
+  );
+  @override
+  late final GeneratedColumn<int> personalRating = GeneratedColumn<int>(
+    'personal_rating',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _needlesJsonMeta = const VerificationMeta(
+    'needlesJson',
+  );
+  @override
+  late final GeneratedColumn<String> needlesJson = GeneratedColumn<String>(
+    'needles_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _peopleIdsJsonMeta = const VerificationMeta(
+    'peopleIdsJson',
+  );
+  @override
+  late final GeneratedColumn<String> peopleIdsJson = GeneratedColumn<String>(
+    'people_ids_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
+  static const VerificationMeta _categoriesJsonMeta = const VerificationMeta(
+    'categoriesJson',
+  );
+  @override
+  late final GeneratedColumn<String> categoriesJson = GeneratedColumn<String>(
+    'categories_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('[]'),
+  );
   static const VerificationMeta _urlMeta = const VerificationMeta('url');
   @override
   late final GeneratedColumn<String> url = GeneratedColumn<String>(
@@ -19869,6 +19916,10 @@ class $LibraryItemsTable extends LibraryItems
     creator,
     status,
     rating,
+    personalRating,
+    needlesJson,
+    peopleIdsJson,
+    categoriesJson,
     url,
     notes,
     consumedDateKey,
@@ -19929,6 +19980,42 @@ class $LibraryItemsTable extends LibraryItems
       context.handle(
         _ratingMeta,
         rating.isAcceptableOrUnknown(data['rating']!, _ratingMeta),
+      );
+    }
+    if (data.containsKey('personal_rating')) {
+      context.handle(
+        _personalRatingMeta,
+        personalRating.isAcceptableOrUnknown(
+          data['personal_rating']!,
+          _personalRatingMeta,
+        ),
+      );
+    }
+    if (data.containsKey('needles_json')) {
+      context.handle(
+        _needlesJsonMeta,
+        needlesJson.isAcceptableOrUnknown(
+          data['needles_json']!,
+          _needlesJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('people_ids_json')) {
+      context.handle(
+        _peopleIdsJsonMeta,
+        peopleIdsJson.isAcceptableOrUnknown(
+          data['people_ids_json']!,
+          _peopleIdsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('categories_json')) {
+      context.handle(
+        _categoriesJsonMeta,
+        categoriesJson.isAcceptableOrUnknown(
+          data['categories_json']!,
+          _categoriesJsonMeta,
+        ),
       );
     }
     if (data.containsKey('url')) {
@@ -20032,6 +20119,22 @@ class $LibraryItemsTable extends LibraryItems
         DriftSqlType.int,
         data['${effectivePrefix}rating'],
       ),
+      personalRating: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}personal_rating'],
+      ),
+      needlesJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}needles_json'],
+      )!,
+      peopleIdsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}people_ids_json'],
+      )!,
+      categoriesJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}categories_json'],
+      )!,
       url: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}url'],
@@ -20088,6 +20191,10 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
   final String creator;
   final String status;
   final int? rating;
+  final int? personalRating;
+  final String needlesJson;
+  final String peopleIdsJson;
+  final String categoriesJson;
   final String url;
   final String notes;
   final String? consumedDateKey;
@@ -20105,6 +20212,10 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
     required this.creator,
     required this.status,
     this.rating,
+    this.personalRating,
+    required this.needlesJson,
+    required this.peopleIdsJson,
+    required this.categoriesJson,
     required this.url,
     required this.notes,
     this.consumedDateKey,
@@ -20127,6 +20238,12 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
     if (!nullToAbsent || rating != null) {
       map['rating'] = Variable<int>(rating);
     }
+    if (!nullToAbsent || personalRating != null) {
+      map['personal_rating'] = Variable<int>(personalRating);
+    }
+    map['needles_json'] = Variable<String>(needlesJson);
+    map['people_ids_json'] = Variable<String>(peopleIdsJson);
+    map['categories_json'] = Variable<String>(categoriesJson);
     map['url'] = Variable<String>(url);
     map['notes'] = Variable<String>(notes);
     if (!nullToAbsent || consumedDateKey != null) {
@@ -20152,6 +20269,12 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
       rating: rating == null && nullToAbsent
           ? const Value.absent()
           : Value(rating),
+      personalRating: personalRating == null && nullToAbsent
+          ? const Value.absent()
+          : Value(personalRating),
+      needlesJson: Value(needlesJson),
+      peopleIdsJson: Value(peopleIdsJson),
+      categoriesJson: Value(categoriesJson),
       url: Value(url),
       notes: Value(notes),
       consumedDateKey: consumedDateKey == null && nullToAbsent
@@ -20179,6 +20302,10 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
       creator: serializer.fromJson<String>(json['creator']),
       status: serializer.fromJson<String>(json['status']),
       rating: serializer.fromJson<int?>(json['rating']),
+      personalRating: serializer.fromJson<int?>(json['personalRating']),
+      needlesJson: serializer.fromJson<String>(json['needlesJson']),
+      peopleIdsJson: serializer.fromJson<String>(json['peopleIdsJson']),
+      categoriesJson: serializer.fromJson<String>(json['categoriesJson']),
       url: serializer.fromJson<String>(json['url']),
       notes: serializer.fromJson<String>(json['notes']),
       consumedDateKey: serializer.fromJson<String?>(json['consumedDateKey']),
@@ -20201,6 +20328,10 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
       'creator': serializer.toJson<String>(creator),
       'status': serializer.toJson<String>(status),
       'rating': serializer.toJson<int?>(rating),
+      'personalRating': serializer.toJson<int?>(personalRating),
+      'needlesJson': serializer.toJson<String>(needlesJson),
+      'peopleIdsJson': serializer.toJson<String>(peopleIdsJson),
+      'categoriesJson': serializer.toJson<String>(categoriesJson),
       'url': serializer.toJson<String>(url),
       'notes': serializer.toJson<String>(notes),
       'consumedDateKey': serializer.toJson<String?>(consumedDateKey),
@@ -20221,6 +20352,10 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
     String? creator,
     String? status,
     Value<int?> rating = const Value.absent(),
+    Value<int?> personalRating = const Value.absent(),
+    String? needlesJson,
+    String? peopleIdsJson,
+    String? categoriesJson,
     String? url,
     String? notes,
     Value<String?> consumedDateKey = const Value.absent(),
@@ -20238,6 +20373,12 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
     creator: creator ?? this.creator,
     status: status ?? this.status,
     rating: rating.present ? rating.value : this.rating,
+    personalRating: personalRating.present
+        ? personalRating.value
+        : this.personalRating,
+    needlesJson: needlesJson ?? this.needlesJson,
+    peopleIdsJson: peopleIdsJson ?? this.peopleIdsJson,
+    categoriesJson: categoriesJson ?? this.categoriesJson,
     url: url ?? this.url,
     notes: notes ?? this.notes,
     consumedDateKey: consumedDateKey.present
@@ -20259,6 +20400,18 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
       creator: data.creator.present ? data.creator.value : this.creator,
       status: data.status.present ? data.status.value : this.status,
       rating: data.rating.present ? data.rating.value : this.rating,
+      personalRating: data.personalRating.present
+          ? data.personalRating.value
+          : this.personalRating,
+      needlesJson: data.needlesJson.present
+          ? data.needlesJson.value
+          : this.needlesJson,
+      peopleIdsJson: data.peopleIdsJson.present
+          ? data.peopleIdsJson.value
+          : this.peopleIdsJson,
+      categoriesJson: data.categoriesJson.present
+          ? data.categoriesJson.value
+          : this.categoriesJson,
       url: data.url.present ? data.url.value : this.url,
       notes: data.notes.present ? data.notes.value : this.notes,
       consumedDateKey: data.consumedDateKey.present
@@ -20285,6 +20438,10 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
           ..write('creator: $creator, ')
           ..write('status: $status, ')
           ..write('rating: $rating, ')
+          ..write('personalRating: $personalRating, ')
+          ..write('needlesJson: $needlesJson, ')
+          ..write('peopleIdsJson: $peopleIdsJson, ')
+          ..write('categoriesJson: $categoriesJson, ')
           ..write('url: $url, ')
           ..write('notes: $notes, ')
           ..write('consumedDateKey: $consumedDateKey, ')
@@ -20307,6 +20464,10 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
     creator,
     status,
     rating,
+    personalRating,
+    needlesJson,
+    peopleIdsJson,
+    categoriesJson,
     url,
     notes,
     consumedDateKey,
@@ -20328,6 +20489,10 @@ class LibraryItem extends DataClass implements Insertable<LibraryItem> {
           other.creator == this.creator &&
           other.status == this.status &&
           other.rating == this.rating &&
+          other.personalRating == this.personalRating &&
+          other.needlesJson == this.needlesJson &&
+          other.peopleIdsJson == this.peopleIdsJson &&
+          other.categoriesJson == this.categoriesJson &&
           other.url == this.url &&
           other.notes == this.notes &&
           other.consumedDateKey == this.consumedDateKey &&
@@ -20347,6 +20512,10 @@ class LibraryItemsCompanion extends UpdateCompanion<LibraryItem> {
   final Value<String> creator;
   final Value<String> status;
   final Value<int?> rating;
+  final Value<int?> personalRating;
+  final Value<String> needlesJson;
+  final Value<String> peopleIdsJson;
+  final Value<String> categoriesJson;
   final Value<String> url;
   final Value<String> notes;
   final Value<String?> consumedDateKey;
@@ -20365,6 +20534,10 @@ class LibraryItemsCompanion extends UpdateCompanion<LibraryItem> {
     this.creator = const Value.absent(),
     this.status = const Value.absent(),
     this.rating = const Value.absent(),
+    this.personalRating = const Value.absent(),
+    this.needlesJson = const Value.absent(),
+    this.peopleIdsJson = const Value.absent(),
+    this.categoriesJson = const Value.absent(),
     this.url = const Value.absent(),
     this.notes = const Value.absent(),
     this.consumedDateKey = const Value.absent(),
@@ -20384,6 +20557,10 @@ class LibraryItemsCompanion extends UpdateCompanion<LibraryItem> {
     this.creator = const Value.absent(),
     this.status = const Value.absent(),
     this.rating = const Value.absent(),
+    this.personalRating = const Value.absent(),
+    this.needlesJson = const Value.absent(),
+    this.peopleIdsJson = const Value.absent(),
+    this.categoriesJson = const Value.absent(),
     this.url = const Value.absent(),
     this.notes = const Value.absent(),
     this.consumedDateKey = const Value.absent(),
@@ -20406,6 +20583,10 @@ class LibraryItemsCompanion extends UpdateCompanion<LibraryItem> {
     Expression<String>? creator,
     Expression<String>? status,
     Expression<int>? rating,
+    Expression<int>? personalRating,
+    Expression<String>? needlesJson,
+    Expression<String>? peopleIdsJson,
+    Expression<String>? categoriesJson,
     Expression<String>? url,
     Expression<String>? notes,
     Expression<String>? consumedDateKey,
@@ -20425,6 +20606,10 @@ class LibraryItemsCompanion extends UpdateCompanion<LibraryItem> {
       if (creator != null) 'creator': creator,
       if (status != null) 'status': status,
       if (rating != null) 'rating': rating,
+      if (personalRating != null) 'personal_rating': personalRating,
+      if (needlesJson != null) 'needles_json': needlesJson,
+      if (peopleIdsJson != null) 'people_ids_json': peopleIdsJson,
+      if (categoriesJson != null) 'categories_json': categoriesJson,
       if (url != null) 'url': url,
       if (notes != null) 'notes': notes,
       if (consumedDateKey != null) 'consumed_date_key': consumedDateKey,
@@ -20446,6 +20631,10 @@ class LibraryItemsCompanion extends UpdateCompanion<LibraryItem> {
     Value<String>? creator,
     Value<String>? status,
     Value<int?>? rating,
+    Value<int?>? personalRating,
+    Value<String>? needlesJson,
+    Value<String>? peopleIdsJson,
+    Value<String>? categoriesJson,
     Value<String>? url,
     Value<String>? notes,
     Value<String?>? consumedDateKey,
@@ -20465,6 +20654,10 @@ class LibraryItemsCompanion extends UpdateCompanion<LibraryItem> {
       creator: creator ?? this.creator,
       status: status ?? this.status,
       rating: rating ?? this.rating,
+      personalRating: personalRating ?? this.personalRating,
+      needlesJson: needlesJson ?? this.needlesJson,
+      peopleIdsJson: peopleIdsJson ?? this.peopleIdsJson,
+      categoriesJson: categoriesJson ?? this.categoriesJson,
       url: url ?? this.url,
       notes: notes ?? this.notes,
       consumedDateKey: consumedDateKey ?? this.consumedDateKey,
@@ -20499,6 +20692,18 @@ class LibraryItemsCompanion extends UpdateCompanion<LibraryItem> {
     }
     if (rating.present) {
       map['rating'] = Variable<int>(rating.value);
+    }
+    if (personalRating.present) {
+      map['personal_rating'] = Variable<int>(personalRating.value);
+    }
+    if (needlesJson.present) {
+      map['needles_json'] = Variable<String>(needlesJson.value);
+    }
+    if (peopleIdsJson.present) {
+      map['people_ids_json'] = Variable<String>(peopleIdsJson.value);
+    }
+    if (categoriesJson.present) {
+      map['categories_json'] = Variable<String>(categoriesJson.value);
     }
     if (url.present) {
       map['url'] = Variable<String>(url.value);
@@ -20545,6 +20750,10 @@ class LibraryItemsCompanion extends UpdateCompanion<LibraryItem> {
           ..write('creator: $creator, ')
           ..write('status: $status, ')
           ..write('rating: $rating, ')
+          ..write('personalRating: $personalRating, ')
+          ..write('needlesJson: $needlesJson, ')
+          ..write('peopleIdsJson: $peopleIdsJson, ')
+          ..write('categoriesJson: $categoriesJson, ')
           ..write('url: $url, ')
           ..write('notes: $notes, ')
           ..write('consumedDateKey: $consumedDateKey, ')
@@ -49179,6 +49388,10 @@ typedef $$LibraryItemsTableCreateCompanionBuilder =
       Value<String> creator,
       Value<String> status,
       Value<int?> rating,
+      Value<int?> personalRating,
+      Value<String> needlesJson,
+      Value<String> peopleIdsJson,
+      Value<String> categoriesJson,
       Value<String> url,
       Value<String> notes,
       Value<String?> consumedDateKey,
@@ -49199,6 +49412,10 @@ typedef $$LibraryItemsTableUpdateCompanionBuilder =
       Value<String> creator,
       Value<String> status,
       Value<int?> rating,
+      Value<int?> personalRating,
+      Value<String> needlesJson,
+      Value<String> peopleIdsJson,
+      Value<String> categoriesJson,
       Value<String> url,
       Value<String> notes,
       Value<String?> consumedDateKey,
@@ -49278,6 +49495,26 @@ class $$LibraryItemsTableFilterComposer
 
   ColumnFilters<int> get rating => $composableBuilder(
     column: $table.rating,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get personalRating => $composableBuilder(
+    column: $table.personalRating,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get needlesJson => $composableBuilder(
+    column: $table.needlesJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get peopleIdsJson => $composableBuilder(
+    column: $table.peopleIdsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoriesJson => $composableBuilder(
+    column: $table.categoriesJson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -49397,6 +49634,26 @@ class $$LibraryItemsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get personalRating => $composableBuilder(
+    column: $table.personalRating,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get needlesJson => $composableBuilder(
+    column: $table.needlesJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get peopleIdsJson => $composableBuilder(
+    column: $table.peopleIdsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoriesJson => $composableBuilder(
+    column: $table.categoriesJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get url => $composableBuilder(
     column: $table.url,
     builder: (column) => ColumnOrderings(column),
@@ -49474,6 +49731,26 @@ class $$LibraryItemsTableAnnotationComposer
 
   GeneratedColumn<int> get rating =>
       $composableBuilder(column: $table.rating, builder: (column) => column);
+
+  GeneratedColumn<int> get personalRating => $composableBuilder(
+    column: $table.personalRating,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get needlesJson => $composableBuilder(
+    column: $table.needlesJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get peopleIdsJson => $composableBuilder(
+    column: $table.peopleIdsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get categoriesJson => $composableBuilder(
+    column: $table.categoriesJson,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get url =>
       $composableBuilder(column: $table.url, builder: (column) => column);
@@ -49570,6 +49847,10 @@ class $$LibraryItemsTableTableManager
                 Value<String> creator = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<int?> rating = const Value.absent(),
+                Value<int?> personalRating = const Value.absent(),
+                Value<String> needlesJson = const Value.absent(),
+                Value<String> peopleIdsJson = const Value.absent(),
+                Value<String> categoriesJson = const Value.absent(),
                 Value<String> url = const Value.absent(),
                 Value<String> notes = const Value.absent(),
                 Value<String?> consumedDateKey = const Value.absent(),
@@ -49588,6 +49869,10 @@ class $$LibraryItemsTableTableManager
                 creator: creator,
                 status: status,
                 rating: rating,
+                personalRating: personalRating,
+                needlesJson: needlesJson,
+                peopleIdsJson: peopleIdsJson,
+                categoriesJson: categoriesJson,
                 url: url,
                 notes: notes,
                 consumedDateKey: consumedDateKey,
@@ -49608,6 +49893,10 @@ class $$LibraryItemsTableTableManager
                 Value<String> creator = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<int?> rating = const Value.absent(),
+                Value<int?> personalRating = const Value.absent(),
+                Value<String> needlesJson = const Value.absent(),
+                Value<String> peopleIdsJson = const Value.absent(),
+                Value<String> categoriesJson = const Value.absent(),
                 Value<String> url = const Value.absent(),
                 Value<String> notes = const Value.absent(),
                 Value<String?> consumedDateKey = const Value.absent(),
@@ -49626,6 +49915,10 @@ class $$LibraryItemsTableTableManager
                 creator: creator,
                 status: status,
                 rating: rating,
+                personalRating: personalRating,
+                needlesJson: needlesJson,
+                peopleIdsJson: peopleIdsJson,
+                categoriesJson: categoriesJson,
                 url: url,
                 notes: notes,
                 consumedDateKey: consumedDateKey,

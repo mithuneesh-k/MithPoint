@@ -169,7 +169,7 @@ class AppDatabase extends _$AppDatabase {
   set suppressWriteNotifications(bool v) => _notifier.suppress = v;
 
   @override
-  int get schemaVersion => 16;
+  int get schemaVersion => 17;
 
   @override
   MigrationStrategy get migration {
@@ -434,6 +434,12 @@ class AppDatabase extends _$AppDatabase {
           await _addColIfMissing('contacts', 'department', "TEXT NOT NULL DEFAULT ''");
           await _addColIfMissing('contacts', 'roll_number', "TEXT NOT NULL DEFAULT ''");
           await _addColIfMissing('contacts', 'hometown', "TEXT NOT NULL DEFAULT ''");
+        }
+        if (from < 17) {
+          await _addColIfMissing('library_items', 'personal_rating', 'INTEGER');
+          await _addColIfMissing('library_items', 'needles_json', "TEXT NOT NULL DEFAULT '[]'");
+          await _addColIfMissing('library_items', 'people_ids_json', "TEXT NOT NULL DEFAULT '[]'");
+          await _addColIfMissing('library_items', 'categories_json', "TEXT NOT NULL DEFAULT '[]'");
         }
       },
       beforeOpen: (details) async {
