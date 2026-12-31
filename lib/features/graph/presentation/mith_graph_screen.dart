@@ -664,13 +664,90 @@ class _MithGraphScreenState extends ConsumerState<MithGraphScreen> {
                 ),
               ),
               const Divider(height: 22),
-              Text(
-                'Connected Nodes (${connected.length})',
-                style: const TextStyle(
+              const Text(
+                'Connected Nodes',
+                style: TextStyle(
                   fontWeight: FontWeight.w800,
                   fontSize: 13.5,
                 ),
               ),
+              if (node.kind == MithGraphKind.quest) ...[
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    FilledButton.tonalIcon(
+                      icon: const Icon(LucideIcons.plus, size: 15),
+                      label: const Text('Add Sub-goal'),
+                      onPressed: () async {
+                        final ctrl = TextEditingController();
+                        final title = await showDialog<String>(
+                          context: ctx,
+                          builder: (dCtx) => AlertDialog(
+                            title: Text('Add Sub-goal to ${node.label}'),
+                            content: TextField(
+                              controller: ctrl,
+                              autofocus: true,
+                              decoration: const InputDecoration(
+                                hintText: 'Sub-goal title...',
+                              ),
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(dCtx),
+                                child: const Text('Cancel'),
+                              ),
+                              FilledButton(
+                                onPressed: () =>
+                                    Navigator.pop(dCtx, ctrl.text.trim()),
+                                child: const Text('Add'),
+                              ),
+                            ],
+                          ),
+                        );
+                        ctrl.dispose();
+                        if (title != null && title.isNotEmpty) {
+                          final parentGoal = await (db.select(db.goals)
+                                ..where((g) => g.id.equals(node.id)))
+                              .getSingleOrNull();
+                          if (parentGoal != null) {
+                            await db.into(db.goals).insert(
+                                  GoalsCompanion.insert(
+                                    id: _uuid.v4(),
+                                    name: title,
+                                    parentGoalId: Value(parentGoal.id),
+                                    pillar: Value(parentGoal.pillar),
+                                    category: Value(parentGoal.category),
+                                    questPillar: Value(parentGoal.questPillar),
+                                    sourceConfigJson:
+                                        Value(parentGoal.sourceConfigJson),
+                                    createdAt: DateTime.now().toUtc(),
+                                  ),
+                                );
+                            ref
+                                .read(mithDbSyncServiceProvider)
+                                .scheduleSync();
+                            if (ctx.mounted) Navigator.pop(ctx);
+                            if (mounted) setState(() {});
+                          }
+                        }
+                      },
+                    ),
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.delete_outline, size: 15),
+                      label: const Text('Delete'),
+                      onPressed: () async {
+                        await (db.delete(db.goals)
+                              ..where((g) => g.id.equals(node.id)))
+                            .go();
+                        ref.read(mithDbSyncServiceProvider).scheduleSync();
+                        if (ctx.mounted) Navigator.pop(ctx);
+                        if (mounted) setState(() => _selectedKey = null);
+                      },
+                    ),
+                  ],
+                ),
+              ],
               const SizedBox(height: 8),
               for (final entry in connected.take(25))
                 ListTile(
@@ -765,7 +842,7 @@ class _MithGraphScreenState extends ConsumerState<MithGraphScreen> {
 
         return Scaffold(
           appBar: AppBar(
-            title: const Text('MithGraph'),
+            title: const Text('Lifedots'),
             actions: [
               IconButton(
                 tooltip: '1-Hop Local Focus',

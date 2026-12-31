@@ -235,8 +235,8 @@ final moduleRegistryProvider = Provider<MithModuleRegistry>((ref) {
   ));
   reg.registerModule(MithModuleDefinition(
     id: 'mithgraph',
-    name: 'MithGraph',
-    description: 'Interconnected knowledge islands around the 5 Life Categories',
+    name: 'Lifedots',
+    description: 'Interconnected knowledge islands & goal hierarchy',
     icon: LucideIcons.git_branch,
     selectedIcon: LucideIcons.git_branch,
     routeKey: 'mithgraph',
