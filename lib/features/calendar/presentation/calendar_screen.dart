@@ -8,7 +8,10 @@ import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/module_providers.dart';
 import '../../../core/services/timezone_service.dart';
 import '../../../core/utils/category_icons.dart';
+import '../../../core/widgets/activity_heatmap.dart';
 import '../../../core/widgets/empty_state.dart';
+import '../../../core/widgets/mith_glossy_ui.dart';
+import '../../../core/widgets/pillar_radar_card.dart';
 import '../../finance/presentation/transaction_form_sheet.dart';
 import '../data/calendar_repository.dart';
 
@@ -53,6 +56,7 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
   late CalendarFilter _filter;
   String _search = '';
   bool _streakMode = false;
+  bool _heatmapsMode = false;
 
   @override
   void initState() {
@@ -164,6 +168,14 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
               color: _streakMode ? const Color(0xFFEF6C00) : null,
             ),
             onPressed: () => setState(() => _streakMode = !_streakMode),
+          ),
+          IconButton(
+            tooltip: _heatmapsMode ? 'Calendar Grid' : 'Habit Heatmaps',
+            icon: Icon(
+              LucideIcons.layout_grid,
+              color: _heatmapsMode ? Theme.of(context).colorScheme.primary : null,
+            ),
+            onPressed: () => setState(() => _heatmapsMode = !_heatmapsMode),
           ),
         ],
       ),
@@ -316,6 +328,14 @@ class _CalendarScreenState extends ConsumerState<CalendarScreen> {
                                                   .toList(),
                                         );
 
+                                        if (_heatmapsMode) {
+                                          return _CalendarHabitHeatmapsView(
+                                            habits: habs,
+                                            completions: data.compByDate.values
+                                                .expand((e) => e)
+                                                .toList(),
+                                          );
+                                        }
                                         return switch (_view) {
                                           CalendarViewMode.day => _DayView(
                                               day: selectedDay,
@@ -1855,6 +1875,88 @@ class _CalendarEventCard extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _CalendarHabitHeatmapsView extends ConsumerWidget {
+  const _CalendarHabitHeatmapsView({
+    required this.habits,
+    required this.completions,
+  });
+
+  final List<Habit> habits;
+  final List<HabitCompletion> completions;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final cs = Theme.of(context).colorScheme;
+    final activeHabits = habits.where((h) => !h.isArchived).toList()
+      ..sort((a, b) {
+        final tc = a.tier.compareTo(b.tier);
+        if (tc != 0) return tc;
+        final sc = a.sortOrder.compareTo(b.sortOrder);
+        if (sc != 0) return sc;
+        return a.name.compareTo(b.name);
+      });
+
+    if (activeHabits.isEmpty) {
+      return const Center(
+        child: EmptyState(
+          icon: LucideIcons.flame,
+          title: 'No Habits Yet',
+          subtitle: 'Create habits to view their consistency heatmaps in Calendar.',
+        ),
+      );
+    }
+
+    return StreamBuilder<List<LifeCategory>>(
+      stream: ref.watch(categoryRepositoryProvider).watchCategories(),
+      builder: (context, catSnap) {
+        final categories = catSnap.data ?? const <LifeCategory>[];
+        final countsByHabit = <String, Map<String, int>>{};
+        for (final c in completions) {
+          final m = countsByHabit.putIfAbsent(c.habitId, () => <String, int>{});
+          final prev = m[c.dateKey] ?? 0;
+          if (c.progressValue > prev) {
+            m[c.dateKey] = c.progressValue;
+          }
+        }
+
+        return ListView.separated(
+          padding: const EdgeInsets.fromLTRB(16, 6, 16, 36),
+          itemCount: activeHabits.length + 1,
+          separatorBuilder: (_, __) => const SizedBox(height: 10),
+          itemBuilder: (context, idx) {
+            if (idx == 0) {
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+                child: Text(
+                  'Per-Habit Consistency Heatmaps (${activeHabits.length})',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: cs.onSurfaceVariant,
+                  ),
+                ),
+              );
+            }
+            final h = activeHabits[idx - 1];
+            final pillar =
+                PillarAnalyticsEngine.resolvePillar(h.categoryName, categories);
+            final pm = pillar != null ? MithPillars.byName(pillar) : null;
+            final accent = pm != null && pm.name != 'Life'
+                ? pm.color
+                : CategoryIcons.parseHex(h.colorHex, cs.primary);
+            return ActivityHeatmap(
+              title: '${h.name} (${h.categoryName})',
+              countsByDate: countsByHabit[h.id] ?? const {},
+              accentColor: accent,
+              weeks: 20,
+            );
+          },
+        );
+      },
     );
   }
 }

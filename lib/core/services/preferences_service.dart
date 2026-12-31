@@ -525,6 +525,20 @@ class PreferencesService {
     return dismissedContactMergePairs.contains('${pair[0]}::${pair[1]}');
   }
 
+  static const _keyHomeLat = 'mithos_home_lat';
+  static const _keyHomeLng = 'mithos_home_lng';
+  static const _keyHomeLabel = 'mithos_home_label';
+
+  double? get homeLat => _prefs.getDouble(_keyHomeLat);
+  double? get homeLng => _prefs.getDouble(_keyHomeLng);
+  String get homeLabel => _prefs.getString(_keyHomeLabel) ?? 'House';
+
+  Future<void> setHomeCoordinates(double lat, double lng, {String label = 'House'}) async {
+    await _prefs.setDouble(_keyHomeLat, lat);
+    await _prefs.setDouble(_keyHomeLng, lng);
+    await _prefs.setString(_keyHomeLabel, label);
+  }
+
   Map<String, dynamic> exportForBackup() {
     return {
       _keyThemeMode: _prefs.getString(_keyThemeMode) ?? 'light',

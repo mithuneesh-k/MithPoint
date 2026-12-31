@@ -14,6 +14,7 @@ import '../../../core/widgets/empty_state.dart';
 import '../../../core/widgets/mith_glossy_ui.dart';
 import '../../../core/widgets/pillar_radar_card.dart';
 import '../../focus/presentation/focus_screen.dart';
+import '../../journal/presentation/journal_screen.dart';
 import '../data/habits_repository.dart';
 import 'category_improvement_zone.dart';
 import 'habit_form_sheet.dart';
@@ -899,8 +900,8 @@ class _QuickViewPill extends StatelessWidget {
   }
 }
 
-/// Loop Habit Tracker inspired compact multi-day matrix view.
-class _LoopHabitsMatrixView extends StatelessWidget {
+/// Loop Habit Tracker inspired compact multi-day & full-month matrix view with Day/Month/Year picker.
+class _LoopHabitsMatrixView extends ConsumerStatefulWidget {
   const _LoopHabitsMatrixView({
     required this.stats,
     required this.lifeCategories,
@@ -922,244 +923,440 @@ class _LoopHabitsMatrixView extends StatelessWidget {
   final void Function(Habit habit, String action) onOpenMenu;
 
   @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final tz = TimezoneService.instance;
-    final anchor = tz.parseDateKey(activeDateKey);
-    final days = List.generate(
-      5,
-      (i) => tz.dateKeyFor(anchor.subtract(Duration(days: 4 - i))),
-    );
-
-    return Card(
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.fromLTRB(14, 10, 10, 8),
-            decoration: BoxDecoration(
-              color: cs.surfaceContainerHighest.withValues(alpha: 0.4),
-              borderRadius:
-                  const BorderRadius.vertical(top: Radius.circular(18)),
-            ),
-            child: Row(
-              children: [
-                const Expanded(
-                  child: Text(
-                    'HABIT',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 0.6,
-                    ),
-                  ),
-                ),
-                for (final key in days)
-                  SizedBox(
-                    width: 38,
-                    child: Column(
-                      children: [
-                        Text(
-                          DateFormat('E')
-                              .format(tz.parseDateKey(key))
-                              .toUpperCase()
-                              .substring(0, 3),
-                          style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: key == activeDateKey
-                                ? FontWeight.w800
-                                : FontWeight.w500,
-                            color: key == activeDateKey
-                                ? cs.primary
-                                : cs.onSurfaceVariant,
-                          ),
-                        ),
-                        Text(
-                          '${tz.parseDateKey(key).day}',
-                          style: TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: key == activeDateKey
-                                ? FontWeight.w800
-                                : FontWeight.w600,
-                            color: key == activeDateKey
-                                ? cs.primary
-                                : cs.onSurface,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const Divider(height: 1),
-          for (var i = 0; i < stats.length; i++) ...[
-            _LoopHabitRow(
-              stat: stats[i],
-              pillarName: PillarAnalyticsEngine.resolvePillar(
-                  stats[i].habit.categoryName, lifeCategories),
-              days: days,
-              activeDateKey: activeDateKey,
-              repo: repo,
-              selectMode: selectMode,
-              selected: selectedIds.contains(stats[i].habit.id),
-              onToggleSelect: () => onToggleSelect(stats[i].habit.id),
-              onOpenMenu: (v) => onOpenMenu(stats[i].habit, v),
-            ),
-            if (i < stats.length - 1) const Divider(height: 1),
-          ],
-        ],
-      ),
-    );
-  }
+  ConsumerState<_LoopHabitsMatrixView> createState() =>
+      _LoopHabitsMatrixViewState();
 }
 
-class _LoopHabitRow extends StatelessWidget {
-  const _LoopHabitRow({
-    required this.stat,
-    this.pillarName,
-    required this.days,
-    required this.activeDateKey,
-    required this.repo,
-    required this.selectMode,
-    required this.selected,
-    required this.onToggleSelect,
-    required this.onOpenMenu,
-  });
+class _LoopHabitsMatrixViewState extends ConsumerState<_LoopHabitsMatrixView> {
+  bool _monthMode = true; // default full month so days 1..28/29/30/31 work cleanly
 
-  final HabitStats stat;
-  final String? pillarName;
-  final List<String> days;
-  final String activeDateKey;
-  final HabitsRepository repo;
-  final bool selectMode;
-  final bool selected;
-  final VoidCallback onToggleSelect;
-  final ValueChanged<String> onOpenMenu;
+  static const _monthNames = <String>[
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+
+  void _setAnchorDate(DateTime dt) {
+    final dk = TimezoneService.instance.dateKeyFor(dt);
+    ref.read(selectedDateKeyProvider.notifier).state = dk;
+  }
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final brightness = Theme.of(context).brightness;
-    final h = stat.habit;
-    final pm = pillarName != null ? MithPillars.byName(pillarName) : null;
-    final accent = pm != null
-        ? pm.badgeText(brightness)
-        : CategoryIcons.parseHex(h.colorHex, cs.primary);
-    final scoreRatio = days.isEmpty
-        ? 0.0
-        : stat.completedDateKeys.where(days.contains).length / days.length;
+    final tz = TimezoneService.instance;
+    final anchor = tz.parseDateKey(widget.activeDateKey);
+    final daysInMonth = DateTime(anchor.year, anchor.month + 1, 0).day;
 
-    return InkWell(
-      onTap: selectMode
-          ? (h.isSystemWater ? null : onToggleSelect)
-          : () => onOpenMenu('edit'),
-      onLongPress: h.isSystemWater ? null : () => onOpenMenu('delete'),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 10, 10, 10),
-        child: Row(
-          children: [
-            if (selectMode) ...[
-              Icon(
-                h.isSystemWater
-                    ? LucideIcons.lock
-                    : (selected
-                        ? LucideIcons.circle_check
-                        : LucideIcons.circle),
-                size: 20,
-                color: h.isSystemWater
-                    ? cs.onSurfaceVariant
-                    : (selected ? cs.error : cs.onSurfaceVariant),
-              ),
-              const SizedBox(width: 8),
-            ],
-            SizedBox(
-              width: 22,
-              height: 22,
-              child: CircularProgressIndicator(
-                key: ValueKey('${h.id}_${scoreRatio.toStringAsFixed(2)}'),
-                value: scoreRatio.clamp(0.0, 1.0),
-                strokeWidth: 3,
-                color: accent,
-                backgroundColor: cs.surfaceContainerHighest,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    h.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w600,
-                      fontSize: 13.5,
-                    ),
+    final days = _monthMode
+        ? [
+            for (var d = 1; d <= daysInMonth; d++)
+              tz.dateKeyFor(DateTime(anchor.year, anchor.month, d)),
+          ]
+        : List.generate(
+            5,
+            (i) => tz.dateKeyFor(anchor.subtract(Duration(days: 4 - i))),
+          );
+
+    const double headerH = 48;
+    const double rowH = 56;
+    const double dayColW = 38;
+
+    return Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Top Day / Month / Year + Range + Open Journal Toolbar
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                // Day selector
+                DropdownButton<int>(
+                  value: anchor.day.clamp(1, daysInMonth),
+                  isDense: true,
+                  underline: const SizedBox.shrink(),
+                  items: [
+                    for (var d = 1; d <= daysInMonth; d++)
+                      DropdownMenuItem(
+                        value: d,
+                        child: Text(d.toString().padLeft(2, '0'),
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                      ),
+                  ],
+                  onChanged: (d) {
+                    if (d != null) _setAnchorDate(DateTime(anchor.year, anchor.month, d));
+                  },
+                ),
+                // Month selector
+                DropdownButton<int>(
+                  value: anchor.month,
+                  isDense: true,
+                  underline: const SizedBox.shrink(),
+                  items: [
+                    for (var m = 1; m <= 12; m++)
+                      DropdownMenuItem(
+                        value: m,
+                        child: Text(_monthNames[m - 1],
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                      ),
+                  ],
+                  onChanged: (m) {
+                    if (m == null) return;
+                    final maxD = DateTime(anchor.year, m + 1, 0).day;
+                    _setAnchorDate(DateTime(anchor.year, m, anchor.day.clamp(1, maxD)));
+                  },
+                ),
+                // Year selector
+                DropdownButton<int>(
+                  value: anchor.year.clamp(2023, 2033),
+                  isDense: true,
+                  underline: const SizedBox.shrink(),
+                  items: [
+                    for (var y = 2023; y <= 2033; y++)
+                      DropdownMenuItem(
+                        value: y,
+                        child: Text('$y',
+                            style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                      ),
+                  ],
+                  onChanged: (y) {
+                    if (y == null) return;
+                    final maxD = DateTime(y, anchor.month + 1, 0).day;
+                    _setAnchorDate(DateTime(y, anchor.month, anchor.day.clamp(1, maxD)));
+                  },
+                ),
+                ChoiceChip(
+                  label: Text(_monthMode ? '${daysInMonth}d Month' : '5 Days',
+                      style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+                  selected: _monthMode,
+                  visualDensity: VisualDensity.compact,
+                  onSelected: (v) => setState(() => _monthMode = v),
+                ),
+                ActionChip(
+                  avatar: Icon(LucideIcons.book_open, size: 13, color: cs.primary),
+                  label: Text(
+                    'Journal ${DateFormat('dd-MM').format(anchor)}',
+                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
                   ),
-                  Row(
-                    children: [
-                      if (pm != null) ...[
-                        Container(
-                          width: 8,
-                          height: 8,
-                          margin: const EdgeInsets.only(right: 5),
-                          decoration: BoxDecoration(
-                            color: pm.dotColor,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: pm.ringColor, width: 1.2),
-                          ),
-                        ),
-                      ],
-                      Expanded(
-                        child: Text(
-                          pm != null
-                              ? '${pm.name} · ${h.categoryName} • ${stat.currentStreak}d'
-                              : '${h.categoryName} • ${stat.currentStreak}d',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: cs.onSurfaceVariant,
-                          ),
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const JournalScreen()),
+                    );
+                  },
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          // Sticky Left Habit + Scrollable Days Matrix + Sticky Right Menu
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Pinned Left Column (Habit Name & Progress)
+              SizedBox(
+                width: 152,
+                child: Column(
+                  children: [
+                    Container(
+                      height: headerH,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      alignment: Alignment.centerLeft,
+                      decoration: BoxDecoration(
+                        color: cs.surfaceContainerHighest.withValues(alpha: 0.4),
+                        border: Border(
+                          right: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.4)),
                         ),
                       ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            for (final key in days)
-              SizedBox(
-                width: 38,
-                height: 36,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(8),
-                  onTap: () {
-                    if (stat.isMeasurable && key == activeDateKey) {
-                      _promptMeasurable(context);
-                    } else {
-                      repo.toggleHabitCompletion(habitId: h.id, dateKey: key);
-                    }
-                  },
-                  child: Center(
-                    child: stat.completedDateKeys.contains(key)
-                        ? Icon(LucideIcons.check, size: 20, color: accent)
-                        : Icon(
-                            LucideIcons.x,
-                            size: 16,
-                            color: cs.onSurfaceVariant.withValues(alpha: 0.35),
+                      child: const Text(
+                        'HABIT',
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: 0.6,
+                        ),
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    for (var i = 0; i < widget.stats.length; i++) ...[
+                      Builder(builder: (context) {
+                        final stat = widget.stats[i];
+                        final h = stat.habit;
+                        final pillarName = PillarAnalyticsEngine.resolvePillar(
+                            h.categoryName, widget.lifeCategories);
+                        final pm = pillarName != null ? MithPillars.byName(pillarName) : null;
+                        final accent = pm != null
+                            ? pm.badgeText(brightness)
+                            : CategoryIcons.parseHex(h.colorHex, cs.primary);
+                        final selected = widget.selectedIds.contains(h.id);
+                        final scoreRatio = days.isEmpty
+                            ? 0.0
+                            : stat.completedDateKeys.where(days.contains).length / days.length;
+                        return InkWell(
+                          onTap: widget.selectMode
+                              ? (h.isSystemWater ? null : () => widget.onToggleSelect(h.id))
+                              : () => widget.onOpenMenu(h, 'edit'),
+                          child: Container(
+                            height: rowH,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            decoration: BoxDecoration(
+                              border: Border(
+                                right: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.35)),
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                if (widget.selectMode) ...[
+                                  Icon(
+                                    h.isSystemWater
+                                        ? LucideIcons.lock
+                                        : (selected ? LucideIcons.circle_check : LucideIcons.circle),
+                                    size: 16,
+                                    color: h.isSystemWater
+                                        ? cs.onSurfaceVariant
+                                        : (selected ? cs.error : cs.onSurfaceVariant),
+                                  ),
+                                  const SizedBox(width: 6),
+                                ] else ...[
+                                  SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      value: scoreRatio.clamp(0.0, 1.0),
+                                      strokeWidth: 2.6,
+                                      color: accent,
+                                      backgroundColor: cs.surfaceContainerHighest,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 7),
+                                ],
+                                Expanded(
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        h.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.w700,
+                                          fontSize: 12.5,
+                                        ),
+                                      ),
+                                      Row(
+                                        children: [
+                                          if (pm != null)
+                                            Container(
+                                              width: 7,
+                                              height: 7,
+                                              margin: const EdgeInsets.only(right: 4),
+                                              decoration: BoxDecoration(
+                                                color: pm.dotColor,
+                                                shape: BoxShape.circle,
+                                                border: Border.all(color: pm.ringColor),
+                                              ),
+                                            ),
+                                          Expanded(
+                                            child: Text(
+                                              '${stat.currentStreak}d',
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 10.5,
+                                                color: cs.onSurfaceVariant,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
+                        );
+                      }),
+                      if (i < widget.stats.length - 1) const Divider(height: 1),
+                    ],
+                  ],
+                ),
+              ),
+              // Scrollable Day Checkboxes (1..31 synced cleanly)
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: SizedBox(
+                    width: days.length * dayColW,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          height: headerH,
+                          color: cs.surfaceContainerHighest.withValues(alpha: 0.4),
+                          child: Row(
+                            children: [
+                              for (final key in days)
+                                InkWell(
+                                  onTap: () {
+                                    ref.read(selectedDateKeyProvider.notifier).state = key;
+                                  },
+                                  child: Container(
+                                    width: dayColW,
+                                    height: headerH,
+                                    color: key == widget.activeDateKey
+                                        ? cs.primary.withValues(alpha: 0.14)
+                                        : null,
+                                    child: Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          DateFormat('E')
+                                              .format(tz.parseDateKey(key))
+                                              .toUpperCase()
+                                              .substring(0, 1),
+                                          style: TextStyle(
+                                            fontSize: 9.5,
+                                            fontWeight: key == widget.activeDateKey
+                                                ? FontWeight.w800
+                                                : FontWeight.w500,
+                                            color: key == widget.activeDateKey
+                                                ? cs.primary
+                                                : cs.onSurfaceVariant,
+                                          ),
+                                        ),
+                                        Text(
+                                          '${tz.parseDateKey(key).day}',
+                                          style: TextStyle(
+                                            fontSize: 11.5,
+                                            fontWeight: key == widget.activeDateKey
+                                                ? FontWeight.w900
+                                                : FontWeight.w600,
+                                            color: key == widget.activeDateKey
+                                                ? cs.primary
+                                                : cs.onSurface,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        const Divider(height: 1),
+                        for (var i = 0; i < widget.stats.length; i++) ...[
+                          Builder(builder: (context) {
+                            final stat = widget.stats[i];
+                            final h = stat.habit;
+                            final pillarName = PillarAnalyticsEngine.resolvePillar(
+                                h.categoryName, widget.lifeCategories);
+                            final pm = pillarName != null ? MithPillars.byName(pillarName) : null;
+                            final accent = pm != null
+                                ? pm.badgeText(brightness)
+                                : CategoryIcons.parseHex(h.colorHex, cs.primary);
+                            return SizedBox(
+                              height: rowH,
+                              child: Row(
+                                children: [
+                                  for (final key in days)
+                                    Container(
+                                      width: dayColW,
+                                      height: rowH,
+                                      color: key == widget.activeDateKey
+                                          ? cs.primary.withValues(alpha: 0.06)
+                                          : null,
+                                      child: InkWell(
+                                        borderRadius: BorderRadius.circular(8),
+                                        onTap: () {
+                                          if (stat.isMeasurable && key == widget.activeDateKey) {
+                                            _promptLoopMeasurable(context, stat);
+                                          } else {
+                                            widget.repo.toggleHabitCompletion(habitId: h.id, dateKey: key);
+                                          }
+                                        },
+                                        child: Center(
+                                          child: stat.completedDateKeys.contains(key)
+                                              ? Icon(LucideIcons.check, size: 19, color: accent)
+                                              : Icon(
+                                                  LucideIcons.x,
+                                                  size: 14,
+                                                  color: cs.onSurfaceVariant.withValues(alpha: 0.32),
+                                                ),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            );
+                          }),
+                          if (i < widget.stats.length - 1) const Divider(height: 1),
+                        ],
+                      ],
+                    ),
                   ),
                 ),
               ),
-          ],
-        ),
+              // Pinned Right Actions Column (never clipped!)
+              SizedBox(
+                width: 40,
+                child: Column(
+                  children: [
+                    Container(
+                      height: headerH,
+                      decoration: BoxDecoration(
+                        color: cs.surfaceContainerHighest.withValues(alpha: 0.4),
+                        border: Border(
+                          left: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.4)),
+                        ),
+                      ),
+                      child: const Center(
+                        child: Icon(LucideIcons.ellipsis_vertical, size: 15),
+                      ),
+                    ),
+                    const Divider(height: 1),
+                    for (var i = 0; i < widget.stats.length; i++) ...[
+                      Container(
+                        height: rowH,
+                        decoration: BoxDecoration(
+                          border: Border(
+                            left: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.35)),
+                          ),
+                        ),
+                        child: Center(
+                          child: PopupMenuButton<String>(
+                            icon: const Icon(LucideIcons.ellipsis_vertical, size: 16),
+                            padding: EdgeInsets.zero,
+                            onSelected: (v) => widget.onOpenMenu(widget.stats[i].habit, v),
+                            itemBuilder: (_) => [
+                              const PopupMenuItem(value: 'edit', child: Text('Edit')),
+                              const PopupMenuItem(value: 'heatmap', child: Text('Heatmap')),
+                              const PopupMenuItem(value: 'move_up', child: Text('Move Up')),
+                              const PopupMenuItem(value: 'move_down', child: Text('Move Down')),
+                              if (!widget.stats[i].habit.isSystemWater)
+                                const PopupMenuItem(value: 'delete', child: Text('Delete')),
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (i < widget.stats.length - 1) const Divider(height: 1),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
 
-  Future<void> _promptMeasurable(BuildContext context) async {
+  Future<void> _promptLoopMeasurable(BuildContext context, HabitStats stat) async {
     final ctrl = TextEditingController(text: '${stat.todayProgress}');
     await showDialog(
       context: context,
@@ -1170,20 +1367,18 @@ class _LoopHabitRow extends StatelessWidget {
           keyboardType: TextInputType.number,
           autofocus: true,
           decoration: InputDecoration(
-            labelText:
-                'Progress / ${stat.habit.targetValue} ${stat.habit.unit}',
+            labelText: 'Progress / ${stat.habit.targetValue} ${stat.habit.unit}',
           ),
         ),
         actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
+          TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
           FilledButton(
             onPressed: () async {
               final val = int.tryParse(ctrl.text.trim());
               if (val == null) return;
-              await repo.setMeasurableProgress(
+              await widget.repo.setMeasurableProgress(
                 habitId: stat.habit.id,
-                dateKey: activeDateKey,
+                dateKey: widget.activeDateKey,
                 progressValue: val,
               );
               if (ctx.mounted) Navigator.pop(ctx);
@@ -1193,6 +1388,7 @@ class _LoopHabitRow extends StatelessWidget {
         ],
       ),
     );
+    ctrl.dispose();
   }
 }
 

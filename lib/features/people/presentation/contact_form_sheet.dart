@@ -6,10 +6,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/module_providers.dart';
+import '../../map/presentation/world_map_screen.dart';
 import '../data/people_repository.dart';
 
 const _contactCategoryPresets = <String>[
@@ -89,6 +91,7 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
   String _strengthLevel = '3';
   String? _photoPath;
   final Set<String> _selectedTagIds = {};
+  final List<Map<String, dynamic>> _pendingMapPins = [];
   bool _saving = false;
 
   static const _strengthOptions = <(String value, String label)>[
@@ -407,6 +410,17 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                 onAdd: () =>
                     setState(() => _addressCtrls.add(TextEditingController())),
               ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: OutlinedButton.icon(
+                    onPressed: _chooseLocationOnMap,
+                    icon: const Icon(LucideIcons.map_pin, size: 16),
+                    label: const Text('Choose / Pin on Map'),
+                  ),
+                ),
+              ),
               // Multiple URL / Social Links
               for (var i = 0; i < _linkCtrls.length; i++)
                 Padding(
@@ -710,19 +724,28 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                   ),
                 ],
               ),
-              if (widget.existing != null)
-                StreamBuilder<List<Place>>(
-                  stream: ref.read(appDatabaseProvider).select(ref.read(appDatabaseProvider).places).watch(),
-                  builder: (_, pSnap) {
-                    final places = pSnap.data ?? const <Place>[];
-                    if (places.isEmpty) return const SizedBox.shrink();
-                    final contactId = widget.existing!.id;
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: 10),
-                        const Text('Pin World Map Place',
-                            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+              StreamBuilder<List<Place>>(
+                stream: ref.read(appDatabaseProvider).select(ref.read(appDatabaseProvider).places).watch(),
+                builder: (_, pSnap) {
+                  final places = pSnap.data ?? const <Place>[];
+                  final contactId = widget.existing?.id;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          const Text('Pinned Map Places',
+                              style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                          const Spacer(),
+                          TextButton.icon(
+                            onPressed: _chooseLocationOnMap,
+                            icon: const Icon(LucideIcons.map_pin, size: 15),
+                            label: const Text('Choose on Map', style: TextStyle(fontSize: 12)),
+                          ),
+                        ],
+                      ),
+                      if (contactId != null && places.isNotEmpty) ...[
                         const SizedBox(height: 4),
                         Wrap(
                           spacing: 6,
@@ -768,9 +791,10 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                           ],
                         ),
                       ],
-                    );
-                  },
-                ),
+                    ],
+                  );
+                },
+              ),
               const SizedBox(height: 12),
               TextFormField(
                 controller: _notesCtrl,
@@ -1063,6 +1087,76 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
           notes: _notesCtrl.text,
           tagIds: _selectedTagIds.toList(),
         );
+    if (_pendingMapPins.isNotEmpty) {
+      final db = ref.read(appDatabaseProvider);
+      final now = DateTime.now().toUtc();
+      for (final pin in _pendingMapPins) {
+        final fullAddr = [
+          (pin['city'] as String?) ?? '',
+          (pin['state'] as String?) ?? '',
+          (pin['country'] as String?) ?? '',
+        ].where((s) => s.isNotEmpty).join(', ');
+        await db.into(db.places).insert(
+              PlacesCompanion.insert(
+                id: const Uuid().v4(),
+                name: (pin['name'] as String?) ?? 'Pinned Location',
+                placeType: const Value('other'),
+                customLabel: Value((pin['label'] as String?) ?? 'Home'),
+                latitude: Value((pin['lat'] as num).toDouble()),
+                longitude: Value((pin['lng'] as num).toDouble()),
+                address: Value(fullAddr),
+                cityRegion: Value((pin['city'] as String?) ?? ''),
+                stateRegion: Value((pin['state'] as String?) ?? ''),
+                country: Value((pin['country'] as String?) ?? ''),
+                linkedContactIdsJson: Value(jsonEncode([savedId])),
+                notes: Value('${pin['label'] ?? 'Home'} location for ${_nameCtrl.text.trim()}'),
+                createdAt: now,
+                updatedAt: Value(now),
+              ),
+            );
+      }
+      ref.read(mithDbSyncServiceProvider).triggerImmediateSync();
+    }
     if (mounted) Navigator.of(context).pop(savedId);
+  }
+
+  Future<void> _chooseLocationOnMap() async {
+    final res = await Navigator.of(context).push<Map<String, dynamic>>(
+      MaterialPageRoute(
+        builder: (_) => WorldMapScreen(
+          pickForContactId: widget.existing?.id,
+          pickForContactName: _nameCtrl.text.trim().isEmpty
+              ? 'Contact'
+              : _nameCtrl.text.trim(),
+        ),
+      ),
+    );
+    if (res == null || !mounted) return;
+    final name = (res['name'] as String?)?.trim() ?? '';
+    final city = (res['city'] as String?)?.trim() ?? '';
+    final state = (res['state'] as String?)?.trim() ?? '';
+    final country = (res['country'] as String?)?.trim() ?? '';
+    final addrLine = [name, city, state, country]
+        .where((s) => s.isNotEmpty)
+        .join(', ');
+    if (addrLine.isNotEmpty) {
+      setState(() {
+        final emptyIdx =
+            _addressCtrls.indexWhere((c) => c.text.trim().isEmpty);
+        if (emptyIdx >= 0) {
+          _addressCtrls[emptyIdx].text = addrLine;
+        } else {
+          _addressCtrls.add(TextEditingController(text: addrLine));
+        }
+        if (_hometownCtrl.text.trim().isEmpty && city.isNotEmpty) {
+          _hometownCtrl.text = city;
+        }
+        if (widget.existing == null) {
+          _pendingMapPins.add(res);
+        }
+      });
+    } else if (widget.existing == null) {
+      setState(() => _pendingMapPins.add(res));
+    }
   }
 }

@@ -312,30 +312,49 @@ class ContactProfileScreen extends ConsumerWidget {
                               return false;
                             }
                           }).toList();
-                          if (linkedPlaces.isEmpty) return const SizedBox.shrink();
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               const SizedBox(height: 10),
-                              const Text('Pinned Places',
-                                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
-                              const SizedBox(height: 4),
-                              Wrap(
-                                spacing: 6,
-                                runSpacing: 6,
-                                children: linkedPlaces
-                                    .map((pl) => ActionChip(
-                                          avatar: const Icon(LucideIcons.map_pin, size: 14),
-                                          label: Text(pl.name, style: const TextStyle(fontSize: 11.5)),
-                                          visualDensity: VisualDensity.compact,
-                                          onPressed: () => Navigator.of(context).push(
-                                            MaterialPageRoute(
-                                              builder: (_) => WorldMapScreen(initialQuery: pl.name),
-                                            ),
-                                          ),
-                                        ))
-                                    .toList(),
+                              Row(
+                                children: [
+                                  const Text('Pinned Places',
+                                      style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800)),
+                                  const Spacer(),
+                                  TextButton.icon(
+                                    onPressed: () => Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) => WorldMapScreen(
+                                          pickForContactId: c.id,
+                                          pickForContactName: c.fullName,
+                                        ),
+                                      ),
+                                    ),
+                                    icon: const Icon(LucideIcons.map_pin, size: 14),
+                                    label: const Text('Choose on Map',
+                                        style: TextStyle(fontSize: 11.5)),
+                                  ),
+                                ],
                               ),
+                              if (linkedPlaces.isNotEmpty) ...[
+                                const SizedBox(height: 4),
+                                Wrap(
+                                  spacing: 6,
+                                  runSpacing: 6,
+                                  children: linkedPlaces
+                                      .map((pl) => ActionChip(
+                                            avatar: const Icon(LucideIcons.map_pin, size: 14),
+                                            label: Text(pl.name, style: const TextStyle(fontSize: 11.5)),
+                                            visualDensity: VisualDensity.compact,
+                                            onPressed: () => Navigator.of(context).push(
+                                              MaterialPageRoute(
+                                                builder: (_) => WorldMapScreen(initialQuery: pl.name),
+                                              ),
+                                            ),
+                                          ))
+                                      .toList(),
+                                ),
+                              ],
                             ],
                           );
                         },

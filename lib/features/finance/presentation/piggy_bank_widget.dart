@@ -200,42 +200,18 @@ class _PiggyPainter extends CustomPainter {
         ).createShader(bodyRect),
     );
 
-    // Clipped interior: wavy liquid fill + stacked gold coins
+    // Clipped interior: stacked gleaming gold coins only (NO liquid inside piggy bank)
     canvas.save();
     canvas.clipPath(bodyClip);
     final bodyBottom = bodyRect.bottom;
-    final bodyTop = bodyRect.top;
-    final fillHeight = (bodyBottom - bodyTop) * progress;
-    if (fillHeight > 0) {
-      final waveTop = bodyBottom - fillHeight;
-      final wavePath = Path()
-        ..moveTo(bodyRect.left, bodyBottom)
-        ..lineTo(bodyRect.left, waveTop)
-        ..quadraticBezierTo(
-          bodyRect.left + bodyRect.width * 0.25,
-          waveTop - 3,
-          bodyRect.left + bodyRect.width * 0.5,
-          waveTop,
-        )
-        ..quadraticBezierTo(
-          bodyRect.left + bodyRect.width * 0.75,
-          waveTop + 3,
-          bodyRect.right,
-          waveTop,
-        )
-        ..lineTo(bodyRect.right, bodyBottom)
-        ..close();
-      canvas.drawPath(wavePath, Paint()..color = color.withValues(alpha: 0.72));
-    }
-
     final coinCount =
-        math.min(10, progress > 0 ? math.max(1, (progress * 10).round()) : 0);
+        math.min(18, progress > 0 ? math.max(1, (progress * 18).round()) : 0);
     final innerCoinRx = w * 0.048;
     for (var i = 0; i < coinCount; i++) {
-      final col = i % 5;
-      final row = i ~/ 5;
-      final cx = bodyRect.left + w * 0.12 + col * (innerCoinRx * 1.9);
-      final cy = bodyBottom - w * 0.055 - row * (w * 0.075);
+      final col = i % 6;
+      final row = i ~/ 6;
+      final cx = bodyRect.left + w * 0.095 + col * (innerCoinRx * 1.85) + (row.isOdd ? w * 0.02 : 0);
+      final cy = bodyBottom - w * 0.052 - row * (w * 0.072);
       canvas.drawCircle(
         Offset(cx, cy),
         innerCoinRx,
@@ -243,7 +219,7 @@ class _PiggyPainter extends CustomPainter {
           ..shader = const LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [Color(0xFFFEF08A), Color(0xFFF59E0B)],
+            colors: [Color(0xFFFEF08A), Color(0xFFF59E0B), Color(0xFFD97706)],
           ).createShader(Rect.fromCircle(center: Offset(cx, cy), radius: innerCoinRx)),
       );
       canvas.drawCircle(
