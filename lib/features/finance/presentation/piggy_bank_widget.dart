@@ -397,6 +397,125 @@ class _PiggyPainter extends CustomPainter {
       old.isDark != isDark;
 }
 
+class DecisionLeafIcon extends StatelessWidget {
+  const DecisionLeafIcon({
+    super.key,
+    required this.decision,
+    this.size = 20,
+  });
+
+  final String decision; // 'good' | 'bad'
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: Size.square(size),
+      painter: _DecisionLeafPainter(isGood: decision == 'good'),
+    );
+  }
+}
+
+class _DecisionLeafPainter extends CustomPainter {
+  _DecisionLeafPainter({required this.isGood});
+
+  final bool isGood;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final h = size.height;
+
+    if (isGood) {
+      // Plump, vibrant upright fresh green leaf with dewy sheen
+      final leaf = Path()
+        ..moveTo(w * 0.20, h * 0.80)
+        ..cubicTo(w * 0.14, h * 0.42, w * 0.42, h * 0.14, w * 0.86, h * 0.14)
+        ..cubicTo(w * 0.84, h * 0.60, w * 0.56, h * 0.86, w * 0.20, h * 0.80)
+        ..close();
+      canvas.drawPath(
+        leaf,
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: [Color(0xFF4ADE80), Color(0xFF16A34A), Color(0xFF15803D)],
+          ).createShader(Rect.fromLTWH(0, 0, w, h)),
+      );
+      canvas.drawPath(
+        leaf,
+        Paint()
+          ..color = const Color(0xFF14532D)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w * 0.075
+          ..strokeJoin = StrokeJoin.round,
+      );
+      // Fresh stem + midrib vein
+      final vein = Path()
+        ..moveTo(w * 0.10, h * 0.90)
+        ..quadraticBezierTo(w * 0.44, h * 0.56, w * 0.72, h * 0.28);
+      canvas.drawPath(
+        vein,
+        Paint()
+          ..color = const Color(0xFFDCFCE7)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w * 0.065
+          ..strokeCap = StrokeCap.round,
+      );
+    } else {
+      // Withered, dry, curled, jagged fallen brown leaf (drooping downward)
+      final dry = Path()
+        ..moveTo(w * 0.18, h * 0.18) // broken dry stem top-left
+        ..lineTo(w * 0.30, h * 0.30)
+        ..cubicTo(w * 0.48, h * 0.18, w * 0.64, h * 0.26, w * 0.68, h * 0.40)
+        ..lineTo(w * 0.80, h * 0.44) // crisp notch
+        ..lineTo(w * 0.70, h * 0.54)
+        ..cubicTo(w * 0.84, h * 0.66, w * 0.84, h * 0.80, w * 0.78, h * 0.90) // drooping curled tip
+        ..cubicTo(w * 0.58, h * 0.84, w * 0.44, h * 0.72, w * 0.38, h * 0.82) // torn gap
+        ..lineTo(w * 0.34, h * 0.66)
+        ..cubicTo(w * 0.20, h * 0.60, h * 0.14, h * 0.44, w * 0.24, h * 0.34)
+        ..close();
+
+      canvas.drawPath(
+        dry,
+        Paint()
+          ..shader = const LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [Color(0xFFD97706), Color(0xFF92400E), Color(0xFF5C2D0C)],
+          ).createShader(Rect.fromLTWH(0, 0, w, h)),
+      );
+      canvas.drawPath(
+        dry,
+        Paint()
+          ..color = const Color(0xFF451A03)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w * 0.075
+          ..strokeJoin = StrokeJoin.round,
+      );
+      // Cracked brittle veins
+      final cracks = Path()
+        ..moveTo(w * 0.24, h * 0.24)
+        ..quadraticBezierTo(w * 0.50, h * 0.52, w * 0.75, h * 0.86)
+        ..moveTo(w * 0.46, h * 0.48)
+        ..lineTo(w * 0.62, h * 0.36)
+        ..moveTo(w * 0.54, h * 0.60)
+        ..lineTo(w * 0.38, h * 0.68);
+      canvas.drawPath(
+        cracks,
+        Paint()
+          ..color = const Color(0xFF451A03).withValues(alpha: 0.75)
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = w * 0.055
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DecisionLeafPainter old) => old.isGood != isGood;
+}
+
 class DecisionLeafBadge extends StatelessWidget {
   const DecisionLeafBadge({
     super.key,
@@ -410,11 +529,6 @@ class DecisionLeafBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (decision != 'good' && decision != 'bad') return const SizedBox.shrink();
-    final isGood = decision == 'good';
-    return Icon(
-      Icons.eco_rounded,
-      size: size,
-      color: isGood ? const Color(0xFF16A36A) : const Color(0xFF92400E),
-    );
+    return DecisionLeafIcon(decision: decision, size: size);
   }
 }

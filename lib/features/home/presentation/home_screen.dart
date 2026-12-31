@@ -326,10 +326,6 @@ class HomeScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
 
-            // 2. 5-Pillar Life Areas (First thing below hero on Dashboard)
-            LifeAreasStripWidget(onNavigateTab: onNavigateTab),
-            const SizedBox(height: 12),
-
             // Active focus banner if timer is running
             if (timerState.isActive) ...[
               MithGlossyCard(
@@ -475,7 +471,7 @@ class HomeScreen extends ConsumerWidget {
                               .toList();
                           final todaySum = financeRepo.summarize(todayTxs);
                           return _OverviewCard(
-                            icon: LucideIcons.wallet,
+                            icon: LucideIcons.indian_rupee,
                             title: 'Spend (Today / Mo)',
                             value:
                                 '₹${(todaySum.expenseMinor / 100).toStringAsFixed(0)}',
@@ -513,8 +509,17 @@ class HomeScreen extends ConsumerWidget {
               const SizedBox(height: 14),
             ],
 
-            // 3. Dynamic 5-Pillar Radar Chart (MithHQ Home parity!)
-            PillarRadarCard(db: db, compact: true),
+            // 3. Dynamic 5-Pillar Radar Chart with single-line clickable Pillar buttons
+            PillarRadarCard(
+              db: db,
+              compact: true,
+              onOpenPillar: (pillarName) => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) =>
+                      LifeAreaDetailScreen(initialPillar: pillarName),
+                ),
+              ),
+            ),
             const SizedBox(height: 14),
 
             // 4. Quick Habit Completion

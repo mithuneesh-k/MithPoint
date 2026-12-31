@@ -8,6 +8,7 @@ import '../../../core/providers/module_providers.dart';
 import '../../../core/services/timezone_service.dart';
 import '../../../core/widgets/mith_glossy_ui.dart';
 import '../../../core/widgets/pillar_radar_card.dart';
+import '../../areas/presentation/life_areas_screen.dart';
 import '../../habits/data/category_repository.dart';
 import '../../habits/presentation/category_improvement_zone.dart';
 
@@ -29,14 +30,21 @@ class ReportsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          PillarRadarCard(db: ref.watch(appDatabaseProvider)),
+          PillarRadarCard(
+            db: ref.watch(appDatabaseProvider),
+            onOpenPillar: (p) => Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => LifeAreaDetailScreen(initialPillar: p),
+              ),
+            ),
+          ),
           const SizedBox(height: 12),
           StreamBuilder<List<Transaction>>(
             stream: financeRepo.watchTransactions(start: monthStart),
             builder: (context, snap) {
               final s = financeRepo.summarize(snap.data ?? const []);
               return _ReportCard(
-                icon: LucideIcons.wallet,
+                icon: LucideIcons.indian_rupee,
                 title: 'This Month\'s Finance',
                 metrics: [
                   ('Income', '₹${(s.incomeMinor / 100).toStringAsFixed(0)}'),

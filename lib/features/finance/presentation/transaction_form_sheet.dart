@@ -11,6 +11,7 @@ import '../../../core/services/timezone_service.dart';
 import '../../../core/utils/category_icons.dart';
 import '../../people/presentation/contact_form_sheet.dart';
 import 'category_picker_sheet.dart';
+import 'piggy_bank_widget.dart';
 
 class TransactionFormSheet extends ConsumerStatefulWidget {
   const TransactionFormSheet({
@@ -358,6 +359,58 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                                 _categoryId = null;
                               });
                             },
+                          ),
+                          const SizedBox(height: 10),
+                          // Immediate 1-tap Green vs Dry Brown Leaf Decision Selector
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              InkWell(
+                                borderRadius: BorderRadius.circular(14),
+                                onTap: () => setState(() =>
+                                    _decisionLeaf = _decisionLeaf == 'good' ? 'none' : 'good'),
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 160),
+                                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                                  decoration: BoxDecoration(
+                                    color: _decisionLeaf == 'good'
+                                        ? const Color(0xFF16A36A).withValues(alpha: 0.16)
+                                        : cs.surfaceContainerLow,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      width: _decisionLeaf == 'good' ? 2.0 : 1.0,
+                                      color: _decisionLeaf == 'good'
+                                          ? const Color(0xFF16A36A)
+                                          : cs.outlineVariant,
+                                    ),
+                                  ),
+                                  child: const DecisionLeafIcon(decision: 'good', size: 24),
+                                ),
+                              ),
+                              const SizedBox(width: 14),
+                              InkWell(
+                                borderRadius: BorderRadius.circular(14),
+                                onTap: () => setState(() =>
+                                    _decisionLeaf = _decisionLeaf == 'bad' ? 'none' : 'bad'),
+                                child: AnimatedContainer(
+                                  duration: const Duration(milliseconds: 160),
+                                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                                  decoration: BoxDecoration(
+                                    color: _decisionLeaf == 'bad'
+                                        ? const Color(0xFF92400E).withValues(alpha: 0.18)
+                                        : cs.surfaceContainerLow,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      width: _decisionLeaf == 'bad' ? 2.0 : 1.0,
+                                      color: _decisionLeaf == 'bad'
+                                          ? const Color(0xFF92400E)
+                                          : cs.outlineVariant,
+                                    ),
+                                  ),
+                                  child: const DecisionLeafIcon(decision: 'bad', size: 24),
+                                ),
+                              ),
+                            ],
                           ),
                           if (widget.existing == null) ...[
                             const SizedBox(height: 10),
@@ -946,76 +999,20 @@ class _TransactionFormSheetState extends ConsumerState<TransactionFormSheet> {
                                   ),
                                 ],
                                 const SizedBox(height: 10),
-                                Row(
-                                  children: [
-                                    InkWell(
-                                      borderRadius: BorderRadius.circular(12),
-                                      onTap: () => setState(() =>
-                                          _decisionLeaf = _decisionLeaf == 'good' ? 'none' : 'good'),
-                                      child: Container(
-                                        padding: const EdgeInsets.all(10),
-                                        decoration: BoxDecoration(
-                                          color: _decisionLeaf == 'good'
-                                              ? const Color(0xFF16A36A).withValues(alpha: 0.14)
-                                              : Theme.of(context).colorScheme.surfaceContainerLow,
-                                          borderRadius: BorderRadius.circular(12),
-                                          border: Border.all(
-                                            color: _decisionLeaf == 'good'
-                                                ? const Color(0xFF16A36A)
-                                                : Theme.of(context).colorScheme.outlineVariant,
-                                          ),
-                                        ),
-                                        child: const Icon(
-                                          Icons.eco_rounded,
-                                          size: 20,
-                                          color: Color(0xFF16A36A),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 10),
-                                    InkWell(
-                                      borderRadius: BorderRadius.circular(12),
-                                      onTap: () => setState(() =>
-                                          _decisionLeaf = _decisionLeaf == 'bad' ? 'none' : 'bad'),
-                                      child: Container(
-                                        padding: const EdgeInsets.all(10),
-                                        decoration: BoxDecoration(
-                                          color: _decisionLeaf == 'bad'
-                                              ? const Color(0xFF92400E).withValues(alpha: 0.14)
-                                              : Theme.of(context).colorScheme.surfaceContainerLow,
-                                          borderRadius: BorderRadius.circular(12),
-                                          border: Border.all(
-                                            color: _decisionLeaf == 'bad'
-                                                ? const Color(0xFF92400E)
-                                                : Theme.of(context).colorScheme.outlineVariant,
-                                          ),
-                                        ),
-                                        child: const Icon(
-                                          Icons.eco_rounded,
-                                          size: 20,
-                                          color: Color(0xFF92400E),
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: DropdownButtonFormField<String>(
-                                        isExpanded: true,
-                                        value: _reminderFrequency,
-                                        decoration: const InputDecoration(
-                                          isDense: true,
-                                          labelText: 'Reminder',
-                                          border: OutlineInputBorder(),
-                                        ),
-                                        items: const [
-                                          DropdownMenuItem(value: 'none', child: Text('No Reminder')),
-                                          DropdownMenuItem(value: 'monthly', child: Text('Monthly')),
-                                          DropdownMenuItem(value: 'yearly', child: Text('Yearly')),
-                                        ],
-                                        onChanged: (v) => setState(() => _reminderFrequency = v ?? 'none'),
-                                      ),
-                                    ),
+                                DropdownButtonFormField<String>(
+                                  isExpanded: true,
+                                  value: _reminderFrequency,
+                                  decoration: const InputDecoration(
+                                    isDense: true,
+                                    labelText: 'Reminder',
+                                    border: OutlineInputBorder(),
+                                  ),
+                                  items: const [
+                                    DropdownMenuItem(value: 'none', child: Text('No Reminder')),
+                                    DropdownMenuItem(value: 'monthly', child: Text('Monthly')),
+                                    DropdownMenuItem(value: 'yearly', child: Text('Yearly')),
                                   ],
+                                  onChanged: (v) => setState(() => _reminderFrequency = v ?? 'none'),
                                 ),
                                 const SizedBox(height: 10),
                                 Row(

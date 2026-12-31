@@ -208,10 +208,12 @@ class PillarRadarCard extends StatefulWidget {
     super.key,
     required this.db,
     this.compact = false,
+    this.onOpenPillar,
   });
 
   final AppDatabase db;
   final bool compact;
+  final ValueChanged<String>? onOpenPillar;
 
   @override
   State<PillarRadarCard> createState() => _PillarRadarCardState();
@@ -346,64 +348,82 @@ class _PillarRadarCardState extends State<PillarRadarCard> {
                   ),
                 ),
               const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: stats.map((s) {
-                  final selected = focused?.meta.name == s.meta.name;
-                  return InkWell(
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: () =>
-                        setState(() => _selectedPillar = s.meta.name),
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 160),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 7),
-                      decoration: BoxDecoration(
-                        color: selected
-                            ? cs.primary.withValues(alpha: 0.10)
-                            : cs.surfaceContainerLow,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: selected
-                              ? cs.primary
-                              : cs.outlineVariant.withValues(alpha: 0.5),
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 10,
-                            height: 10,
+              // Single-line interactive 5-pillar buttons directly integrated with the Pentagon chart
+              Row(
+                children: [
+                  for (var i = 0; i < stats.length; i++) ...[
+                    if (i > 0) const SizedBox(width: 5),
+                    Expanded(
+                      child: Builder(builder: (_) {
+                        final s = stats[i];
+                        final selected = focused?.meta.name == s.meta.name;
+                        return InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () {
+                            setState(() => _selectedPillar = s.meta.name);
+                            widget.onOpenPillar?.call(s.meta.name);
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 4, vertical: 7),
                             decoration: BoxDecoration(
-                              color: s.meta.color,
-                              shape: BoxShape.circle,
-                              border: Border.all(color: s.meta.ringColor),
+                              color: selected
+                                  ? s.meta.color.withValues(alpha: 0.16)
+                                  : cs.surfaceContainerLow,
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: selected
+                                    ? s.meta.color
+                                    : cs.outlineVariant.withValues(alpha: 0.55),
+                              ),
+                            ),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Container(
+                                      width: 7,
+                                      height: 7,
+                                      decoration: BoxDecoration(
+                                        color: s.meta.color,
+                                        shape: BoxShape.circle,
+                                        border:
+                                            Border.all(color: s.meta.ringColor),
+                                      ),
+                                    ),
+                                    const SizedBox(width: 3),
+                                    Flexible(
+                                      child: Text(
+                                        s.meta.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          fontSize: 10.5,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                const SizedBox(height: 1),
+                                Text(
+                                  '${s.normalizedScore}%',
+                                  style: TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w800,
+                                    color: cs.primary,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          const SizedBox(width: 6),
-                          Text(
-                            s.meta.name,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Text(
-                            '${s.normalizedScore}%',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w800,
-                              color: cs.primary,
-                            ),
-                          ),
-                        ],
-                      ),
+                        );
+                      }),
                     ),
-                  );
-                }).toList(),
+                  ],
+                ],
               ),
               if (focused != null) ...[
                 const SizedBox(height: 10),
