@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../features/areas/presentation/life_areas_screen.dart';
 import '../../features/calendar/data/calendar_repository.dart';
 import '../../features/calendar/presentation/calendar_screen.dart';
 import '../../features/finance/data/finance_repository.dart';
 import '../../features/finance/presentation/finance_screen.dart';
-import '../../features/fitness_stub/fitness_module.dart';
 import '../../features/focus/data/focus_repository.dart';
 import '../../features/focus/data/focus_timer_controller.dart';
 import '../../features/focus/presentation/focus_screen.dart';
@@ -242,8 +242,52 @@ final moduleRegistryProvider = Provider<MithModuleRegistry>((ref) {
     routeKey: 'mithgraph',
     builder: (_) => const MithGraphScreen(),
   ));
-  // Phase 7 extension validation module (no core AppShell/HomeScreen rewrite needed)
-  registerFitnessExtensionModule(reg);
+  // 5-Pillar Life Area Modules (replacing standalone Health & Fitness)
+  reg.registerModule(MithModuleDefinition(
+    id: 'area_body',
+    name: 'Body',
+    description: 'Health, Sleep, Water Intake, Workouts & Nutrition',
+    icon: LucideIcons.activity,
+    selectedIcon: LucideIcons.activity,
+    routeKey: 'area_body',
+    builder: (_) => const LifeAreaDetailScreen(initialPillar: 'Body'),
+  ));
+  reg.registerModule(MithModuleDefinition(
+    id: 'area_mind',
+    name: 'Mind',
+    description: 'Knowledge, Library Needles, Focus & Reflections',
+    icon: LucideIcons.brain,
+    selectedIcon: LucideIcons.brain,
+    routeKey: 'area_mind',
+    builder: (_) => const LifeAreaDetailScreen(initialPillar: 'Mind'),
+  ));
+  reg.registerModule(MithModuleDefinition(
+    id: 'area_career',
+    name: 'Career',
+    description: 'Projects, Career MithQuest, Deep Work & Skills',
+    icon: LucideIcons.briefcase,
+    selectedIcon: LucideIcons.briefcase,
+    routeKey: 'area_career',
+    builder: (_) => const LifeAreaDetailScreen(initialPillar: 'Career'),
+  ));
+  reg.registerModule(MithModuleDefinition(
+    id: 'area_heart',
+    name: 'Heart',
+    description: 'People, Relationships, Follow-ups & Service',
+    icon: LucideIcons.heart,
+    selectedIcon: LucideIcons.heart,
+    routeKey: 'area_heart',
+    builder: (_) => const LifeAreaDetailScreen(initialPillar: 'Heart'),
+  ));
+  reg.registerModule(MithModuleDefinition(
+    id: 'area_life',
+    name: 'Life',
+    description: 'Journal, Finance, Travel & Everyday Life',
+    icon: LucideIcons.compass,
+    selectedIcon: LucideIcons.compass,
+    routeKey: 'area_life',
+    builder: (_) => const LifeAreaDetailScreen(initialPillar: 'Life'),
+  ));
   return reg;
 });
 

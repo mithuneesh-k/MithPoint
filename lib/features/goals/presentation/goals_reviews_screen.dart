@@ -5049,7 +5049,15 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                                                               ],
                                                               const SizedBox(
                                                                   height: 10),
-                                                              Row(
+                                                              Wrap(
+                                                                alignment:
+                                                                    WrapAlignment
+                                                                        .spaceBetween,
+                                                                crossAxisAlignment:
+                                                                    WrapCrossAlignment
+                                                                        .center,
+                                                                spacing: 8,
+                                                                runSpacing: 8,
                                                                 children: [
                                                                   TextButton
                                                                       .icon(
@@ -5068,7 +5076,6 @@ class _GoalsReviewsScreenState extends ConsumerState<GoalsReviewsScreen>
                                                                     label: Text(
                                                                         'Add ${meta.singular}'),
                                                                   ),
-                                                                  const Spacer(),
                                                                   FilledButton
                                                                       .icon(
                                                                     style: FilledButton

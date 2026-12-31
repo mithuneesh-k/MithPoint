@@ -1086,8 +1086,10 @@ END:VCALENDAR''';
     final reg = container.read(moduleRegistryProvider);
     expect(reg.getModule('mithnicle'), isNotNull);
     expect(reg.getModule('mithquest'), isNotNull);
-    expect(reg.getModule('fitness'), isNotNull);
-    expect(reg.getModule('fitness')!.isExtension, isFalse);
+    expect(reg.getModule('fitness'), isNull);
+    for (final areaId in ['area_body', 'area_mind', 'area_career', 'area_heart', 'area_life']) {
+      expect(reg.getModule(areaId), isNotNull);
+    }
     expect(reg.getModule('goals'), isNull);
   });
 

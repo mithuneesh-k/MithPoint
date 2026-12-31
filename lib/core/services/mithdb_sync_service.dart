@@ -371,7 +371,7 @@ class MithDbSyncService {
           .post(
             Uri.parse('$url/v1/auth/password'),
             headers: {'Content-Type': 'application/json'},
-            body: jsonEncode({'password': password}),
+            body: jsonEncode({'password': password, 'client': 'mithpoint'}),
           )
           .timeout(_syncTimeout);
 

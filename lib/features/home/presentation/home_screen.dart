@@ -259,12 +259,12 @@ class HomeScreen extends ConsumerWidget {
                                         SizedBox(width: 6),
                                         Flexible(
                                           child: Text(
-                                            'MithNicle · Past',
+                                            'MithNicle',
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
                                               color: Colors.white,
-                                              fontSize: 12,
+                                              fontSize: 12.5,
                                               fontWeight: FontWeight.w800,
                                             ),
                                           ),
@@ -300,12 +300,12 @@ class HomeScreen extends ConsumerWidget {
                                         SizedBox(width: 6),
                                         Flexible(
                                           child: Text(
-                                            'MithQuest · Future',
+                                            'MithQuest',
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
                                               color: Color(0xFF0866FF),
-                                              fontSize: 12,
+                                              fontSize: 12.5,
                                               fontWeight: FontWeight.w800,
                                             ),
                                           ),
