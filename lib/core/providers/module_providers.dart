@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_lucide/flutter_lucide.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../services/timezone_service.dart';
+
 import '../../features/areas/presentation/life_areas_screen.dart';
 import '../../features/calendar/data/calendar_repository.dart';
 import '../../features/calendar/presentation/calendar_screen.dart';
@@ -37,6 +39,7 @@ final financeRepositoryProvider = Provider<FinanceRepository>((ref) {
   return FinanceRepository(
     db: ref.watch(appDatabaseProvider),
     activityRepo: ref.watch(activityRepositoryProvider),
+    prefs: ref.watch(sharedPreferencesProvider),
     onImmediateSync: syncSvc.triggerImmediateSync,
   );
 });
@@ -293,9 +296,21 @@ final moduleRegistryProvider = Provider<MithModuleRegistry>((ref) {
 
 final focusTimerProvider =
     StateNotifierProvider<FocusTimerController, FocusTimerState>((ref) {
+  final habitsRepo = ref.watch(habitsRepositoryProvider);
   return FocusTimerController(
     repo: ref.watch(focusRepositoryProvider),
     prefs: ref.watch(sharedPreferencesProvider),
+    onCompleteHabit: (habitId) async {
+      final todayKey = TimezoneService.instance.todayKey();
+      final stats = await habitsRepo.watchHabitsWithStats(todayKey).first;
+      final match = stats.where((s) => s.habit.id == habitId).firstOrNull;
+      if (match != null && !match.completedToday) {
+        await habitsRepo.toggleHabitCompletion(
+          habitId: habitId,
+          dateKey: todayKey,
+        );
+      }
+    },
   );
 });
 

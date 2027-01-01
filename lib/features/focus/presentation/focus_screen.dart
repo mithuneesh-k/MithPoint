@@ -73,11 +73,102 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
     );
   }
 
+  Future<void> _savePresetDialog(
+    BuildContext context,
+    FocusTimerController ctrl,
+    FocusTimerState state,
+  ) async {
+    final nameCtrl = TextEditingController(
+      text: state.label.trim().isNotEmpty
+          ? state.label.trim()
+          : '${state.plannedSeconds ~/ 60}m ${state.mode.displayName}',
+    );
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Save Focus Preset'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            TextField(
+              controller: nameCtrl,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: 'Preset Name',
+                hintText: 'e.g. 30m Coding Session',
+              ),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'Duration: ${state.plannedSeconds ~/ 60} min • Mode: ${state.mode.displayName}',
+              style: TextStyle(
+                fontSize: 12,
+                color: Theme.of(ctx).colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () async {
+              final name = nameCtrl.text.trim();
+              if (name.isEmpty) return;
+              await ctrl.savePreset(
+                FocusPreset(
+                  id: 'preset_${DateTime.now().millisecondsSinceEpoch}',
+                  name: name,
+                  modeCode: state.mode.code,
+                  durationMinutes: (state.plannedSeconds ~/ 60).clamp(1, 180),
+                  linkedHabitId: state.linkedHabitId,
+                ),
+              );
+              if (ctx.mounted) Navigator.pop(ctx);
+            },
+            child: const Text('Save Preset'),
+          ),
+        ],
+      ),
+    );
+    nameCtrl.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
+    ref.listen<FocusTimerState>(focusTimerProvider, (prev, next) {
+      if (next.completionNonce > (prev?.completionNonce ?? 0) && mounted) {
+        final lbl = next.lastCompletedLabel ?? next.label;
+        showDialog(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            icon: const Icon(LucideIcons.circle_check,
+                size: 40, color: Color(0xFF16A34A)),
+            title: const Text('Timer Complete!'),
+            content: Text(
+              next.linkedHabitId != null && next.linkedHabitId!.isNotEmpty
+                  ? '"$lbl" finished and your linked habit was marked complete.'
+                  : '"$lbl" session completed.',
+            ),
+            actions: [
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Done'),
+              ),
+            ],
+          ),
+        );
+      }
+    });
+
     final timerState = ref.watch(focusTimerProvider);
     final timerCtrl = ref.read(focusTimerProvider.notifier);
     final focusRepo = ref.watch(focusRepositoryProvider);
+    final habitsRepo = ref.watch(habitsRepositoryProvider);
+    final presets = timerCtrl.getPresets();
     final cs = Theme.of(context).colorScheme;
     final tz = TimezoneService.instance;
 
@@ -120,19 +211,56 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
-              children: FocusModeType.values.map((m) {
-                final selected = timerState.mode == m;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: ChoiceChip(
-                    label: Text(m.displayName),
-                    selected: selected,
-                    onSelected: timerState.isActive
-                        ? null
-                        : (_) => timerCtrl.configure(mode: m),
+              children: [
+                ...FocusModeType.values.map((m) {
+                  final selected = timerState.mode == m;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: ChoiceChip(
+                      label: Text(m.displayName),
+                      selected: selected,
+                      onSelected: timerState.isActive
+                          ? null
+                          : (_) => timerCtrl.configure(mode: m),
+                    ),
+                  );
+                }),
+                for (final p in presets)
+                  Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: InputChip(
+                      avatar: const Icon(LucideIcons.bookmark, size: 14),
+                      label: Text('${p.name} (${p.durationMinutes}m)'),
+                      selected: timerState.label == p.name &&
+                          timerState.plannedSeconds == p.durationMinutes * 60,
+                      onSelected: timerState.isActive
+                          ? null
+                          : (_) {
+                              final mode = FocusModeType.values.firstWhere(
+                                (m) => m.code == p.modeCode,
+                                orElse: () => FocusModeType.countdown,
+                              );
+                              timerCtrl.configure(
+                                mode: mode,
+                                label: p.name,
+                                durationMinutes: p.durationMinutes,
+                                linkedHabitId: p.linkedHabitId,
+                                clearLinkedHabit: p.linkedHabitId == null,
+                              );
+                            },
+                      onDeleted: timerState.isActive
+                          ? null
+                          : () => timerCtrl.deletePreset(p.id),
+                    ),
                   ),
-                );
-              }).toList(),
+                if (!timerState.isActive && !timerState.isStopwatch)
+                  ActionChip(
+                    avatar: const Icon(LucideIcons.plus, size: 15),
+                    label: const Text('Save Preset'),
+                    onPressed: () =>
+                        _savePresetDialog(context, timerCtrl, timerState),
+                  ),
+              ],
             ),
           ),
           const SizedBox(height: 18),
@@ -304,6 +432,43 @@ class _FocusScreenState extends ConsumerState<FocusScreen> {
                       prefixIcon: Icon(LucideIcons.tag),
                     ),
                     onChanged: (v) => timerCtrl.configure(label: v),
+                  ),
+                  const SizedBox(height: 10),
+                  StreamBuilder<List<Habit>>(
+                    stream: habitsRepo.watchHabits(),
+                    builder: (context, hSnap) {
+                      final habits = hSnap.data ?? const <Habit>[];
+                      final currentLink = habits.any(
+                              (h) => h.id == timerState.linkedHabitId)
+                          ? timerState.linkedHabitId
+                          : null;
+                      return DropdownButtonFormField<String?>(
+                        isExpanded: true,
+                        value: currentLink,
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          labelText: 'Link to Habit (auto-complete when done)',
+                          prefixIcon: Icon(LucideIcons.repeat, size: 18),
+                          border: OutlineInputBorder(),
+                        ),
+                        items: [
+                          const DropdownMenuItem<String?>(
+                            value: null,
+                            child: Text('No linked habit'),
+                          ),
+                          ...habits.map((h) => DropdownMenuItem<String?>(
+                                value: h.id,
+                                child: Text(h.name),
+                              )),
+                        ],
+                        onChanged: timerState.isActive
+                            ? null
+                            : (v) => timerCtrl.setModeLinkedHabit(
+                                  timerState.mode,
+                                  v,
+                                ),
+                      );
+                    },
                   ),
                   const SizedBox(height: 10),
                   StreamBuilder<List<LifeCategory>>(

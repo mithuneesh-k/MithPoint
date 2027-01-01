@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -92,12 +93,45 @@ class ZenBreathingPattern {
   }
 }
 
+class FocusPreset {
+  const FocusPreset({
+    required this.id,
+    required this.name,
+    required this.modeCode,
+    required this.durationMinutes,
+    this.linkedHabitId,
+  });
+
+  final String id;
+  final String name;
+  final String modeCode;
+  final int durationMinutes;
+  final String? linkedHabitId;
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'name': name,
+        'modeCode': modeCode,
+        'durationMinutes': durationMinutes,
+        'linkedHabitId': linkedHabitId,
+      };
+
+  factory FocusPreset.fromJson(Map<String, dynamic> m) => FocusPreset(
+        id: (m['id'] ?? '').toString(),
+        name: (m['name'] ?? 'Preset').toString(),
+        modeCode: (m['modeCode'] ?? 'countdown').toString(),
+        durationMinutes: (m['durationMinutes'] as num?)?.toInt() ?? 30,
+        linkedHabitId: m['linkedHabitId']?.toString(),
+      );
+}
+
 class FocusTimerState {
   const FocusTimerState({
     required this.mode,
     required this.label,
     this.categoryName = '',
     this.breathingPatternId = 'box',
+    this.linkedHabitId,
     required this.plannedSeconds,
     required this.remainingSeconds,
     required this.elapsedSeconds,
@@ -107,12 +141,15 @@ class FocusTimerState {
     this.startedAtUtc,
     this.targetEndAtUtc,
     this.pausedAtUtc,
+    this.completionNonce = 0,
+    this.lastCompletedLabel,
   });
 
   final FocusModeType mode;
   final String label;
   final String categoryName;
   final String breathingPatternId;
+  final String? linkedHabitId;
   final int plannedSeconds;
   final int remainingSeconds;
   final int elapsedSeconds;
@@ -122,6 +159,8 @@ class FocusTimerState {
   final DateTime? startedAtUtc;
   final DateTime? targetEndAtUtc;
   final DateTime? pausedAtUtc;
+  final int completionNonce;
+  final String? lastCompletedLabel;
 
   bool get isStopwatch => mode == FocusModeType.stopwatch;
   bool get isActive => isRunning || isPaused;
@@ -137,6 +176,8 @@ class FocusTimerState {
     String? label,
     String? categoryName,
     String? breathingPatternId,
+    String? linkedHabitId,
+    bool clearLinkedHabit = false,
     int? plannedSeconds,
     int? remainingSeconds,
     int? elapsedSeconds,
@@ -146,12 +187,16 @@ class FocusTimerState {
     DateTime? startedAtUtc,
     DateTime? targetEndAtUtc,
     DateTime? pausedAtUtc,
+    int? completionNonce,
+    String? lastCompletedLabel,
   }) {
     return FocusTimerState(
       mode: mode ?? this.mode,
       label: label ?? this.label,
       categoryName: categoryName ?? this.categoryName,
       breathingPatternId: breathingPatternId ?? this.breathingPatternId,
+      linkedHabitId:
+          clearLinkedHabit ? null : (linkedHabitId ?? this.linkedHabitId),
       plannedSeconds: plannedSeconds ?? this.plannedSeconds,
       remainingSeconds: remainingSeconds ?? this.remainingSeconds,
       elapsedSeconds: elapsedSeconds ?? this.elapsedSeconds,
@@ -161,6 +206,8 @@ class FocusTimerState {
       startedAtUtc: startedAtUtc ?? this.startedAtUtc,
       targetEndAtUtc: targetEndAtUtc ?? this.targetEndAtUtc,
       pausedAtUtc: pausedAtUtc ?? this.pausedAtUtc,
+      completionNonce: completionNonce ?? this.completionNonce,
+      lastCompletedLabel: lastCompletedLabel ?? this.lastCompletedLabel,
     );
   }
 }
@@ -169,6 +216,7 @@ class FocusTimerController extends StateNotifier<FocusTimerState> {
   FocusTimerController({
     required this.repo,
     required this.prefs,
+    this.onCompleteHabit,
   }) : super(
           const FocusTimerState(
             mode: FocusModeType.pomodoro,
@@ -189,12 +237,83 @@ class FocusTimerController extends StateNotifier<FocusTimerState> {
 
   final FocusRepository repo;
   final SharedPreferences prefs;
+  final Future<void> Function(String habitId)? onCompleteHabit;
   Timer? _ticker;
   AppLifecycleListener? _lifecycleListener;
   bool _completing = false;
   int _completedPomodoroRounds = 0;
   static const _prefsKey = 'mithpoint_active_focus_timer';
   static const _autoTransitionKey = 'mithpoint_focus_auto_transition';
+  static const _presetsKey = 'mithpoint_focus_custom_presets';
+  static const _modeHabitMapKey = 'mithpoint_focus_mode_habit_map';
+
+  List<FocusPreset> getPresets() {
+    final raw = prefs.getString(_presetsKey);
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      final list = jsonDecode(raw) as List<dynamic>;
+      return list
+          .whereType<Map<String, dynamic>>()
+          .map(FocusPreset.fromJson)
+          .toList();
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<void> savePreset(FocusPreset preset) async {
+    final list = List<FocusPreset>.from(getPresets());
+    final idx = list.indexWhere((p) => p.id == preset.id);
+    if (idx >= 0) {
+      list[idx] = preset;
+    } else {
+      list.add(preset);
+    }
+    await prefs.setString(
+      _presetsKey,
+      jsonEncode(list.map((p) => p.toJson()).toList()),
+    );
+    state = state.copyWith();
+  }
+
+  Future<void> deletePreset(String id) async {
+    final list = getPresets().where((p) => p.id != id).toList();
+    await prefs.setString(
+      _presetsKey,
+      jsonEncode(list.map((p) => p.toJson()).toList()),
+    );
+    state = state.copyWith();
+  }
+
+  Map<String, String> _getModeHabitMap() {
+    final raw = prefs.getString(_modeHabitMapKey);
+    if (raw == null || raw.isEmpty) return {};
+    try {
+      final m = jsonDecode(raw) as Map<String, dynamic>;
+      return m.map((k, v) => MapEntry(k, v.toString()));
+    } catch (_) {
+      return {};
+    }
+  }
+
+  String? getModeLinkedHabit(FocusModeType mode) =>
+      _getModeHabitMap()[mode.code];
+
+  Future<void> setModeLinkedHabit(FocusModeType mode, String? habitId) async {
+    final map = _getModeHabitMap();
+    if (habitId == null || habitId.isEmpty) {
+      map.remove(mode.code);
+    } else {
+      map[mode.code] = habitId;
+    }
+    await prefs.setString(_modeHabitMapKey, jsonEncode(map));
+    if (state.mode == mode) {
+      state = state.copyWith(
+        linkedHabitId: habitId,
+        clearLinkedHabit: habitId == null || habitId.isEmpty,
+      );
+    }
+  }
 
   bool get autoTransition => prefs.getBool(_autoTransitionKey) ?? true;
 
@@ -215,6 +334,7 @@ class FocusTimerController extends StateNotifier<FocusTimerState> {
       final label = (map['label'] as String?) ?? 'Focus Session';
       final categoryName = (map['categoryName'] as String?) ?? '';
       final breathingPatternId = (map['breathingPatternId'] as String?) ?? 'box';
+      final linkedHabitId = map['linkedHabitId'] as String?;
       final planned = (map['plannedSeconds'] as int?) ?? mode.defaultSeconds;
       final pausedSec = (map['pausedSeconds'] as int?) ?? 0;
       final isRunning = (map['isRunning'] as bool?) ?? false;
@@ -235,6 +355,7 @@ class FocusTimerController extends StateNotifier<FocusTimerState> {
           label: label,
           categoryName: categoryName,
           breathingPatternId: breathingPatternId,
+          linkedHabitId: linkedHabitId,
           plannedSeconds: planned,
           remainingSeconds: planned,
           elapsedSeconds: 0,
@@ -254,6 +375,7 @@ class FocusTimerController extends StateNotifier<FocusTimerState> {
           label: label,
           categoryName: categoryName,
           breathingPatternId: breathingPatternId,
+          linkedHabitId: linkedHabitId,
           plannedSeconds: planned,
           remainingSeconds: (map['remainingSeconds'] as int?) ?? planned,
           elapsedSeconds: (map['elapsedSeconds'] as int?) ?? 0,
@@ -308,6 +430,7 @@ class FocusTimerController extends StateNotifier<FocusTimerState> {
         'label': state.label,
         'categoryName': state.categoryName,
         'breathingPatternId': state.breathingPatternId,
+        'linkedHabitId': state.linkedHabitId,
         'plannedSeconds': state.plannedSeconds,
         'remainingSeconds': state.remainingSeconds,
         'elapsedSeconds': state.elapsedSeconds,
@@ -327,6 +450,8 @@ class FocusTimerController extends StateNotifier<FocusTimerState> {
     String? categoryName,
     String? breathingPatternId,
     int? durationMinutes,
+    String? linkedHabitId,
+    bool clearLinkedHabit = false,
   }) {
     if (state.isActive) return;
     final nextMode = mode ?? state.mode;
@@ -345,17 +470,24 @@ class FocusTimerController extends StateNotifier<FocusTimerState> {
         if (nextCategory.isEmpty) nextCategory = 'Meditation';
       }
     }
+    final nextLinked = clearLinkedHabit
+        ? null
+        : (linkedHabitId ??
+            (mode != null ? getModeLinkedHabit(nextMode) : state.linkedHabitId));
     state = FocusTimerState(
       mode: nextMode,
       label: nextLabel,
       categoryName: nextCategory,
       breathingPatternId: nextPattern,
+      linkedHabitId: nextLinked,
       plannedSeconds: nextPlanned,
       remainingSeconds: nextPlanned,
       elapsedSeconds: 0,
       pausedSeconds: 0,
       isRunning: false,
       isPaused: false,
+      completionNonce: state.completionNonce,
+      lastCompletedLabel: state.lastCompletedLabel,
     );
   }
 
@@ -494,7 +626,17 @@ class FocusTimerController extends StateNotifier<FocusTimerState> {
       final mode = state.mode;
       final label = state.label;
       final categoryName = state.categoryName;
+      final linkedHabitId = state.linkedHabitId;
       final planned = state.plannedSeconds;
+
+      // Audible chime + haptic feedback on completion
+      Future<void>(() async {
+        for (var i = 0; i < 3; i++) {
+          await SystemSound.play(SystemSoundType.alert);
+          await HapticFeedback.heavyImpact();
+          await Future.delayed(const Duration(milliseconds: 280));
+        }
+      });
 
       if (mode == FocusModeType.pomodoro) {
         _completedPomodoroRounds++;
@@ -504,6 +646,8 @@ class FocusTimerController extends StateNotifier<FocusTimerState> {
           (mode == FocusModeType.pomodoro ||
               mode == FocusModeType.shortBreak ||
               mode == FocusModeType.longBreak);
+
+      final nextNonce = state.completionNonce + 1;
 
       if (shouldAutoNext) {
         final nextMode = mode == FocusModeType.pomodoro
@@ -515,12 +659,15 @@ class FocusTimerController extends StateNotifier<FocusTimerState> {
           mode: nextMode,
           label: label,
           categoryName: categoryName,
+          linkedHabitId: linkedHabitId,
           plannedSeconds: nextMode.defaultSeconds,
           remainingSeconds: nextMode.defaultSeconds,
           elapsedSeconds: 0,
           pausedSeconds: 0,
           isRunning: false,
           isPaused: false,
+          completionNonce: nextNonce,
+          lastCompletedLabel: label,
         );
       } else {
         state = FocusTimerState(
@@ -528,12 +675,15 @@ class FocusTimerController extends StateNotifier<FocusTimerState> {
           label: label,
           categoryName: categoryName,
           breathingPatternId: state.breathingPatternId,
+          linkedHabitId: linkedHabitId,
           plannedSeconds: planned,
           remainingSeconds: planned,
           elapsedSeconds: 0,
           pausedSeconds: 0,
           isRunning: false,
           isPaused: false,
+          completionNonce: nextNonce,
+          lastCompletedLabel: label,
         );
       }
       await _persist();
@@ -548,6 +698,9 @@ class FocusTimerController extends StateNotifier<FocusTimerState> {
           startedAt: started,
           endedAt: endTime,
         );
+        if (linkedHabitId != null && linkedHabitId.isNotEmpty) {
+          await onCompleteHabit?.call(linkedHabitId);
+        }
       }
 
       if (shouldAutoNext) {

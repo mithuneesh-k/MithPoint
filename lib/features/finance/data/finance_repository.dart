@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:csv/csv.dart';
 import 'package:drift/drift.dart';
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/database/app_database.dart';
@@ -42,13 +43,45 @@ class FinanceRepository {
   FinanceRepository({
     required this.db,
     required this.activityRepo,
+    this.prefs,
     this.onImmediateSync,
   });
 
   final AppDatabase db;
   final ActivityRepository activityRepo;
+  final SharedPreferences? prefs;
   final VoidCallback? onImmediateSync;
   static const _uuid = Uuid();
+  static const _accountOrderKey = 'mithpoint_finance_account_order';
+
+  List<FinancialAccount> sortAccounts(List<FinancialAccount> list) {
+    final order = prefs?.getStringList(_accountOrderKey) ?? const [];
+    if (order.isEmpty) return list;
+    final rank = {for (var i = 0; i < order.length; i++) order[i]: i};
+    final copy = List<FinancialAccount>.from(list);
+    copy.sort((a, b) {
+      if (a.isArchived != b.isArchived) return a.isArchived ? 1 : -1;
+      final ra = rank[a.id];
+      final rb = rank[b.id];
+      if (ra != null && rb != null) return ra.compareTo(rb);
+      if (ra != null) return -1;
+      if (rb != null) return 1;
+      if (a.isDefault != b.isDefault) return a.isDefault ? -1 : 1;
+      return a.name.toLowerCase().compareTo(b.name.toLowerCase());
+    });
+    return copy;
+  }
+
+  Future<void> saveAccountOrder(List<String> orderedIds) async {
+    await prefs?.setStringList(_accountOrderKey, orderedIds);
+    if (orderedIds.isNotEmpty) {
+      await (db.update(db.financialAccounts)
+            ..where((a) => a.id.equals(orderedIds.first)))
+          .write(FinancialAccountsCompanion(
+        updatedAt: Value(DateTime.now().toUtc()),
+      ));
+    }
+  }
 
   Stream<List<FinancialAccount>> watchAccounts({bool includeArchived = false}) {
     final q = db.select(db.financialAccounts);
@@ -60,7 +93,7 @@ class FinanceRepository {
       (t) => OrderingTerm.desc(t.isDefault),
       (t) => OrderingTerm.asc(t.name),
     ]);
-    return q.watch();
+    return q.watch().map(sortAccounts);
   }
 
   Stream<List<FinanceCategory>> watchCategories({bool includeHidden = false}) {

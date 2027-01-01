@@ -556,6 +556,34 @@ class HabitsRepository {
     onImmediateSync?.call();
   }
 
+  Future<Habit?> _ensureWaterHabitExists() async {
+    final existing = await (db.select(db.habits)
+          ..where((h) => h.id.equals(waterHabitId)))
+        .getSingleOrNull();
+    if (existing != null) return existing;
+    final now = DateTime.now().toUtc();
+    await db.into(db.habits).insertOnConflictUpdate(
+          HabitsCompanion.insert(
+            id: waterHabitId,
+            name: 'Water Target',
+            description: const Value('Daily hydration goal'),
+            categoryName: const Value('Health'),
+            scheduleType: const Value('daily'),
+            scheduleDaysMask: const Value(127),
+            habitType: const Value('measurable'),
+            targetValue: const Value(3000),
+            unit: const Value('ml'),
+            isSystemWater: const Value(true),
+            colorHex: const Value('#0284C7'),
+            iconName: const Value('droplets'),
+            createdAt: now,
+            updatedAt: now,
+          ),
+        );
+    return (db.select(db.habits)..where((h) => h.id.equals(waterHabitId)))
+        .getSingleOrNull();
+  }
+
   /// Sets or increments progress for a measurable habit (including Water Target).
   /// Only emits HABIT_COMPLETED when [progressValue] >= habit.targetValue.
   Future<void> setMeasurableProgress({
@@ -564,9 +592,12 @@ class HabitsRepository {
     required int progressValue,
     DateTime? completedAt,
   }) async {
-    final habit = await (db.select(db.habits)
+    var habit = await (db.select(db.habits)
           ..where((h) => h.id.equals(habitId)))
         .getSingleOrNull();
+    if (habit == null && habitId == waterHabitId) {
+      habit = await _ensureWaterHabitExists();
+    }
     if (habit == null) return;
 
     final clamped = max(0, progressValue);
@@ -612,7 +643,7 @@ class HabitsRepository {
         );
       }
 
-      if (clamped >= habit.targetValue) {
+      if (clamped >= habit!.targetValue) {
         await activityRepo.recordEvent(
           type: ActivityEventType.habitCompleted,
           occurredAt: when,
@@ -706,6 +737,7 @@ class HabitsRepository {
   }
 
   Future<void> setWaterTarget(int targetMl) async {
+    await _ensureWaterHabitExists();
     final clamped = max(250, targetMl);
     await (db.update(db.habits)..where((h) => h.id.equals(waterHabitId))).write(
       HabitsCompanion(

@@ -22,12 +22,11 @@ import '../../../core/widgets/mith_glossy_ui.dart';
 import '../../export/data/export_service.dart';
 import '../../export/presentation/export_centre_screen.dart';
 import '../../ai/presentation/ai_assistant_sheet.dart';
+import '../../finance/presentation/finance_screen.dart';
 import '../../finance/presentation/transaction_form_sheet.dart';
 import '../../habits/data/habits_repository.dart';
-import '../../knowledge/presentation/knowledge_screen.dart';
 import '../../learnings/presentation/learning_library_screen.dart';
 import '../../learnings/presentation/save_learning_screen.dart';
-import '../../library/presentation/library_screen.dart';
 import '../../lifestyle/presentation/clothing_sheets.dart';
 import '../../lifestyle/presentation/food_sheets.dart';
 import '../../people/presentation/contact_profile_screen.dart';
@@ -51,18 +50,25 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
   List<Contact> _nameSuggestions = const [];
   bool _fetchingLocWeather = false;
   String? _autoLocAttemptedDateKey;
+  final ScrollController _scrollCtrl = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollCtrl.dispose();
+    super.dispose();
+  }
 
   static const List<IconData> _moodIcons = [
+    LucideIcons.flame,
     LucideIcons.face_angry,
-    LucideIcons.face_angry,
-    LucideIcons.face_slightly_frowning,
+    LucideIcons.cloud_rain,
     LucideIcons.face_slightly_frowning,
     LucideIcons.face_neutral,
-    LucideIcons.face_neutral,
-    LucideIcons.face_slightly_smiling,
+    LucideIcons.coffee,
+    LucideIcons.sun,
     LucideIcons.face_slightly_smiling,
     LucideIcons.face_grinning,
-    LucideIcons.face_grinning,
+    LucideIcons.sparkles,
   ];
 
   @override
@@ -163,6 +169,8 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                 }
 
                 return ListView(
+                  key: PageStorageKey('journal_scroll_$dateKey'),
+                  controller: _scrollCtrl,
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 116),
                   children: [
                     _DateNavBar(
@@ -1012,10 +1020,28 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      const Text('Finance Summary',
-                                          style: TextStyle(
-                                              fontWeight: FontWeight.w700,
-                                              fontSize: 15.5)),
+                                      Row(
+                                        children: [
+                                          const Expanded(
+                                            child: Text('Finance Summary',
+                                                style: TextStyle(
+                                                    fontWeight: FontWeight.w700,
+                                                    fontSize: 15.5)),
+                                          ),
+                                          if (txs.isNotEmpty)
+                                            TextButton(
+                                              onPressed: () =>
+                                                  Navigator.of(context).push(
+                                                MaterialPageRoute(
+                                                  builder: (_) =>
+                                                      const FinanceScreen(),
+                                                ),
+                                              ),
+                                              child: Text(
+                                                  'Show All (${txs.length})'),
+                                            ),
+                                        ],
+                                      ),
                                       const SizedBox(height: 8),
                                       Row(
                                         children: [
@@ -1035,7 +1061,7 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                                       ),
                                       if (txs.isNotEmpty) ...[
                                         const SizedBox(height: 8),
-                                        for (final tx in txs)
+                                        for (final tx in txs.take(3))
                                           ListTile(
                                             dense: true,
                                             contentPadding: EdgeInsets.zero,
@@ -1054,8 +1080,12 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                                                 '${cats[tx.categoryId] ?? tx.type} • ${tx.paymentMethod}'),
                                             trailing: Text(
                                               '${tx.type == 'expense' ? '-' : '+'}₹${(tx.amountMinor / 100).toStringAsFixed(0)}',
-                                              style: const TextStyle(
-                                                  fontWeight: FontWeight.w700),
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w800,
+                                                color: tx.type == 'expense'
+                                                    ? cs.error
+                                                    : const Color(0xFF16A34A),
+                                              ),
                                             ),
                                           ),
                                       ],
@@ -1083,14 +1113,65 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                           builder: (_) => SaveLearningScreen(dateKey: dateKey),
                         ),
                       ),
-                      extraAction: TextButton.icon(
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => const LearningLibraryScreen(),
+                      extraAction: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          TextButton(
+                            onPressed: () async {
+                              final ctrl = TextEditingController();
+                              await showDialog(
+                                context: context,
+                                builder: (ctx) => AlertDialog(
+                                  title: const Text('Add Multiple Learnings'),
+                                  content: TextField(
+                                    controller: ctrl,
+                                    maxLines: 6,
+                                    autofocus: true,
+                                    decoration: const InputDecoration(
+                                      hintText:
+                                          'Enter one learning per line...',
+                                      border: OutlineInputBorder(),
+                                    ),
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      onPressed: () => Navigator.pop(ctx),
+                                      child: const Text('Cancel'),
+                                    ),
+                                    FilledButton(
+                                      onPressed: () async {
+                                        final lines = ctrl.text
+                                            .split('\n')
+                                            .map((s) => s.trim())
+                                            .where((s) => s.isNotEmpty)
+                                            .toList();
+                                        if (lines.isNotEmpty) {
+                                          await journalRepo.saveDailyEntry(
+                                            dateKey: dateKey,
+                                            learnings: [...learnings, ...lines],
+                                          );
+                                        }
+                                        if (ctx.mounted) Navigator.pop(ctx);
+                                      },
+                                      child: const Text('Add All'),
+                                    ),
+                                  ],
+                                ),
+                              );
+                              ctrl.dispose();
+                            },
+                            child: const Text('Multi'),
                           ),
-                        ),
-                        icon: const Icon(LucideIcons.bookmark, size: 16),
-                        label: const Text('Library'),
+                          TextButton.icon(
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const LearningLibraryScreen(),
+                              ),
+                            ),
+                            icon: const Icon(LucideIcons.bookmark, size: 16),
+                            label: const Text('Library'),
+                          ),
+                        ],
                       ),
                       footer: StreamBuilder<List<LearningResource>>(
                         stream: learningRepo.watchForDate(dateKey),
@@ -1180,8 +1261,8 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                     ),
                     const SizedBox(height: 12),
 
-                    // K. TODAY'S PLAYLIST (Final Section after Learnings)
-                    _TodaysPlaylistCard(
+                    // K. WHAT I LISTENED (Podcasts & Playlists from Library)
+                    _WhatIListenedCard(
                       dateKey: dateKey,
                       journalRepo: journalRepo,
                     ),
@@ -1654,6 +1735,28 @@ class _TodayParagraphCardState extends State<_TodayParagraphCard> {
                     fontSize: 11.5,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
+                ),
+                const SizedBox(width: 6),
+                IconButton(
+                  tooltip: 'Open Full-Screen Editor',
+                  visualDensity: VisualDensity.compact,
+                  icon: const Icon(LucideIcons.maximize_2, size: 16),
+                  onPressed: () async {
+                    final updated = await Navigator.of(context).push<String>(
+                      MaterialPageRoute(
+                        builder: (_) => _TodayRichEditorPage(
+                          dateKey: widget.dateKey,
+                          initialText: _ctrl.text,
+                        ),
+                      ),
+                    );
+                    if (updated != null && mounted) {
+                      _ctrl.text = updated;
+                      setState(() => _dirty = true);
+                      await widget.onSave(updated);
+                      if (mounted) setState(() => _dirty = false);
+                    }
+                  },
                 ),
               ],
             ),
@@ -2286,8 +2389,144 @@ class _CompactMediaCard extends StatelessWidget {
   }
 }
 
-class _TodaysPlaylistCard extends StatelessWidget {
-  const _TodaysPlaylistCard({
+class _TodayRichEditorPage extends StatefulWidget {
+  const _TodayRichEditorPage({
+    required this.dateKey,
+    required this.initialText,
+  });
+
+  final String dateKey;
+  final String initialText;
+
+  @override
+  State<_TodayRichEditorPage> createState() => _TodayRichEditorPageState();
+}
+
+class _TodayRichEditorPageState extends State<_TodayRichEditorPage> {
+  late final TextEditingController _ctrl;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = TextEditingController(text: widget.initialText);
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  void _wrapSelection(String prefix, String suffix) {
+    final sel = _ctrl.selection;
+    final text = _ctrl.text;
+    final start = sel.isValid ? sel.start : text.length;
+    final end = sel.isValid ? sel.end : text.length;
+    final selected = text.substring(start, end);
+    final replacement = '$prefix${selected.isEmpty ? 'text' : selected}$suffix';
+    _ctrl.value = TextEditingValue(
+      text: text.replaceRange(start, end, replacement),
+      selection: TextSelection(
+        baseOffset: start + prefix.length,
+        extentOffset:
+            start + prefix.length + (selected.isEmpty ? 4 : selected.length),
+      ),
+    );
+  }
+
+  void _prefixLine(String prefix) {
+    final sel = _ctrl.selection;
+    final text = _ctrl.text;
+    final pos = sel.isValid ? sel.start : text.length;
+    final lineStart = text.lastIndexOf('\n', pos > 0 ? pos - 1 : 0) + 1;
+    _ctrl.value = TextEditingValue(
+      text: text.replaceRange(lineStart, lineStart, prefix),
+      selection: TextSelection.collapsed(offset: pos + prefix.length),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return Scaffold(
+      appBar: AppBar(
+        title: Text('Today · ${widget.dateKey}'),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(_ctrl.text),
+            child: const Text('Save'),
+          ),
+          const SizedBox(width: 12),
+        ],
+      ),
+      body: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: cs.surfaceContainerLow,
+              border: Border(
+                bottom: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.4)),
+              ),
+            ),
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: 'Bold',
+                    icon: const Icon(Icons.format_bold, size: 18),
+                    onPressed: () => _wrapSelection('**', '**'),
+                  ),
+                  IconButton(
+                    tooltip: 'Italic',
+                    icon: const Icon(Icons.format_italic, size: 18),
+                    onPressed: () => _wrapSelection('*', '*'),
+                  ),
+                  IconButton(
+                    tooltip: 'Heading',
+                    icon: const Icon(Icons.title, size: 18),
+                    onPressed: () => _prefixLine('## '),
+                  ),
+                  IconButton(
+                    tooltip: 'Bullet List',
+                    icon: const Icon(LucideIcons.list, size: 18),
+                    onPressed: () => _prefixLine('- '),
+                  ),
+                  IconButton(
+                    tooltip: 'Quote',
+                    icon: const Icon(LucideIcons.quote, size: 18),
+                    onPressed: () => _prefixLine('> '),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: TextField(
+                controller: _ctrl,
+                maxLines: null,
+                expands: true,
+                autofocus: true,
+                textAlignVertical: TextAlignVertical.top,
+                style: const TextStyle(fontSize: 16, height: 1.55),
+                decoration: const InputDecoration(
+                  border: InputBorder.none,
+                  hintText: 'Write freely about today...',
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WhatIListenedCard extends ConsumerWidget {
+  const _WhatIListenedCard({
     required this.dateKey,
     required this.journalRepo,
   });
@@ -2295,15 +2534,151 @@ class _TodaysPlaylistCard extends StatelessWidget {
   final String dateKey;
   final JournalRepository journalRepo;
 
-  Future<void> _addTrackDialog(BuildContext context) async {
-    final titleCtrl = TextEditingController();
-    final artistCtrl = TextEditingController();
-    final urlCtrl = TextEditingController();
+  Future<void> _openLibraryAudioPicker(
+    BuildContext context,
+    WidgetRef ref,
+  ) async {
+    final libRepo = ref.read(libraryRepositoryProvider);
+    final selectedIds = <String>{};
+    var query = '';
+    await showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => SizedBox(
+          height: MediaQuery.of(ctx).size.height * 0.72,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+            child: StreamBuilder<List<LibraryItem>>(
+              stream: libRepo.watchItems(),
+              builder: (context, snap) {
+                final all = (snap.data ?? const <LibraryItem>[])
+                    .where((i) =>
+                        i.mediaType == 'podcast' || i.mediaType == 'music')
+                    .toList();
+                final q = query.trim().toLowerCase();
+                final list = q.isEmpty
+                    ? all
+                    : all
+                        .where((i) =>
+                            i.title.toLowerCase().contains(q) ||
+                            i.creator.toLowerCase().contains(q) ||
+                            i.mediaType.toLowerCase().contains(q))
+                        .toList();
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Podcasts & Playlists (Library)',
+                            style: TextStyle(
+                                fontWeight: FontWeight.w700, fontSize: 17),
+                          ),
+                        ),
+                        FilledButton.tonalIcon(
+                          onPressed: () => _quickAddDialog(ctx),
+                          icon: const Icon(LucideIcons.plus, size: 16),
+                          label: const Text('Custom'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    TextField(
+                      decoration: const InputDecoration(
+                        hintText: 'Search podcasts or playlists...',
+                        prefixIcon: Icon(LucideIcons.search, size: 18),
+                        isDense: true,
+                      ),
+                      onChanged: (v) => setState(() => query = v),
+                    ),
+                    const SizedBox(height: 10),
+                    Expanded(
+                      child: list.isEmpty
+                          ? const Center(
+                              child: Text(
+                                'No podcasts or playlists in Library yet. Tap Custom to add one.',
+                              ),
+                            )
+                          : ListView.builder(
+                              itemCount: list.length,
+                              itemBuilder: (_, i) {
+                                final item = list[i];
+                                final checked = selectedIds.contains(item.id);
+                                return CheckboxListTile(
+                                  value: checked,
+                                  onChanged: (v) => setState(() {
+                                    if (v == true) {
+                                      selectedIds.add(item.id);
+                                    } else {
+                                      selectedIds.remove(item.id);
+                                    }
+                                  }),
+                                  secondary: Icon(
+                                    item.mediaType == 'podcast'
+                                        ? LucideIcons.mic
+                                        : LucideIcons.list_music,
+                                  ),
+                                  title: Text(item.title,
+                                      style: const TextStyle(
+                                          fontWeight: FontWeight.w600)),
+                                  subtitle: Text(
+                                    [
+                                      item.mediaType == 'podcast'
+                                          ? 'Podcast'
+                                          : 'Playlist',
+                                      if (item.creator.isNotEmpty) item.creator,
+                                    ].join(' • '),
+                                  ),
+                                );
+                              },
+                            ),
+                    ),
+                    const SizedBox(height: 10),
+                    FilledButton(
+                      onPressed: selectedIds.isEmpty
+                          ? null
+                          : () async {
+                              final chosen = list
+                                  .where((i) => selectedIds.contains(i.id))
+                                  .toList();
+                              for (final item in chosen) {
+                                await journalRepo.addPlaylistTrack(
+                                  dateKey: dateKey,
+                                  title: item.title,
+                                  artist: item.creator.isNotEmpty
+                                      ? item.creator
+                                      : (item.mediaType == 'podcast'
+                                          ? 'Podcast'
+                                          : 'Playlist'),
+                                  url: item.url,
+                                );
+                              }
+                              if (ctx.mounted) Navigator.pop(ctx);
+                            },
+                      child: Text(
+                        'Add ${selectedIds.isEmpty ? '' : '(${selectedIds.length}) '}Selected',
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
+  Future<void> _quickAddDialog(BuildContext context) async {
+    final titleCtrl = TextEditingController();
+    final kindCtrl = TextEditingController(text: 'Podcast');
+    final urlCtrl = TextEditingController();
     await showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text("Add to Today's Playlist"),
+        title: const Text('Add Podcast / Playlist'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -2311,15 +2686,14 @@ class _TodaysPlaylistCard extends StatelessWidget {
               controller: titleCtrl,
               autofocus: true,
               decoration: const InputDecoration(
-                labelText: 'Song / Track Title',
-                hintText: 'e.g. Blinding Lights',
+                labelText: 'Podcast or Playlist Name',
               ),
             ),
             const SizedBox(height: 10),
             TextField(
-              controller: artistCtrl,
+              controller: kindCtrl,
               decoration: const InputDecoration(
-                labelText: 'Artist (Optional)',
+                labelText: 'Type / Host (e.g. Podcast, Playlist)',
               ),
             ),
             const SizedBox(height: 10),
@@ -2327,7 +2701,7 @@ class _TodaysPlaylistCard extends StatelessWidget {
               controller: urlCtrl,
               keyboardType: TextInputType.url,
               decoration: const InputDecoration(
-                labelText: 'Spotify / YouTube Link (Optional)',
+                labelText: 'Spotify / Podcast Link (Optional)',
               ),
             ),
           ],
@@ -2341,7 +2715,7 @@ class _TodaysPlaylistCard extends StatelessWidget {
               await journalRepo.addPlaylistTrack(
                 dateKey: dateKey,
                 title: titleCtrl.text,
-                artist: artistCtrl.text,
+                artist: kindCtrl.text,
                 url: urlCtrl.text,
               );
               if (ctx.mounted) Navigator.pop(ctx);
@@ -2351,175 +2725,13 @@ class _TodaysPlaylistCard extends StatelessWidget {
         ],
       ),
     );
-  }
-
-  Future<void> _openPresetPicker(BuildContext context) async {
-    var query = '';
-    await showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) => SizedBox(
-          height: MediaQuery.of(ctx).size.height * 0.7,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    const Expanded(
-                      child: Text(
-                        'Spotify Playlist Presets',
-                        style: TextStyle(
-                            fontWeight: FontWeight.w700, fontSize: 18),
-                      ),
-                    ),
-                    FilledButton.tonalIcon(
-                      onPressed: () => _addPresetDialog(ctx),
-                      icon: const Icon(LucideIcons.plus, size: 18),
-                      label: const Text('New Preset'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  decoration: const InputDecoration(
-                    hintText: 'Search your saved playlists...',
-                    prefixIcon: Icon(LucideIcons.search, size: 18),
-                    isDense: true,
-                  ),
-                  onChanged: (v) => setState(() => query = v),
-                ),
-                const SizedBox(height: 10),
-                Expanded(
-                  child: StreamBuilder<List<PlaylistPreset>>(
-                    stream: journalRepo.watchPlaylistPresets(),
-                    builder: (context, snap) {
-                      final all = snap.data ?? const [];
-                      final q = query.trim().toLowerCase();
-                      final list = q.isEmpty
-                          ? all
-                          : all
-                              .where((p) =>
-                                  p.name.toLowerCase().contains(q) ||
-                                  p.artist.toLowerCase().contains(q))
-                              .toList();
-                      if (list.isEmpty) {
-                        return const Center(
-                          child: Text(
-                              'No playlist presets yet. Tap "+ New Preset" to save your Spotify playlists!'),
-                        );
-                      }
-                      return ListView.separated(
-                        itemCount: list.length,
-                        separatorBuilder: (_, __) => const Divider(height: 1),
-                        itemBuilder: (_, i) {
-                          final p = list[i];
-                          return ListTile(
-                            leading: const Icon(LucideIcons.list_music),
-                            title: Text(p.name,
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w600)),
-                            subtitle:
-                                p.artist.isNotEmpty ? Text(p.artist) : null,
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  tooltip: 'Delete Preset',
-                                  icon: const Icon(LucideIcons.trash,
-                                      size: 18),
-                                  onPressed: () =>
-                                      journalRepo.deletePlaylistPreset(p.id),
-                                ),
-                                FilledButton.tonal(
-                                  onPressed: () async {
-                                    await journalRepo.addPlaylistTrack(
-                                      dateKey: dateKey,
-                                      title: p.name,
-                                      artist: p.artist,
-                                      url: p.url,
-                                    );
-                                    if (ctx.mounted) Navigator.pop(ctx);
-                                  },
-                                  child: const Text('Select'),
-                                ),
-                              ],
-                            ),
-                          );
-                        },
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Future<void> _addPresetDialog(BuildContext context) async {
-    final nameCtrl = TextEditingController();
-    final artistCtrl = TextEditingController();
-    final urlCtrl = TextEditingController();
-    await showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Save Spotify Playlist Preset'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameCtrl,
-              autofocus: true,
-              decoration: const InputDecoration(
-                labelText: 'Playlist Name',
-                hintText: 'e.g. Late Night Coding',
-              ),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: artistCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Mood / Curator (Optional)',
-              ),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: urlCtrl,
-              keyboardType: TextInputType.url,
-              decoration: const InputDecoration(
-                labelText: 'Spotify URL (Optional)',
-                hintText: 'https://open.spotify.com/playlist/...',
-              ),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('Cancel')),
-          FilledButton(
-            onPressed: () async {
-              if (nameCtrl.text.trim().isEmpty) return;
-              await journalRepo.addPlaylistPreset(
-                name: nameCtrl.text,
-                artist: artistCtrl.text,
-                url: urlCtrl.text,
-              );
-              if (ctx.mounted) Navigator.pop(ctx);
-            },
-            child: const Text('Save Preset'),
-          ),
-        ],
-      ),
-    );
+    titleCtrl.dispose();
+    kindCtrl.dispose();
+    urlCtrl.dispose();
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final cs = Theme.of(context).colorScheme;
     return Card(
       child: Padding(
@@ -2529,38 +2741,33 @@ class _TodaysPlaylistCard extends StatelessWidget {
           children: [
             Row(
               children: [
-                const Icon(LucideIcons.eighth_note, size: 18),
+                const Icon(LucideIcons.headphones, size: 18),
                 const SizedBox(width: 8),
                 const Expanded(
-                  child: Text("Today's Playlist",
+                  child: Text('What I Listened',
                       style: TextStyle(
                           fontWeight: FontWeight.w700, fontSize: 15.5)),
                 ),
                 TextButton.icon(
-                  onPressed: () => _openPresetPicker(context),
-                  icon: const Icon(LucideIcons.list_music, size: 16),
-                  label: const Text('Presets'),
-                ),
-                TextButton.icon(
-                  onPressed: () => _addTrackDialog(context),
+                  onPressed: () => _openLibraryAudioPicker(context, ref),
                   icon: const Icon(LucideIcons.plus, size: 16),
-                  label: const Text('Add'),
+                  label: const Text('From Library'),
                 ),
               ],
             ),
             StreamBuilder<List<PlaylistTrack>>(
               stream: journalRepo.watchPlaylist(dateKey),
               builder: (context, snap) {
-                final tracks = snap.data ?? const [];
-                if (tracks.isEmpty) {
+                final items = snap.data ?? const [];
+                if (items.isEmpty) {
                   return Text(
-                    'Log the songs or podcasts you listened to today.',
+                    'Select podcasts or playlists from your Library.',
                     style: TextStyle(color: cs.onSurfaceVariant, fontSize: 13),
                   );
                 }
                 return Column(
                   children: [
-                    for (final t in tracks)
+                    for (final t in items)
                       ListTile(
                         dense: true,
                         contentPadding: EdgeInsets.zero,
@@ -2570,7 +2777,7 @@ class _TodaysPlaylistCard extends StatelessWidget {
                           child: Icon(
                             t.url.isNotEmpty
                                 ? LucideIcons.play
-                                : LucideIcons.eighth_note,
+                                : LucideIcons.headphones,
                             size: 16,
                             color: cs.primary,
                           ),

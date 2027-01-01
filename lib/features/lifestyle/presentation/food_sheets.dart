@@ -115,6 +115,14 @@ class _FoodMealPickerSheetState extends ConsumerState<FoodMealPickerSheet> {
                           }
                         });
                       },
+                      secondary: IconButton(
+                        tooltip: 'Delete preset',
+                        icon: const Icon(LucideIcons.trash, size: 16),
+                        onPressed: () async {
+                          _selectedIds.remove(f.id);
+                          await repo.deleteFoodPreset(f.id);
+                        },
+                      ),
                       title: Text(f.name,
                           style: const TextStyle(fontWeight: FontWeight.w600)),
                       subtitle: selected
@@ -141,20 +149,21 @@ class _FoodMealPickerSheetState extends ConsumerState<FoodMealPickerSheet> {
                 onPressed: _selectedIds.isEmpty
                     ? null
                     : () async {
-                        for (final f in ordered) {
-                          if (_selectedIds.contains(f.id)) {
-                            await repo.logFoodItem(
-                              dateKey: widget.dateKey,
-                              mealCategory: widget.mealCategory,
-                              foodPresetId: f.id,
-                              foodName: f.name,
-                              quantityNote: _qtyCtrls[f.id]?.text ?? '',
-                              healthImpact: f.healthImpact,
-                              calories: f.calories,
-                              proteinG: f.proteinG,
-                              healthNote: f.healthNote,
-                            );
-                          }
+                        final selectedPresets = ordered
+                            .where((f) => _selectedIds.contains(f.id))
+                            .toList();
+                        for (final f in selectedPresets) {
+                          await repo.logFoodItem(
+                            dateKey: widget.dateKey,
+                            mealCategory: widget.mealCategory,
+                            foodPresetId: f.id,
+                            foodName: f.name,
+                            quantityNote: _qtyCtrls[f.id]?.text ?? '',
+                            healthImpact: f.healthImpact,
+                            calories: f.calories,
+                            proteinG: f.proteinG,
+                            healthNote: f.healthNote,
+                          );
                         }
                         if (context.mounted) Navigator.pop(context);
                       },
@@ -223,10 +232,13 @@ class FoodLibrarySheet extends ConsumerStatefulWidget {
 class _FoodLibrarySheetState extends ConsumerState<FoodLibrarySheet> {
   String _mealFilter = 'breakfast';
   String _search = '';
+  bool _selectMode = false;
+  final Set<String> _selectedIds = {};
 
   @override
   Widget build(BuildContext context) {
     final repo = ref.watch(lifestyleRepositoryProvider);
+    final cs = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
       child: Column(
@@ -243,11 +255,44 @@ class _FoodLibrarySheetState extends ConsumerState<FoodLibrarySheet> {
                       ?.copyWith(fontWeight: FontWeight.w700),
                 ),
               ),
-              FilledButton.tonalIcon(
-                onPressed: () => _editPresetDialog(context, repo),
-                icon: const Icon(LucideIcons.plus, size: 18),
-                label: const Text('Add'),
+              IconButton(
+                tooltip: _selectMode ? 'Cancel Select' : 'Select Multiple',
+                icon: Icon(
+                  _selectMode ? LucideIcons.x : LucideIcons.list_checks,
+                  size: 19,
+                ),
+                onPressed: () => setState(() {
+                  _selectMode = !_selectMode;
+                  _selectedIds.clear();
+                }),
               ),
+              if (_selectMode)
+                FilledButton.tonalIcon(
+                  style: FilledButton.styleFrom(
+                    foregroundColor: cs.error,
+                  ),
+                  onPressed: _selectedIds.isEmpty
+                      ? null
+                      : () async {
+                          for (final id in _selectedIds.toList()) {
+                            await repo.deleteFoodPreset(id);
+                          }
+                          if (mounted) {
+                            setState(() {
+                              _selectedIds.clear();
+                              _selectMode = false;
+                            });
+                          }
+                        },
+                  icon: const Icon(LucideIcons.trash, size: 16),
+                  label: Text('Delete (${_selectedIds.length})'),
+                )
+              else
+                FilledButton.tonalIcon(
+                  onPressed: () => _editPresetDialog(context, repo),
+                  icon: const Icon(LucideIcons.plus, size: 18),
+                  label: const Text('Add'),
+                ),
             ],
           ),
           const SizedBox(height: 10),
@@ -300,7 +345,27 @@ class _FoodLibrarySheetState extends ConsumerState<FoodLibrarySheet> {
                     final f = items[i];
                     return ListTile(
                       key: ValueKey(f.id),
-                      leading: const Icon(LucideIcons.grip_horizontal),
+                      leading: _selectMode
+                          ? Checkbox(
+                              value: _selectedIds.contains(f.id),
+                              onChanged: (v) => setState(() {
+                                if (v == true) {
+                                  _selectedIds.add(f.id);
+                                } else {
+                                  _selectedIds.remove(f.id);
+                                }
+                              }),
+                            )
+                          : const Icon(LucideIcons.grip_horizontal),
+                      onTap: _selectMode
+                          ? () => setState(() {
+                                if (_selectedIds.contains(f.id)) {
+                                  _selectedIds.remove(f.id);
+                                } else {
+                                  _selectedIds.add(f.id);
+                                }
+                              })
+                          : null,
                       title: Text(f.name,
                           style: const TextStyle(fontWeight: FontWeight.w600)),
                       subtitle: f.defaultPortion.isNotEmpty

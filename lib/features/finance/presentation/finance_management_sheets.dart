@@ -84,15 +84,27 @@ class _AccountsManagerSheetState extends ConsumerState<AccountsManagerSheet> {
                   ),
                   const SizedBox(height: 10),
                   Flexible(
-                    child: ListView.separated(
+                    child: ReorderableListView.builder(
                       shrinkWrap: true,
+                      buildDefaultDragHandles: q.isEmpty,
                       itemCount: accounts.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 8),
+                      onReorder: (oldIndex, newIndex) async {
+                        if (q.isNotEmpty) return;
+                        if (newIndex > oldIndex) newIndex--;
+                        final reordered = List<FinancialAccount>.from(accounts);
+                        final moved = reordered.removeAt(oldIndex);
+                        reordered.insert(newIndex, moved);
+                        await repo.saveAccountOrder(
+                          reordered.map((a) => a.id).toList(),
+                        );
+                      },
                       itemBuilder: (context, i) {
                         final acc = accounts[i];
                         final bal = balances[acc.id] ?? acc.initialBalanceMinor;
                         final color = _parseHex(acc.colorHex, cs.primary);
                         return Card(
+                          key: ValueKey(acc.id),
+                          margin: const EdgeInsets.only(bottom: 8),
                           color: acc.isArchived
                               ? cs.surfaceContainerHighest.withValues(alpha: 0.4)
                               : null,
@@ -102,12 +114,21 @@ class _AccountsManagerSheetState extends ConsumerState<AccountsManagerSheet> {
                               repo,
                               existing: acc,
                             ),
-                            leading: CircleAvatar(
-                              backgroundColor: color.withValues(alpha: 0.16),
-                              child: Icon(
-                                _iconForAccount(acc.iconName),
-                                color: color,
-                              ),
+                            leading: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (q.isEmpty) ...[
+                                  const Icon(LucideIcons.grip_vertical, size: 16),
+                                  const SizedBox(width: 6),
+                                ],
+                                CircleAvatar(
+                                  backgroundColor: color.withValues(alpha: 0.16),
+                                  child: Icon(
+                                    _iconForAccount(acc.iconName),
+                                    color: color,
+                                  ),
+                                ),
+                              ],
                             ),
                             title: Text(
                               acc.name,
