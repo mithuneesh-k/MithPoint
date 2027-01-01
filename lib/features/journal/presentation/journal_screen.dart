@@ -1113,65 +1113,159 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                           builder: (_) => SaveLearningScreen(dateKey: dateKey),
                         ),
                       ),
-                      extraAction: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          TextButton(
-                            onPressed: () async {
-                              final ctrl = TextEditingController();
-                              await showDialog(
-                                context: context,
-                                builder: (ctx) => AlertDialog(
-                                  title: const Text('Add Multiple Learnings'),
-                                  content: TextField(
-                                    controller: ctrl,
-                                    maxLines: 6,
-                                    autofocus: true,
-                                    decoration: const InputDecoration(
-                                      hintText:
-                                          'Enter one learning per line...',
-                                      border: OutlineInputBorder(),
-                                    ),
+                      extraAction: TextButton.icon(
+                        onPressed: () async {
+                          final selectedIds = <String>{};
+                          var query = '';
+                          await showModalBottomSheet(
+                            context: context,
+                            isScrollControlled: true,
+                            builder: (ctx) => StatefulBuilder(
+                              builder: (ctx, setDlg) => SizedBox(
+                                height: MediaQuery.of(ctx).size.height * 0.72,
+                                child: Padding(
+                                  padding:
+                                      const EdgeInsets.fromLTRB(20, 4, 20, 20),
+                                  child: StreamBuilder<List<LearningResource>>(
+                                    stream: learningRepo.watchAll(),
+                                    builder: (context, lSnap) {
+                                      final all = lSnap.data ?? const [];
+                                      final q = query.trim().toLowerCase();
+                                      final list = q.isEmpty
+                                          ? all
+                                          : all
+                                              .where((r) =>
+                                                  r.title
+                                                      .toLowerCase()
+                                                      .contains(q) ||
+                                                  r.category
+                                                      .toLowerCase()
+                                                      .contains(q) ||
+                                                  r.sourceDomain
+                                                      .toLowerCase()
+                                                      .contains(q))
+                                              .toList();
+                                      return Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: [
+                                          Row(
+                                            children: [
+                                              const Expanded(
+                                                child: Text(
+                                                  'Learnings from Library',
+                                                  style: TextStyle(
+                                                    fontWeight: FontWeight.w700,
+                                                    fontSize: 17,
+                                                  ),
+                                                ),
+                                              ),
+                                              TextButton(
+                                                onPressed: () {
+                                                  Navigator.pop(ctx);
+                                                  Navigator.of(context).push(
+                                                    MaterialPageRoute(
+                                                      builder: (_) =>
+                                                          const LearningLibraryScreen(),
+                                                    ),
+                                                  );
+                                                },
+                                                child: const Text('Open All'),
+                                              ),
+                                            ],
+                                          ),
+                                          const SizedBox(height: 8),
+                                          TextField(
+                                            decoration: const InputDecoration(
+                                              hintText: 'Search learnings...',
+                                              prefixIcon: Icon(
+                                                  LucideIcons.search,
+                                                  size: 18),
+                                              isDense: true,
+                                            ),
+                                            onChanged: (v) =>
+                                                setDlg(() => query = v),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Expanded(
+                                            child: list.isEmpty
+                                                ? const Center(
+                                                    child: Text(
+                                                        'No saved learnings yet.'),
+                                                  )
+                                                : ListView.builder(
+                                                    itemCount: list.length,
+                                                    itemBuilder: (_, i) {
+                                                      final r = list[i];
+                                                      final label = r.title
+                                                              .isNotEmpty
+                                                          ? r.title
+                                                          : r.url;
+                                                      return CheckboxListTile(
+                                                        value: selectedIds
+                                                            .contains(r.id),
+                                                        onChanged: (v) =>
+                                                            setDlg(() {
+                                                          if (v == true) {
+                                                            selectedIds
+                                                                .add(r.id);
+                                                          } else {
+                                                            selectedIds
+                                                                .remove(r.id);
+                                                          }
+                                                        }),
+                                                        title: Text(label,
+                                                            maxLines: 1,
+                                                            overflow:
+                                                                TextOverflow
+                                                                    .ellipsis),
+                                                        subtitle: Text(
+                                                            '${r.category} • ${r.sourceDomain}'),
+                                                      );
+                                                    },
+                                                  ),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          FilledButton(
+                                            onPressed: selectedIds.isEmpty
+                                                ? null
+                                                : () async {
+                                                    final chosen = list
+                                                        .where((r) =>
+                                                            selectedIds
+                                                                .contains(r.id))
+                                                        .map((r) => r.title
+                                                                .isNotEmpty
+                                                            ? r.title
+                                                            : r.url)
+                                                        .toList();
+                                                    await journalRepo
+                                                        .saveDailyEntry(
+                                                      dateKey: dateKey,
+                                                      learnings: [
+                                                        ...learnings,
+                                                        ...chosen,
+                                                      ],
+                                                    );
+                                                    if (ctx.mounted) {
+                                                      Navigator.pop(ctx);
+                                                    }
+                                                  },
+                                            child: Text(
+                                              'Add ${selectedIds.isEmpty ? '' : '(${selectedIds.length}) '}Selected',
+                                            ),
+                                          ),
+                                        ],
+                                      );
+                                    },
                                   ),
-                                  actions: [
-                                    TextButton(
-                                      onPressed: () => Navigator.pop(ctx),
-                                      child: const Text('Cancel'),
-                                    ),
-                                    FilledButton(
-                                      onPressed: () async {
-                                        final lines = ctrl.text
-                                            .split('\n')
-                                            .map((s) => s.trim())
-                                            .where((s) => s.isNotEmpty)
-                                            .toList();
-                                        if (lines.isNotEmpty) {
-                                          await journalRepo.saveDailyEntry(
-                                            dateKey: dateKey,
-                                            learnings: [...learnings, ...lines],
-                                          );
-                                        }
-                                        if (ctx.mounted) Navigator.pop(ctx);
-                                      },
-                                      child: const Text('Add All'),
-                                    ),
-                                  ],
                                 ),
-                              );
-                              ctrl.dispose();
-                            },
-                            child: const Text('Multi'),
-                          ),
-                          TextButton.icon(
-                            onPressed: () => Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const LearningLibraryScreen(),
                               ),
                             ),
-                            icon: const Icon(LucideIcons.bookmark, size: 16),
-                            label: const Text('Library'),
-                          ),
-                        ],
+                          );
+                        },
+                        icon: const Icon(LucideIcons.bookmark, size: 16),
+                        label: const Text('Library'),
                       ),
                       footer: StreamBuilder<List<LearningResource>>(
                         stream: learningRepo.watchForDate(dateKey),
@@ -2539,7 +2633,7 @@ class _WhatIListenedCard extends ConsumerWidget {
     WidgetRef ref,
   ) async {
     final libRepo = ref.read(libraryRepositoryProvider);
-    final selectedIds = <String>{};
+    final selectedKeys = <String>{};
     var query = '';
     await showModalBottomSheet(
       context: context,
@@ -2549,119 +2643,141 @@ class _WhatIListenedCard extends ConsumerWidget {
           height: MediaQuery.of(ctx).size.height * 0.72,
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
-            child: StreamBuilder<List<LibraryItem>>(
-              stream: libRepo.watchItems(),
-              builder: (context, snap) {
-                final all = (snap.data ?? const <LibraryItem>[])
-                    .where((i) =>
-                        i.mediaType == 'podcast' || i.mediaType == 'music')
-                    .toList();
-                final q = query.trim().toLowerCase();
-                final list = q.isEmpty
-                    ? all
-                    : all
-                        .where((i) =>
-                            i.title.toLowerCase().contains(q) ||
-                            i.creator.toLowerCase().contains(q) ||
-                            i.mediaType.toLowerCase().contains(q))
+            child: StreamBuilder<List<PlaylistPreset>>(
+              stream: journalRepo.watchPlaylistPresets(),
+              builder: (context, pSnap) {
+                final playlists = pSnap.data ?? const <PlaylistPreset>[];
+                return StreamBuilder<List<LibraryItem>>(
+                  stream: libRepo.watchItems(),
+                  builder: (context, snap) {
+                    final podcasts = (snap.data ?? const <LibraryItem>[])
+                        .where((i) => i.mediaType == 'podcast')
                         .toList();
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Row(
+                    final entries = <({
+                      String key,
+                      String title,
+                      String subtitle,
+                      String url,
+                      bool isPodcast,
+                    })>[
+                      for (final pl in playlists)
+                        (
+                          key: 'pl_${pl.id}',
+                          title: pl.name,
+                          subtitle: pl.artist.isNotEmpty
+                              ? 'Playlist • ${pl.artist}'
+                              : 'Playlist',
+                          url: pl.url,
+                          isPodcast: false,
+                        ),
+                      for (final pod in podcasts)
+                        (
+                          key: 'pod_${pod.id}',
+                          title: pod.title,
+                          subtitle: pod.creator.isNotEmpty
+                              ? 'Podcast • ${pod.creator}'
+                              : 'Podcast',
+                          url: pod.url,
+                          isPodcast: true,
+                        ),
+                    ];
+                    final q = query.trim().toLowerCase();
+                    final list = q.isEmpty
+                        ? entries
+                        : entries
+                            .where((e) =>
+                                e.title.toLowerCase().contains(q) ||
+                                e.subtitle.toLowerCase().contains(q))
+                            .toList();
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Expanded(
+                        Row(
+                          children: [
+                            const Expanded(
+                              child: Text(
+                                'Playlists & Podcasts',
+                                style: TextStyle(
+                                    fontWeight: FontWeight.w700, fontSize: 17),
+                              ),
+                            ),
+                            FilledButton.tonalIcon(
+                              onPressed: () => _quickAddDialog(ctx),
+                              icon: const Icon(LucideIcons.plus, size: 16),
+                              label: const Text('New'),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 10),
+                        TextField(
+                          decoration: const InputDecoration(
+                            hintText: 'Search playlists or podcasts...',
+                            prefixIcon: Icon(LucideIcons.search, size: 18),
+                            isDense: true,
+                          ),
+                          onChanged: (v) => setState(() => query = v),
+                        ),
+                        const SizedBox(height: 10),
+                        Expanded(
+                          child: list.isEmpty
+                              ? const Center(
+                                  child: Text(
+                                    'No playlists or podcasts yet. Tap + New to add one.',
+                                  ),
+                                )
+                              : ListView.builder(
+                                  itemCount: list.length,
+                                  itemBuilder: (_, i) {
+                                    final item = list[i];
+                                    final checked =
+                                        selectedKeys.contains(item.key);
+                                    return CheckboxListTile(
+                                      value: checked,
+                                      onChanged: (v) => setState(() {
+                                        if (v == true) {
+                                          selectedKeys.add(item.key);
+                                        } else {
+                                          selectedKeys.remove(item.key);
+                                        }
+                                      }),
+                                      secondary: Icon(
+                                        item.isPodcast
+                                            ? LucideIcons.mic
+                                            : LucideIcons.list_music,
+                                      ),
+                                      title: Text(item.title,
+                                          style: const TextStyle(
+                                              fontWeight: FontWeight.w600)),
+                                      subtitle: Text(item.subtitle),
+                                    );
+                                  },
+                                ),
+                        ),
+                        const SizedBox(height: 10),
+                        FilledButton(
+                          onPressed: selectedKeys.isEmpty
+                              ? null
+                              : () async {
+                                  final chosen = list
+                                      .where((e) => selectedKeys.contains(e.key))
+                                      .toList();
+                                  for (final item in chosen) {
+                                    await journalRepo.addPlaylistTrack(
+                                      dateKey: dateKey,
+                                      title: item.title,
+                                      artist: item.subtitle,
+                                      url: item.url,
+                                    );
+                                  }
+                                  if (ctx.mounted) Navigator.pop(ctx);
+                                },
                           child: Text(
-                            'Podcasts & Playlists (Library)',
-                            style: TextStyle(
-                                fontWeight: FontWeight.w700, fontSize: 17),
+                            'Add ${selectedKeys.isEmpty ? '' : '(${selectedKeys.length}) '}Selected',
                           ),
                         ),
-                        FilledButton.tonalIcon(
-                          onPressed: () => _quickAddDialog(ctx),
-                          icon: const Icon(LucideIcons.plus, size: 16),
-                          label: const Text('Custom'),
-                        ),
                       ],
-                    ),
-                    const SizedBox(height: 10),
-                    TextField(
-                      decoration: const InputDecoration(
-                        hintText: 'Search podcasts or playlists...',
-                        prefixIcon: Icon(LucideIcons.search, size: 18),
-                        isDense: true,
-                      ),
-                      onChanged: (v) => setState(() => query = v),
-                    ),
-                    const SizedBox(height: 10),
-                    Expanded(
-                      child: list.isEmpty
-                          ? const Center(
-                              child: Text(
-                                'No podcasts or playlists in Library yet. Tap Custom to add one.',
-                              ),
-                            )
-                          : ListView.builder(
-                              itemCount: list.length,
-                              itemBuilder: (_, i) {
-                                final item = list[i];
-                                final checked = selectedIds.contains(item.id);
-                                return CheckboxListTile(
-                                  value: checked,
-                                  onChanged: (v) => setState(() {
-                                    if (v == true) {
-                                      selectedIds.add(item.id);
-                                    } else {
-                                      selectedIds.remove(item.id);
-                                    }
-                                  }),
-                                  secondary: Icon(
-                                    item.mediaType == 'podcast'
-                                        ? LucideIcons.mic
-                                        : LucideIcons.list_music,
-                                  ),
-                                  title: Text(item.title,
-                                      style: const TextStyle(
-                                          fontWeight: FontWeight.w600)),
-                                  subtitle: Text(
-                                    [
-                                      item.mediaType == 'podcast'
-                                          ? 'Podcast'
-                                          : 'Playlist',
-                                      if (item.creator.isNotEmpty) item.creator,
-                                    ].join(' • '),
-                                  ),
-                                );
-                              },
-                            ),
-                    ),
-                    const SizedBox(height: 10),
-                    FilledButton(
-                      onPressed: selectedIds.isEmpty
-                          ? null
-                          : () async {
-                              final chosen = list
-                                  .where((i) => selectedIds.contains(i.id))
-                                  .toList();
-                              for (final item in chosen) {
-                                await journalRepo.addPlaylistTrack(
-                                  dateKey: dateKey,
-                                  title: item.title,
-                                  artist: item.creator.isNotEmpty
-                                      ? item.creator
-                                      : (item.mediaType == 'podcast'
-                                          ? 'Podcast'
-                                          : 'Playlist'),
-                                  url: item.url,
-                                );
-                              }
-                              if (ctx.mounted) Navigator.pop(ctx);
-                            },
-                      child: Text(
-                        'Add ${selectedIds.isEmpty ? '' : '(${selectedIds.length}) '}Selected',
-                      ),
-                    ),
-                  ],
+                    );
+                  },
                 );
               },
             ),
@@ -2744,14 +2860,14 @@ class _WhatIListenedCard extends ConsumerWidget {
                 const Icon(LucideIcons.headphones, size: 18),
                 const SizedBox(width: 8),
                 const Expanded(
-                  child: Text('What I Listened',
+                  child: Text('What I Listened To',
                       style: TextStyle(
                           fontWeight: FontWeight.w700, fontSize: 15.5)),
                 ),
                 TextButton.icon(
                   onPressed: () => _openLibraryAudioPicker(context, ref),
                   icon: const Icon(LucideIcons.plus, size: 16),
-                  label: const Text('From Library'),
+                  label: const Text('Select'),
                 ),
               ],
             ),
