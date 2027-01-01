@@ -18,8 +18,10 @@ class HabitStats {
     required this.longestStreak,
     required this.totalCompletions,
     required this.completedToday,
+    this.skippedToday = false,
     required this.todayProgress,
     required this.completedDateKeys,
+    this.skippedDateKeys = const {},
   });
 
   final Habit habit;
@@ -27,8 +29,10 @@ class HabitStats {
   final int longestStreak;
   final int totalCompletions;
   final bool completedToday;
+  final bool skippedToday;
   final int todayProgress;
   final Set<String> completedDateKeys;
+  final Set<String> skippedDateKeys;
 
   bool get isMeasurable => habit.habitType == 'measurable';
   double get todayRatio => habit.targetValue <= 0
@@ -62,6 +66,26 @@ class HabitsRepository {
   final VoidCallback? onImmediateSync;
   static const _uuid = Uuid();
   static const String waterHabitId = 'habit_water_target';
+
+  static bool isScheduledForDate(Habit habit, String dateKey) {
+    if (habit.isSystemWater || habit.scheduleType == 'daily') return true;
+    final tz = TimezoneService.instance;
+    final target = tz.parseDateKey(dateKey);
+    if (habit.scheduleType.startsWith('interval:')) {
+      final intervalDays =
+          max(1, int.tryParse(habit.scheduleType.split(':').last) ?? 1);
+      final anchorKey = tz.dateKeyFor(tz.toLocal(habit.createdAt));
+      final anchor = tz.parseDateKey(anchorKey);
+      final diff = target.difference(anchor).inDays;
+      return diff >= 0 && diff % intervalDays == 0;
+    }
+    final bit = 1 << (target.weekday - 1);
+    return (habit.scheduleDaysMask & bit) != 0;
+  }
+
+  void _refreshWidgetAsync() {
+    Future.microtask(() => WidgetSyncService.instance.refreshStreakWidget());
+  }
 
   Stream<List<Habit>> watchHabits({bool includeInactive = false}) {
     final q = db.select(db.habits);
@@ -107,25 +131,30 @@ class HabitsRepository {
           return listHabits.map((h) {
             final list = byHabit[h.id] ?? const [];
             final completedKeys = <String>{};
+            final skippedKeys = <String>{};
             var todayProgress = 0;
             for (final c in list) {
               if (c.dateKey == activeDateKey) {
                 todayProgress = c.progressValue;
               }
-              if (c.progressValue >= h.targetValue) {
+              if (c.progressValue == -1) {
+                skippedKeys.add(c.dateKey);
+              } else if (c.progressValue >= h.targetValue) {
                 completedKeys.add(c.dateKey);
               }
             }
             final (current, longest) =
-                _computeStreaks(completedKeys, activeDateKey);
+                _computeStreaks(completedKeys, skippedKeys, activeDateKey);
             return HabitStats(
               habit: h,
               currentStreak: current,
               longestStreak: longest,
               totalCompletions: completedKeys.length,
               completedToday: completedKeys.contains(activeDateKey),
+              skippedToday: skippedKeys.contains(activeDateKey),
               todayProgress: todayProgress,
               completedDateKeys: completedKeys,
+              skippedDateKeys: skippedKeys,
             );
           }).toList();
         });
@@ -262,7 +291,7 @@ class HabitsRepository {
         updatedAt: Value(DateTime.now().toUtc()),
       ),
     );
-    await WidgetSyncService.instance.refreshStreakWidget();
+    _refreshWidgetAsync();
   }
 
   Future<void> reorderHabits(List<String> orderedIds) async {
@@ -350,11 +379,12 @@ class HabitsRepository {
     return deletable.length;
   }
 
-  /// Toggles a binary habit on [dateKey].
+  /// Cycles a binary habit on [dateKey]: Unchecked -> Done -> Skipped (-) -> Unchecked.
   Future<bool> toggleHabitCompletion({
     required String habitId,
     required String dateKey,
     DateTime? completedAt,
+    bool allowSkipCycle = true,
   }) async {
     final habit = await (db.select(db.habits)
           ..where((h) => h.id.equals(habitId)))
@@ -382,6 +412,28 @@ class HabitsRepository {
         .getSingleOrNull();
 
     if (existing != null) {
+      if (allowSkipCycle && existing.progressValue >= 1) {
+        // Done -> Skipped (-1): preserves streak without incrementing
+        final when = (completedAt ?? TimezoneService.instance.now()).toUtc();
+        await db.transaction(() async {
+          await (db.update(db.habitCompletions)
+                ..where((c) => c.id.equals(existing.id)))
+              .write(
+            HabitCompletionsCompanion(
+              progressValue: const Value(-1),
+              completedAt: Value(when),
+            ),
+          );
+          await activityRepo.deleteByReference(
+            ActivityEventType.habitCompleted,
+            existing.id,
+          );
+        });
+        _refreshWidgetAsync();
+        onImmediateSync?.call();
+        return false;
+      }
+
       await db.transaction(() async {
         await (db.delete(db.habitCompletions)
               ..where((c) => c.id.equals(existing.id)))
@@ -391,7 +443,7 @@ class HabitsRepository {
           existing.id,
         );
       });
-      await WidgetSyncService.instance.refreshStreakWidget();
+      _refreshWidgetAsync();
       onImmediateSync?.call();
       return false;
     } else {
@@ -416,7 +468,7 @@ class HabitsRepository {
         );
       });
       await _checkGroupAutoCompletion(habit, dateKey, when);
-      await WidgetSyncService.instance.refreshStreakWidget();
+      _refreshWidgetAsync();
       onImmediateSync?.call();
       return true;
     }
@@ -576,7 +628,7 @@ class HabitsRepository {
       }
     });
 
-    await WidgetSyncService.instance.refreshStreakWidget();
+    _refreshWidgetAsync();
   }
 
   Future<void> addMeasurableDelta({
@@ -661,35 +713,44 @@ class HabitsRepository {
         updatedAt: Value(DateTime.now().toUtc()),
       ),
     );
-    await WidgetSyncService.instance.refreshStreakWidget();
+    _refreshWidgetAsync();
   }
 
   (int current, int longest) _computeStreaks(
-    Set<String> keys,
+    Set<String> completedKeys,
+    Set<String> skippedKeys,
     String anchorDateKey,
   ) {
-    if (keys.isEmpty) return (0, 0);
+    if (completedKeys.isEmpty) return (0, 0);
     final tz = TimezoneService.instance;
 
     var current = 0;
     var cursor = tz.parseDateKey(anchorDateKey);
-    if (!keys.contains(anchorDateKey)) {
+    if (!completedKeys.contains(anchorDateKey) &&
+        !skippedKeys.contains(anchorDateKey)) {
       cursor = cursor.subtract(const Duration(days: 1));
     }
-    while (keys.contains(tz.dateKeyFor(cursor))) {
-      current++;
+    while (true) {
+      final k = tz.dateKeyFor(cursor);
+      if (completedKeys.contains(k)) {
+        current++;
+      } else if (!skippedKeys.contains(k)) {
+        break;
+      }
       cursor = cursor.subtract(const Duration(days: 1));
     }
 
-    final sorted = keys.map(tz.parseDateKey).toList()..sort();
+    final allKeys = <String>{...completedKeys, ...skippedKeys};
+    final sorted = allKeys.map(tz.parseDateKey).toList()..sort();
     var longest = 0;
     var run = 0;
     DateTime? prev;
     for (final d in sorted) {
+      final k = tz.dateKeyFor(d);
       if (prev != null && d.difference(prev).inDays == 1) {
-        run++;
+        if (completedKeys.contains(k)) run++;
       } else {
-        run = 1;
+        run = completedKeys.contains(k) ? 1 : 0;
       }
       if (run > longest) longest = run;
       prev = d;

@@ -6,9 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/database/app_database.dart';
+import '../../../core/providers/core_providers.dart';
 import '../../../core/providers/module_providers.dart';
 import '../../../core/utils/category_icons.dart';
 import '../../../core/widgets/icon_color_picker.dart';
+import '../../people/presentation/contact_profile_screen.dart';
 import 'piggy_bank_widget.dart';
 import 'transaction_form_sheet.dart';
 
@@ -896,62 +898,103 @@ class _LoansManagerSheetState extends ConsumerState<LoansManagerSheet> {
             ),
             const SizedBox(height: 10),
             Expanded(
-              child: StreamBuilder<List<Transaction>>(
-                stream: repo.watchTransactions(),
-                builder: (_, snap) {
-                  final loans = (snap.data ?? const <Transaction>[]).where((t) {
-                    if (t.loanDirection == 'none') return false;
-                    if (t.loanTerm != _term) return false;
-                    if (_dir == 'lent' && !t.loanDirection.contains('lent')) return false;
-                    if (_dir == 'borrowed' && !t.loanDirection.contains('borrowed')) return false;
-                    return true;
-                  }).toList();
-                  if (loans.isEmpty) {
-                    return Center(
-                      child: Text(
-                        'No lending or borrowing records yet. Tap + to add one.',
-                        style: TextStyle(color: cs.onSurfaceVariant),
-                      ),
-                    );
-                  }
-                  return ListView.builder(
-                    padding: const EdgeInsets.only(bottom: 88),
-                    itemCount: loans.length,
-                    itemBuilder: (_, idx) {
-                      final t = loans[idx];
-                      final isLent = t.loanDirection.contains('lent');
-                      return ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Row(
-                          children: [
-                            Expanded(child: Text(t.title)),
-                            DecisionLeafBadge(decision: t.decisionLeaf, size: 15),
-                          ],
-                        ),
-                        subtitle: Text('${isLent ? "Lent" : "Borrowed"} • ${DateFormat('dd-MM-yyyy').format(t.occurredAt)}'),
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text(
-                              '₹${(t.amountMinor / 100).toStringAsFixed(0)}',
-                              style: const TextStyle(fontWeight: FontWeight.w800),
+              child: StreamBuilder<List<Contact>>(
+                stream: ref.watch(appDatabaseProvider).select(ref.watch(appDatabaseProvider).contacts).watch(),
+                builder: (_, cSnap) {
+                  final contactMap = {
+                    for (final c in (cSnap.data ?? const <Contact>[])) c.id: c,
+                  };
+                  return StreamBuilder<List<Transaction>>(
+                    stream: repo.watchTransactions(),
+                    builder: (_, snap) {
+                      final loans = (snap.data ?? const <Transaction>[]).where((t) {
+                        if (t.loanDirection == 'none') return false;
+                        if (t.loanTerm != _term) return false;
+                        if (_dir == 'lent' && !t.loanDirection.contains('lent')) return false;
+                        if (_dir == 'borrowed' && !t.loanDirection.contains('borrowed')) return false;
+                        return true;
+                      }).toList();
+                      if (loans.isEmpty) {
+                        return Center(
+                          child: Text(
+                            'No lending or borrowing records yet. Tap + to add one.',
+                            style: TextStyle(color: cs.onSurfaceVariant),
+                          ),
+                        );
+                      }
+                      return ListView.builder(
+                        padding: const EdgeInsets.only(bottom: 88),
+                        itemCount: loans.length,
+                        itemBuilder: (_, idx) {
+                          final t = loans[idx];
+                          final isLent = t.loanDirection.contains('lent');
+                          final person = t.contactId != null ? contactMap[t.contactId!] : null;
+                          return ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            onTap: () {
+                              showModalBottomSheet(
+                                context: context,
+                                isScrollControlled: true,
+                                builder: (_) => TransactionFormSheet(existing: t),
+                              );
+                            },
+                            title: Row(
+                              children: [
+                                Expanded(child: Text(t.title)),
+                                DecisionLeafBadge(decision: t.decisionLeaf, size: 15),
+                              ],
                             ),
-                            TextButton(
-                              onPressed: () => repo.addTransaction(
-                                accountId: t.accountId,
-                                categoryId: t.categoryId,
-                                amountMinor: t.amountMinor,
-                                type: isLent ? 'income' : 'expense',
-                                title: 'Settled: ${t.title}',
-                                paymentMethod: t.paymentMethod,
-                                occurredAt: DateTime.now(),
-                                contactId: t.contactId,
-                                loanDirection: 'none',
-                              ),
-                              child: const Text('Settle'),
+                            subtitle: Wrap(
+                              spacing: 6,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                Text('${isLent ? "Lent" : "Borrowed"} • ${DateFormat('dd-MM-yyyy').format(t.occurredAt)}'),
+                                if (person != null)
+                                  ActionChip(
+                                    visualDensity: VisualDensity.compact,
+                                    padding: EdgeInsets.zero,
+                                    avatar: const Icon(LucideIcons.user, size: 12),
+                                    label: Text(person.fullName, style: const TextStyle(fontSize: 11)),
+                                    onPressed: () {
+                                      Navigator.of(context).push(
+                                        MaterialPageRoute(
+                                          builder: (_) => ContactProfileScreen(contactId: person.id),
+                                        ),
+                                      );
+                                    },
+                                  )
+                                else
+                                  Text(
+                                    'Tap to link person',
+                                    style: TextStyle(fontSize: 11, color: cs.primary),
+                                  ),
+                              ],
                             ),
-                          ],
-                        ),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  '₹${(t.amountMinor / 100).toStringAsFixed(0)}',
+                                  style: const TextStyle(fontWeight: FontWeight.w800),
+                                ),
+                                TextButton(
+                                  onPressed: () => repo.addTransaction(
+                                    accountId: t.accountId,
+                                    categoryId: t.categoryId,
+                                    amountMinor: t.amountMinor,
+                                    type: isLent ? 'income' : 'expense',
+                                    title: 'Settled: ${t.title}',
+                                    paymentMethod: t.paymentMethod,
+                                    occurredAt: DateTime.now(),
+                                    contactId: t.contactId,
+                                    loanDirection: 'none',
+                                  ),
+                                  child: const Text('Settle'),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
                       );
                     },
                   );

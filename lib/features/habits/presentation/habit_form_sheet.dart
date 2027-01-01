@@ -36,6 +36,7 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
   late bool _isGroupParent;
   String? _stackAnchorHabitId;
   late TextEditingController _stackCueCtrl;
+  late TextEditingController _intervalDaysCtrl;
   late String _colorHex;
   late String _iconName;
   late bool _isActive;
@@ -66,6 +67,10 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
     _isGroupParent = e?.isGroupParent ?? false;
     _stackAnchorHabitId = e?.stackAnchorHabitId;
     _stackCueCtrl = TextEditingController(text: e?.stackCueText ?? '');
+    final initialInterval = _scheduleType.startsWith('interval:')
+        ? (int.tryParse(_scheduleType.split(':').last) ?? 2)
+        : 7;
+    _intervalDaysCtrl = TextEditingController(text: '$initialInterval');
     _colorHex = _pillar.isNotEmpty
         ? MithPillars.hexFor(_pillar)
         : (e?.colorHex ?? '#EAB308');
@@ -86,6 +91,7 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
     _targetCtrl.dispose();
     _unitCtrl.dispose();
     _stackCueCtrl.dispose();
+    _intervalDaysCtrl.dispose();
     super.dispose();
   }
 
@@ -380,12 +386,14 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
                 onColorChanged: (v) => setState(() => _colorHex = v),
               ),
               const SizedBox(height: 12),
-              Row(
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   const Text('Schedule',
                       style:
                           TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
-                  const Spacer(),
                   ChoiceChip(
                     label: const Text('Every Day'),
                     selected: _scheduleType == 'daily',
@@ -395,7 +403,6 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
                       _daysMask = 127;
                     }),
                   ),
-                  const SizedBox(width: 6),
                   ChoiceChip(
                     label: const Text('Weekdays'),
                     selected: _scheduleType == 'weekly' && _daysMask == 31,
@@ -405,17 +412,53 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
                       _daysMask = 31;
                     }),
                   ),
-                  const SizedBox(width: 6),
                   ChoiceChip(
-                    label: const Text('Custom'),
+                    label: const Text('Custom Days'),
                     selected: _scheduleType == 'custom' ||
-                        (_scheduleType != 'daily' && _daysMask != 31),
+                        (_scheduleType == 'weekly' && _daysMask != 31),
                     visualDensity: VisualDensity.compact,
                     onSelected: (_) => setState(() => _scheduleType = 'custom'),
                   ),
+                  ChoiceChip(
+                    label: const Text('Every N Days'),
+                    selected: _scheduleType.startsWith('interval:'),
+                    visualDensity: VisualDensity.compact,
+                    onSelected: (_) => setState(() {
+                      final n = int.tryParse(_intervalDaysCtrl.text.trim()) ?? 7;
+                      _scheduleType = 'interval:${n < 1 ? 1 : n}';
+                    }),
+                  ),
                 ],
               ),
-              if (_scheduleType != 'daily') ...[
+              if (_scheduleType.startsWith('interval:')) ...[
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    const Text('Repeat every ',
+                        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                    SizedBox(
+                      width: 72,
+                      child: TextFormField(
+                        controller: _intervalDaysCtrl,
+                        keyboardType: TextInputType.number,
+                        textAlign: TextAlign.center,
+                        decoration: const InputDecoration(
+                          isDense: true,
+                          contentPadding:
+                              EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                          border: OutlineInputBorder(),
+                        ),
+                        onChanged: (v) {
+                          final n = int.tryParse(v.trim()) ?? 1;
+                          _scheduleType = 'interval:${n < 1 ? 1 : n}';
+                        },
+                      ),
+                    ),
+                    const Text(' days (e.g. every 25 days)',
+                        style: TextStyle(fontSize: 13)),
+                  ],
+                ),
+              ] else if (_scheduleType != 'daily') ...[
                 const SizedBox(height: 10),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -572,14 +615,24 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
                 ],
               ),
               const SizedBox(height: 10),
-              Text(
-                'Habit Group (Auto-complete parent)',
-                style: Theme.of(context)
-                    .textTheme
-                    .labelMedium
-                    ?.copyWith(fontWeight: FontWeight.w700),
+              Row(
+                children: [
+                  Text(
+                    'Habit Group',
+                    style: Theme.of(context)
+                        .textTheme
+                        .labelMedium
+                        ?.copyWith(fontWeight: FontWeight.w700),
+                  ),
+                  const Spacer(),
+                  TextButton.icon(
+                    onPressed: _createNewGroupDialog,
+                    icon: const Icon(LucideIcons.folder_plus, size: 15),
+                    label: const Text('New Group'),
+                  ),
+                ],
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 4),
               DropdownButtonFormField<String>(
                 isExpanded: true,
                 value: _isGroupParent ? '__PARENT__' : (_habitGroupId ?? ''),
@@ -591,13 +644,13 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
                   const DropdownMenuItem(value: '', child: Text('Standalone habit')),
                   const DropdownMenuItem(
                     value: '__PARENT__',
-                    child: Text('Group Parent (e.g. Fitness / DEV Session)'),
+                    child: Text('This habit is a Group Parent'),
                   ),
                   ..._allHabits
                       .where((h) => h.isGroupParent && h.id != widget.existing?.id)
                       .map((p) => DropdownMenuItem(
                             value: p.id,
-                            child: Text('Member of: ${p.name}'),
+                            child: Text('Group: ${p.name}'),
                           )),
                 ],
                 onChanged: (v) {
@@ -715,6 +768,55 @@ class _HabitFormSheetState extends ConsumerState<HabitFormSheet> {
         ),
       ),
     );
+  }
+
+  Future<void> _createNewGroupDialog() async {
+    final ctrl = TextEditingController();
+    final createdName = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('New Habit Group'),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          decoration: const InputDecoration(
+            labelText: 'Group Name (e.g. Morning Routine, Fitness)',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final v = ctrl.text.trim();
+              if (v.isNotEmpty) Navigator.pop(ctx, v);
+            },
+            child: const Text('Create Group'),
+          ),
+        ],
+      ),
+    );
+    ctrl.dispose();
+    if (createdName == null || createdName.isEmpty) return;
+    final repo = ref.read(habitsRepositoryProvider);
+    final newId = await repo.createHabit(
+      name: createdName,
+      categoryName: _catCtrl.text.trim().isEmpty ? 'Life' : _catCtrl.text.trim(),
+      isGroupParent: true,
+      colorHex: _colorHex,
+      iconName: _iconName,
+      tier: _tier,
+    );
+    final refreshed = await repo.watchHabits().first;
+    if (!mounted) return;
+    setState(() {
+      _allHabits = refreshed;
+      _isGroupParent = false;
+      _habitGroupId = newId;
+    });
   }
 
   Future<void> _submit() async {

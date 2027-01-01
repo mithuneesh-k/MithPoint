@@ -34,6 +34,16 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
   final Set<String> _selectedHabitIds = {};
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      ref.read(selectedDateKeyProvider.notifier).state =
+          TimezoneService.instance.todayKey();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final repo = ref.watch(habitsRepositoryProvider);
     final activeDateKey = ref.watch(selectedDateKeyProvider);
@@ -217,81 +227,44 @@ class _HabitsScreenState extends ConsumerState<HabitsScreen> {
                 label: const Text('New Habit'),
               ),
             ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-            child: SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(
-                  value: 'habits',
-                  label: Text('Habits'),
-                  icon: Icon(LucideIcons.repeat, size: 17),
-                ),
-                ButtonSegment(
-                  value: 'zones',
-                  label: Text('Zones'),
-                  icon: Icon(LucideIcons.trending_up, size: 17),
-                ),
-                ButtonSegment(
-                  value: 'stats',
-                  label: Text('Stats'),
-                  icon: Icon(LucideIcons.chart_column, size: 17),
-                ),
-              ],
-              selected: {_tab},
-              onSelectionChanged: (s) => setState(() {
-                _tab = s.first;
-                if (_tab != 'habits') {
-                  _reorderMode = false;
-                  _selectMode = false;
-                  _selectedHabitIds.clear();
-                }
-              }),
-            ),
-          ),
-          Expanded(
-            child: switch (_tab) {
-              'zones' => CategoryImprovementZone(
-                  activeDateKey: activeDateKey,
-                  onFilterCategory: (cat) {
-                    setState(() {
-                      _tab = 'habits';
-                      _selectedCategory = cat;
-                      _reorderMode = false;
-                    });
-                  },
-                ),
-              'stats' => _HabitsStatsView(
-                  repo: repo,
-                  activeDateKey: activeDateKey,
-                ),
-              _ => _HabitsList(
-                  repo: repo,
-                  activeDateKey: activeDateKey,
-                  viewMode: viewMode,
-                  selectedCategory: _selectedCategory,
-                  reorderMode: _reorderMode,
-                  selectMode: _selectMode,
-                  selectedHabitIds: _selectedHabitIds,
-                  onToggleSelect: (id) {
-                    setState(() {
-                      if (_selectedHabitIds.contains(id)) {
-                        _selectedHabitIds.remove(id);
-                      } else {
-                        _selectedHabitIds.add(id);
-                      }
-                    });
-                  },
-                  onCategoryChanged: (cat) =>
-                      setState(() => _selectedCategory = cat),
-                  onExitReorder: () => setState(() => _reorderMode = false),
-                  cs: cs,
-                ),
+      body: switch (_tab) {
+        'zones' => CategoryImprovementZone(
+            activeDateKey: activeDateKey,
+            onFilterCategory: (cat) {
+              setState(() {
+                _tab = 'habits';
+                _selectedCategory = cat;
+                _reorderMode = false;
+              });
             },
           ),
-        ],
-      ),
+        'stats' => _HabitsStatsView(
+            repo: repo,
+            activeDateKey: activeDateKey,
+          ),
+        _ => _HabitsList(
+            repo: repo,
+            activeDateKey: activeDateKey,
+            viewMode: viewMode,
+            selectedCategory: _selectedCategory,
+            reorderMode: _reorderMode,
+            selectMode: _selectMode,
+            selectedHabitIds: _selectedHabitIds,
+            onToggleSelect: (id) {
+              setState(() {
+                if (_selectedHabitIds.contains(id)) {
+                  _selectedHabitIds.remove(id);
+                } else {
+                  _selectedHabitIds.add(id);
+                }
+              });
+            },
+            onCategoryChanged: (cat) =>
+                setState(() => _selectedCategory = cat),
+            onExitReorder: () => setState(() => _reorderMode = false),
+            cs: cs,
+          ),
+      },
     );
   }
 
@@ -536,6 +509,12 @@ class _HabitsListState extends ConsumerState<_HabitsList> {
 
             final q = _search.trim().toLowerCase();
             final stats = allStats.where((s) {
+              if (widget.viewMode != 'loop' &&
+                  q.isEmpty &&
+                  !HabitsRepository.isScheduledForDate(
+                      s.habit, activeDateKey)) {
+                return false;
+              }
               final matchesSearch = q.isEmpty ||
                   s.habit.name.toLowerCase().contains(q) ||
                   s.habit.categoryName.toLowerCase().contains(q);
@@ -550,176 +529,123 @@ class _HabitsListState extends ConsumerState<_HabitsList> {
                   s.habit.categoryName.trim().toLowerCase() == sel;
             }).toList();
 
-            final brightness = Theme.of(context).brightness;
             final doneCount = stats.where((s) => s.completedToday).length;
-            final pct =
-                stats.isEmpty ? 0 : ((doneCount / stats.length) * 100).round();
 
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 112),
+        return Column(
           children: [
-            // Search + Quick 3-Way View Switcher
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    decoration: const InputDecoration(
-                      hintText: 'Search habits...',
-                      prefixIcon: Icon(LucideIcons.search, size: 18),
-                      isDense: true,
-                    ),
-                    onChanged: (v) => setState(() => _search = v),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                _QuickViewPill(
-                  viewMode: widget.viewMode,
-                  onSelect: (mode) {
-                    ref.read(habitViewModeProvider.notifier).state = mode;
-                    ref.read(preferencesServiceProvider).setHabitViewMode(mode);
-                  },
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 6),
               child: Row(
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.only(right: 6),
-                    child: FilterChip(
-                      label: Text('All (${allStats.length})'),
-                      selected: widget.selectedCategory == null,
-                      onSelected: (_) => widget.onCategoryChanged(null),
+                  Expanded(
+                    child: TextField(
+                      decoration: const InputDecoration(
+                        hintText: 'Search habits...',
+                        prefixIcon: Icon(LucideIcons.search, size: 18),
+                        isDense: true,
+                      ),
+                      onChanged: (v) => setState(() => _search = v),
                     ),
                   ),
-                  for (final p in MithPillars.all)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 6),
-                      child: FilterChip(
-                        showCheckmark: false,
-                        avatar: Container(
-                          width: 10,
-                          height: 10,
-                          decoration: BoxDecoration(
-                            color: p.dotColor,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: p.ringColor, width: 1.2),
-                          ),
-                        ),
-                        label: Text(
-                          p.name,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            color: p.badgeText(brightness),
-                          ),
-                        ),
-                        selected: widget.selectedCategory?.toLowerCase() ==
-                            p.name.toLowerCase(),
-                        selectedColor: p.badgeBg(brightness),
-                        side: BorderSide(color: p.badgeBorder(brightness)),
-                        onSelected: (sel) =>
-                            widget.onCategoryChanged(sel ? p.name : null),
-                      ),
-                    ),
+                  const SizedBox(width: 8),
+                  _QuickViewPill(
+                    viewMode: widget.viewMode,
+                    onSelect: (mode) {
+                      ref.read(habitViewModeProvider.notifier).state = mode;
+                      ref.read(preferencesServiceProvider).setHabitViewMode(mode);
+                    },
+                  ),
                 ],
               ),
             ),
-            const SizedBox(height: 8),
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text(
-                          'Completion: $doneCount / ${stats.length} ($pct%)',
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        const Spacer(),
-                        Text(
-                          tz.formatDisplayDate(activeDateKey),
-                          style: TextStyle(
-                              fontSize: 12, color: cs.onSurfaceVariant),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    LinearProgressIndicator(
-                      value: stats.isEmpty ? 0 : doneCount / stats.length,
-                      borderRadius: BorderRadius.circular(8),
-                      minHeight: 8,
-                    ),
-                  ],
-                ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: LinearProgressIndicator(
+                value: stats.isEmpty ? 0 : doneCount / stats.length,
+                borderRadius: BorderRadius.circular(4),
+                minHeight: 3,
+                backgroundColor: cs.surfaceContainerHighest.withValues(alpha: 0.5),
               ),
             ),
-            const SizedBox(height: 12),
-            if (stats.isEmpty)
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 32),
-                child: Center(child: Text('No habits match this filter.')),
-              )
-            else if (widget.viewMode == 'loop')
-              _LoopHabitsMatrixView(
-                stats: stats,
-                lifeCategories: lifeCategories,
-                repo: repo,
-                activeDateKey: activeDateKey,
-                selectMode: widget.selectMode,
-                selectedIds: widget.selectedHabitIds,
-                onToggleSelect: widget.onToggleSelect,
-                onOpenMenu: (h, v) => _handleHabitAction(context, ref, h, v),
-              )
-            else if (widget.viewMode == 'jotsy')
-              for (final s in stats)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: _JotsyHabitTile(
-                    stat: s,
-                    pillarName: PillarAnalyticsEngine.resolvePillar(
-                        s.habit.categoryName, lifeCategories),
-                    repo: repo,
-                    activeDateKey: activeDateKey,
-                    selectMode: widget.selectMode,
-                    selected: widget.selectedHabitIds.contains(s.habit.id),
-                    onToggleSelect: () => widget.onToggleSelect(s.habit.id),
-                    onAction: (v) =>
-                        _handleHabitAction(context, ref, s.habit, v),
-                  ),
-                )
-            else if (widget.viewMode == 'boxes')
-              _QuickBoxesHabitsView(
-                stats: stats,
-                lifeCategories: lifeCategories,
-                repo: repo,
-                activeDateKey: activeDateKey,
-                selectMode: widget.selectMode,
-                selectedIds: widget.selectedHabitIds,
-                onToggleSelect: widget.onToggleSelect,
-                onAction: (h, v) => _handleHabitAction(context, ref, h, v),
-              )
-            else
-              for (final s in stats)
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: _HabitCard(
-                    stat: s,
-                    pillarName: PillarAnalyticsEngine.resolvePillar(
-                        s.habit.categoryName, lifeCategories),
-                    repo: repo,
-                    activeDateKey: activeDateKey,
-                    last7: last7,
-                    selectMode: widget.selectMode,
-                    selected: widget.selectedHabitIds.contains(s.habit.id),
-                    onToggleSelect: () => widget.onToggleSelect(s.habit.id),
-                    onAction: (v) =>
-                        _handleHabitAction(context, ref, s.habit, v),
-                  ),
-                ),
+            Expanded(
+              child: stats.isEmpty
+                  ? const Center(child: Text('No habits scheduled for today.'))
+                  : widget.viewMode == 'loop'
+                      ? ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 0, 16, 112),
+                          children: [
+                            _LoopHabitsMatrixView(
+                              stats: stats,
+                              lifeCategories: lifeCategories,
+                              repo: repo,
+                              activeDateKey: activeDateKey,
+                              selectMode: widget.selectMode,
+                              selectedIds: widget.selectedHabitIds,
+                              onToggleSelect: widget.onToggleSelect,
+                              onOpenMenu: (h, v) =>
+                                  _handleHabitAction(context, ref, h, v),
+                            ),
+                          ],
+                        )
+                      : widget.viewMode == 'boxes'
+                          ? ListView(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 112),
+                              children: [
+                                _QuickBoxesHabitsView(
+                                  stats: stats,
+                                  lifeCategories: lifeCategories,
+                                  repo: repo,
+                                  activeDateKey: activeDateKey,
+                                  selectMode: widget.selectMode,
+                                  selectedIds: widget.selectedHabitIds,
+                                  onToggleSelect: widget.onToggleSelect,
+                                  onAction: (h, v) =>
+                                      _handleHabitAction(context, ref, h, v),
+                                ),
+                              ],
+                            )
+                          : ListView.builder(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 112),
+                              itemCount: stats.length,
+                              itemBuilder: (context, idx) {
+                                final s = stats[idx];
+                                final pillarName =
+                                    PillarAnalyticsEngine.resolvePillar(
+                                        s.habit.categoryName, lifeCategories);
+                                return Padding(
+                                  padding: const EdgeInsets.only(bottom: 10),
+                                  child: widget.viewMode == 'jotsy'
+                                      ? _JotsyHabitTile(
+                                          stat: s,
+                                          pillarName: pillarName,
+                                          repo: repo,
+                                          activeDateKey: activeDateKey,
+                                          selectMode: widget.selectMode,
+                                          selected: widget.selectedHabitIds
+                                              .contains(s.habit.id),
+                                          onToggleSelect: () =>
+                                              widget.onToggleSelect(s.habit.id),
+                                          onAction: (v) => _handleHabitAction(
+                                              context, ref, s.habit, v),
+                                        )
+                                      : _HabitCard(
+                                          stat: s,
+                                          pillarName: pillarName,
+                                          repo: repo,
+                                          activeDateKey: activeDateKey,
+                                          last7: last7,
+                                          selectMode: widget.selectMode,
+                                          selected: widget.selectedHabitIds
+                                              .contains(s.habit.id),
+                                          onToggleSelect: () =>
+                                              widget.onToggleSelect(s.habit.id),
+                                          onAction: (v) => _handleHabitAction(
+                                              context, ref, s.habit, v),
+                                        ),
+                                );
+                              },
+                            ),
+            ),
           ],
         );
           },
@@ -1283,11 +1209,17 @@ class _LoopHabitsMatrixViewState extends ConsumerState<_LoopHabitsMatrixView> {
                                         child: Center(
                                           child: stat.completedDateKeys.contains(key)
                                               ? Icon(LucideIcons.check, size: 19, color: accent)
-                                              : Icon(
-                                                  LucideIcons.x,
-                                                  size: 14,
-                                                  color: cs.onSurfaceVariant.withValues(alpha: 0.32),
-                                                ),
+                                              : stat.skippedDateKeys.contains(key)
+                                                  ? Icon(
+                                                      LucideIcons.minus,
+                                                      size: 17,
+                                                      color: const Color(0xFFF59E0B),
+                                                    )
+                                                  : Icon(
+                                                      LucideIcons.x,
+                                                      size: 14,
+                                                      color: cs.onSurfaceVariant.withValues(alpha: 0.32),
+                                                    ),
                                         ),
                                       ),
                                     ),
@@ -1506,9 +1438,14 @@ class _JotsyHabitTile extends StatelessWidget {
                   style: FilledButton.styleFrom(
                     backgroundColor: stat.completedToday
                         ? accent
-                        : cs.surfaceContainerHighest,
-                    foregroundColor:
-                        stat.completedToday ? Colors.white : cs.onSurface,
+                        : (stat.skippedToday
+                            ? const Color(0xFFF59E0B).withValues(alpha: 0.2)
+                            : cs.surfaceContainerHighest),
+                    foregroundColor: stat.completedToday
+                        ? Colors.white
+                        : (stat.skippedToday
+                            ? const Color(0xFFD97706)
+                            : cs.onSurface),
                     visualDensity: VisualDensity.compact,
                     padding: const EdgeInsets.symmetric(
                         horizontal: 12, vertical: 6),
@@ -1516,13 +1453,17 @@ class _JotsyHabitTile extends StatelessWidget {
                   icon: Icon(
                     stat.completedToday
                         ? LucideIcons.circle_check
-                        : LucideIcons.circle,
+                        : (stat.skippedToday
+                            ? LucideIcons.minus
+                            : LucideIcons.circle),
                     size: 16,
                   ),
                   label: Text(
                     stat.isMeasurable
                         ? '${stat.todayProgress}/${h.targetValue}'
-                        : (stat.completedToday ? 'Done' : 'Log'),
+                        : (stat.completedToday
+                            ? 'Done'
+                            : (stat.skippedToday ? 'Skipped' : 'Log')),
                     style: const TextStyle(fontSize: 12),
                   ),
                 ),
@@ -1559,6 +1500,7 @@ class _JotsyHabitTile extends StatelessWidget {
               itemBuilder: (context, idx) {
                 final key = gridKeys[idx];
                 final done = stat.completedDateKeys.contains(key);
+                final skipped = stat.skippedDateKeys.contains(key);
                 final isToday = key == activeDateKey;
                 return InkWell(
                   borderRadius: BorderRadius.circular(4),
@@ -1572,7 +1514,9 @@ class _JotsyHabitTile extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: done
                           ? accent
-                          : cs.surfaceContainerHighest.withValues(alpha: 0.5),
+                          : (skipped
+                              ? const Color(0xFFF59E0B).withValues(alpha: 0.45)
+                              : cs.surfaceContainerHighest.withValues(alpha: 0.5)),
                       borderRadius: BorderRadius.circular(4),
                       border: isToday
                           ? Border.all(color: cs.onSurface, width: 1.4)
@@ -1656,30 +1600,38 @@ class _HabitCard extends StatelessWidget {
                     dateKey: activeDateKey,
                   ),
                   child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
+                    duration: const Duration(milliseconds: 120),
                     width: 42,
                     height: 42,
                     decoration: BoxDecoration(
                       color: stat.completedToday
                           ? accent
-                          : (pm != null
-                              ? pm.badgeBg(brightness)
-                              : cs.surfaceContainerHighest),
+                          : (stat.skippedToday
+                              ? const Color(0xFFF59E0B).withValues(alpha: 0.2)
+                              : (pm != null
+                                  ? pm.badgeBg(brightness)
+                                  : cs.surfaceContainerHighest)),
                       borderRadius: BorderRadius.circular(14),
                       border: Border.all(
-                        color: pm != null
-                            ? pm.ringColor
-                            : accent.withValues(alpha: 0.35),
+                        color: stat.skippedToday
+                            ? const Color(0xFFF59E0B)
+                            : (pm != null
+                                ? pm.ringColor
+                                : accent.withValues(alpha: 0.35)),
                         width: 1.5,
                       ),
                     ),
                     child: Icon(
                       stat.completedToday
                           ? LucideIcons.check
-                          : CategoryIcons.forName(h.iconName),
+                          : (stat.skippedToday
+                              ? LucideIcons.minus
+                              : CategoryIcons.forName(h.iconName)),
                       color: stat.completedToday
                           ? Colors.white
-                          : (pm != null ? pm.badgeText(brightness) : accent),
+                          : (stat.skippedToday
+                              ? const Color(0xFFD97706)
+                              : (pm != null ? pm.badgeText(brightness) : accent)),
                     ),
                   ),
                 ),
@@ -1863,6 +1815,7 @@ class _HabitCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: last7.map((key) {
                 final done = stat.completedDateKeys.contains(key);
+                final skipped = stat.skippedDateKeys.contains(key);
                 final dt = tz.parseDateKey(key);
                 return InkWell(
                   onTap: stat.isMeasurable
@@ -1886,14 +1839,19 @@ class _HabitCard extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: done
                               ? accent
-                              : cs.surfaceContainerHighest
-                                  .withValues(alpha: 0.55),
+                              : (skipped
+                                  ? const Color(0xFFF59E0B).withValues(alpha: 0.25)
+                                  : cs.surfaceContainerHighest
+                                      .withValues(alpha: 0.55)),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: done
                             ? const Icon(LucideIcons.check,
                                 size: 14, color: Colors.white)
-                            : null,
+                            : (skipped
+                                ? const Icon(LucideIcons.minus,
+                                    size: 14, color: Color(0xFFD97706))
+                                : null),
                       ),
                     ],
                   ),
@@ -2160,6 +2118,7 @@ class _QuickBoxesHabitsView extends StatelessWidget {
                 ? pm.badgeText(brightness)
                 : CategoryIcons.parseHex(h.colorHex, cs.primary);
             final done = s.completedToday;
+            final skipped = s.skippedToday;
             final selected = selectedIds.contains(h.id);
             return InkWell(
               borderRadius: BorderRadius.circular(14),
@@ -2222,11 +2181,17 @@ class _QuickBoxesHabitsView extends StatelessWidget {
                                   : LucideIcons.circle))
                           : (done
                               ? LucideIcons.circle_check
-                              : CategoryIcons.forName(h.iconName)),
+                              : (skipped
+                                  ? LucideIcons.minus
+                                  : CategoryIcons.forName(h.iconName))),
                       size: 18,
                       color: selectMode
                           ? (selected ? cs.error : cs.onSurfaceVariant)
-                          : (done ? accent : cs.onSurfaceVariant),
+                          : (done
+                              ? accent
+                              : (skipped
+                                  ? const Color(0xFFD97706)
+                                  : cs.onSurfaceVariant)),
                     ),
                     const SizedBox(width: 7),
                     Text(

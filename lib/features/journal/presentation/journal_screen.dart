@@ -884,12 +884,16 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                     ),
                     const SizedBox(height: 12),
 
-                    // G. HABITS SUMMARY (Automatic from HabitsRepository)
+                    // G. HABITS SUMMARY (Automatic from HabitsRepository, scheduled-day filtered)
                     if (!disabledModules.contains('habits'))
                       StreamBuilder<List<HabitStats>>(
                         stream: habitsRepo.watchHabitsWithStats(dateKey),
                         builder: (context, snap) {
-                          final stats = snap.data ?? const [];
+                          final allStats = snap.data ?? const [];
+                          final stats = allStats
+                              .where((s) => HabitsRepository.isScheduledForDate(
+                                  s.habit, dateKey))
+                              .toList();
                           final completed = stats
                               .where((s) => s.completedToday)
                               .toList();
@@ -962,8 +966,10 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                                       runSpacing: 4,
                                       children: incomplete
                                           .map((s) => ActionChip(
-                                                avatar: const Icon(
-                                                    LucideIcons.circle,
+                                                avatar: Icon(
+                                                    s.skippedToday
+                                                        ? LucideIcons.minus
+                                                        : LucideIcons.circle,
                                                     size: 16),
                                                 label: Text(s.habit.name),
                                                 onPressed: () => habitsRepo
@@ -1063,101 +1069,6 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                       ),
                     const SizedBox(height: 12),
 
-                    // I. FOCUS & CALENDAR SUMMARY
-                    if (!disabledModules.contains('focus') ||
-                        !disabledModules.contains('calendar'))
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Text('Focus & Calendar',
-                                  style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 15.5)),
-                              if (!disabledModules.contains('focus'))
-                                StreamBuilder<List<FocusSession>>(
-                                  stream:
-                                      focusRepo.watchSessions(dateKey: dateKey),
-                                  builder: (context, snap) {
-                                    final sessions = snap.data ?? const [];
-                                    final totalMins = sessions.fold<int>(
-                                            0,
-                                            (s, e) =>
-                                                s + e.actualDurationSeconds) ~/
-                                        60;
-                                    return Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        const SizedBox(height: 8),
-                                        InkWell(
-                                          onTap: widget.onOpenFocus,
-                                          child: Text(
-                                            'Focus: ${totalMins}m across ${sessions.length} sessions',
-                                            style: TextStyle(
-                                                color: cs.primary,
-                                                fontWeight: FontWeight.w600),
-                                          ),
-                                        ),
-                                        for (final s in sessions)
-                                          Padding(
-                                            padding:
-                                                const EdgeInsets.only(top: 4),
-                                            child: Text(
-                                              '• ${s.label} (${(s.actualDurationSeconds / 60).round()}m, ${s.sessionType})',
-                                              style: TextStyle(
-                                                  color: cs.onSurfaceVariant,
-                                                  fontSize: 13),
-                                            ),
-                                          ),
-                                      ],
-                                    );
-                                  },
-                                ),
-                              if (!disabledModules.contains('calendar'))
-                                StreamBuilder<List<CalendarEvent>>(
-                                  stream:
-                                      calRepo.watchEventsForDate(dateKey),
-                                  builder: (context, snap) {
-                                    final events = snap.data ?? const [];
-                                    if (events.isEmpty) {
-                                      return const SizedBox.shrink();
-                                    }
-                                    return Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        const SizedBox(height: 10),
-                                        InkWell(
-                                          onTap: widget.onOpenCalendar,
-                                          child: Text(
-                                            'Calendar Events (${events.length})',
-                                            style: TextStyle(
-                                                color: cs.primary,
-                                                fontWeight: FontWeight.w600),
-                                          ),
-                                        ),
-                                        for (final e in events)
-                                          Padding(
-                                            padding:
-                                                const EdgeInsets.only(top: 4),
-                                            child: Text(
-                                              '• ${e.title} (${e.isAllDay ? 'All day' : DateFormat('h:mm a').format(tz.toLocal(e.startTime))})',
-                                              style: TextStyle(
-                                                  color: cs.onSurfaceVariant,
-                                                  fontSize: 13),
-                                            ),
-                                          ),
-                                      ],
-                                    );
-                                  },
-                                ),
-                            ],
-                          ),
-                        ),
-                      ),
                     const SizedBox(height: 12),
 
                     // J. LEARNINGS (Final Section: Full Learning Log & Resources)
@@ -1267,10 +1178,6 @@ class _JournalScreenState extends ConsumerState<JournalScreen> {
                         learnings: next,
                       ),
                     ),
-                    const SizedBox(height: 12),
-
-                    // J2. KNOWLEDGE & LIBRARY FEED FOR THIS DAY
-                    _DailyKnowledgeLibraryFeed(dateKey: dateKey),
                     const SizedBox(height: 12),
 
                     // K. TODAY'S PLAYLIST (Final Section after Learnings)
@@ -2694,150 +2601,6 @@ class _TodaysPlaylistCard extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-}
-
-class _DailyKnowledgeLibraryFeed extends ConsumerWidget {
-  const _DailyKnowledgeLibraryFeed({required this.dateKey});
-  final String dateKey;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final kRepo = ref.watch(knowledgeRepositoryProvider);
-    final lRepo = ref.watch(libraryRepositoryProvider);
-    final learnRepo = ref.watch(learningRepositoryProvider);
-    final tz = TimezoneService.instance;
-    final cs = Theme.of(context).colorScheme;
-    final dmyDate = tz.formatDdMmYyyy(tz.parseDateKey(dateKey));
-
-    return MithGlossyCard(
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(LucideIcons.book_open_text, size: 18, color: cs.primary),
-              const SizedBox(width: 8),
-              const Expanded(
-                child: Text(
-                  'Knowledge & Library Feed',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
-                ),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const KnowledgeScreen()),
-                ),
-                child: const Text('Knowledge'),
-              ),
-              TextButton(
-                onPressed: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const LibraryScreen()),
-                ),
-                child: const Text('Library'),
-              ),
-            ],
-          ),
-          StreamBuilder<List<LearningResource>>(
-            stream: learnRepo.watchForDate(dateKey),
-            builder: (context, learnSnap) {
-              final learnings = learnSnap.data ?? const [];
-              return StreamBuilder<List<KnowledgeNote>>(
-                stream: kRepo.watchNotes(),
-                builder: (context, kSnap) {
-                  final notes = (kSnap.data ?? const [])
-                      .where((n) =>
-                          tz.dateKeyFor(tz.toLocal(n.createdAt)) == dateKey ||
-                          tz.dateKeyFor(tz.toLocal(n.updatedAt)) == dateKey)
-                      .toList();
-                  return StreamBuilder<List<LibraryItem>>(
-                    stream: lRepo.watchItems(),
-                    builder: (context, lSnap) {
-                      final libs = (lSnap.data ?? const [])
-                          .where((i) =>
-                              i.consumedDateKey == dateKey ||
-                              tz.dateKeyFor(tz.toLocal(i.updatedAt)) == dateKey)
-                          .toList();
-                      if (learnings.isEmpty && notes.isEmpty && libs.isEmpty) {
-                        return Text(
-                          'No Learnings, Knowledge pages, or Library items logged for $dmyDate yet.',
-                          style: TextStyle(
-                              fontSize: 12.5, color: cs.onSurfaceVariant),
-                        );
-                      }
-                      return Column(
-                        children: [
-                          for (final lr in learnings)
-                            ListTile(
-                              dense: true,
-                              contentPadding: EdgeInsets.zero,
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                    builder: (_) =>
-                                        const LearningLibraryScreen()),
-                              ),
-                              leading: Icon(LucideIcons.lightbulb,
-                                  size: 18, color: cs.primary),
-                              title: Text(
-                                lr.title.isNotEmpty
-                                    ? lr.title
-                                    : 'Daily Learning',
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w700),
-                              ),
-                              subtitle: Text(
-                                'Learning · ${lr.sourceType.toUpperCase()} · ${lr.category}',
-                              ),
-                              trailing: const Icon(LucideIcons.chevron_right,
-                                  size: 15),
-                            ),
-                          for (final n in notes)
-                            ListTile(
-                              dense: true,
-                              contentPadding: EdgeInsets.zero,
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                    builder: (_) => const KnowledgeScreen()),
-                              ),
-                              leading: Icon(LucideIcons.sticky_note,
-                                  size: 18, color: cs.primary),
-                              title: Text(n.title,
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.w700)),
-                              subtitle: Text('Knowledge Page · ${n.topicName}'),
-                              trailing: const Icon(LucideIcons.chevron_right,
-                                  size: 15),
-                            ),
-                          for (final i in libs)
-                            ListTile(
-                              dense: true,
-                              contentPadding: EdgeInsets.zero,
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                    builder: (_) => const LibraryScreen()),
-                              ),
-                              leading: Icon(LucideIcons.bookmark,
-                                  size: 18, color: cs.primary),
-                              title: Text(i.title,
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.w700)),
-                              subtitle: Text(
-                                  'Library · ${i.mediaType} (${i.status})'),
-                              trailing: const Icon(LucideIcons.chevron_right,
-                                  size: 15),
-                            ),
-                        ],
-                      );
-                    },
-                  );
-                },
-              );
-            },
-          ),
-        ],
       ),
     );
   }
