@@ -32,9 +32,9 @@ class _MoreScreenState extends State<MoreScreen> {
       ),
       (
         icon: LucideIcons.globe,
-        title: 'World Map & Places',
+        title: 'MithMap',
         subtitle:
-            'Pin places, explore Travel & Happiness spots, and see People by city/region',
+            'Pin places, explore Travel & Happiness spots, and see People by street/town/city',
         page: const WorldMapScreen(),
       ),
       (

@@ -535,7 +535,7 @@ class _LifeAreaDetailScreenState extends ConsumerState<LifeAreaDetailScreen> {
                 ),
                 ActionChip(
                   avatar: const Icon(LucideIcons.globe, size: 16),
-                  label: const Text('World Map'),
+                  label: const Text('MithMap'),
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const WorldMapScreen()),
                   ),
@@ -652,7 +652,7 @@ class _LifeAreaDetailScreenState extends ConsumerState<LifeAreaDetailScreen> {
                 ),
                 ActionChip(
                   avatar: const Icon(LucideIcons.globe, size: 16),
-                  label: const Text('World Map'),
+                  label: const Text('MithMap'),
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(builder: (_) => const WorldMapScreen()),
                   ),
