@@ -194,6 +194,8 @@ class Places extends Table {
   TextColumn get stateRegion => text().withDefault(const Constant(''))();
   TextColumn get country => text().withDefault(const Constant(''))();
   TextColumn get customLabel => text().withDefault(const Constant(''))();
+  TextColumn get iconName => text().withDefault(const Constant(''))();
+  TextColumn get colorHex => text().withDefault(const Constant(''))();
   RealColumn get radiusKm => real().withDefault(const Constant(1.0))();
   TextColumn get driveUrl => text().withDefault(const Constant(''))();
   TextColumn get linkedContactIdsJson => text().withDefault(const Constant('[]'))();

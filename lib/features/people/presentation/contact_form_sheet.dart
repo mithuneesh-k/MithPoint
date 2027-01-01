@@ -1102,6 +1102,8 @@ class _ContactFormSheetState extends ConsumerState<ContactFormSheet> {
                 name: (pin['name'] as String?) ?? 'Pinned Location',
                 placeType: const Value('other'),
                 customLabel: Value((pin['label'] as String?) ?? 'Home'),
+                iconName: Value((pin['icon'] as String?) ?? ''),
+                colorHex: Value((pin['color'] as String?) ?? ''),
                 latitude: Value((pin['lat'] as num).toDouble()),
                 longitude: Value((pin['lng'] as num).toDouble()),
                 address: Value(fullAddr),

@@ -9963,6 +9963,30 @@ class $PlacesTable extends Places with TableInfo<$PlacesTable, Place> {
     requiredDuringInsert: false,
     defaultValue: const Constant(''),
   );
+  static const VerificationMeta _iconNameMeta = const VerificationMeta(
+    'iconName',
+  );
+  @override
+  late final GeneratedColumn<String> iconName = GeneratedColumn<String>(
+    'icon_name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
+  static const VerificationMeta _colorHexMeta = const VerificationMeta(
+    'colorHex',
+  );
+  @override
+  late final GeneratedColumn<String> colorHex = GeneratedColumn<String>(
+    'color_hex',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(''),
+  );
   static const VerificationMeta _radiusKmMeta = const VerificationMeta(
     'radiusKm',
   );
@@ -10069,6 +10093,8 @@ class $PlacesTable extends Places with TableInfo<$PlacesTable, Place> {
     stateRegion,
     country,
     customLabel,
+    iconName,
+    colorHex,
     radiusKm,
     driveUrl,
     linkedContactIdsJson,
@@ -10161,6 +10187,18 @@ class $PlacesTable extends Places with TableInfo<$PlacesTable, Place> {
           data['custom_label']!,
           _customLabelMeta,
         ),
+      );
+    }
+    if (data.containsKey('icon_name')) {
+      context.handle(
+        _iconNameMeta,
+        iconName.isAcceptableOrUnknown(data['icon_name']!, _iconNameMeta),
+      );
+    }
+    if (data.containsKey('color_hex')) {
+      context.handle(
+        _colorHexMeta,
+        colorHex.isAcceptableOrUnknown(data['color_hex']!, _colorHexMeta),
       );
     }
     if (data.containsKey('radius_km')) {
@@ -10275,6 +10313,14 @@ class $PlacesTable extends Places with TableInfo<$PlacesTable, Place> {
         DriftSqlType.string,
         data['${effectivePrefix}custom_label'],
       )!,
+      iconName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}icon_name'],
+      )!,
+      colorHex: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}color_hex'],
+      )!,
       radiusKm: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
         data['${effectivePrefix}radius_km'],
@@ -10328,6 +10374,8 @@ class Place extends DataClass implements Insertable<Place> {
   final String stateRegion;
   final String country;
   final String customLabel;
+  final String iconName;
+  final String colorHex;
   final double radiusKm;
   final String driveUrl;
   final String linkedContactIdsJson;
@@ -10348,6 +10396,8 @@ class Place extends DataClass implements Insertable<Place> {
     required this.stateRegion,
     required this.country,
     required this.customLabel,
+    required this.iconName,
+    required this.colorHex,
     required this.radiusKm,
     required this.driveUrl,
     required this.linkedContactIdsJson,
@@ -10375,6 +10425,8 @@ class Place extends DataClass implements Insertable<Place> {
     map['state_region'] = Variable<String>(stateRegion);
     map['country'] = Variable<String>(country);
     map['custom_label'] = Variable<String>(customLabel);
+    map['icon_name'] = Variable<String>(iconName);
+    map['color_hex'] = Variable<String>(colorHex);
     map['radius_km'] = Variable<double>(radiusKm);
     map['drive_url'] = Variable<String>(driveUrl);
     map['linked_contact_ids_json'] = Variable<String>(linkedContactIdsJson);
@@ -10403,6 +10455,8 @@ class Place extends DataClass implements Insertable<Place> {
       stateRegion: Value(stateRegion),
       country: Value(country),
       customLabel: Value(customLabel),
+      iconName: Value(iconName),
+      colorHex: Value(colorHex),
       radiusKm: Value(radiusKm),
       driveUrl: Value(driveUrl),
       linkedContactIdsJson: Value(linkedContactIdsJson),
@@ -10431,6 +10485,8 @@ class Place extends DataClass implements Insertable<Place> {
       stateRegion: serializer.fromJson<String>(json['stateRegion']),
       country: serializer.fromJson<String>(json['country']),
       customLabel: serializer.fromJson<String>(json['customLabel']),
+      iconName: serializer.fromJson<String>(json['iconName']),
+      colorHex: serializer.fromJson<String>(json['colorHex']),
       radiusKm: serializer.fromJson<double>(json['radiusKm']),
       driveUrl: serializer.fromJson<String>(json['driveUrl']),
       linkedContactIdsJson: serializer.fromJson<String>(
@@ -10462,6 +10518,8 @@ class Place extends DataClass implements Insertable<Place> {
       'stateRegion': serializer.toJson<String>(stateRegion),
       'country': serializer.toJson<String>(country),
       'customLabel': serializer.toJson<String>(customLabel),
+      'iconName': serializer.toJson<String>(iconName),
+      'colorHex': serializer.toJson<String>(colorHex),
       'radiusKm': serializer.toJson<double>(radiusKm),
       'driveUrl': serializer.toJson<String>(driveUrl),
       'linkedContactIdsJson': serializer.toJson<String>(linkedContactIdsJson),
@@ -10485,6 +10543,8 @@ class Place extends DataClass implements Insertable<Place> {
     String? stateRegion,
     String? country,
     String? customLabel,
+    String? iconName,
+    String? colorHex,
     double? radiusKm,
     String? driveUrl,
     String? linkedContactIdsJson,
@@ -10505,6 +10565,8 @@ class Place extends DataClass implements Insertable<Place> {
     stateRegion: stateRegion ?? this.stateRegion,
     country: country ?? this.country,
     customLabel: customLabel ?? this.customLabel,
+    iconName: iconName ?? this.iconName,
+    colorHex: colorHex ?? this.colorHex,
     radiusKm: radiusKm ?? this.radiusKm,
     driveUrl: driveUrl ?? this.driveUrl,
     linkedContactIdsJson: linkedContactIdsJson ?? this.linkedContactIdsJson,
@@ -10533,6 +10595,8 @@ class Place extends DataClass implements Insertable<Place> {
       customLabel: data.customLabel.present
           ? data.customLabel.value
           : this.customLabel,
+      iconName: data.iconName.present ? data.iconName.value : this.iconName,
+      colorHex: data.colorHex.present ? data.colorHex.value : this.colorHex,
       radiusKm: data.radiusKm.present ? data.radiusKm.value : this.radiusKm,
       driveUrl: data.driveUrl.present ? data.driveUrl.value : this.driveUrl,
       linkedContactIdsJson: data.linkedContactIdsJson.present
@@ -10564,6 +10628,8 @@ class Place extends DataClass implements Insertable<Place> {
           ..write('stateRegion: $stateRegion, ')
           ..write('country: $country, ')
           ..write('customLabel: $customLabel, ')
+          ..write('iconName: $iconName, ')
+          ..write('colorHex: $colorHex, ')
           ..write('radiusKm: $radiusKm, ')
           ..write('driveUrl: $driveUrl, ')
           ..write('linkedContactIdsJson: $linkedContactIdsJson, ')
@@ -10577,7 +10643,7 @@ class Place extends DataClass implements Insertable<Place> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     userId,
     name,
@@ -10589,6 +10655,8 @@ class Place extends DataClass implements Insertable<Place> {
     stateRegion,
     country,
     customLabel,
+    iconName,
+    colorHex,
     radiusKm,
     driveUrl,
     linkedContactIdsJson,
@@ -10597,7 +10665,7 @@ class Place extends DataClass implements Insertable<Place> {
     notes,
     createdAt,
     updatedAt,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -10613,6 +10681,8 @@ class Place extends DataClass implements Insertable<Place> {
           other.stateRegion == this.stateRegion &&
           other.country == this.country &&
           other.customLabel == this.customLabel &&
+          other.iconName == this.iconName &&
+          other.colorHex == this.colorHex &&
           other.radiusKm == this.radiusKm &&
           other.driveUrl == this.driveUrl &&
           other.linkedContactIdsJson == this.linkedContactIdsJson &&
@@ -10635,6 +10705,8 @@ class PlacesCompanion extends UpdateCompanion<Place> {
   final Value<String> stateRegion;
   final Value<String> country;
   final Value<String> customLabel;
+  final Value<String> iconName;
+  final Value<String> colorHex;
   final Value<double> radiusKm;
   final Value<String> driveUrl;
   final Value<String> linkedContactIdsJson;
@@ -10656,6 +10728,8 @@ class PlacesCompanion extends UpdateCompanion<Place> {
     this.stateRegion = const Value.absent(),
     this.country = const Value.absent(),
     this.customLabel = const Value.absent(),
+    this.iconName = const Value.absent(),
+    this.colorHex = const Value.absent(),
     this.radiusKm = const Value.absent(),
     this.driveUrl = const Value.absent(),
     this.linkedContactIdsJson = const Value.absent(),
@@ -10678,6 +10752,8 @@ class PlacesCompanion extends UpdateCompanion<Place> {
     this.stateRegion = const Value.absent(),
     this.country = const Value.absent(),
     this.customLabel = const Value.absent(),
+    this.iconName = const Value.absent(),
+    this.colorHex = const Value.absent(),
     this.radiusKm = const Value.absent(),
     this.driveUrl = const Value.absent(),
     this.linkedContactIdsJson = const Value.absent(),
@@ -10702,6 +10778,8 @@ class PlacesCompanion extends UpdateCompanion<Place> {
     Expression<String>? stateRegion,
     Expression<String>? country,
     Expression<String>? customLabel,
+    Expression<String>? iconName,
+    Expression<String>? colorHex,
     Expression<double>? radiusKm,
     Expression<String>? driveUrl,
     Expression<String>? linkedContactIdsJson,
@@ -10724,6 +10802,8 @@ class PlacesCompanion extends UpdateCompanion<Place> {
       if (stateRegion != null) 'state_region': stateRegion,
       if (country != null) 'country': country,
       if (customLabel != null) 'custom_label': customLabel,
+      if (iconName != null) 'icon_name': iconName,
+      if (colorHex != null) 'color_hex': colorHex,
       if (radiusKm != null) 'radius_km': radiusKm,
       if (driveUrl != null) 'drive_url': driveUrl,
       if (linkedContactIdsJson != null)
@@ -10751,6 +10831,8 @@ class PlacesCompanion extends UpdateCompanion<Place> {
     Value<String>? stateRegion,
     Value<String>? country,
     Value<String>? customLabel,
+    Value<String>? iconName,
+    Value<String>? colorHex,
     Value<double>? radiusKm,
     Value<String>? driveUrl,
     Value<String>? linkedContactIdsJson,
@@ -10773,6 +10855,8 @@ class PlacesCompanion extends UpdateCompanion<Place> {
       stateRegion: stateRegion ?? this.stateRegion,
       country: country ?? this.country,
       customLabel: customLabel ?? this.customLabel,
+      iconName: iconName ?? this.iconName,
+      colorHex: colorHex ?? this.colorHex,
       radiusKm: radiusKm ?? this.radiusKm,
       driveUrl: driveUrl ?? this.driveUrl,
       linkedContactIdsJson: linkedContactIdsJson ?? this.linkedContactIdsJson,
@@ -10820,6 +10904,12 @@ class PlacesCompanion extends UpdateCompanion<Place> {
     }
     if (customLabel.present) {
       map['custom_label'] = Variable<String>(customLabel.value);
+    }
+    if (iconName.present) {
+      map['icon_name'] = Variable<String>(iconName.value);
+    }
+    if (colorHex.present) {
+      map['color_hex'] = Variable<String>(colorHex.value);
     }
     if (radiusKm.present) {
       map['radius_km'] = Variable<double>(radiusKm.value);
@@ -10869,6 +10959,8 @@ class PlacesCompanion extends UpdateCompanion<Place> {
           ..write('stateRegion: $stateRegion, ')
           ..write('country: $country, ')
           ..write('customLabel: $customLabel, ')
+          ..write('iconName: $iconName, ')
+          ..write('colorHex: $colorHex, ')
           ..write('radiusKm: $radiusKm, ')
           ..write('driveUrl: $driveUrl, ')
           ..write('linkedContactIdsJson: $linkedContactIdsJson, ')
@@ -46484,6 +46576,8 @@ typedef $$PlacesTableCreateCompanionBuilder = PlacesCompanion Function({
   Value<String> stateRegion,
   Value<String> country,
   Value<String> customLabel,
+  Value<String> iconName,
+  Value<String> colorHex,
   Value<double> radiusKm,
   Value<String> driveUrl,
   Value<String> linkedContactIdsJson,
@@ -46506,6 +46600,8 @@ typedef $$PlacesTableUpdateCompanionBuilder = PlacesCompanion Function({
   Value<String> stateRegion,
   Value<String> country,
   Value<String> customLabel,
+  Value<String> iconName,
+  Value<String> colorHex,
   Value<double> radiusKm,
   Value<String> driveUrl,
   Value<String> linkedContactIdsJson,
@@ -46578,6 +46674,16 @@ class $$PlacesTableFilterComposer
 
   ColumnFilters<String> get customLabel => $composableBuilder(
     column: $table.customLabel,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get iconName => $composableBuilder(
+    column: $table.iconName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get colorHex => $composableBuilder(
+    column: $table.colorHex,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -46686,6 +46792,16 @@ class $$PlacesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get iconName => $composableBuilder(
+    column: $table.iconName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get colorHex => $composableBuilder(
+    column: $table.colorHex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<double> get radiusKm => $composableBuilder(
     column: $table.radiusKm,
     builder: (column) => ColumnOrderings(column),
@@ -46775,6 +46891,12 @@ class $$PlacesTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get iconName =>
+      $composableBuilder(column: $table.iconName, builder: (column) => column);
+
+  GeneratedColumn<String> get colorHex =>
+      $composableBuilder(column: $table.colorHex, builder: (column) => column);
+
   GeneratedColumn<double> get radiusKm =>
       $composableBuilder(column: $table.radiusKm, builder: (column) => column);
 
@@ -46845,6 +46967,8 @@ class $$PlacesTableTableManager
                 Value<String> stateRegion = const Value.absent(),
                 Value<String> country = const Value.absent(),
                 Value<String> customLabel = const Value.absent(),
+                Value<String> iconName = const Value.absent(),
+                Value<String> colorHex = const Value.absent(),
                 Value<double> radiusKm = const Value.absent(),
                 Value<String> driveUrl = const Value.absent(),
                 Value<String> linkedContactIdsJson = const Value.absent(),
@@ -46866,6 +46990,8 @@ class $$PlacesTableTableManager
                 stateRegion: stateRegion,
                 country: country,
                 customLabel: customLabel,
+                iconName: iconName,
+                colorHex: colorHex,
                 radiusKm: radiusKm,
                 driveUrl: driveUrl,
                 linkedContactIdsJson: linkedContactIdsJson,
@@ -46889,6 +47015,8 @@ class $$PlacesTableTableManager
                 Value<String> stateRegion = const Value.absent(),
                 Value<String> country = const Value.absent(),
                 Value<String> customLabel = const Value.absent(),
+                Value<String> iconName = const Value.absent(),
+                Value<String> colorHex = const Value.absent(),
                 Value<double> radiusKm = const Value.absent(),
                 Value<String> driveUrl = const Value.absent(),
                 Value<String> linkedContactIdsJson = const Value.absent(),
@@ -46910,6 +47038,8 @@ class $$PlacesTableTableManager
                 stateRegion: stateRegion,
                 country: country,
                 customLabel: customLabel,
+                iconName: iconName,
+                colorHex: colorHex,
                 radiusKm: radiusKm,
                 driveUrl: driveUrl,
                 linkedContactIdsJson: linkedContactIdsJson,

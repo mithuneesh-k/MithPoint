@@ -13,6 +13,8 @@ import 'package:uuid/uuid.dart';
 import '../../../core/database/app_database.dart';
 import '../../../core/providers/core_providers.dart';
 import '../../../core/services/location_weather_service.dart';
+import '../../../core/utils/category_icons.dart';
+import '../../../core/widgets/icon_color_picker.dart';
 
 class WorldMapScreen extends ConsumerStatefulWidget {
   const WorldMapScreen({
@@ -38,6 +40,7 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
   String _filterKind = 'all'; // all, place, travel, happiness
   String _regionQuery = '';
   LatLng? _selectedPoint;
+  LatLng? _currentGpsPoint;
   Place? _selectedPlace;
   String? _selectedTravelLabel;
   bool _searching = false;
@@ -50,22 +53,50 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
 
   // Contact picker state
   String _pickLabel = 'Home';
+  String _pickIcon = 'house';
+  String _pickColorHex = '#2563EB';
   String _pickCity = '';
   String _pickState = '';
   String _pickCountry = '';
   bool _savingPick = false;
 
-  static const _placeLabelOptions = [
-    ('home', 'Home'),
-    ('hometown', 'Hometown'),
-    ('office', 'Office'),
-    ('college', 'College'),
-    ('property', 'Property'),
-    ('hangout', 'Hangout Spot'),
-    ('trip_spot', 'Trip Spot'),
-    ('happy', 'Happy Place'),
-    ('custom', 'Custom'),
+  static const _placeLabelOptions = <(String, String, String, String)>[
+    ('home', 'Home', 'house', '#2563EB'),
+    ('hometown', 'Hometown', 'map_pinned', '#0EA5E9'),
+    ('office', 'Office', 'building', '#14B8A6'),
+    ('college', 'College', 'graduation_cap', '#8B5CF6'),
+    ('property', 'Property', 'briefcase', '#0284C7'),
+    ('hangout', 'Hangout Spot', 'coffee', '#F97316'),
+    ('trip_spot', 'Trip Spot', 'plane', '#F59E0B'),
+    ('happy', 'Happy Place', 'heart', '#EF4444'),
+    ('custom', 'Custom', 'star', '#EC4899'),
   ];
+
+  String _defaultIconForType(String placeType) {
+    for (final opt in _placeLabelOptions) {
+      if (opt.$1 == placeType) return opt.$3;
+    }
+    return 'map_pin';
+  }
+
+  String _defaultColorHexForType(String placeType) {
+    for (final opt in _placeLabelOptions) {
+      if (opt.$1 == placeType) return opt.$4;
+    }
+    return '#6366F1';
+  }
+
+  String _placeIconName(Place p) {
+    if (p.iconName.trim().isNotEmpty) return p.iconName.trim();
+    return _defaultIconForType(p.placeType);
+  }
+
+  Color _placeColor(Place p, Color fallback) {
+    if (p.colorHex.trim().isNotEmpty) {
+      return CategoryIcons.parseHex(p.colorHex, fallback);
+    }
+    return CategoryIcons.parseHex(_defaultColorHexForType(p.placeType), fallback);
+  }
 
   bool get _isPickerMode =>
       widget.pickForContactId != null || widget.pickForContactName != null;
@@ -189,6 +220,7 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
     if (!mounted || snap?.latitude == null || snap?.longitude == null) return;
     final pt = LatLng(snap!.latitude!, snap.longitude!);
     await prefs.setHomeCoordinates(pt.latitude, pt.longitude, label: snap.locationName);
+    setState(() => _currentGpsPoint = pt);
     if (!_didInitialFocus) {
       _didInitialFocus = true;
       setState(() {
@@ -219,6 +251,7 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
       final pt = LatLng(snap!.latitude!, snap.longitude!);
       _didInitialFocus = true;
       setState(() {
+        _currentGpsPoint = pt;
         _selectedPoint = pt;
         _selectedPlace = null;
         _selectedTravelLabel = null;
@@ -234,6 +267,8 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
                 id: const Uuid().v4(),
                 name: 'My House',
                 placeType: const Value('home'),
+                iconName: const Value('house'),
+                colorHex: const Value('#2563EB'),
                 latitude: Value(pt.latitude),
                 longitude: Value(pt.longitude),
                 cityRegion: Value(snap.locationName),
@@ -404,12 +439,22 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
       if (widget.pickForContactId != null && widget.pickForContactId!.trim().isNotEmpty) {
         final db = ref.read(appDatabaseProvider);
         final now = DateTime.now().toUtc();
+        final pType = switch (_pickLabel.toLowerCase()) {
+          'home' => 'home',
+          'hometown' => 'hometown',
+          'office' => 'office',
+          'college' => 'college',
+          'property' => 'property',
+          _ => 'custom',
+        };
         await db.into(db.places).insert(
               PlacesCompanion.insert(
                 id: const Uuid().v4(),
                 name: finalName,
-                placeType: const Value('other'),
-                customLabel: Value(_pickLabel),
+                placeType: Value(pType),
+                customLabel: Value(pType == 'custom' ? _pickLabel : ''),
+                iconName: Value(_pickIcon),
+                colorHex: Value(_pickColorHex),
                 latitude: Value(pt.latitude),
                 longitude: Value(pt.longitude),
                 address: Value(fullAddr),
@@ -434,6 +479,8 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
           'state': _pickState,
           'country': _pickCountry,
           'label': _pickLabel,
+          'icon': _pickIcon,
+          'color': _pickColorHex,
         });
       }
     } finally {
@@ -525,7 +572,8 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
                   if (_filterKind == 'all' || _filterKind == 'place') {
                     for (final p in filteredPlaces) {
                       if (p.latitude == null || p.longitude == null) continue;
-                      final isHome = p.placeType == 'home';
+                      final pinColor = _placeColor(p, cs.primary);
+                      final pinIcon = CategoryIcons.forName(_placeIconName(p));
                       markers.add(
                         Marker(
                           point: LatLng(p.latitude!, p.longitude!),
@@ -543,9 +591,7 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
                             },
                             child: Container(
                               decoration: BoxDecoration(
-                                color: isHome
-                                    ? const Color(0xFF2563EB)
-                                    : const Color(0xFF0EA5E9),
+                                color: pinColor,
                                 shape: BoxShape.circle,
                                 border: Border.all(color: Colors.white, width: 2.2),
                                 boxShadow: const [
@@ -553,7 +599,7 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
                                 ],
                               ),
                               child: Icon(
-                                isHome ? LucideIcons.house : LucideIcons.map_pin,
+                                pinIcon,
                                 color: Colors.white,
                                 size: 18,
                               ),
@@ -601,7 +647,44 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
                     }
                   }
 
+                  if (_currentGpsPoint != null) {
+                    markers.add(
+                      Marker(
+                        point: _currentGpsPoint!,
+                        width: 30,
+                        height: 30,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF06B6D4).withValues(alpha: 0.25),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: const Color(0xFF06B6D4), width: 2),
+                            boxShadow: const [
+                              BoxShadow(color: Color(0x9906B6D4), blurRadius: 10),
+                            ],
+                          ),
+                          child: Center(
+                            child: Container(
+                              width: 12,
+                              height: 12,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF0891B2),
+                                shape: BoxShape.circle,
+                                border: Border.all(color: Colors.white, width: 2),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }
+
                   if (_selectedPoint != null) {
+                    final selColor = _selectedPlace != null
+                        ? _placeColor(_selectedPlace!, cs.primary)
+                        : cs.primary;
+                    final selIcon = _selectedPlace != null
+                        ? CategoryIcons.forName(_placeIconName(_selectedPlace!))
+                        : LucideIcons.crosshair;
                     markers.add(
                       Marker(
                         point: _selectedPoint!,
@@ -609,7 +692,7 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
                         height: 44,
                         child: Container(
                           decoration: BoxDecoration(
-                            color: cs.primary,
+                            color: selColor,
                             shape: BoxShape.circle,
                             border: Border.all(color: Colors.white, width: 3),
                             boxShadow: const [
@@ -617,9 +700,7 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
                             ],
                           ),
                           child: Icon(
-                            _selectedPlace?.placeType == 'home'
-                                ? LucideIcons.house
-                                : LucideIcons.map_pin,
+                            selIcon,
                             color: Colors.white,
                             size: 20,
                           ),
@@ -886,25 +967,36 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
                                     scrollDirection: Axis.horizontal,
                                     child: Row(
                                       children: [
-                                        for (final lbl in const [
-                                          'Home',
-                                          'Hometown',
-                                          'Office',
-                                          'College',
-                                          'Property',
-                                          'Other',
+                                        for (final opt in const [
+                                          ('Home', 'house', '#2563EB'),
+                                          ('Hometown', 'map_pinned', '#0EA5E9'),
+                                          ('Office', 'building', '#14B8A6'),
+                                          ('College', 'graduation_cap', '#8B5CF6'),
+                                          ('Property', 'briefcase', '#0284C7'),
+                                          ('Other', 'star', '#EC4899'),
                                         ])
                                           Padding(
                                             padding: const EdgeInsets.only(right: 6),
                                             child: ChoiceChip(
-                                              label: Text(lbl, style: const TextStyle(fontSize: 11)),
-                                              selected: _pickLabel == lbl,
+                                              label: Text(opt.$1, style: const TextStyle(fontSize: 11)),
+                                              selected: _pickLabel == opt.$1,
                                               visualDensity: VisualDensity.compact,
-                                              onSelected: (_) => setState(() => _pickLabel = lbl),
+                                              onSelected: (_) => setState(() {
+                                                _pickLabel = opt.$1;
+                                                _pickIcon = opt.$2;
+                                                _pickColorHex = opt.$3;
+                                              }),
                                             ),
                                           ),
                                       ],
                                     ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  IconAndColorSelectorRow(
+                                    iconName: _pickIcon,
+                                    colorHex: _pickColorHex,
+                                    onIconChanged: (ic) => setState(() => _pickIcon = ic),
+                                    onColorChanged: (hex) => setState(() => _pickColorHex = hex),
                                   ),
                                   const SizedBox(height: 8),
                                   TextField(
@@ -1055,11 +1147,14 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
                                     Card(
                                       margin: const EdgeInsets.only(bottom: 8),
                                       child: ListTile(
-                                        leading: Icon(
-                                          p.placeType == 'home'
-                                              ? LucideIcons.house
-                                              : LucideIcons.map_pin,
-                                          color: cs.primary,
+                                        leading: CircleAvatar(
+                                          radius: 18,
+                                          backgroundColor: _placeColor(p, cs.primary),
+                                          child: Icon(
+                                            CategoryIcons.forName(_placeIconName(p)),
+                                            color: Colors.white,
+                                            size: 17,
+                                          ),
                                         ),
                                         title: Text(
                                           '${p.name} (${_badgeLabel(p)})',
@@ -1141,10 +1236,18 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
             _placeLabelOptions.any((o) => o.$1 == existing.placeType)
         ? existing.placeType
         : 'home';
+    String iconName = existing != null && existing.iconName.trim().isNotEmpty
+        ? existing.iconName.trim()
+        : _defaultIconForType(placeType);
+    String colorHex = existing != null && existing.colorHex.trim().isNotEmpty
+        ? existing.colorHex.trim()
+        : _defaultColorHexForType(placeType);
 
     await showModalBottomSheet(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setSheet) => Padding(
           padding: EdgeInsets.only(
@@ -1214,11 +1317,26 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
                   children: [
                     for (final pt in _placeLabelOptions)
                       ChoiceChip(
+                        avatar: Icon(CategoryIcons.forName(pt.$3), size: 14),
                         label: Text(pt.$2),
                         selected: placeType == pt.$1,
-                        onSelected: (_) => setSheet(() => placeType = pt.$1),
+                        onSelected: (_) => setSheet(() {
+                          placeType = pt.$1;
+                          iconName = pt.$3;
+                          colorHex = pt.$4;
+                        }),
                       ),
                   ],
+                ),
+                const SizedBox(height: 10),
+                const Text('Pin Icon & Colour',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 6),
+                IconAndColorSelectorRow(
+                  iconName: iconName,
+                  colorHex: colorHex,
+                  onIconChanged: (ic) => setSheet(() => iconName = ic),
+                  onColorChanged: (hex) => setSheet(() => colorHex = hex),
                 ),
                 if (placeType == 'custom') ...[
                   const SizedBox(height: 8),
@@ -1330,6 +1448,8 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
                               placeType: Value(placeType),
                               customLabel: Value(
                                   placeType == 'custom' ? customLabelCtrl.text.trim() : ''),
+                              iconName: Value(iconName),
+                              colorHex: Value(colorHex),
                               latitude: Value(point.latitude),
                               longitude: Value(point.longitude),
                               address: Value(fullAddr),
@@ -1356,6 +1476,8 @@ class _WorldMapScreenState extends ConsumerState<WorldMapScreen> {
                           placeType: Value(placeType),
                           customLabel: Value(
                               placeType == 'custom' ? customLabelCtrl.text.trim() : ''),
+                          iconName: Value(iconName),
+                          colorHex: Value(colorHex),
                           address: Value(fullAddr),
                           cityRegion: Value(cityCtrl.text.trim()),
                           stateRegion: Value(stateCtrl.text.trim()),

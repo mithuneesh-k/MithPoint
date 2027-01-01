@@ -172,7 +172,7 @@ class AppDatabase extends _$AppDatabase {
   set suppressWriteNotifications(bool v) => _notifier.suppress = v;
 
   @override
-  int get schemaVersion => 22;
+  int get schemaVersion => 23;
 
   @override
   MigrationStrategy get migration {
@@ -495,6 +495,10 @@ class AppDatabase extends _$AppDatabase {
           await _addColIfMissing('places', 'linked_version_ids_json', "TEXT NOT NULL DEFAULT '[]'");
           await _addColIfMissing('places', 'linked_quest_ids_json', "TEXT NOT NULL DEFAULT '[]'");
           await customStatement('UPDATE habits SET tier = 1 WHERE tier IS NULL OR tier < 1');
+        }
+        if (from < 23) {
+          await _addColIfMissing('places', 'icon_name', "TEXT NOT NULL DEFAULT ''");
+          await _addColIfMissing('places', 'color_hex', "TEXT NOT NULL DEFAULT ''");
         }
       },
       beforeOpen: (details) async {
